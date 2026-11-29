@@ -258,12 +258,18 @@ export const StokBarangView: React.FC<Props> = ({
                 filteredStok.map((item) => {
                   const prod = productMap.get(item.kode);
                   const isAlatJasa = Boolean(item.tanpaStok || isProdukTanpaStok(prod || item));
-                  const isLow = !isAlatJasa && item.stok <= item.minimum;
+                  const isMinus = !isAlatJasa && item.stok < 0;
+                  const isLow = !isAlatJasa && !isMinus && item.stok <= item.minimum;
                   const hj = prod?.hargaJual || 0;
                   const hb = prod?.hargaBeli || 0;
 
                   return (
-                    <tr key={item.kode} className={`hover:bg-zinc-50/80 transition-colors ${isLow ? 'bg-amber-50/30' : ''}`}>
+                    <tr
+                      key={item.kode}
+                      className={`hover:bg-zinc-50/80 transition-colors ${
+                        isMinus ? 'bg-rose-50/40' : isLow ? 'bg-amber-50/30' : ''
+                      }`}
+                    >
                       <td className="py-3 px-4 font-mono font-bold text-zinc-900">{item.kode}</td>
                       <td className="py-3 px-4 font-semibold text-zinc-900">{item.namaProduk}</td>
                       <td className="py-3 px-4 text-center text-zinc-600">{item.satuan}</td>
@@ -271,7 +277,15 @@ export const StokBarangView: React.FC<Props> = ({
                         {isAlatJasa ? (
                           <span className="text-xs font-semibold text-sky-700">Tanpa Stok</span>
                         ) : (
-                          <span className={isLow ? 'text-amber-700 font-mono tabular-nums' : 'text-zinc-900 font-mono tabular-nums'}>
+                          <span
+                            className={
+                              isMinus
+                                ? 'text-rose-700 font-mono tabular-nums'
+                                : isLow
+                                ? 'text-amber-700 font-mono tabular-nums'
+                                : 'text-zinc-900 font-mono tabular-nums'
+                            }
+                          >
                             {item.stok.toLocaleString('id-ID')}
                           </span>
                         )}
@@ -286,6 +300,11 @@ export const StokBarangView: React.FC<Props> = ({
                         {isAlatJasa ? (
                           <span className="text-[11px] font-semibold text-sky-700 whitespace-nowrap">
                             TANPA STOK
+                          </span>
+                        ) : isMinus ? (
+                          <span className="inline-flex items-center space-x-1 text-[10px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300">
+                            <AlertTriangle className="w-3 h-3" />
+                            <span>MINUS (KURANG)</span>
                           </span>
                         ) : isLow ? (
                           <span className="inline-flex items-center space-x-1 text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200">

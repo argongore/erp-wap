@@ -2350,7 +2350,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                                             String(p.kode || '').trim().toUpperCase()
                                         );
                                         const tanpaStok = Boolean(stObj?.tanpaStok || isProdukTanpaStok(p));
-                                        const sisaQty = Math.max(0, Number(stObj?.stok) || 0);
+                                        const sisaQty = Math.round((Number(stObj?.stok) || 0) * 10000) / 10000;
                                         return (
                                           <option key={p.kode} value={p.kode}>
                                             {p.nama} — {tanpaStok ? 'Tanpa Stok' : `Sisa: ${sisaQty} ${p.satuan}`}

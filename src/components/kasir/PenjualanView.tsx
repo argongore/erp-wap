@@ -262,7 +262,7 @@ export const PenjualanView: React.FC<Props> = ({
   const getStokQty = React.useCallback(
     (kode: string | undefined) => {
       if (!kode) return 0;
-      return Math.max(0, Number(stokByKode.get(String(kode).trim().toUpperCase())?.stok) || 0);
+      return Math.round((Number(stokByKode.get(String(kode).trim().toUpperCase())?.stok) || 0) * 10000) / 10000;
     },
     [stokByKode]
   );
@@ -461,7 +461,7 @@ export const PenjualanView: React.FC<Props> = ({
     ? stokByKode.get(String(currentProduct.kode || '').trim().toUpperCase())
     : undefined;
   const isCurrentAlatJasa = isItemTanpaStok(currentProduct);
-  const stokTersediaCurrent = Math.max(0, Number(currentStok?.stok) || 0);
+  const stokTersediaCurrent = Math.round((Number(currentStok?.stok) || 0) * 10000) / 10000;
 
   // Suggested price strictly from purchase capital (HPP) & catalog (zero invented numbers)
   const baseModalCurrent = Math.max(0, Number(currentProduct?.hargaBeli) || 0);
@@ -554,7 +554,6 @@ export const PenjualanView: React.FC<Props> = ({
   const buildPendingSaleItem = (): CartItem | null => {
     if (!currentProduct || qtyInput <= 0 || hargaNegoInput < 0) return null;
     const isAlatJasa = isItemTanpaStok(currentProduct);
-    if (!isAlatJasa && (stokTersediaCurrent <= 0 || qtyInput > stokTersediaCurrent)) return null;
     const modalHpp = Math.max(0, Number(currentProduct.hargaBeli) || 0);
     return {
       kodeProduk: currentProduct.kode,
@@ -590,13 +589,6 @@ export const PenjualanView: React.FC<Props> = ({
     );
     const existingQty = existingCartItem ? existingCartItem.qty : 0;
     const totalRequestedQty = Math.round((existingQty + qtyInput) * 10000) / 10000;
-
-    if (!isAlatJasa && totalRequestedQty > stokTersedia) {
-      setErrorMsg(
-        `Stok tidak mencukupi untuk "${currentProduct.nama}". Stok tersedia dari pembelian: ${stokTersedia} ${currentProduct.satuan}, diminta: ${totalRequestedQty} ${currentProduct.satuan}`
-      );
-      return;
-    }
 
     const modalHpp = Math.max(0, Number(currentProduct.hargaBeli) || 0);
     const subtotal = Math.round(totalRequestedQty * hargaNegoInput);
@@ -672,10 +664,6 @@ export const PenjualanView: React.FC<Props> = ({
     setCart(
       cart.map((item) => {
         if (item.kodeProduk === kode) {
-          if (!item.isNonStokAlat && cleanQty > item.stokTersedia) {
-            setErrorMsg(`Maksimal stok tersedia untuk ${item.nama}: ${item.stokTersedia} ${item.satuan}`);
-            return item;
-          }
           const subtotal = Math.round(cleanQty * item.harga);
           const labaKotor = Math.round((item.harga - item.hargaBeli) * cleanQty);
           return {
@@ -723,13 +711,7 @@ export const PenjualanView: React.FC<Props> = ({
     if (cart.length === 0) {
       const autoSale = buildPendingSaleItem();
       if (!autoSale) {
-        if (!isCurrentAlatJasa && stokTersediaCurrent <= 0) {
-          setErrorMsg(
-            `Stok "${currentProduct?.nama || 'Produk'}" masih 0. Lakukan Pembelian Barang dari Pemasok terlebih dahulu agar stok tersedia.`
-          );
-        } else {
-          setErrorMsg('Masukkan item ke keranjang atau periksa jumlah Qty transaksi.');
-        }
+        setErrorMsg('Masukkan item ke keranjang atau periksa jumlah Qty transaksi.');
         return;
       }
       setCart([autoSale]);
@@ -1553,8 +1535,8 @@ export const PenjualanView: React.FC<Props> = ({
                                         className={`text-sm font-bold truncate ${
                                           isSelected
                                             ? 'text-emerald-300'
-                                            : !isAlat && stQty === 0
-                                            ? 'text-zinc-400'
+                                            : !isAlat && stQty <= 0
+                                            ? 'text-zinc-300'
                                             : 'text-zinc-100'
                                         }`}
                                       >
@@ -1571,8 +1553,12 @@ export const PenjualanView: React.FC<Props> = ({
                                         <span className="text-xs font-bold font-mono text-emerald-300 bg-emerald-950/70 border border-emerald-800/80 px-2 py-0.5 rounded">
                                           Sisa: {stQty} {p.satuan}
                                         </span>
+                                      ) : stQty < 0 ? (
+                                        <span className="text-xs font-bold font-mono text-rose-300 bg-rose-950/80 border border-rose-700/80 px-2 py-0.5 rounded">
+                                          Stok Minus: {stQty} {p.satuan}
+                                        </span>
                                       ) : (
-                                        <span className="text-xs font-semibold font-mono text-rose-400 bg-rose-950/50 border border-rose-900/70 px-2 py-0.5 rounded">
+                                        <span className="text-xs font-semibold font-mono text-amber-300 bg-amber-950/50 border border-amber-800/70 px-2 py-0.5 rounded">
                                           Stok: 0 {p.satuan}
                                         </span>
                                       )}
@@ -1603,7 +1589,7 @@ export const PenjualanView: React.FC<Props> = ({
                         Tanpa Stok (Sewa Jasa)
                       </span>
                     ) : (
-                      <span className={`font-bold font-mono ${stokTersediaCurrent === 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
+                      <span className={`font-bold font-mono ${stokTersediaCurrent <= 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
                         {stokTersediaCurrent} {currentProduct.satuan}
                       </span>
                     )}
@@ -1635,14 +1621,19 @@ export const PenjualanView: React.FC<Props> = ({
                     </span>
                   </div>
                 </div>
-                {!isCurrentAlatJasa && stokTersediaCurrent > 0 && qtyInput > 0 && (
-                  <div className="pt-1.5 border-t border-zinc-700/70 text-[11px] flex items-center justify-between text-zinc-300">
+                {!isCurrentAlatJasa && qtyInput > 0 && (
+                  <div className="pt-1.5 border-t border-zinc-700/70 text-[11px] flex flex-wrap items-center justify-between gap-1 text-zinc-300">
                     <span>Mutasi Stok Penjualan Ini:</span>
                     <span className="font-mono font-semibold">
-                      Tersedia {stokTersediaCurrent} − Jual {qtyInput} ={' '}
+                      Stok {stokTersediaCurrent} − Jual {qtyInput} ={' '}
                       <strong className={stokTersediaCurrent - qtyInput < 0 ? 'text-rose-400' : 'text-emerald-400'}>
-                        Sisa {stokTersediaCurrent - qtyInput} {currentProduct.satuan}
+                        {Math.round((stokTersediaCurrent - qtyInput) * 10000) / 10000} {currentProduct.satuan}
                       </strong>
+                      {stokTersediaCurrent - qtyInput < 0 && (
+                        <span className="ml-1.5 font-sans text-[10px] font-semibold text-amber-300">
+                          (Stok minus — otomatis memotong stok masuk berikutnya)
+                        </span>
+                      )}
                     </span>
                   </div>
                 )}

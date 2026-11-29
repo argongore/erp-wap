@@ -378,7 +378,7 @@ export const PembelianBarangView: React.FC<Props> = ({
     (s) => String(s.kode || '').trim().toUpperCase() === String(selectedProductCode || '').trim().toUpperCase()
   );
 
-  const stokGudangSaatIni = Math.max(0, Number(currentStok?.stok) || 0);
+  const stokGudangSaatIni = Math.round((Number(currentStok?.stok) || 0) * 10000) / 10000;
   const hppLamaProduk = Math.max(0, Number(currentProduct?.hargaBeli) || 0);
 
   // Kalkulasi HPP Baru murni dari Modal Pembelian (Rata-rata tertimbang jika stok gudang > 0, atau 100% modal beli baru jika stok 0)
@@ -1193,7 +1193,7 @@ export const PembelianBarangView: React.FC<Props> = ({
                   </div>
                   <div>
                     <span className="text-zinc-400 text-[10px] block">Stok Gudang Saat Ini</span>
-                    <span className="font-bold text-emerald-400">
+                    <span className={`font-bold font-mono ${stokGudangSaatIni < 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
                       {stokGudangSaatIni} {currentProduct.satuan}
                     </span>
                   </div>

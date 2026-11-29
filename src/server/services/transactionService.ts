@@ -260,14 +260,20 @@ export class TransactionService {
         const stokItem = db.stokBarang.find((s) => String(s.kode || '').trim().toUpperCase() === cleanKode);
 
         if (!isAlatJasa) {
-          if (!stokItem) {
-            throw new Error(`Data stok untuk produk ${product.nama} tidak ditemukan`);
+          let targetStok = stokItem;
+          if (!targetStok) {
+            targetStok = {
+              kode: product.kode,
+              namaProduk: product.nama,
+              satuan: product.satuan,
+              stok: 0,
+              minimum: 10,
+              updateTerakhir: iso,
+            };
+            db.stokBarang.push(targetStok);
           }
-          if (stokItem.stok < item.qty) {
-            throw new Error(
-              `Stok tidak mencukupi untuk "${product.nama}". Stok tersedia: ${stokItem.stok} ${stokItem.satuan}, diminta: ${item.qty} ${stokItem.satuan}`
-            );
-          }
+          // Stok diperbolehkan menjadi minus (misal barang dibayar lunas namun fisik belum diambil semua / backorder)
+          // sehingga saat pembelian barang baru masuk, stok otomatis terpotong.
         }
 
         // Modal HPP & harga sugesti murni dari modal pembelian & katalog tanpa angka karangan
@@ -311,12 +317,15 @@ export class TransactionService {
           labaKotor: labaKotorItem,
         });
 
-        // Deduct stock in DB_STOK only for physical goods (non-ALAT/Jasa)
-        if (!isAlatJasa && stokItem) {
-          stokItem.stok = Math.round((stokItem.stok - cleanQty) * 10000) / 10000;
-          stokItem.updateTerakhir = iso;
-        } else if (stokItem) {
-          stokItem.updateTerakhir = iso;
+        // Deduct stock in DB_STOK only for physical goods (non-ALAT/Jasa) — izinkan minus untuk backorder
+        const activeStokItem =
+          stokItem ||
+          db.stokBarang.find((s) => String(s.kode || '').trim().toUpperCase() === cleanKode);
+        if (!isAlatJasa && activeStokItem) {
+          activeStokItem.stok = Math.round(((Number(activeStokItem.stok) || 0) - cleanQty) * 10000) / 10000;
+          activeStokItem.updateTerakhir = iso;
+        } else if (activeStokItem) {
+          activeStokItem.updateTerakhir = iso;
         }
       }
 
@@ -817,19 +826,20 @@ export class TransactionService {
             db.stokBarang.push(stokItem);
           }
 
-          const stokSebelum = Math.max(0, Number(stokItem.stok) || 0);
+          const stokSebelum = Math.round((Number(stokItem.stok) || 0) * 10000) / 10000;
+          const stokPositifSebelum = Math.max(0, stokSebelum);
           const hppSebelum = Math.max(0, Number(product.hargaBeli) || 0);
           const subtotal = Math.round(qtyBeli * modalSatuan);
           totalNominal += subtotal;
 
-          // Hitung HPP murni dari Modal Pembelian (Rata-rata Tertimbang jika masih ada sisa stok lama, atau 100% modal pembelian baru jika stok 0)
+          // Hitung HPP murni dari Modal Pembelian (Rata-rata Tertimbang jika masih ada sisa stok positif, atau 100% modal pembelian baru jika stok 0 / minus)
           const hppBaru =
-            stokSebelum > 0 && hppSebelum > 0
-              ? Math.round((stokSebelum * hppSebelum + qtyBeli * modalSatuan) / (stokSebelum + qtyBeli))
+            stokPositifSebelum > 0 && hppSebelum > 0
+              ? Math.round((stokPositifSebelum * hppSebelum + qtyBeli * modalSatuan) / (stokPositifSebelum + qtyBeli))
               : Math.round(modalSatuan);
 
-          // Auto-increment stock di gudang & siap dijual di Kasir Penjualan
-          stokItem.stok = stokSebelum + qtyBeli;
+          // Auto-increment stock dari saldo riil (jika stok sebelumnya minus misal -8, masuk 20 -> otomatis menjadi +12 ready)
+          stokItem.stok = Math.round((stokSebelum + qtyBeli) * 10000) / 10000;
           const stokSetelah = stokItem.stok;
           stokItem.updateTerakhir = iso;
 
@@ -987,29 +997,16 @@ export class TransactionService {
 
       const target = db.pembelianBarang[idx];
 
-      // Validasi kecukupan stok sebelum membatalkan pembelian produk fisik
-      for (const it of target.items || []) {
-        const cleanKode = String(it.kodeProduk || '').trim().toUpperCase();
-        if (cleanKode && cleanKode !== 'REKAP-NOTA') {
-          const stokItem = db.stokBarang.find((s) => String(s.kode || '').trim().toUpperCase() === cleanKode);
-          if (stokItem && stokItem.stok < it.qty) {
-            throw new Error(
-              `Tidak dapat membatalkan ${noPembelian}: Stok "${it.namaProduk}" tersisa ${stokItem.stok} ${it.satuan}, sedangkan pembatalan membutuhkan pengurangan ${it.qty} ${it.satuan} (sebagian barang sudah terjual).`
-            );
-          }
-        }
-      }
-
       // Hapus dari daftar pembelian terlebih dahulu agar rekalkulasi HPP membaca sisa riwayat murni
       db.pembelianBarang.splice(idx, 1);
 
-      // Kembalikan stok & hitung ulang HPP dari sisa riwayat pembelian riil
+      // Kembalikan stok (izinkan kembali ke minus jika sudah terpakai penjualan/backorder) & hitung ulang HPP dari sisa riwayat pembelian riil
       for (const it of target.items || []) {
         const cleanKode = String(it.kodeProduk || '').trim().toUpperCase();
         if (cleanKode && cleanKode !== 'REKAP-NOTA') {
           const stokItem = db.stokBarang.find((s) => String(s.kode || '').trim().toUpperCase() === cleanKode);
           if (stokItem) {
-            stokItem.stok = Math.max(0, stokItem.stok - it.qty);
+            stokItem.stok = Math.round(((Number(stokItem.stok) || 0) - (Number(it.qty) || 0)) * 10000) / 10000;
             stokItem.updateTerakhir = iso;
           }
 
@@ -11316,11 +11313,11 @@ export class TransactionService {
       .filter((k) => k.status !== 'LUNAS')
       .reduce((s, k) => s + (k.sisaKasbon || 0), 0);
 
-    // Nilai persediaan stok barang toko (stok * hargaJual), exclude item tanpa stok (Alat/Jasa)
+    // Nilai persediaan stok barang toko (stok positif * hargaJual), exclude item tanpa stok (Alat/Jasa)
     const nilaiStokBarang = db.stokBarang.reduce((s, sb) => {
       const prd = db.produk.find((p) => p.kode === sb.kode);
       if (isProdukTanpaStok(prd || sb, db.kategoriProduk)) return s;
-      return s + sb.stok * (prd ? prd.hargaJual : 0);
+      return s + Math.max(0, Number(sb.stok) || 0) * (prd ? prd.hargaJual : 0);
     }, 0);
 
     // Total volume stok hasil bumi ready di gudang
@@ -17849,8 +17846,8 @@ export class TransactionService {
               db.stokBarang.push(stokItem);
             }
 
-            const stokSebelum = stokItem.stok;
-            stokItem.stok = stokSebelum + qty;
+            const stokSebelum = Math.round((Number(stokItem.stok) || 0) * 10000) / 10000;
+            stokItem.stok = Math.round((stokSebelum + qty) * 10000) / 10000;
             stokItem.updateTerakhir = iso;
 
             const subtotal = Math.round(qty * hargaBeliSatuan);
@@ -17863,18 +17860,9 @@ export class TransactionService {
               qty,
               hargaBeliSatuan,
               subtotal,
-              stokSebelum: Math.max(0, stokSebelum),
+              stokSebelum,
               stokSetelah: stokItem.stok,
             });
-          }
-        }
-
-        for (const kode of affectedProductCodes) {
-          const stokItem = db.stokBarang.find((s) => String(s.kode || '').trim().toUpperCase() === kode);
-          if (stokItem && stokItem.stok < 0) {
-            throw new Error(
-              `Tidak dapat mengurangi qty kulakan "${stokItem.namaProduk}" karena stok gudang akan menjadi minus (${stokItem.stok} ${stokItem.satuan} — sebagian barang sudah terjual di kasir).`
-            );
           }
         }
 
@@ -18020,14 +18008,20 @@ export class TransactionService {
           }
 
           const isTanpaStok = isProdukTanpaStok(prod, db.kategoriProduk);
-          const stokItem = db.stokBarang.find((s) => String(s.kode || '').trim().toUpperCase() === cleanKode);
+          let stokItem = db.stokBarang.find((s) => String(s.kode || '').trim().toUpperCase() === cleanKode);
           if (!isTanpaStok) {
-            if (!stokItem || stokItem.stok < qty) {
-              throw new Error(
-                `Stok gudang "${prod.nama}" tidak mencukupi. Tersedia: ${stokItem?.stok || 0} ${prod.satuan}, dibutuhkan: ${qty} ${prod.satuan}`
-              );
+            if (!stokItem) {
+              stokItem = {
+                kode: prod.kode,
+                namaProduk: prod.nama,
+                satuan: prod.satuan,
+                stok: 0,
+                minimum: 10,
+                updateTerakhir: iso,
+              };
+              db.stokBarang.push(stokItem);
             }
-            stokItem.stok -= qty;
+            stokItem.stok = Math.round(((Number(stokItem.stok) || 0) - qty) * 10000) / 10000;
             stokItem.updateTerakhir = iso;
           } else if (stokItem) {
             stokItem.updateTerakhir = iso;
@@ -19628,7 +19622,7 @@ export class TransactionService {
               (s) => String(s.kode || '').trim().toUpperCase() === cleanKode
             );
             if (stokItem) {
-              stokItem.stok = Math.max(0, (Number(stokItem.stok) || 0) - (Number(it.qty) || 0));
+              stokItem.stok = Math.round(((Number(stokItem.stok) || 0) - (Number(it.qty) || 0)) * 10000) / 10000;
               stokItem.updateTerakhir = iso;
             }
           }
@@ -24063,8 +24057,8 @@ export class TransactionService {
 
         const targetQty =
           mode === 'SINKRON_KE_AUDIT'
-            ? Math.max(0, stokHitunganSebelum)
-            : Math.max(0, this.roundQty4(Number(reqItem.stokFisikRiil)));
+            ? this.roundQty4(stokHitunganSebelum)
+            : this.roundQty4(Number(reqItem.stokFisikRiil));
 
         if (Number.isNaN(targetQty)) {
           throw new Error(`Qty stok riil untuk ${stokItem.namaProduk} tidak valid`);

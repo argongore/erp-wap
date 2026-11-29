@@ -1566,11 +1566,8 @@ apiRouter.post('/stok/adjust', async (req, res) => {
       }
       const qty = Number(penyesuaianQty);
       if (isNaN(qty)) throw new Error('Qty penyesuaian tidak valid');
-      if (stokItem.stok + qty < 0) {
-        throw new Error(`Stok tidak boleh menjadi negatif. Stok saat ini: ${stokItem.stok}`);
-      }
-      const stokSebelum = stokItem.stok;
-      stokItem.stok += qty;
+      const stokSebelum = Number(stokItem.stok) || 0;
+      stokItem.stok = Math.round((stokSebelum + qty) * 10000) / 10000;
       stokItem.updateTerakhir = iso;
 
       db.auditLogs.unshift({
