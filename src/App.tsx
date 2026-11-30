@@ -15,6 +15,7 @@ import { BayarBonView } from './components/kasir/BayarBonView.tsx';
 import { TransferRekeningView } from './components/kasir/TransferRekeningView.tsx';
 import { MasterRekeningView } from './components/master/MasterRekeningView.tsx';
 import { MasterMitraView } from './components/master/MasterMitraView.tsx';
+import { TagihanPiutangMitraView } from './components/master/TagihanPiutangMitraView.tsx';
 import { MasterProdukView } from './components/master/MasterProdukView.tsx';
 import { InventarisDanPengeluaranView } from './components/master/InventarisDanPengeluaranView.tsx';
 import { MasterKaryawanView } from './components/karyawan/MasterKaryawanView.tsx';
@@ -128,12 +129,12 @@ class ErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="p-8 text-center bg-white rounded-2xl border border-rose-200 shadow-sm space-y-4 max-w-lg mx-auto my-12">
-          <div className="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto text-xl font-bold">
+        <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-2xl border border-rose-200 dark:border-rose-800/70 shadow-sm space-y-4 max-w-lg mx-auto my-12">
+          <div className="w-12 h-12 rounded-full bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto text-xl font-bold">
             !
           </div>
-          <h2 className="text-base font-bold text-zinc-900">Tampilan Sedang Disinkronkan</h2>
-          <p className="text-xs text-zinc-600 leading-relaxed">
+          <h2 className="text-base font-bold text-zinc-900 dark:text-slate-100">Tampilan Sedang Disinkronkan</h2>
+          <p className="text-xs text-zinc-600 dark:text-slate-300 leading-relaxed">
             Terjadi kendala sesaat ketika memuat tampilan ({this.state.error?.message || 'Sinkronisasi UI'}). Seluruh data transaksi Anda tetap 100% aman di database.
           </p>
           <button
@@ -890,7 +891,7 @@ export default function App() {
   const activeCashFlow = ACTIVE_TAB_CASH_FLOW[activeTab];
 
   return (
-    <div className="h-screen w-full bg-slate-50/90 flex flex-col font-sans antialiased text-slate-900 overflow-hidden">
+    <div className="h-screen w-full bg-slate-50/90 dark:bg-slate-950 flex flex-col font-sans antialiased text-slate-900 dark:text-slate-100 overflow-hidden">
       {/* Top App Header (Fixed at top) */}
       <Header
         rekeningList={rekeningList}
@@ -935,16 +936,16 @@ export default function App() {
           <div className={activeTab === 'billboard-monitor' ? 'w-full h-full' : 'max-w-7xl mx-auto'}>
             {/* Clean, Subtle & Dismissible Cloud Supabase Notice */}
             {!supabaseStatus?.configured && !dismissSupabaseNotice && activeTab !== 'billboard-monitor' && (
-              <div className="mb-4 bg-white border border-amber-200/90 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+              <div className="mb-4 bg-white dark:bg-slate-900 border border-amber-200/90 dark:border-amber-800/70 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
                 <div className="flex items-start sm:items-center space-x-3 min-w-0">
-                  <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-700 border border-amber-200/70 flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/70 flex items-center justify-center shrink-0">
                     <Cloud className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-xs sm:text-sm font-semibold text-slate-900">
+                    <div className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100">
                       Database masih berjalan di penyimpanan lokal server
                     </div>
-                    <p className="text-xs text-slate-500 mt-0.5 truncate sm:whitespace-normal">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate sm:whitespace-normal">
                       Hubungkan ke proyek Cloud Supabase Anda agar seluruh data kasir, mitra, dan stok tersinkron otomatis ke PostgreSQL Cloud.
                     </p>
                   </div>
@@ -960,7 +961,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setDismissSupabaseNotice(true)}
-                    className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+                    className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
                     title="Sembunyikan pemberitahuan sementara"
                   >
                     <X className="w-4 h-4" />
@@ -971,22 +972,22 @@ export default function App() {
 
             {/* Unmistakable Active Cash-Flow Signifier Bar for Cashier Menus */}
             {activeCashFlow === 'MASUK' && (
-              <div className="mb-5 bg-emerald-50/90 border border-emerald-200 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="mb-5 bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center space-x-3 min-w-0">
                   <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
                     <ArrowDownLeft className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                      <span className="font-mono text-xs font-extrabold text-emerald-800 tracking-tight">
+                      <span className="font-mono text-xs font-extrabold text-emerald-800 dark:text-emerald-300 tracking-tight">
                         + JALAN UANG MASUK
                       </span>
                       <span className="text-emerald-300 hidden sm:inline">·</span>
-                      <span className="text-xs font-semibold text-emerald-950">
+                      <span className="text-xs font-semibold text-emerald-950 dark:text-emerald-200">
                         {ACTIVE_TAB_LABELS[activeTab]}
                       </span>
                     </div>
-                    <p className="text-[11px] sm:text-xs text-emerald-800/90 mt-0.5">
+                    <p className="text-[11px] sm:text-xs text-emerald-800/90 dark:text-emerald-300 mt-0.5">
                       Transaksi lunas/setoran pada halaman ini <strong>menambah saldo Kas Tunai (KAS01) atau Bank PT</strong>.
                     </p>
                   </div>
@@ -994,7 +995,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setActiveTab('dashboard')}
-                  className="text-xs font-semibold text-emerald-800 hover:text-emerald-950 bg-white/80 hover:bg-white border border-emerald-200 px-3 py-1.5 rounded-xl transition-colors shrink-0 self-start sm:self-center cursor-pointer"
+                  className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 hover:text-emerald-950 dark:hover:text-emerald-300 bg-white/80 dark:bg-slate-900/80 hover:bg-white dark:hover:bg-slate-800 border border-emerald-200 dark:border-emerald-800/70 px-3 py-1.5 rounded-xl transition-colors shrink-0 self-start sm:self-center cursor-pointer"
                 >
                   Lihat Semua Jalur Kas
                 </button>
@@ -1002,22 +1003,22 @@ export default function App() {
             )}
 
             {activeCashFlow === 'KELUAR' && (
-              <div className="mb-5 bg-rose-50/90 border border-rose-200 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="mb-5 bg-rose-50/90 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center space-x-3 min-w-0">
                   <div className="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
                     <ArrowUpRight className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                      <span className="font-mono text-xs font-extrabold text-rose-800 tracking-tight">
+                      <span className="font-mono text-xs font-extrabold text-rose-800 dark:text-rose-300 tracking-tight">
                         − JALAN UANG KELUAR
                       </span>
                       <span className="text-rose-300 hidden sm:inline">·</span>
-                      <span className="text-xs font-semibold text-rose-950">
+                      <span className="text-xs font-semibold text-rose-950 dark:text-rose-200">
                         {ACTIVE_TAB_LABELS[activeTab]}
                       </span>
                     </div>
-                    <p className="text-[11px] sm:text-xs text-rose-800/90 mt-0.5">
+                    <p className="text-[11px] sm:text-xs text-rose-800/90 dark:text-rose-300 mt-0.5">
                       {activeTab === 'kasir-pembelian' || activeTab === 'kasir-pembelian-barang' ? (
                         <>
                           Dihitung sebagai <strong>MODAL DAGANG / STOK DIVISI</strong>: kas fisik keluar saat pembelian namun <strong>menjaga nilai berjalan divisi</strong> serta berpotensi kembali menjadi uang &amp; keuntungan saat terjual.
@@ -1037,7 +1038,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setActiveTab('dashboard')}
-                  className="text-xs font-semibold text-rose-800 hover:text-rose-950 bg-white/80 hover:bg-white border border-rose-200 px-3 py-1.5 rounded-xl transition-colors shrink-0 self-start sm:self-center cursor-pointer"
+                  className="text-xs font-semibold text-rose-800 dark:text-rose-300 hover:text-rose-950 dark:hover:text-rose-300 bg-white/80 dark:bg-slate-900/80 hover:bg-white dark:hover:bg-slate-800 border border-rose-200 dark:border-rose-800/70 px-3 py-1.5 rounded-xl transition-colors shrink-0 self-start sm:self-center cursor-pointer"
                 >
                   Lihat Semua Jalur Kas
                 </button>
@@ -1045,22 +1046,22 @@ export default function App() {
             )}
 
             {activeCashFlow === 'MUTASI' && (
-              <div className="mb-5 bg-sky-50/90 border border-sky-200 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="mb-5 bg-sky-50/90 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center space-x-3 min-w-0">
                   <div className="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
                     <ArrowLeftRight className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                      <span className="font-mono text-xs font-extrabold text-sky-800 tracking-tight">
+                      <span className="font-mono text-xs font-extrabold text-sky-800 dark:text-sky-300 tracking-tight">
                         ⇄ MUTASI INTERNAL (PINDAH BUKU)
                       </span>
                       <span className="text-sky-300 hidden sm:inline">·</span>
-                      <span className="text-xs font-semibold text-sky-950">
+                      <span className="text-xs font-semibold text-sky-950 dark:text-sky-200">
                         {ACTIVE_TAB_LABELS[activeTab]}
                       </span>
                     </div>
-                    <p className="text-[11px] sm:text-xs text-sky-800/90 mt-0.5">
+                    <p className="text-[11px] sm:text-xs text-sky-800/90 dark:text-sky-300 mt-0.5">
                       Memindahkan dana antar Kas Tunai (KAS01) &amp; Bank PT <strong>tanpa mengubah total uang perusahaan</strong>.
                     </p>
                   </div>
@@ -1068,7 +1069,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setActiveTab('dashboard')}
-                  className="text-xs font-semibold text-sky-800 hover:text-sky-950 bg-white/80 hover:bg-white border border-sky-200 px-3 py-1.5 rounded-xl transition-colors shrink-0 self-start sm:self-center cursor-pointer"
+                  className="text-xs font-semibold text-sky-800 dark:text-sky-300 hover:text-sky-950 dark:hover:text-sky-300 bg-white/80 dark:bg-slate-900/80 hover:bg-white dark:hover:bg-slate-800 border border-sky-200 dark:border-sky-800/70 px-3 py-1.5 rounded-xl transition-colors shrink-0 self-start sm:self-center cursor-pointer"
                 >
                   Lihat Semua Jalur Kas
                 </button>
@@ -1214,6 +1215,15 @@ export default function App() {
                 />
               )}
 
+              {activeTab === 'tagihan-piutang-mitra' && (
+                <TagihanPiutangMitraView
+                  profilPerusahaan={profilPerusahaan}
+                  onNavigateToBayarBon={handleNavigateToBayarBon}
+                  onOpenStatement={handleOpenMitraStatement}
+                  onRefreshParent={loadAllData}
+                />
+              )}
+
               {(activeTab === 'kasir-pengeluaran' || activeTab === 'master-inventaris') && (
                 <InventarisDanPengeluaranView
                   inventarisList={inventarisList}
@@ -1269,19 +1279,19 @@ export default function App() {
 
               {activeTab === 'master-profil' && (
                 <div className="space-y-6 max-w-3xl mx-auto my-6">
-                  <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs p-6 sm:p-8 space-y-6">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5">
+                  <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xs p-6 sm:p-8 space-y-6">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
                       <div className="flex items-center space-x-3.5">
                         <img
                           src={profilPerusahaan?.logoUrl || DEFAULT_PT_LOGO_URL}
                           alt={profilPerusahaan?.namaPerusahaan || 'PT. WIJAYA AGRO PERKASA'}
-                          className="w-14 h-14 rounded-2xl bg-black object-contain border border-slate-200 shrink-0"
+                          className="w-14 h-14 rounded-2xl bg-black object-contain border border-slate-200 dark:border-slate-700/80 shrink-0"
                         />
                         <div>
-                          <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
+                          <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 tracking-tight">
                             {profilPerusahaan?.namaPerusahaan || 'PT. WIJAYA AGRO PERKASA'}
                           </h2>
-                          <p className="text-xs text-slate-500 mt-0.5">
+                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                             {profilPerusahaan?.badanHukum || 'PT (Perseroan Terbatas)'} · Tersinkron otomatis ke Kop Surat, Tampilan Bos &amp; Pintasan App
                           </p>
                         </div>
@@ -1296,25 +1306,25 @@ export default function App() {
                     </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1 sm:col-span-2">
-                      <span className="text-[11px] font-semibold text-slate-500">Alamat Kantor &amp; Gudang Operasional</span>
-                      <div className="font-medium text-slate-900">{profilPerusahaan?.alamat || '-'}</div>
+                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-1 sm:col-span-2">
+                      <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Alamat Kantor &amp; Gudang Operasional</span>
+                      <div className="font-medium text-slate-900 dark:text-slate-100">{profilPerusahaan?.alamat || '-'}</div>
                     </div>
-                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
-                      <span className="text-[11px] font-semibold text-slate-500">No. Telepon / WhatsApp</span>
-                      <div className="font-mono font-semibold text-slate-900">{profilPerusahaan?.telepon || '-'}</div>
+                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-1">
+                      <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">No. Telepon / WhatsApp</span>
+                      <div className="font-mono font-semibold text-slate-900 dark:text-slate-100">{profilPerusahaan?.telepon || '-'}</div>
                     </div>
-                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
-                      <span className="text-[11px] font-semibold text-slate-500">Email Resmi</span>
-                      <div className="font-medium text-slate-900">{profilPerusahaan?.email || '-'}</div>
+                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-1">
+                      <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Email Resmi</span>
+                      <div className="font-medium text-slate-900 dark:text-slate-100">{profilPerusahaan?.email || '-'}</div>
                     </div>
-                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
-                      <span className="text-[11px] font-semibold text-slate-500">Penanggung Jawab / Pimpinan</span>
-                      <div className="font-semibold text-slate-900">{profilPerusahaan?.penanggungJawab || '-'}</div>
+                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-1">
+                      <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Penanggung Jawab / Pimpinan</span>
+                      <div className="font-semibold text-slate-900 dark:text-slate-100">{profilPerusahaan?.penanggungJawab || '-'}</div>
                     </div>
-                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
-                      <span className="text-[11px] font-semibold text-slate-500">Rekening Kas / Bank Utama</span>
-                      <div className="font-mono font-semibold text-slate-900">
+                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-1">
+                      <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Rekening Kas / Bank Utama</span>
+                      <div className="font-mono font-semibold text-slate-900 dark:text-slate-100">
                         {(() => {
                           const kode = profilPerusahaan?.rekeningUtama || 'KAS01';
                           const rek = rekeningList.find((r) => r.kode === kode);
@@ -1322,20 +1332,20 @@ export default function App() {
                         })()}
                       </div>
                     </div>
-                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1 sm:col-span-2">
-                      <span className="text-[11px] font-semibold text-slate-500">Catatan Bawah / Kop Nota &amp; Rekening Koran</span>
-                      <div className="text-slate-700 italic">{profilPerusahaan?.catatanHeaderNota || '-'}</div>
+                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-1 sm:col-span-2">
+                      <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Catatan Bawah / Kop Nota &amp; Rekening Koran</span>
+                      <div className="text-slate-700 dark:text-slate-200 italic">{profilPerusahaan?.catatanHeaderNota || '-'}</div>
                     </div>
                   </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 text-xs text-slate-500">
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
                       <span>
                         Setiap perubahan profil langsung menyesuaikan Kop Surat, Tanda Tangan, PDF, &amp; Link Rekening Koran Mitra.
                       </span>
                       <button
                         type="button"
                         onClick={() => setActiveTab('rekening-koran-mitra')}
-                        className="text-emerald-700 hover:text-emerald-900 font-semibold cursor-pointer underline underline-offset-4"
+                        className="text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 dark:hover:text-emerald-300 font-semibold cursor-pointer underline underline-offset-4"
                       >
                         Lihat di Rekening Koran Mitra →
                       </button>
@@ -1343,13 +1353,13 @@ export default function App() {
                   </div>
 
                   {/* Profil & Logo Masing-Masing Divisi Section */}
-                  <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs p-6 sm:p-8 space-y-5">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                  <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xs p-6 sm:p-8 space-y-5">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
                       <div>
-                        <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                        <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
                           Profil &amp; Logo Masing-Masing Divisi ({divisiMasterList.length} Unit)
                         </h3>
-                        <p className="text-xs text-slate-500 mt-0.5">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                           Klik salah satu divisi di bawah untuk memasang atau mengganti logo khusus divisi tersebut (terkoneksi ke Admin &amp; Bos)
                         </p>
                       </div>
@@ -1374,18 +1384,18 @@ export default function App() {
                             setProfilDivisiPresetNama(d.nama);
                             setShowProfilDivisiModal(true);
                           }}
-                          className="p-3.5 rounded-xl bg-slate-50 hover:bg-emerald-50/50 border border-slate-200 hover:border-emerald-300 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
+                          className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-emerald-300 dark:hover:border-emerald-700/80 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             <DivisiLogoAvatar namaDivisi={d.nama} logoUrl={d.logoUrl} size="md" />
                             <div className="min-w-0">
-                              <div className="font-bold text-slate-900 truncate">{d.nama}</div>
-                              <div className="text-[11px] text-slate-500 truncate">
+                              <div className="font-bold text-slate-900 dark:text-slate-100 truncate">{d.nama}</div>
+                              <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                                 PJ: {d.penanggungJawab || '-'} · {d.kodeRekening}
                               </div>
                             </div>
                           </div>
-                          <span className="text-[11px] font-semibold text-emerald-700 shrink-0">
+                          <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 shrink-0">
                             {d.logoUrl ? 'Ubah Logo' : '+ Logo'}
                           </span>
                         </button>
@@ -1601,7 +1611,7 @@ export default function App() {
                   setQuickToastPrinting(false);
                 }
               }}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-[11px] transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 dark:text-slate-50 font-bold text-[11px] transition-colors cursor-pointer disabled:opacity-50"
               title={`Cetak langsung struk thermal ${thermalSettings.paperWidthMm}mm`}
             >
               <Printer className="w-3.5 h-3.5" />
@@ -1666,20 +1676,20 @@ export default function App() {
       {/* Full Tampilan Direct Link Modal */}
       {showFullLinkModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-xl w-full max-w-lg overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
               <div>
-                <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
                   Link Akses Full Tampilan Browser
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Buka aplikasi di tab browser penuh (Desktop / Laptop / Tablet / HP)
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowFullLinkModal(false)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1687,13 +1697,13 @@ export default function App() {
 
             <div className="p-5 space-y-4">
               {/* Primary Shared Preview URL */}
-              <div className="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200/90 space-y-2.5">
+              <div className="p-4 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/40 border border-emerald-200/90 dark:border-emerald-800/70 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-emerald-950">
+                  <span className="text-xs font-bold text-emerald-950 dark:text-emerald-200">
                     Link Utama Full Tampilan (Direkomendasikan)
                   </span>
                 </div>
-                <div className="px-3 py-2 rounded-lg bg-white border border-emerald-200 font-mono text-xs text-slate-800 break-all select-all">
+                <div className="px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/70 font-mono text-xs text-slate-800 dark:text-slate-100 break-all select-all">
                   {ERP_FULL_VIEW_SHARED_URL}
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pt-0.5">
@@ -1709,12 +1719,12 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => handleCopyFullUrl(ERP_FULL_VIEW_SHARED_URL, 'shared')}
-                    className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+                    className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
                   >
                     {copiedLinkType === 'shared' ? (
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                      <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                     ) : (
-                      <Copy className="w-3.5 h-3.5 text-slate-500" />
+                      <Copy className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                     )}
                     <span>{copiedLinkType === 'shared' ? 'Link Tersalin!' : 'Salin Link'}</span>
                   </button>
@@ -1722,13 +1732,13 @@ export default function App() {
               </div>
 
               {/* Dev Environment URL */}
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-700">
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                     Link Alternatif (Mode Pengembangan / Dev)
                   </span>
                 </div>
-                <div className="px-3 py-2 rounded-lg bg-white border border-slate-200 font-mono text-xs text-slate-600 break-all select-all">
+                <div className="px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 font-mono text-xs text-slate-600 dark:text-slate-300 break-all select-all">
                   {ERP_FULL_VIEW_DEV_URL}
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pt-0.5">
@@ -1736,7 +1746,7 @@ export default function App() {
                     href={ERP_FULL_VIEW_DEV_URL}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+                    className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     <span>Buka Link Dev</span>
@@ -1744,12 +1754,12 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => handleCopyFullUrl(ERP_FULL_VIEW_DEV_URL, 'dev')}
-                    className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+                    className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
                   >
                     {copiedLinkType === 'dev' ? (
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                      <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                     ) : (
-                      <Copy className="w-3.5 h-3.5 text-slate-500" />
+                      <Copy className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                     )}
                     <span>{copiedLinkType === 'dev' ? 'Tersalin!' : 'Salin Link Dev'}</span>
                   </button>

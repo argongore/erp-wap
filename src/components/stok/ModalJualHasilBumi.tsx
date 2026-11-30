@@ -723,18 +723,18 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/60 p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl border border-zinc-200 w-full max-w-3xl overflow-hidden my-auto">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-zinc-200 dark:border-slate-700/80 w-full max-w-3xl overflow-hidden my-auto">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-zinc-200 flex items-center justify-between bg-zinc-50/80">
+        <div className="px-5 py-4 border-b border-zinc-200 dark:border-slate-700/80 flex items-center justify-between bg-zinc-50/80 dark:bg-slate-800/60">
           <div className="flex items-center space-x-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300 flex items-center justify-center shrink-0">
               <Truck className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-sm font-bold text-zinc-900 truncate">
+              <h2 className="text-sm font-bold text-zinc-900 dark:text-slate-100 truncate">
                 Muat / Jual Stok Hasil Bumi Keluar Gudang
               </h2>
-              <p className="text-[11px] text-zinc-500 truncate">
+              <p className="text-[11px] text-zinc-500 dark:text-slate-400 truncate">
                 Mendukung Muat Belum Putus Harga (pengurang stok pakai rata-rata beli, uang lewat Uang Masuk) maupun Langsung Putus Harga
               </p>
             </div>
@@ -742,7 +742,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-200/60 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-slate-100 hover:bg-zinc-200/60 dark:hover:bg-slate-700 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -753,15 +753,15 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
           className="p-5 space-y-4 max-h-[84vh] overflow-y-auto text-xs"
         >
           {errorMsg && (
-            <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 flex items-start space-x-2">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+            <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-300 flex items-start space-x-2">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600 dark:text-rose-400" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {/* Mode Skema Penjualan: Belum Putus Harga vs Langsung Putus Harga */}
           <div className="space-y-1.5">
-            <label className="block text-[11px] font-bold text-zinc-800">
+            <label className="block text-[11px] font-bold text-zinc-800 dark:text-slate-100">
               Pilih Skema Penjualan / Muat Hasil Bumi
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -774,19 +774,19 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                 }}
                 className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                   isBelumPutusHarga
-                    ? 'bg-sky-50 border-sky-600 ring-1 ring-sky-600'
-                    : 'bg-white border-zinc-200 hover:bg-zinc-50'
+                    ? 'bg-sky-50 dark:bg-sky-950/40 border-sky-600 ring-1 ring-sky-600'
+                    : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-zinc-900 text-xs">
+                  <span className="font-bold text-zinc-900 dark:text-slate-100 text-xs">
                     1. Belum Putus Harga (Muat Keluar)
                   </span>
-                  <span className="font-mono text-[10px] font-bold text-sky-800">
+                  <span className="font-mono text-[10px] font-bold text-sky-800 dark:text-sky-300">
                     UANG LEWAT UANG MASUK
                   </span>
                 </div>
-                <p className="text-[11px] text-zinc-600 mt-1 leading-snug">
+                <p className="text-[11px] text-zinc-600 dark:text-slate-300 mt-1 leading-snug">
                   Stok langsung dikurangi memakai <strong>Harga Rata-Rata Pembelian</strong>. Saat uang cair dari pembeli/pabrik, input lewat menu <strong>Uang Masuk (+)</strong>.
                 </p>
               </button>
@@ -802,19 +802,19 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                 }}
                 className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                   !isBelumPutusHarga
-                    ? 'bg-emerald-50 border-emerald-600 ring-1 ring-emerald-600'
-                    : 'bg-white border-zinc-200 hover:bg-zinc-50'
+                    ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-600 ring-1 ring-emerald-600'
+                    : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-zinc-900 text-xs">
+                  <span className="font-bold text-zinc-900 dark:text-slate-100 text-xs">
                     2. Sudah Putus Harga (Langsung Deal)
                   </span>
-                  <span className="font-mono text-[10px] font-bold text-emerald-800">
+                  <span className="font-mono text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
                     TUNAI / BANK / BON / SINKRON
                   </span>
                 </div>
-                <p className="text-[11px] text-zinc-600 mt-1 leading-snug">
+                <p className="text-[11px] text-zinc-600 dark:text-slate-300 mt-1 leading-snug">
                   Harga jual per Kg sudah deal sekarang. Otomatis menambah Kas/Bank PT atau mencatat Piutang Mitra.
                 </p>
               </button>
@@ -822,15 +822,15 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
           </div>
 
           {deleteSuccessMsg && (
-            <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center justify-between gap-2">
+            <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-300 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <span className="font-semibold">{deleteSuccessMsg}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setDeleteSuccessMsg('')}
-                className="text-emerald-700 hover:underline font-semibold cursor-pointer"
+                className="text-emerald-700 dark:text-emerald-300 hover:underline font-semibold cursor-pointer"
               >
                 Tutup
               </button>
@@ -841,14 +841,14 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-2 space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <label className="block text-[11px] font-semibold text-zinc-700">
+                <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200">
                   Komoditas Hasil Bumi di Gudang
                 </label>
                 {selectedKomoditas && (
                   <button
                     type="button"
                     onClick={() => setConfirmDeleteHb((prev) => !prev)}
-                    className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 hover:text-rose-900 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 dark:text-rose-300 hover:text-rose-900 dark:hover:text-rose-300 cursor-pointer"
                     title="Hapus komoditas hasil bumi ini jika sudah tidak berjalan"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -863,7 +863,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                   setConfirmDeleteHb(false);
                   setStepVerifikasi(false);
                 }}
-                className="w-full px-3 py-2 rounded-lg border border-zinc-300 bg-white text-zinc-900 font-medium focus:outline-none focus:border-emerald-600"
+                className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 font-medium focus:outline-none focus:border-emerald-600"
               >
                 {activeKomoditas.map((hb) => (
                   <option key={hb.kode} value={hb.kode}>
@@ -873,11 +873,11 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
               </select>
 
               {confirmDeleteHb && selectedKomoditas && (
-                <div className="p-3 rounded-lg bg-rose-50 border border-rose-300 space-y-2 text-rose-950">
+                <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-700/80 space-y-2 text-rose-950 dark:text-rose-200">
                   <div className="font-bold text-xs">
                     Hapus Hasil Bumi &ldquo;{selectedKomoditas.nama} ({selectedKomoditas.kode})&rdquo;?
                   </div>
-                  <p className="text-[11px] text-rose-800 leading-relaxed">
+                  <p className="text-[11px] text-rose-800 dark:text-rose-300 leading-relaxed">
                     Gunakan opsi ini jika komoditas hasil bumi sudah tidak berjalan. Histori nota pembelian/penjualan lama tetap tersimpan aman di pembukuan.
                   </p>
                   <div className="flex items-center justify-end gap-2">
@@ -885,7 +885,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                       type="button"
                       disabled={deletingHb}
                       onClick={() => setConfirmDeleteHb(false)}
-                      className="px-3 py-1.5 rounded-md bg-white border border-zinc-300 text-zinc-700 font-semibold cursor-pointer"
+                      className="px-3 py-1.5 rounded-md bg-white dark:bg-slate-900 border border-zinc-300 dark:border-slate-700 text-zinc-700 dark:text-slate-200 font-semibold cursor-pointer"
                     >
                       Batal
                     </button>
@@ -904,14 +904,14 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+              <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                 Tanggal Muat / Jual
               </label>
               <input
                 type="date"
                 value={tanggalInput}
                 onChange={(e) => setTanggalInput(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-zinc-300 bg-white text-zinc-900 font-mono tabular-nums focus:outline-none focus:border-emerald-600"
+                className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 font-mono tabular-nums focus:outline-none focus:border-emerald-600"
               />
             </div>
           </div>
@@ -920,10 +920,10 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
             <div className="sm:col-span-5 space-y-1">
               <div className="flex items-center justify-between">
-                <label className="text-[11px] font-semibold text-zinc-700">
+                <label className="text-[11px] font-semibold text-zinc-700 dark:text-slate-200">
                   Nama Muat / Pembeli (Contoh: ARYA)
                 </label>
-                <div className="inline-flex rounded-md border border-zinc-200 bg-zinc-100 p-0.5 text-[10px]">
+                <div className="inline-flex rounded-md border border-zinc-200 dark:border-slate-700/80 bg-zinc-100 dark:bg-slate-800 p-0.5 text-[10px]">
                   <button
                     type="button"
                     onClick={() => {
@@ -931,7 +931,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                       if (metodePembayaran === 'PIUTANG') setMetodePembayaran('TRANSFER');
                     }}
                     className={`px-2 py-0.5 rounded font-semibold cursor-pointer ${
-                      modePembeli === 'MANUAL' ? 'bg-white text-zinc-900 shadow-2xs' : 'text-zinc-600'
+                      modePembeli === 'MANUAL' ? 'bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 shadow-2xs' : 'text-zinc-600 dark:text-slate-300'
                     }`}
                   >
                     Ketik Nama
@@ -940,7 +940,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                     type="button"
                     onClick={() => setModePembeli('MITRA')}
                     className={`px-2 py-0.5 rounded font-semibold cursor-pointer ${
-                      modePembeli === 'MITRA' ? 'bg-white text-zinc-900 shadow-2xs' : 'text-zinc-600'
+                      modePembeli === 'MITRA' ? 'bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 shadow-2xs' : 'text-zinc-600 dark:text-slate-300'
                     }`}
                   >
                     Mitra
@@ -954,13 +954,13 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                   placeholder="Contoh: ARYA / Pabrik / Bandar..."
                   value={namaPembeliManual}
                   onChange={(e) => setNamaPembeliManual(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-zinc-300 text-zinc-900 font-semibold focus:outline-none focus:border-emerald-600"
+                  className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 text-zinc-900 dark:text-slate-100 font-semibold focus:outline-none focus:border-emerald-600"
                 />
               ) : (
                 <select
                   value={idMitra}
                   onChange={(e) => setIdMitra(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-zinc-300 bg-white text-zinc-900 font-semibold focus:outline-none focus:border-emerald-600"
+                  className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 font-semibold focus:outline-none focus:border-emerald-600"
                 >
                   {activeMitra.map((m) => (
                     <option key={m.id} value={m.id}>
@@ -973,7 +973,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
 
             <div className="sm:col-span-2">
               <div className="flex items-center justify-between mb-1">
-                <label className="text-[11px] font-semibold text-zinc-700">Tonase Awal (Kg)</label>
+                <label className="text-[11px] font-semibold text-zinc-700 dark:text-slate-200">Tonase Awal (Kg)</label>
                 {readyGudangKg > 0 && (
                   <button
                     type="button"
@@ -981,7 +981,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                       setBeratKotorStr(String(readyGudangKg));
                       setPotonganRafaksiStr('0');
                     }}
-                    className="text-[10px] font-semibold text-emerald-700 hover:underline cursor-pointer"
+                    className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 hover:underline cursor-pointer"
                   >
                     = Stok
                   </button>
@@ -999,13 +999,13 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                     setBeratKotorStr(e.target.value);
                     setStepVerifikasi(false);
                   }}
-                  className="w-full pl-8 pr-2 py-2 rounded-lg border border-zinc-300 font-mono tabular-nums font-bold text-zinc-900 focus:outline-none focus:border-emerald-600"
+                  className="w-full pl-8 pr-2 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 font-mono tabular-nums font-bold text-zinc-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
                 />
               </div>
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-[11px] font-semibold text-sky-900 mb-1">
+              <label className="block text-[11px] font-semibold text-sky-900 dark:text-sky-200 mb-1">
                 Tonase Akhir (Kg) {isBelumPutusHarga ? '(Opsional)' : ''}
               </label>
               <input
@@ -1018,21 +1018,21 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                   setTonaseAkhirStr(e.target.value);
                   setStepVerifikasi(false);
                 }}
-                className="w-full px-2.5 py-2 rounded-lg border border-sky-400 bg-sky-50/50 font-mono tabular-nums font-bold text-sky-900 focus:outline-none focus:border-sky-600"
+                className="w-full px-2.5 py-2 rounded-lg border border-sky-400 bg-sky-50/50 dark:bg-sky-950/40 font-mono tabular-nums font-bold text-sky-900 dark:text-sky-200 focus:outline-none focus:border-sky-600"
               />
               {susutPerjalananKg !== 0 ? (
-                <div className="text-[10px] font-semibold text-amber-700 mt-0.5">
+                <div className="text-[10px] font-semibold text-amber-700 dark:text-amber-300 mt-0.5">
                   Susut: {susutPerjalananKg} Kg
                 </div>
               ) : isBelumPutusHarga ? (
-                <div className="text-[10px] text-zinc-500 mt-0.5">
+                <div className="text-[10px] text-zinc-500 dark:text-slate-400 mt-0.5">
                   Bisa diisi nanti saat cair di Uang Masuk
                 </div>
               ) : null}
             </div>
 
             <div className="sm:col-span-1">
-              <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+              <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                 Rafaksi (%)
               </label>
               <input
@@ -1046,14 +1046,14 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                   setPotonganRafaksiStr(e.target.value);
                   setStepVerifikasi(false);
                 }}
-                className="w-full px-2.5 py-2 rounded-lg border border-zinc-300 font-mono tabular-nums text-zinc-900 focus:outline-none focus:border-emerald-600"
+                className="w-full px-2.5 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 font-mono tabular-nums text-zinc-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
               />
             </div>
 
             <div className="sm:col-span-2">
               <>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="text-[11px] font-semibold text-zinc-700 truncate">
+                    <label className="text-[11px] font-semibold text-zinc-700 dark:text-slate-200 truncate">
                       Harga Deal/Kg
                     </label>
                     {modalRataRataHitungOtomatis > 0 && (
@@ -1062,7 +1062,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                         onClick={() =>
                           setHargaJualDisplay(modalRataRataHitungOtomatis.toLocaleString('id-ID'))
                         }
-                        className="text-[10px] font-semibold text-emerald-700 hover:underline cursor-pointer"
+                        className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 hover:underline cursor-pointer"
                       >
                         =Modal
                       </button>
@@ -1078,7 +1078,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                       setHargaJualDisplay(num > 0 ? num.toLocaleString('id-ID') : '');
                       setStepVerifikasi(false);
                     }}
-                    className="w-full px-2.5 py-2 rounded-lg border border-zinc-300 font-mono tabular-nums font-bold text-zinc-900 focus:outline-none focus:border-emerald-600"
+                    className="w-full px-2.5 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 font-mono tabular-nums font-bold text-zinc-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
                   />
                 </>
             </div>
@@ -1086,14 +1086,14 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
 
           {/* Pemilih Kondisi Sisa Stok Gudang Setelah Muat (3 Mode: Normal/Minus, Sisa Fisik Aktual, Habis Muat Susut) */}
           {beratBersih > 0 && (
-            <div className="rounded-xl border border-zinc-300 bg-zinc-50/80 p-3 space-y-2.5">
+            <div className="rounded-xl border border-zinc-300 dark:border-slate-700 bg-zinc-50/80 dark:bg-slate-800/60 p-3 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] font-bold text-zinc-900">
+                <span className="text-[11px] font-bold text-zinc-900 dark:text-slate-100">
                   Kondisi Sisa Stok Gudang Tepat Setelah Muat Tanggal{' '}
                   {tanggalInput ? tanggalInput.split('-').reverse().join('/') : '-'}
                 </span>
                 {mutasiSetelahTanggalKg !== 0 && (
-                  <span className="text-[10px] font-mono font-semibold text-sky-800 bg-sky-100 border border-sky-200 px-2 py-0.5 rounded">
+                  <span className="text-[10px] font-mono font-semibold text-sky-800 dark:text-sky-300 bg-sky-100 dark:bg-sky-900/40 border border-sky-200 dark:border-sky-800/70 px-2 py-0.5 rounded">
                     Stok Buku Tgl Ini: {formatKgSpreadsheet(readyGudangKg)} Kg · Beli Setelah Tgl Ini: {mutasiSetelahTanggalKg > 0 ? '+' : ''}
                     {formatKgSpreadsheet(mutasiSetelahTanggalKg)} Kg
                   </span>
@@ -1110,15 +1110,15 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                   className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
                     modeSisaGudang === 'NORMAL'
                       ? melebihiStok
-                        ? 'bg-amber-50 border-amber-500 ring-1 ring-amber-500'
-                        : 'bg-emerald-50 border-emerald-600 ring-1 ring-emerald-600'
-                      : 'bg-white border-zinc-200 hover:bg-zinc-50'
+                        ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 ring-1 ring-amber-500'
+                        : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-600 ring-1 ring-emerald-600'
+                      : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                   }`}
                 >
-                  <div className="text-[11px] font-bold text-zinc-900">
+                  <div className="text-[11px] font-bold text-zinc-900 dark:text-slate-100">
                     {melebihiStok ? '1. Biarkan Buku Minus' : '1. Normal (Sisa Buku)'}
                   </div>
-                  <div className="text-[10px] text-zinc-600 mt-0.5 leading-snug">
+                  <div className="text-[10px] text-zinc-600 dark:text-slate-300 mt-0.5 leading-snug">
                     {melebihiStok
                       ? `Stok buku menjadi ${formatKgSpreadsheet(expectedSisaBukuKg)} Kg (tanpa diblokir & tanpa dipaksa 0 Kg).`
                       : `Sisa otomatis ${formatKgSpreadsheet(expectedSisaBukuKg)} Kg lanjut ke siklus berikutnya.`}
@@ -1133,14 +1133,14 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                   }}
                   className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
                     modeSisaGudang === 'SISA_FISIK_AKTUAL'
-                      ? 'bg-indigo-50 border-indigo-600 ring-1 ring-indigo-600'
-                      : 'bg-white border-zinc-200 hover:bg-zinc-50'
+                      ? 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-600 ring-1 ring-indigo-600'
+                      : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                   }`}
                 >
-                  <div className="text-[11px] font-bold text-indigo-950">
+                  <div className="text-[11px] font-bold text-indigo-950 dark:text-indigo-200">
                     2. Input Sisa Fisik Gudang
                   </div>
-                  <div className="text-[10px] text-zinc-600 mt-0.5 leading-snug">
+                  <div className="text-[10px] text-zinc-600 dark:text-slate-300 mt-0.5 leading-snug">
                     Barang fisik masih ada di gudang (mis. 750 Kg). Selisih minus buku otomatis tercatat di rekapan antar komoditas!
                   </div>
                 </button>
@@ -1153,24 +1153,24 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                   }}
                   className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
                     modeSisaGudang === 'HABIS_MUAT'
-                      ? 'bg-rose-50 border-rose-600 ring-1 ring-rose-600'
-                      : 'bg-white border-zinc-200 hover:bg-zinc-50'
+                      ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-600 ring-1 ring-rose-600'
+                      : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                   }`}
                 >
-                  <div className="text-[11px] font-bold text-rose-950">
+                  <div className="text-[11px] font-bold text-rose-950 dark:text-rose-200">
                     3. Gudang Habis Muat (0 Kg)
                   </div>
-                  <div className="text-[10px] text-zinc-600 mt-0.5 leading-snug">
+                  <div className="text-[10px] text-zinc-600 dark:text-slate-300 mt-0.5 leading-snug">
                     Kloter dikuras habis jadi 0 Kg. Selisih kurang masuk <strong>SUSUT</strong> (dipakai saat STIK/KA selesai muat).
                   </div>
                 </button>
               </div>
 
               {modeSisaGudang === 'SISA_FISIK_AKTUAL' && (
-                <div className="p-3 rounded-lg bg-indigo-50/70 border border-indigo-200 space-y-2">
+                <div className="p-3 rounded-lg bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/70 space-y-2">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
                     <div>
-                      <label className="block text-[11px] font-bold text-indigo-950 mb-1">
+                      <label className="block text-[11px] font-bold text-indigo-950 dark:text-indigo-200 mb-1">
                         Sisa Fisik Aktual di Gudang Tepat Setelah Muat Ini (Kg)
                       </label>
                       <input
@@ -1183,30 +1183,30 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                           setSisaFisikAktualStr(e.target.value);
                           setStepVerifikasi(false);
                         }}
-                        className="w-full px-3 py-2 rounded-lg border border-indigo-400 bg-white font-mono tabular-nums font-bold text-indigo-950 focus:outline-none focus:border-indigo-700"
+                        className="w-full px-3 py-2 rounded-lg border border-indigo-400 bg-white dark:bg-slate-900 font-mono tabular-nums font-bold text-indigo-950 dark:text-indigo-200 focus:outline-none focus:border-indigo-700"
                       />
                     </div>
                     <div className="text-[11px] space-y-1 font-mono tabular-nums">
                       {parsedSisaFisikAktual !== null ? (
                         <>
                           {lebihMuatPreviewKg > 0 ? (
-                            <div className="text-amber-900 bg-amber-100 border border-amber-300 px-2.5 py-1.5 rounded font-bold">
+                            <div className="text-amber-900 dark:text-amber-200 bg-amber-100 dark:bg-amber-900/40 border border-amber-300 dark:border-amber-700/80 px-2.5 py-1.5 rounded font-bold">
                               Selisih Lebih Muat / Minus Buku: +{formatKgSpreadsheet(lebihMuatPreviewKg)} Kg
-                              <span className="block font-sans font-normal text-[10px] text-amber-800">
+                              <span className="block font-sans font-normal text-[10px] text-amber-800 dark:text-amber-300">
                                 (Indikasi masuk dari grade/komoditas lain — otomatis muncul di Rekapan Saling Melengkapi)
                               </span>
                             </div>
                           ) : susutKurangPreviewKg > 0 ? (
-                            <div className="text-rose-900 bg-rose-100 border border-rose-300 px-2.5 py-1.5 rounded font-bold">
+                            <div className="text-rose-900 dark:text-rose-200 bg-rose-100 dark:bg-rose-900/40 border border-rose-300 dark:border-rose-700/80 px-2.5 py-1.5 rounded font-bold">
                               Selisih Susut / Kurang Fisik: -{formatKgSpreadsheet(susutKurangPreviewKg)} Kg
                             </div>
                           ) : (
-                            <div className="text-emerald-900 bg-emerald-100 border border-emerald-300 px-2.5 py-1.5 rounded font-bold">
+                            <div className="text-emerald-900 dark:text-emerald-200 bg-emerald-100 dark:bg-emerald-900/40 border border-emerald-300 dark:border-emerald-700/80 px-2.5 py-1.5 rounded font-bold">
                               Klop dengan Stok Buku (Selisih 0 Kg)
                             </div>
                           )}
                           {mutasiSetelahTanggalKg !== 0 && (
-                            <div className="text-[10px] text-indigo-900 font-sans">
+                            <div className="text-[10px] text-indigo-900 dark:text-indigo-200 font-sans">
                               Estimasi Ready Gudang Hari Ini:{' '}
                               <strong className="font-mono">
                                 {formatKgSpreadsheet(parsedSisaFisikAktual)} + {formatKgSpreadsheet(mutasiSetelahTanggalKg)} ={' '}
@@ -1216,7 +1216,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                           )}
                         </>
                       ) : (
-                        <div className="text-indigo-800 font-sans">
+                        <div className="text-indigo-800 dark:text-indigo-300 font-sans">
                           Isi estimasi sisa fisik di gudang tepat setelah muat (contoh: <strong>750</strong> Kg).
                         </div>
                       )}
@@ -1226,11 +1226,11 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
               )}
 
               {modeSisaGudang === 'NORMAL' && melebihiStok && (
-                <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-950 text-[11px] leading-relaxed">
+                <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/80 text-amber-950 dark:text-amber-200 text-[11px] leading-relaxed">
                   <strong>Info Muat Melebihi Buku:</strong> Muat{' '}
                   <strong className="font-mono">{formatKgSpreadsheet(beratBersih)} Kg</strong> lebih besar dari stok buku per tanggal muat (
                   <strong className="font-mono">{formatKgSpreadsheet(readyGudangKg)} Kg</strong>). Stok buku akan tercatat{' '}
-                  <strong className="font-mono text-rose-700">{formatKgSpreadsheet(sisaSetelahMuatKg)} Kg</strong> dan selisih{' '}
+                  <strong className="font-mono text-rose-700 dark:text-rose-300">{formatKgSpreadsheet(sisaSetelahMuatKg)} Kg</strong> dan selisih{' '}
                   <strong className="font-mono">+{formatKgSpreadsheet(lebihMuatPreviewKg)} Kg</strong> masuk ke Rekapan Selisih Antar Komoditas.
                   {mutasiSetelahTanggalKg !== 0 && (
                     <span>
@@ -1245,25 +1245,25 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
 
           {/* Informasi Siklus Muat Berjalan (Moving Average) */}
           {movingAvg?.adaPenjualanSebelumnya && (
-            <div className="p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-950 text-xs flex flex-col gap-1.5 shadow-sm">
+            <div className="p-3 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70 text-sky-950 dark:text-sky-200 text-xs flex flex-col gap-1.5 shadow-sm">
               <div className="font-bold flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-sky-600"></span>
                   Siklus Stok Berjalan per {tanggalInput ? tanggalInput.split('-').reverse().join('/') : 'Saat Ini'}
                 </span>
-                <span className="text-[11px] text-sky-700">Muat Terakhir: {movingAvg.tanggalMuatTerakhir || '-'}</span>
+                <span className="text-[11px] text-sky-700 dark:text-sky-300">Muat Terakhir: {movingAvg.tanggalMuatTerakhir || '-'}</span>
               </div>
-              <div className="text-[11px] text-zinc-700 leading-relaxed font-mono">
+              <div className="text-[11px] text-zinc-700 dark:text-slate-200 leading-relaxed font-mono">
                 Basis Sisa Muat Terakhir:{' '}
-                <strong className="text-zinc-900">{formatKgSpreadsheet(movingAvg.sisaStokMuatTerakhirKg)} Kg</strong> @{' '}
-                <strong className="text-zinc-900">{formatRupiah(movingAvg.rataRataMuatTerakhir)}</strong>
+                <strong className="text-zinc-900 dark:text-slate-100">{formatKgSpreadsheet(movingAvg.sisaStokMuatTerakhirKg)} Kg</strong> @{' '}
+                <strong className="text-zinc-900 dark:text-slate-100">{formatRupiah(movingAvg.rataRataMuatTerakhir)}</strong>
                 {' + '}
                 Pembelian Baru:{' '}
-                <strong className="text-zinc-900">{formatKgSpreadsheet(movingAvg.pembelianBaruSetelahMuatKg)} Kg</strong> ({movingAvg.pembelianBaruSetelahMuatCount} nota = {formatRupiah(movingAvg.pembelianBaruSetelahMuatRp)})
+                <strong className="text-zinc-900 dark:text-slate-100">{formatKgSpreadsheet(movingAvg.pembelianBaruSetelahMuatKg)} Kg</strong> ({movingAvg.pembelianBaruSetelahMuatCount} nota = {formatRupiah(movingAvg.pembelianBaruSetelahMuatRp)})
                 {' → '}
                 Ready Buku Tgl Ini:{' '}
-                <strong className="text-sky-800 font-bold">{formatKgSpreadsheet(movingAvg.stokReadyKg)} Kg</strong> @{' '}
-                <strong className="text-sky-800 font-bold">{formatRupiah(movingAvg.rataRataModalTerkini)}</strong>
+                <strong className="text-sky-800 dark:text-sky-300 font-bold">{formatKgSpreadsheet(movingAvg.stokReadyKg)} Kg</strong> @{' '}
+                <strong className="text-sky-800 dark:text-sky-300 font-bold">{formatRupiah(movingAvg.rataRataModalTerkini)}</strong>
               </div>
             </div>
           )}
@@ -1283,7 +1283,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-xs border-collapse">
                 <thead>
-                  <tr className="bg-zinc-100 border-b border-zinc-400 text-[10px] font-bold uppercase text-zinc-700">
+                  <tr className="bg-zinc-100 dark:bg-slate-800 border-b border-zinc-400 text-[10px] font-bold uppercase text-zinc-700 dark:text-slate-200">
                     <th className="py-2 px-3 text-left border-r border-zinc-400">
                       Nama / Keterangan
                     </th>
@@ -1293,7 +1293,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                     <th className="py-2 px-3 text-right">Jumlah (Rp)</th>
                   </tr>
                 </thead>
-                <tbody className="font-mono tabular-nums text-zinc-950">
+                <tbody className="font-mono tabular-nums text-zinc-950 dark:text-slate-50">
                   {/* Baris 1: JUMLAH (Hijau #6AA84F) */}
                   <tr className="bg-[#6AA84F] border-b border-zinc-700 font-bold">
                     <td className="py-2 px-3 font-sans font-bold text-center border-r border-zinc-700">
@@ -1339,7 +1339,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                   {/* Baris 3: SISA (Biru #00B0F0 / Rose jika minus) */}
                   <tr
                     className={`${
-                      sisaSetelahMuatKg < 0 ? 'bg-rose-200 text-rose-950' : 'bg-[#00B0F0]'
+                      sisaSetelahMuatKg < 0 ? 'bg-rose-200 dark:bg-rose-900/60 text-rose-950 dark:text-rose-200' : 'bg-[#00B0F0]'
                     } border-b border-zinc-700 font-bold`}
                   >
                     <td className="py-2 px-3 font-sans font-bold text-center border-r border-zinc-700">
@@ -1363,7 +1363,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
 
                   {/* Baris 4: LEBIH MUAT / MINUS BUKU (Amber) atau SUSUT (Merah #FF0000) */}
                   {lebihMuatPreviewKg > 0 ? (
-                    <tr className="bg-amber-300 text-amber-950 font-bold">
+                    <tr className="bg-amber-300 text-amber-950 dark:text-amber-200 font-bold">
                       <td className="py-2 px-3 font-sans font-extrabold text-center border-r border-zinc-700">
                         LEBIH MUAT / MINUS BUKU (INDIKASI GRADE LAIN)
                       </td>
@@ -1381,7 +1381,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                       </td>
                     </tr>
                   ) : (
-                    <tr className="bg-[#FF0000] text-zinc-950 font-bold">
+                    <tr className="bg-[#FF0000] text-zinc-950 dark:text-slate-50 font-bold">
                       <td className="py-2 px-3 font-sans font-bold text-center border-r border-zinc-700">
                         SUSUT
                       </td>
@@ -1399,23 +1399,23 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
           </div>
 
           {/* Rekapan Penjualan Buyer (Terpisah dari Mutasi Stok Gudang) */}
-          <div className="rounded-xl border border-emerald-300 bg-emerald-50/70 p-3.5 space-y-2">
+          <div className="rounded-xl border border-emerald-300 dark:border-emerald-700/80 bg-emerald-50/70 dark:bg-emerald-950/40 p-3.5 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-900">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-900 dark:text-emerald-200">
                 Rekapan Penjualan Buyer (Tonase Akhir × Harga Buyer)
               </span>
-              <span className="text-[11px] font-mono font-bold text-emerald-800">
+              <span className="text-[11px] font-mono font-bold text-emerald-800 dark:text-emerald-300">
                 Modal Gudang: {formatRupiah(nilaiPengurangStokMuatRp)}
               </span>
             </div>
             <div className="grid grid-cols-3 gap-2 text-xs font-mono tabular-nums">
-              <div className="bg-white p-2 rounded-lg border border-emerald-200">
-                <div className="text-[10px] font-sans text-zinc-500">Tonase Akhir</div>
-                <div className="font-bold text-zinc-900">{formatKgSpreadsheet(beratPenentuHarga)} Kg</div>
+              <div className="bg-white dark:bg-slate-900 p-2 rounded-lg border border-emerald-200 dark:border-emerald-800/70">
+                <div className="text-[10px] font-sans text-zinc-500 dark:text-slate-400">Tonase Akhir</div>
+                <div className="font-bold text-zinc-900 dark:text-slate-100">{formatKgSpreadsheet(beratPenentuHarga)} Kg</div>
               </div>
-              <div className="bg-white p-2 rounded-lg border border-emerald-200">
-                <div className="text-[10px] font-sans text-zinc-500">Harga Buyer / Kg</div>
-                <div className="font-bold text-zinc-900">{formatRupiah(parseRupiahInput(hargaJualDisplay))}</div>
+              <div className="bg-white dark:bg-slate-900 p-2 rounded-lg border border-emerald-200 dark:border-emerald-800/70">
+                <div className="text-[10px] font-sans text-zinc-500 dark:text-slate-400">Harga Buyer / Kg</div>
+                <div className="font-bold text-zinc-900 dark:text-slate-100">{formatRupiah(parseRupiahInput(hargaJualDisplay))}</div>
               </div>
               <div className="bg-emerald-900 text-white p-2 rounded-lg">
                 <div className="text-[10px] font-sans text-emerald-200">Total Uang Buyer</div>
@@ -1428,13 +1428,13 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
 
           {/* Info Tambahan Sesuai Mode */}
           {isBelumPutusHarga ? (
-            <div className="p-3 rounded-xl bg-sky-50 border border-sky-200 flex items-start space-x-2.5 text-sky-950">
-              <ArrowDownLeft className="w-4 h-4 text-sky-700 shrink-0 mt-0.5" />
+            <div className="p-3 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70 flex items-start space-x-2.5 text-sky-950 dark:text-sky-200">
+              <ArrowDownLeft className="w-4 h-4 text-sky-700 dark:text-sky-300 shrink-0 mt-0.5" />
               <div className="space-y-0.5 leading-relaxed">
                 <div className="font-bold text-xs">
                   Alur Pencairan Uang Hasil Penjualan Lewat Menu &ldquo;Uang Masuk&rdquo;
                 </div>
-                <p className="text-[11px] text-sky-900/90">
+                <p className="text-[11px] text-sky-900/90 dark:text-sky-200">
                   Saat disimpan sekarang, stok gudang berkurang <strong>{formatKgSpreadsheet(beratBersih)} Kg</strong> dengan nilai pengurang stok rata-rata beli <strong>{formatRupiah(nilaiPengurangStokMuatRp)}</strong> dan kas masuk tercatat <strong>Rp 0</strong>. Ketika harga sudah putus / uang diterima dari <strong>{buyerLabel}</strong>, pilih nota ini di menu <strong>Uang Masuk (+)</strong>.
                 </p>
               </div>
@@ -1443,7 +1443,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
             <div className="space-y-3">
 
               <div className="space-y-2">
-                <label className="block text-[11px] font-semibold text-zinc-700">
+                <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200">
                   Metode Penerimaan Pembayaran (Putus Harga)
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -1461,7 +1461,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                           ? mtd === 'SINKRON'
                             ? 'bg-indigo-700 text-white border-indigo-700'
                             : 'bg-emerald-700 text-white border-emerald-700'
-                          : 'bg-white text-zinc-700 border-zinc-300 hover:bg-zinc-50'
+                          : 'bg-white dark:bg-slate-900 text-zinc-700 dark:text-slate-200 border-zinc-300 dark:border-slate-700 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                       }`}
                     >
                       {mtd === 'TUNAI'
@@ -1479,7 +1479,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                   <select
                     value={rekeningTujuan}
                     onChange={(e) => setRekeningTujuan(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-zinc-300 bg-white text-zinc-900 focus:outline-none focus:border-emerald-600"
+                    className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
                   >
                     {bankAccounts.map((rek) => (
                       <option key={rek.kode} value={rek.kode}>
@@ -1509,8 +1509,8 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
           />
 
           {/* Opsi Penjualan Menggunakan PT (Komisi Jasa Penjualan) */}
-          <div className="p-3 rounded-xl border border-sky-200 bg-sky-50/60 space-y-2.5">
-            <label className="flex items-center gap-2 text-xs font-bold text-sky-900 cursor-pointer">
+          <div className="p-3 rounded-xl border border-sky-200 dark:border-sky-800/70 bg-sky-50/60 dark:bg-sky-950/40 space-y-2.5">
+            <label className="flex items-center gap-2 text-xs font-bold text-sky-900 dark:text-sky-200 cursor-pointer">
               <input
                 type="checkbox"
                 checked={pakaiPtKomisi}
@@ -1519,13 +1519,13 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
               />
               <span>Penjualan Menggunakan PT (Ada Komisi Jasa Penjualan PT)</span>
             </label>
-            <p className="text-[11px] text-sky-800">
+            <p className="text-[11px] text-sky-800 dark:text-sky-300">
               Jika dicentang, <strong>Komisi PT</strong> masuk ke arus kas <strong>PT Wijaya Agro Perkasa</strong>, sedangkan hasil penjualan tetap masuk arus kas <strong>GWA</strong>. Jika tidak dicentang, seluruh arus kas fokus di <strong>GWA</strong>.
             </p>
             {pakaiPtKomisi && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div>
-                  <label className="block text-[11px] font-semibold text-sky-900 mb-1">
+                  <label className="block text-[11px] font-semibold text-sky-900 dark:text-sky-200 mb-1">
                     Nominal Komisi PT (Rp)
                   </label>
                   <input
@@ -1533,17 +1533,17 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                     value={komisiPtNominal || ''}
                     onChange={(e) => setKomisiPtNominal(Number(e.target.value) || 0)}
                     placeholder="Contoh: 400000"
-                    className="w-full px-3 py-1.5 rounded-lg border border-sky-300 text-xs font-mono font-bold bg-white"
+                    className="w-full px-3 py-1.5 rounded-lg border border-sky-300 dark:border-sky-700/80 text-xs font-mono font-bold bg-white dark:bg-slate-900"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-sky-900 mb-1">
+                  <label className="block text-[11px] font-semibold text-sky-900 dark:text-sky-200 mb-1">
                     Rekening Tujuan Komisi PT
                   </label>
                   <select
                     value={rekeningKomisiPt}
                     onChange={(e) => setRekeningKomisiPt(e.target.value)}
-                    className="w-full px-3 py-1.5 rounded-lg border border-sky-300 text-xs font-semibold bg-white"
+                    className="w-full px-3 py-1.5 rounded-lg border border-sky-300 dark:border-sky-700/80 text-xs font-semibold bg-white dark:bg-slate-900"
                   >
                     {bankAccounts.map((r) => (
                       <option key={r.kode} value={r.kode}>
@@ -1557,9 +1557,9 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
           </div>
 
           {/* Opsi Masukkan ke Rekap Kontrak CTR (REKAP CTR WAP) */}
-          <div className="p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/50 space-y-2.5">
+          <div className="p-3.5 rounded-xl border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/50 dark:bg-indigo-950/40 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="flex items-center gap-2 text-xs font-bold text-indigo-950 cursor-pointer select-none">
+              <label className="flex items-center gap-2 text-xs font-bold text-indigo-950 dark:text-indigo-200 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={masukRekapCtr}
@@ -1574,9 +1574,9 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                       if (firstActive) handleSelectCtr(firstActive.ctr.id);
                     }
                   }}
-                  className="rounded border-indigo-400 text-indigo-700 focus:ring-indigo-600"
+                  className="rounded border-indigo-400 text-indigo-700 dark:text-indigo-300 focus:ring-indigo-600"
                 />
-                <FileSpreadsheet className="w-3.5 h-3.5 text-indigo-700 shrink-0" />
+                <FileSpreadsheet className="w-3.5 h-3.5 text-indigo-700 dark:text-indigo-300 shrink-0" />
                 <span>Masukkan ke Rekap Kontrak CTR (REKAP CTR WAP)</span>
               </label>
               {masukRekapCtr && (
@@ -1599,7 +1599,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
               )}
             </div>
 
-            <p className="text-[11px] text-indigo-800 leading-relaxed">
+            <p className="text-[11px] text-indigo-800 dark:text-indigo-300 leading-relaxed">
               {isKomoditasKopi ? (
                 <>
                   Direkomendasikan untuk pengiriman <strong>Kopi Gudang</strong> ke eksportir (LDC/SKA) agar langsung masuk baris <strong>STOK HB (PT WAP)</strong> di nomor kontrak CTR terpilih — dan saat putus harga / cair lewat <strong>Uang Masuk (+)</strong>, tonase akhir &amp; harga otomatis ikut tersinkron ke CTR.
@@ -1614,13 +1614,13 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
             {masukRekapCtr && (
               <div className="space-y-2.5 pt-0.5">
                 <div>
-                  <label className="block text-[11px] font-semibold text-indigo-950 mb-1">
+                  <label className="block text-[11px] font-semibold text-indigo-950 dark:text-indigo-200 mb-1">
                     Pilih Nomor Kontrak CTR Tujuan *
                   </label>
                   <select
                     value={selectedCtrId}
                     onChange={(e) => handleSelectCtr(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-indigo-300 bg-white text-xs font-semibold text-zinc-900 focus:outline-none focus:border-indigo-600"
+                    className="w-full px-3 py-2 rounded-lg border border-indigo-300 dark:border-indigo-700/80 bg-white dark:bg-slate-900 text-xs font-semibold text-zinc-900 dark:text-slate-100 focus:outline-none focus:border-indigo-600"
                   >
                     <option value="">-- Pilih Kontrak CTR --</option>
                     {ctrOptionsWithMetrics.some((x) => !x.isSelesai) && (
@@ -1659,13 +1659,13 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
 
                 {/* Inline Quick Add Kontrak Baru */}
                 {showQuickAddCtr && (
-                  <div className="p-3 rounded-lg bg-white border border-indigo-200 space-y-2.5">
-                    <div className="text-[11px] font-bold text-indigo-950">
+                  <div className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800/70 space-y-2.5">
+                    <div className="text-[11px] font-bold text-indigo-950 dark:text-indigo-200">
                       Input Kontrak Baru (Langsung Tersimpan ke Rekap CTR &amp; Terpilih)
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                       <div>
-                        <label className="block text-[10px] font-semibold text-zinc-600 mb-0.5">
+                        <label className="block text-[10px] font-semibold text-zinc-600 dark:text-slate-300 mb-0.5">
                           No. / Kode Kontrak *
                         </label>
                         <input
@@ -1673,11 +1673,11 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                           value={quickCtrNoKontrak}
                           onChange={(e) => setQuickCtrNoKontrak(e.target.value.toUpperCase())}
                           placeholder="mis. LDC-08/11"
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-zinc-300 font-mono text-xs uppercase font-bold"
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-zinc-300 dark:border-slate-700 font-mono text-xs uppercase font-bold"
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-semibold text-zinc-600 mb-0.5">
+                        <label className="block text-[10px] font-semibold text-zinc-600 dark:text-slate-300 mb-0.5">
                           Tanggal Kontrak
                         </label>
                         <input
@@ -1685,11 +1685,11 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                           value={quickCtrTgl}
                           onChange={(e) => setQuickCtrTgl(e.target.value)}
                           placeholder="mis. 8 November"
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-zinc-300 text-xs"
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-zinc-300 dark:border-slate-700 text-xs"
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-semibold text-zinc-600 mb-0.5">
+                        <label className="block text-[10px] font-semibold text-zinc-600 dark:text-slate-300 mb-0.5">
                           Buyer / Eksportir *
                         </label>
                         <input
@@ -1697,11 +1697,11 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                           value={quickCtrGudang}
                           onChange={(e) => setQuickCtrGudang(e.target.value.toUpperCase())}
                           placeholder="LDC / SKA"
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-zinc-300 text-xs uppercase font-bold"
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-zinc-300 dark:border-slate-700 text-xs uppercase font-bold"
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-semibold text-zinc-600 mb-0.5">
+                        <label className="block text-[10px] font-semibold text-zinc-600 dark:text-slate-300 mb-0.5">
                           Target Tonase (Kg)
                         </label>
                         <input
@@ -1712,7 +1712,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                             setQuickCtrQty(e.target.value.replace(/[^0-9.,]/g, ''))
                           }
                           placeholder="mis. 35000"
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-zinc-300 font-mono text-xs"
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-zinc-300 dark:border-slate-700 font-mono text-xs"
                         />
                       </div>
                     </div>
@@ -1720,7 +1720,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                       <button
                         type="button"
                         onClick={() => setShowQuickAddCtr(false)}
-                        className="px-2.5 py-1 rounded-lg border border-zinc-300 text-zinc-600 text-[11px] font-semibold cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg border border-zinc-300 dark:border-slate-700 text-zinc-600 dark:text-slate-300 text-[11px] font-semibold cursor-pointer"
                       >
                         Batal
                       </button>
@@ -1750,12 +1750,12 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                       <div
                         className={`p-2.5 rounded-lg border text-[11px] tabular-nums space-y-1 ${
                           isOver
-                            ? 'bg-amber-50 border-amber-300 text-amber-950'
-                            : 'bg-white border-indigo-200 text-zinc-700'
+                            ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700/80 text-amber-950 dark:text-amber-200'
+                            : 'bg-white dark:bg-slate-900 border-indigo-200 dark:border-indigo-800/70 text-zinc-700 dark:text-slate-200'
                         }`}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-bold text-indigo-950">
+                          <span className="font-bold text-indigo-950 dark:text-indigo-200">
                             CTR #{ctr.noUrut}
                             {ctr.noKontrak ? ` · ${ctr.noKontrak}` : ''} ({ctr.gudang} · {ctr.tglCtr})
                           </span>
@@ -1768,15 +1768,15 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                             <span>
                               Terkirim: <strong>{usedKg.toLocaleString('id-ID')} Kg</strong>
                             </span>
-                            <span className="text-sky-800">
+                            <span className="text-sky-800 dark:text-sky-300">
                               Muat ini: <strong>+{tonaseMasukCtr.toLocaleString('id-ID')} Kg</strong>
                             </span>
                             {sisaSetelah !== null && (
                               <span
                                 className={
                                   isOver
-                                    ? 'text-rose-700 font-extrabold'
-                                    : 'text-emerald-700 font-extrabold'
+                                    ? 'text-rose-700 dark:text-rose-300 font-extrabold'
+                                    : 'text-emerald-700 dark:text-emerald-300 font-extrabold'
                                 }
                               >
                                 Sisa: {sisaSetelah.toLocaleString('id-ID')} Kg
@@ -1785,7 +1785,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                           </div>
                         </div>
                         {isOver && (
-                          <div className="text-[10px] text-amber-800 font-semibold">
+                          <div className="text-[10px] text-amber-800 dark:text-amber-300 font-semibold">
                             Perhatian: Total tonase melebihi target kontrak ini sebesar{' '}
                             {Math.abs(sisaSetelah || 0).toLocaleString('id-ID')} Kg. Pastikan muat ini memang untuk kontrak{' '}
                             {ctr.noKontrak || `CTR #${ctr.noUrut}`} atau pindahkan ke kontrak berikutnya.
@@ -1801,7 +1801,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
           {/* No Surat Jalan & Catatan */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+              <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                 No. DO / Surat Jalan / Plat Truk (Opsional)
               </label>
               <input
@@ -1809,11 +1809,11 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                 placeholder="Contoh: DO-014 / BE 8812 XX"
                 value={noSuratJalan}
                 onChange={(e) => setNoSuratJalan(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-zinc-300 text-zinc-900 focus:outline-none focus:border-emerald-600"
+                className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 text-zinc-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+              <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                 Catatan Transaksi (Opsional)
               </label>
               <input
@@ -1821,7 +1821,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                 placeholder="Keterangan muat, kadar air, tujuan kirim..."
                 value={keterangan}
                 onChange={(e) => setKeterangan(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-zinc-300 text-zinc-900 focus:outline-none focus:border-emerald-600"
+                className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 text-zinc-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
               />
             </div>
           </div>
@@ -1883,38 +1883,38 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
           {/* Panel Konfirmasi Verifikasi */}
           {stepVerifikasi &&
             (isBelumPutusHarga ? (
-              <div className="rounded-xl border border-sky-300 bg-sky-50/70 p-4 space-y-3">
-                <div className="flex items-center space-x-2 text-sky-950 font-bold text-xs">
-                  <ShieldCheck className="w-4 h-4 text-sky-700 shrink-0" />
+              <div className="rounded-xl border border-sky-300 dark:border-sky-700/80 bg-sky-50/70 dark:bg-sky-950/40 p-4 space-y-3">
+                <div className="flex items-center space-x-2 text-sky-950 dark:text-sky-200 font-bold text-xs">
+                  <ShieldCheck className="w-4 h-4 text-sky-700 dark:text-sky-300 shrink-0" />
                   <span>VERIFIKASI MUAT HASIL BUMI (BELUM PUTUS HARGA)</span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px] bg-white p-3 rounded-lg border border-sky-200">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px] bg-white dark:bg-slate-900 p-3 rounded-lg border border-sky-200 dark:border-sky-800/70">
                   <div>
-                    <span className="text-zinc-500 block">Tujuan Muat / Pembeli:</span>
-                    <span className="font-bold text-zinc-900">MUAT {buyerLabel.toUpperCase()}</span>
+                    <span className="text-zinc-500 dark:text-slate-400 block">Tujuan Muat / Pembeli:</span>
+                    <span className="font-bold text-zinc-900 dark:text-slate-100">MUAT {buyerLabel.toUpperCase()}</span>
                   </div>
                   <div>
-                    <span className="text-zinc-500 block">Divisi Pencatat:</span>
-                    <span className="font-bold text-zinc-900">
+                    <span className="text-zinc-500 dark:text-slate-400 block">Divisi Pencatat:</span>
+                    <span className="font-bold text-zinc-900 dark:text-slate-100">
                       {isTanpaDivisi(divisi) ? 'Tanpa Divisi (Non-Divisi)' : divisi}
                     </span>
                   </div>
                   <div>
-                    <span className="text-zinc-500 block">Tonase Pengurang Stok:</span>
-                    <span className="font-mono font-bold text-sky-800">
+                    <span className="text-zinc-500 dark:text-slate-400 block">Tonase Pengurang Stok:</span>
+                    <span className="font-mono font-bold text-sky-800 dark:text-sky-300">
                       {formatKgSpreadsheet(beratBersih)} Kg ({selectedKomoditas?.nama})
                     </span>
                   </div>
                   <div>
-                    <span className="text-zinc-500 block">Nilai Pengurang Stok (Rata2 Beli):</span>
-                    <span className="font-mono font-bold text-zinc-900">
+                    <span className="text-zinc-500 dark:text-slate-400 block">Nilai Pengurang Stok (Rata2 Beli):</span>
+                    <span className="font-mono font-bold text-zinc-900 dark:text-slate-100">
                       {formatRupiah(nilaiPengurangStokMuatRp)} ({formatRupiah(hargaRataPengurangStokPerKg)}/Kg)
                     </span>
                   </div>
                   {masukRekapCtr && selectedCtrSummary && (
-                    <div className="sm:col-span-2 pt-1.5 border-t border-sky-100">
-                      <span className="text-zinc-500 block">Masuk Rekap Kontrak CTR:</span>
-                      <span className="font-bold text-indigo-900">
+                    <div className="sm:col-span-2 pt-1.5 border-t border-sky-100 dark:border-sky-900/60">
+                      <span className="text-zinc-500 dark:text-slate-400 block">Masuk Rekap Kontrak CTR:</span>
+                      <span className="font-bold text-indigo-900 dark:text-indigo-200">
                         CTR #{selectedCtrSummary.ctr.noUrut}
                         {selectedCtrSummary.ctr.noKontrak
                           ? ` · ${selectedCtrSummary.ctr.noKontrak}`
@@ -1929,9 +1929,9 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                     type="checkbox"
                     checked={verifiedDoubleCheck}
                     onChange={(e) => setVerifiedDoubleCheck(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 rounded border-sky-400 text-sky-700 focus:ring-sky-600"
+                    className="mt-0.5 w-4 h-4 rounded border-sky-400 text-sky-700 dark:text-sky-300 focus:ring-sky-600"
                   />
-                  <span className="text-xs font-semibold text-zinc-900 leading-snug">
+                  <span className="text-xs font-semibold text-zinc-900 dark:text-slate-100 leading-snug">
                     Saya sudah memeriksa tonase muat <strong>{formatKgSpreadsheet(beratBersih)} Kg</strong> &amp; harga rata-rata beli pengurang stok <strong>{formatRupiah(hargaRataPengurangStokPerKg)}/Kg</strong>
                     {masukRekapCtr && selectedCtrSummary ? (
                       <>
@@ -1945,7 +1945,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
             ) : (
               <div className="space-y-2.5">
                 {masukRekapCtr && selectedCtrSummary && (
-                  <div className="px-3.5 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 text-xs text-indigo-950 flex items-center justify-between gap-2">
+                  <div className="px-3.5 py-2.5 rounded-xl border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/70 dark:bg-indigo-950/40 text-xs text-indigo-950 dark:text-indigo-200 flex items-center justify-between gap-2">
                     <span className="font-semibold">Akan tercatat otomatis ke Rekap CTR:</span>
                     <span className="font-mono font-bold">
                       CTR #{selectedCtrSummary.ctr.noUrut}
@@ -1974,7 +1974,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
             ))}
 
           {/* Actions */}
-          <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-zinc-200">
+          <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-zinc-200 dark:border-slate-700/80">
             {stepVerifikasi ? (
               <>
                 <button
@@ -1984,7 +1984,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                     setVerifiedDoubleCheck(false);
                   }}
                   disabled={submitting}
-                  className="px-4 py-2 rounded-lg border border-zinc-300 text-zinc-700 font-semibold hover:bg-zinc-50 cursor-pointer"
+                  className="px-4 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 text-zinc-700 dark:text-slate-200 font-semibold hover:bg-zinc-50 dark:hover:bg-slate-800/80 cursor-pointer"
                 >
                   Cek Ulang Input
                 </button>
@@ -1992,7 +1992,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                   type="button"
                   onClick={handleFinalSubmit}
                   disabled={submitting || !verifiedDoubleCheck}
-                  className="px-5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:bg-zinc-300 disabled:cursor-not-allowed text-white font-semibold flex items-center space-x-2 cursor-pointer transition-colors"
+                  className="px-5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:bg-zinc-300 dark:disabled:bg-slate-700 dark:disabled:text-slate-400 dark:disabled:text-slate-500 disabled:cursor-not-allowed text-white font-semibold flex items-center space-x-2 cursor-pointer transition-colors"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>
@@ -2010,14 +2010,14 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                   type="button"
                   onClick={onClose}
                   disabled={submitting}
-                  className="px-4 py-2 rounded-lg border border-zinc-300 text-zinc-700 font-semibold hover:bg-zinc-50 cursor-pointer"
+                  className="px-4 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 text-zinc-700 dark:text-slate-200 font-semibold hover:bg-zinc-50 dark:hover:bg-slate-800/80 cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={submitting || beratBersih <= 0}
-                  className="px-5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:bg-zinc-300 disabled:cursor-not-allowed text-white font-semibold flex items-center space-x-2 cursor-pointer transition-colors"
+                  className="px-5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:bg-zinc-300 dark:disabled:bg-slate-700 dark:disabled:text-slate-400 dark:disabled:text-slate-500 disabled:cursor-not-allowed text-white font-semibold flex items-center space-x-2 cursor-pointer transition-colors"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>

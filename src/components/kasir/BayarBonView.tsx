@@ -467,23 +467,23 @@ export const BayarBonView: React.FC<Props> = ({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-bold text-zinc-900 tracking-tight">
+            <h1 className="text-xl font-bold text-zinc-900 dark:text-slate-100 tracking-tight">
               Pelunasan Bon Mitra (Piutang ke PT)
             </h1>
-            <span className="text-xs font-semibold text-cyan-900">
+            <span className="text-xs font-semibold text-cyan-900 dark:text-cyan-200">
               · Mendukung Rekening SINKRON (Potong Titipan Tanpa Uang Keluar)
             </span>
           </div>
-          <p className="text-xs text-zinc-500 mt-0.5">
+          <p className="text-xs text-zinc-500 dark:text-slate-400 mt-0.5">
             Pelunasan bon mitra melalui setoran Tunai, Transfer Bank, atau pilih <strong>SINKRON</strong> untuk memotong langsung dari uang hasil bumi / titipan mitra.
           </p>
         </div>
       </div>
 
       {/* Info Rules Box */}
-      <div className="p-4 bg-cyan-50/70 border border-cyan-200 rounded-xl text-xs text-cyan-950 space-y-1">
-        <div className="flex items-center space-x-2 font-bold text-cyan-900">
-          <Info className="w-4 h-4 text-cyan-700 shrink-0" />
+      <div className="p-4 bg-cyan-50/70 dark:bg-cyan-950/40 border border-cyan-200 dark:border-cyan-800/70 rounded-xl text-xs text-cyan-950 dark:text-cyan-200 space-y-1">
+        <div className="flex items-center space-x-2 font-bold text-cyan-900 dark:text-cyan-200">
+          <Info className="w-4 h-4 text-cyan-700 dark:text-cyan-300 shrink-0" />
           <span>Cara Kerja Rekening SINKRON pada Pelunasan Bon:</span>
         </div>
         <p className="text-[11px] leading-relaxed">
@@ -492,8 +492,8 @@ export const BayarBonView: React.FC<Props> = ({
       </div>
 
       {errorMsg && (
-        <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-800 flex items-center space-x-2">
-          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+        <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-lg text-xs text-rose-800 dark:text-rose-300 flex items-center space-x-2">
+          <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
@@ -502,9 +502,9 @@ export const BayarBonView: React.FC<Props> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Input & Summary */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="bg-white rounded-xl border border-zinc-200 shadow-2xs p-5 space-y-4">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 shadow-2xs p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-xs font-bold text-zinc-900 uppercase tracking-wider">
+              <h2 className="text-xs font-bold text-zinc-900 dark:text-slate-100 uppercase tracking-wider">
                 1. Pilih Mitra &amp; Cek Posisi Bon vs Titipan Hasil Bumi
               </h2>
               {statementData && !loadingStatement && (
@@ -517,10 +517,10 @@ export const BayarBonView: React.FC<Props> = ({
                       })
                     )
                   }
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-bold text-amber-950 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-lg transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-bold text-amber-950 dark:text-amber-200 bg-amber-100 dark:bg-amber-900/40 hover:bg-amber-200 dark:hover:bg-amber-800/60 border border-amber-300 dark:border-amber-700/80 rounded-lg transition-colors cursor-pointer"
                   title="Cetak struk thermal rincian Piutang (Bon) & Hutang (Titip) mitra ini"
                 >
-                  <Printer className="w-3.5 h-3.5 text-amber-800" />
+                  <Printer className="w-3.5 h-3.5 text-amber-800 dark:text-amber-300" />
                   <span>Cetak Thermal Piutang/Hutang</span>
                 </button>
               )}
@@ -528,13 +528,13 @@ export const BayarBonView: React.FC<Props> = ({
 
             {/* Select Mitra */}
             <div>
-              <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+              <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                 Pilih Mitra <span className="text-rose-500">*</span>
               </label>
               <select
                 value={selectedMitraId}
                 onChange={(e) => setSelectedMitraId(e.target.value)}
-                className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-xs font-medium focus:ring-1 focus:ring-emerald-600"
+                className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-medium focus:ring-1 focus:ring-emerald-600"
               >
                 {sortedMitras.map((m) => {
                   const r = rekapMap.get(m.id);
@@ -565,48 +565,48 @@ export const BayarBonView: React.FC<Props> = ({
             ) : statementData ? (
               <div className="space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  <div className="p-3 rounded-lg bg-zinc-50 border border-zinc-200 text-xs min-w-0 overflow-hidden">
-                    <span className="text-[10px] text-zinc-500 font-semibold uppercase block truncate">
+                  <div className="p-3 rounded-lg bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 text-xs min-w-0 overflow-hidden">
+                    <span className="text-[10px] text-zinc-500 dark:text-slate-400 font-semibold uppercase block truncate">
                       Total Bon Mitra
                     </span>
                     <div
-                      className="text-sm font-bold text-rose-700 mt-1 font-mono tabular-nums truncate whitespace-nowrap"
+                      className="text-sm font-bold text-rose-700 dark:text-rose-300 mt-1 font-mono tabular-nums truncate whitespace-nowrap"
                       title={formatRupiah(bonKotorAwal)}
                     >
                       {formatRupiahSingkat(bonKotorAwal)}
                     </div>
                   </div>
 
-                  <div className="p-3 rounded-lg bg-amber-50/80 border border-amber-200 text-xs min-w-0 overflow-hidden">
-                    <span className="text-[10px] text-amber-800 font-semibold uppercase block truncate">
+                  <div className="p-3 rounded-lg bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-xs min-w-0 overflow-hidden">
+                    <span className="text-[10px] text-amber-800 dark:text-amber-300 font-semibold uppercase block truncate">
                       Uang Hasil Bumi / Titip
                     </span>
                     <div
-                      className="text-sm font-bold text-amber-900 mt-1 font-mono tabular-nums truncate whitespace-nowrap"
+                      className="text-sm font-bold text-amber-900 dark:text-amber-200 mt-1 font-mono tabular-nums truncate whitespace-nowrap"
                       title={formatRupiah(saldoTitipHasilBumi)}
                     >
                       {formatRupiahSingkat(saldoTitipHasilBumi)}
                     </div>
                   </div>
 
-                  <div className="p-3 rounded-lg bg-cyan-50/80 border border-cyan-200 text-xs min-w-0 overflow-hidden">
-                    <span className="text-[10px] text-cyan-800 font-semibold uppercase block truncate">
+                  <div className="p-3 rounded-lg bg-cyan-50/80 dark:bg-cyan-950/40 border border-cyan-200 dark:border-cyan-800/70 text-xs min-w-0 overflow-hidden">
+                    <span className="text-[10px] text-cyan-800 dark:text-cyan-300 font-semibold uppercase block truncate">
                       Bisa Dipotong SINKRON
                     </span>
                     <div
-                      className="text-sm font-bold text-cyan-900 mt-1 font-mono tabular-nums truncate whitespace-nowrap"
+                      className="text-sm font-bold text-cyan-900 dark:text-cyan-200 mt-1 font-mono tabular-nums truncate whitespace-nowrap"
                       title={formatRupiah(maksPotongSinkron)}
                     >
                       {maksPotongSinkron > 0 ? formatRupiahSingkat(maksPotongSinkron) : 'Rp 0'}
                     </div>
                   </div>
 
-                  <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-300 text-xs min-w-0 overflow-hidden">
-                    <span className="text-[10px] text-emerald-800 font-bold uppercase block truncate">
+                  <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700/80 text-xs min-w-0 overflow-hidden">
+                    <span className="text-[10px] text-emerald-800 dark:text-emerald-300 font-bold uppercase block truncate">
                       SISA BON SETOR FISIK
                     </span>
                     <div
-                      className="text-base font-extrabold text-emerald-950 mt-1 font-mono tabular-nums truncate whitespace-nowrap"
+                      className="text-base font-extrabold text-emerald-950 dark:text-emerald-200 mt-1 font-mono tabular-nums truncate whitespace-nowrap"
                       title={formatRupiah(sisaBonFisik)}
                     >
                       {formatRupiahSingkat(sisaBonFisik)}
@@ -616,31 +616,31 @@ export const BayarBonView: React.FC<Props> = ({
 
                 {/* Panel Pengurangan Otomatis Nominal Tidak Bisa Kembali (Mitra Berstatus Nota Kunci) */}
                 {nominalNotaNgunciAwal > 0 && (
-                  <div className="p-4 bg-rose-50/70 border border-rose-200 rounded-xl text-xs space-y-2.5">
+                  <div className="p-4 bg-rose-50/70 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-xl text-xs space-y-2.5">
                     <div className="flex items-start gap-2.5">
-                      <Lock className="w-4 h-4 text-rose-700 shrink-0 mt-0.5" />
+                      <Lock className="w-4 h-4 text-rose-700 dark:text-rose-300 shrink-0 mt-0.5" />
                       <div className="space-y-1 flex-1">
-                        <div className="font-bold text-rose-950">
+                        <div className="font-bold text-rose-950 dark:text-rose-200">
                           Mitra Berstatus Nota Kunci — Pembayaran Otomatis Mengurangi Uang Tidak Bisa Kembali
                         </div>
-                        <p className="text-rose-900/90 text-[11px] leading-relaxed">
+                        <p className="text-rose-900/90 dark:text-rose-200 text-[11px] leading-relaxed">
                           Sistem otomatis memprioritaskan pelunasan pada <strong>Nota Kunci</strong> terlebih dahulu sehingga total nominal uang yang tidak bisa kembali langsung berkurang saat transaksi disimpan.
                         </p>
                       </div>
                     </div>
 
-                    <div className="p-3 rounded-lg bg-white border border-rose-200 space-y-1 font-mono text-[11px] tabular-nums">
-                      <div className="flex justify-between text-zinc-600">
+                    <div className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800/70 space-y-1 font-mono text-[11px] tabular-nums">
+                      <div className="flex justify-between text-zinc-600 dark:text-slate-300">
                         <span className="font-sans">Nominal Nota Kunci (Tidak Bisa Kembali) Saat Ini:</span>
-                        <span className="font-bold text-rose-800">{formatRupiah(nominalNotaNgunciAwal)}</span>
+                        <span className="font-bold text-rose-800 dark:text-rose-300">{formatRupiah(nominalNotaNgunciAwal)}</span>
                       </div>
-                      <div className="flex justify-between text-emerald-700">
+                      <div className="flex justify-between text-emerald-700 dark:text-emerald-300">
                         <span className="font-sans">Otomatis Berkurang dari Pembayaran Ini:</span>
                         <span className="font-bold">- {formatRupiah(estimasiPengurangNotaNgunci)}</span>
                       </div>
-                      <div className="flex justify-between pt-1.5 border-t border-zinc-200 text-zinc-900">
+                      <div className="flex justify-between pt-1.5 border-t border-zinc-200 dark:border-slate-700/80 text-zinc-900 dark:text-slate-100">
                         <span className="font-sans font-bold">Sisa Nominal Tidak Bisa Kembali Setelah Bayar:</span>
-                        <span className={`font-extrabold ${estimasiSisaNotaNgunci === 0 ? 'text-emerald-700' : 'text-rose-800'}`}>
+                        <span className={`font-extrabold ${estimasiSisaNotaNgunci === 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-800 dark:text-rose-300'}`}>
                           {formatRupiah(estimasiSisaNotaNgunci)}
                           {estimasiSisaNotaNgunci === 0 ? ' (Lunas & Pulih)' : ''}
                         </span>
@@ -651,16 +651,16 @@ export const BayarBonView: React.FC<Props> = ({
 
                 {/* Banner SINKRON: Potong Titipan atau Koreksi Lunas Non-Kas */}
                 {canUseSinkron && (
-                  <div className="p-4 bg-cyan-50/80 border border-cyan-300 rounded-xl text-xs space-y-2.5">
+                  <div className="p-4 bg-cyan-50/80 dark:bg-cyan-950/40 border border-cyan-300 dark:border-cyan-700/80 rounded-xl text-xs space-y-2.5">
                     <div className="flex items-start space-x-2.5">
-                      <RefreshCw className="w-4 h-4 text-cyan-700 shrink-0 mt-0.5" />
+                      <RefreshCw className="w-4 h-4 text-cyan-700 dark:text-cyan-300 shrink-0 mt-0.5" />
                       <div className="space-y-1 flex-1">
-                        <div className="font-bold text-cyan-950">
+                        <div className="font-bold text-cyan-950 dark:text-cyan-200">
                           {saldoTitipHasilBumi > 0
                             ? 'Tersedia Pelunasan Bon via Rekening SINKRON (Potong Titipan / Koreksi Lunas Non-Kas)'
                             : 'Tersedia Pelunasan Piutang via Rekening SINKRON (Koreksi Lunas Non-Kas · Rp 0 Uang Masuk)'}
                         </div>
-                        <p className="text-cyan-900 text-[11px] leading-relaxed">
+                        <p className="text-cyan-900 dark:text-cyan-200 text-[11px] leading-relaxed">
                           {saldoTitipHasilBumi > 0 ? (
                             <>
                               <strong>{statementData.namaMitra}</strong> memiliki bon{' '}
@@ -680,23 +680,23 @@ export const BayarBonView: React.FC<Props> = ({
                     </div>
 
                     {saldoTitipHasilBumi > 0 && (
-                      <div className="p-3 rounded-lg bg-white border border-cyan-200 space-y-1 font-mono text-[11px]">
-                        <div className="flex justify-between text-zinc-600">
+                      <div className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-cyan-200 dark:border-cyan-800/70 space-y-1 font-mono text-[11px]">
+                        <div className="flex justify-between text-zinc-600 dark:text-slate-300">
                           <span className="font-sans">Saldo Titipan / Uang Hasil Bumi Saat Ini:</span>
-                          <span className="font-bold text-zinc-900">{formatRupiah(saldoTitipHasilBumi)}</span>
+                          <span className="font-bold text-zinc-900 dark:text-slate-100">{formatRupiah(saldoTitipHasilBumi)}</span>
                         </div>
-                        <div className="flex justify-between text-rose-700">
+                        <div className="flex justify-between text-rose-700 dark:text-rose-300">
                           <span className="font-sans">Bon Mitra yang Dapat Dipotong SINKRON:</span>
                           <span className="font-bold">- {formatRupiah(maksPotongSinkron)}</span>
                         </div>
-                        <div className="flex justify-between pt-1.5 border-t border-zinc-200 text-cyan-900">
+                        <div className="flex justify-between pt-1.5 border-t border-zinc-200 dark:border-slate-700/80 text-cyan-900 dark:text-cyan-200">
                           <span className="font-sans font-bold">Sisa Bon Setelah SINKRON:</span>
                           <span className="font-extrabold">
                             {formatRupiah(Math.max(0, bonKotorAwal - maksPotongSinkron))}{' '}
                             {bonKotorAwal <= saldoTitipHasilBumi ? '(LUNAS)' : ''}
                           </span>
                         </div>
-                        <div className="flex justify-between text-amber-900">
+                        <div className="flex justify-between text-amber-900 dark:text-amber-200">
                           <span className="font-sans font-bold">Sisa Uang Hasil Bumi (PT Bayar ke Mitra):</span>
                           <span className="font-extrabold">{formatRupiah(sisaBayarPtKeMitra)}</span>
                         </div>
@@ -707,9 +707,9 @@ export const BayarBonView: React.FC<Props> = ({
 
                 {/* Mitra sudah tidak memiliki bon sama sekali (misal setelah selesai di-SINKRON) */}
                 {bonKotorAwal === 0 && (
-                  <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 rounded-xl text-xs text-emerald-900 dark:text-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center space-x-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                       <span>
                         <strong>{statementData.namaMitra}</strong> sudah bersih dari kewajiban bon (Sisa Bon: <strong>Rp 0</strong>).
                       </span>
@@ -731,14 +731,14 @@ export const BayarBonView: React.FC<Props> = ({
             ) : null}
 
             {/* Input Metode & Nominal Pelunasan */}
-            <div className="pt-2 border-t border-zinc-100 space-y-3.5">
-              <label className="block text-xs font-bold text-zinc-900 uppercase tracking-wider">
+            <div className="pt-2 border-t border-zinc-100 dark:border-slate-800 space-y-3.5">
+              <label className="block text-xs font-bold text-zinc-900 dark:text-slate-100 uppercase tracking-wider">
                 2. Pilih Metode Rekening &amp; Nominal Pelunasan Bon
               </label>
 
               {/* Payment Method (3 Options: SINKRON, TUNAI, TRANSFER) */}
               <div>
-                <label className="block text-[11px] font-semibold text-zinc-700 mb-1.5">
+                <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1.5">
                   Pilih Metode / Rekening Pelunasan <span className="text-rose-500">*</span>
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -749,7 +749,7 @@ export const BayarBonView: React.FC<Props> = ({
                     className={`py-2.5 px-3 text-center rounded-lg font-bold text-xs border transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:cursor-not-allowed ${
                       metode === 'SINKRON'
                         ? 'bg-cyan-700 text-white border-cyan-700 shadow-xs'
-                        : 'bg-cyan-50/70 text-cyan-900 border-cyan-300 hover:bg-cyan-100'
+                        : 'bg-cyan-50/70 dark:bg-cyan-950/40 text-cyan-900 dark:text-cyan-200 border-cyan-300 dark:border-cyan-700/80 hover:bg-cyan-100 dark:hover:bg-cyan-900/60'
                     } disabled:opacity-45`}
                   >
                     <RefreshCw className="w-3.5 h-3.5 shrink-0" />
@@ -763,7 +763,7 @@ export const BayarBonView: React.FC<Props> = ({
                     className={`py-2.5 px-3 text-center rounded-lg font-semibold text-xs border transition-all cursor-pointer disabled:cursor-not-allowed ${
                       metode === 'TUNAI'
                         ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                        : 'bg-zinc-50 text-zinc-700 border-zinc-300 hover:bg-zinc-100'
+                        : 'bg-zinc-50 dark:bg-slate-800/60 text-zinc-700 dark:text-slate-200 border-zinc-300 dark:border-slate-700 hover:bg-zinc-100 dark:hover:bg-slate-800'
                     } disabled:opacity-45`}
                   >
                     Tunai (Masuk KAS01)
@@ -776,7 +776,7 @@ export const BayarBonView: React.FC<Props> = ({
                     className={`py-2.5 px-3 text-center rounded-lg font-semibold text-xs border transition-all cursor-pointer disabled:cursor-not-allowed ${
                       metode === 'TRANSFER'
                         ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                        : 'bg-zinc-50 text-zinc-700 border-zinc-300 hover:bg-zinc-100'
+                        : 'bg-zinc-50 dark:bg-slate-800/60 text-zinc-700 dark:text-slate-200 border-zinc-300 dark:border-slate-700 hover:bg-zinc-100 dark:hover:bg-slate-800'
                     } disabled:opacity-45`}
                   >
                     Transfer Rekening Bank
@@ -786,7 +786,7 @@ export const BayarBonView: React.FC<Props> = ({
 
               {/* Detail Rekening Sesuai Metode */}
               {metode === 'SINKRON' ? (
-                <div className="p-3 bg-cyan-50/80 rounded-lg border border-cyan-200 text-xs space-y-2">
+                <div className="p-3 bg-cyan-50/80 dark:bg-cyan-950/40 rounded-lg border border-cyan-200 dark:border-cyan-800/70 text-xs space-y-2">
                   {maksPotongSinkron > 0 && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                       <button
@@ -801,7 +801,7 @@ export const BayarBonView: React.FC<Props> = ({
                         className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-bold text-left cursor-pointer ${
                           effectiveSinkronMode === 'POTONG_TITIPAN'
                             ? 'bg-cyan-700 text-white border-cyan-800'
-                            : 'bg-white text-cyan-900 border-cyan-200 hover:bg-cyan-100/60'
+                            : 'bg-white dark:bg-slate-900 text-cyan-900 dark:text-cyan-200 border-cyan-200 dark:border-cyan-800/70 hover:bg-cyan-100/60 dark:hover:bg-cyan-900/60'
                         }`}
                       >
                         Potong Saldo Titipan ({formatRupiahSingkat(maksPotongSinkron)})
@@ -818,7 +818,7 @@ export const BayarBonView: React.FC<Props> = ({
                         className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-bold text-left cursor-pointer ${
                           effectiveSinkronMode === 'KOREKSI_LUNAS'
                             ? 'bg-cyan-700 text-white border-cyan-800'
-                            : 'bg-white text-cyan-900 border-cyan-200 hover:bg-cyan-100/60'
+                            : 'bg-white dark:bg-slate-900 text-cyan-900 dark:text-cyan-200 border-cyan-200 dark:border-cyan-800/70 hover:bg-cyan-100/60 dark:hover:bg-cyan-900/60'
                         }`}
                       >
                         Koreksi Lunas Pencatatan (Tanpa Potong Titipan)
@@ -826,8 +826,8 @@ export const BayarBonView: React.FC<Props> = ({
                     </div>
                   )}
                   <div className="flex justify-between items-center">
-                    <span className="text-cyan-900">Rekening Kliring Sistem:</span>
-                    <span className="font-mono font-bold text-cyan-950">
+                    <span className="text-cyan-900 dark:text-cyan-200">Rekening Kliring Sistem:</span>
+                    <span className="font-mono font-bold text-cyan-950 dark:text-cyan-200">
                       SINKRON (
                       {effectiveSinkronMode === 'POTONG_TITIPAN'
                         ? sinkronRek?.nama || 'Potong Titipan / Uang Hasil Bumi'
@@ -836,12 +836,12 @@ export const BayarBonView: React.FC<Props> = ({
                     </span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-cyan-900">Uang Kas Keluar / Masuk:</span>
-                    <span className="font-mono font-bold text-emerald-800">
+                    <span className="text-cyan-900 dark:text-cyan-200">Uang Kas Keluar / Masuk:</span>
+                    <span className="font-mono font-bold text-emerald-800 dark:text-emerald-300">
                       Rp 0 (Tidak Menggerakkan Uang Fisik Kas/Bank)
                     </span>
                   </div>
-                  <div className="text-[11px] text-cyan-800 pt-0.5">
+                  <div className="text-[11px] text-cyan-800 dark:text-cyan-300 pt-0.5">
                     {effectiveSinkronMode === 'POTONG_TITIPAN' ? (
                       <>
                         Langsung memotong Saldo Titipan / Uang Hasil Bumi milik{' '}
@@ -855,28 +855,28 @@ export const BayarBonView: React.FC<Props> = ({
                   </div>
                 </div>
               ) : metode === 'TUNAI' ? (
-                <div className="p-3 bg-zinc-50 rounded-lg border border-zinc-200 text-xs space-y-1">
+                <div className="p-3 bg-zinc-50 dark:bg-slate-800/60 rounded-lg border border-zinc-200 dark:border-slate-700/80 text-xs space-y-1">
                   <div className="flex justify-between">
-                    <span className="text-zinc-600">Rekening Tujuan Penerima:</span>
-                    <span className="font-mono font-bold text-zinc-900">KAS01 (Kas Utama)</span>
+                    <span className="text-zinc-600 dark:text-slate-300">Rekening Tujuan Penerima:</span>
+                    <span className="font-mono font-bold text-zinc-900 dark:text-slate-100">KAS01 (Kas Utama)</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-zinc-600">Saldo KAS01 Saat Ini:</span>
-                    <span className="font-bold text-emerald-800">{formatRupiah(kas01?.saldoSaatIni || 0)}</span>
+                    <span className="text-zinc-600 dark:text-slate-300">Saldo KAS01 Saat Ini:</span>
+                    <span className="font-bold text-emerald-800 dark:text-emerald-300">{formatRupiah(kas01?.saldoSaatIni || 0)}</span>
                   </div>
-                  <div className="text-[10px] text-zinc-500">
+                  <div className="text-[10px] text-zinc-500 dark:text-slate-400">
                     Kas fisik di kasir akan bertambah langsung sebesar nominal setoran sisa bon.
                   </div>
                 </div>
               ) : (
-                <div className="space-y-2 p-3 bg-sky-50 rounded-lg border border-sky-200 text-xs">
-                  <label className="block font-semibold text-sky-900">
+                <div className="space-y-2 p-3 bg-sky-50 dark:bg-sky-950/40 rounded-lg border border-sky-200 dark:border-sky-800/70 text-xs">
+                  <label className="block font-semibold text-sky-900 dark:text-sky-200">
                     Pilih Rekening Bank Penerima Dana <span className="text-rose-500">*</span>:
                   </label>
                   <select
                     value={rekeningTujuan}
                     onChange={(e) => setRekeningTujuan(e.target.value)}
-                    className="w-full px-2.5 py-2 border border-sky-300 rounded bg-white text-xs font-medium"
+                    className="w-full px-2.5 py-2 border border-sky-300 dark:border-sky-700/80 rounded bg-white dark:bg-slate-900 text-xs font-medium"
                   >
                     {availableBanks.map((b) => (
                       <option key={b.kode} value={b.kode}>
@@ -889,7 +889,7 @@ export const BayarBonView: React.FC<Props> = ({
 
               {/* Nominal Input */}
               <div>
-                <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   {metode === 'SINKRON'
                     ? effectiveSinkronMode === 'POTONG_TITIPAN'
                       ? 'Nominal Bon yang Dipotong dari Uang Hasil Bumi / Titipan (Rp)'
@@ -905,7 +905,7 @@ export const BayarBonView: React.FC<Props> = ({
                     disabled={targetMaksBayar <= 0}
                     value={nominalBayarInput}
                     onChange={(e) => setNominalBayarInput(e.target.value)}
-                    className="flex-1 px-3 py-2.5 border border-zinc-300 rounded-lg text-sm font-mono font-bold focus:ring-1 focus:ring-emerald-600 disabled:bg-zinc-100 disabled:text-zinc-400"
+                    className="flex-1 px-3 py-2.5 border border-zinc-300 dark:border-slate-700 rounded-lg text-sm font-mono font-bold focus:ring-1 focus:ring-emerald-600 disabled:bg-zinc-100 dark:disabled:bg-slate-800 disabled:text-zinc-400 dark:disabled:text-slate-500"
                   />
                   {targetMaksBayar > 0 && (
                     <button
@@ -913,8 +913,8 @@ export const BayarBonView: React.FC<Props> = ({
                       onClick={() => setNominalBayarInput(targetMaksBayar.toString())}
                       className={`px-3 py-2.5 text-xs font-bold rounded-lg transition-colors shrink-0 cursor-pointer ${
                         metode === 'SINKRON'
-                          ? 'bg-cyan-100 hover:bg-cyan-200 text-cyan-900'
-                          : 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800'
+                          ? 'bg-cyan-100 dark:bg-cyan-900/40 hover:bg-cyan-200 dark:hover:bg-cyan-800/60 text-cyan-900 dark:text-cyan-200'
+                          : 'bg-emerald-100 dark:bg-emerald-900/40 hover:bg-emerald-200 dark:hover:bg-emerald-800/60 text-emerald-800 dark:text-emerald-300'
                       }`}
                     >
                       {metode === 'SINKRON'
@@ -923,7 +923,7 @@ export const BayarBonView: React.FC<Props> = ({
                     </button>
                   )}
                 </div>
-                <div className="text-xs font-semibold text-emerald-800 mt-1">{formatRupiah(nominalBayar)}</div>
+                <div className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 mt-1">{formatRupiah(nominalBayar)}</div>
               </div>
 
               {/* Status Indicator */}
@@ -931,8 +931,8 @@ export const BayarBonView: React.FC<Props> = ({
                 <div
                   className={`p-2.5 rounded-lg border text-xs font-medium ${
                     metode === 'SINKRON'
-                      ? 'bg-cyan-50 text-cyan-900 border-cyan-200'
-                      : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                      ? 'bg-cyan-50 dark:bg-cyan-950/40 text-cyan-900 dark:text-cyan-200 border-cyan-200 dark:border-cyan-800/70'
+                      : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70'
                   }`}
                 >
                   {metode === 'SINKRON' ? (
@@ -955,38 +955,38 @@ export const BayarBonView: React.FC<Props> = ({
                 </div>
               )}
               {isPartial && (
-                <div className="p-2.5 bg-amber-50 text-amber-800 rounded-lg border border-amber-200 text-xs font-medium">
+                <div className="p-2.5 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 rounded-lg border border-amber-200 dark:border-amber-800/70 text-xs font-medium">
                   ℹ Pelunasan Sebagian — Sisa bon mitra setelah transaksi ini:{' '}
                   <strong>{formatRupiah(sisaBonSetelahTransaksi)}</strong>.
                 </div>
               )}
               {isOver && (
-                <div className="p-2.5 bg-rose-50 text-rose-800 rounded-lg border border-rose-200 text-xs font-medium">
+                <div className="p-2.5 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 rounded-lg border border-rose-200 dark:border-rose-800/70 text-xs font-medium">
                   ⚠ Nominal melebihi batas maksimal ({formatRupiah(targetMaksBayar)})!
                 </div>
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                  <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Tanggal Pelunasan (Fleksibel)
                   </label>
                   <input
                     type="date"
                     value={tanggalBayar}
                     onChange={(e) => setTanggalBayar(e.target.value)}
-                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-xs font-mono"
+                    className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-mono"
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-[11px] font-semibold text-zinc-700 mb-1">Keterangan / Catatan</label>
+                  <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">Keterangan / Catatan</label>
                   <input
                     type="text"
                     disabled={targetMaksBayar <= 0}
                     placeholder="Misal: Sinkron potong bon dari uang kopi mitra"
                     value={keterangan}
                     onChange={(e) => setKeterangan(e.target.value)}
-                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-xs disabled:bg-zinc-100"
+                    className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs disabled:bg-zinc-100 dark:disabled:bg-slate-800"
                   />
                 </div>
               </div>
@@ -1013,16 +1013,16 @@ export const BayarBonView: React.FC<Props> = ({
 
         {/* Right: History Bayar Bon */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="bg-white rounded-xl border border-zinc-200 shadow-2xs overflow-hidden">
-            <div className="p-4 border-b border-zinc-100 flex items-center justify-between">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 shadow-2xs overflow-hidden">
+            <div className="p-4 border-b border-zinc-100 dark:border-slate-800 flex items-center justify-between">
               <div className="flex items-center space-x-2">
-                <History className="w-4 h-4 text-emerald-700" />
-                <h2 className="text-xs font-bold text-zinc-900 uppercase">Riwayat Pelunasan Bon</h2>
+                <History className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
+                <h2 className="text-xs font-bold text-zinc-900 dark:text-slate-100 uppercase">Riwayat Pelunasan Bon</h2>
               </div>
-              <span className="text-xs text-zinc-500">{bayarBonList.length} Transaksi</span>
+              <span className="text-xs text-zinc-500 dark:text-slate-400">{bayarBonList.length} Transaksi</span>
             </div>
 
-            <div className="divide-y divide-zinc-100 max-h-[540px] overflow-y-auto text-xs">
+            <div className="divide-y divide-zinc-100 dark:divide-slate-800 max-h-[540px] overflow-y-auto text-xs">
               {bayarBonList.length === 0 ? (
                 <div className="py-12 text-center text-zinc-400">Belum ada riwayat pembayaran bon</div>
               ) : (
@@ -1033,42 +1033,42 @@ export const BayarBonView: React.FC<Props> = ({
                     b.rekeningTujuan === 'SINKRON' ||
                     Boolean(b.isKompensasiTitipan);
                   return (
-                    <div key={b.idTransaksi} className="p-3.5 hover:bg-zinc-50/70 transition-colors space-y-1">
+                    <div key={b.idTransaksi} className="p-3.5 hover:bg-zinc-50/70 dark:hover:bg-slate-800/80 transition-colors space-y-1">
                       <div className="flex items-center justify-between">
-                        <span className="font-mono font-bold text-zinc-900">{b.idTransaksi}</span>
+                        <span className="font-mono font-bold text-zinc-900 dark:text-slate-100">{b.idTransaksi}</span>
                         <span
                           className={`font-bold font-mono ${
-                            isRowSinkron ? 'text-cyan-800' : 'text-emerald-800'
+                            isRowSinkron ? 'text-cyan-800 dark:text-cyan-300' : 'text-emerald-800 dark:text-emerald-300'
                           }`}
                         >
                           {formatRupiah(b.nominalBayar)}
                         </span>
                       </div>
 
-                      <div className="flex justify-between text-[11px] text-zinc-600">
+                      <div className="flex justify-between text-[11px] text-zinc-600 dark:text-slate-300">
                         <span>
                           Mitra: <strong>{b.namaMitra}</strong>
                         </span>
                         <span>
                           Rekening:{' '}
-                          <strong className={`font-mono ${isRowSinkron ? 'text-cyan-900' : ''}`}>
+                          <strong className={`font-mono ${isRowSinkron ? 'text-cyan-900 dark:text-cyan-200' : ''}`}>
                             {b.rekeningTujuan}
                           </strong>{' '}
                           ({isRowSinkron ? 'SINKRON Non-Tunai' : b.metode})
                         </span>
                       </div>
 
-                      <div className="flex justify-between text-[10px] text-zinc-500 pt-0.5">
+                      <div className="flex justify-between text-[10px] text-zinc-500 dark:text-slate-400 pt-0.5">
                         <span>Sebelum: {formatRupiah(b.totalBonSebelum)}</span>
                         <span>
                           Sisa Bon:{' '}
-                          <strong className={b.sisaBonSetelah > 0 ? 'text-amber-700' : 'text-emerald-700'}>
+                          <strong className={b.sisaBonSetelah > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-300'}>
                             {formatRupiah(b.sisaBonSetelah)}
                           </strong>
                         </span>
                       </div>
                       {(b.nominalPengurangNotaNgunci || 0) > 0 && (
-                        <div className="flex justify-between text-[10px] text-rose-800 bg-rose-50/80 px-2 py-1 rounded border border-rose-100 font-medium">
+                        <div className="flex justify-between text-[10px] text-rose-800 dark:text-rose-300 bg-rose-50/80 dark:bg-rose-950/40 px-2 py-1 rounded border border-rose-100 dark:border-rose-900/60 font-medium">
                           <span>Pengurang Nota Kunci:</span>
                           <span className="font-mono font-bold tabular-nums">
                             - {formatRupiah(b.nominalPengurangNotaNgunci || 0)}
@@ -1085,7 +1085,7 @@ export const BayarBonView: React.FC<Props> = ({
                           <button
                             type="button"
                             onClick={() => setEditTxId(b.idTransaksi)}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-zinc-100 hover:bg-zinc-900 text-zinc-700 hover:text-white border border-zinc-200 font-semibold text-[10px] transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-900 text-zinc-700 dark:text-slate-200 hover:text-white border border-zinc-200 dark:border-slate-700/80 font-semibold text-[10px] transition-colors cursor-pointer"
                           >
                             <Pencil className="w-2.5 h-2.5" />
                             <span>Edit</span>
@@ -1104,7 +1104,7 @@ export const BayarBonView: React.FC<Props> = ({
       {/* Confirmation Modal */}
       {showConfirmModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden border border-zinc-200 animate-in fade-in">
+          <div className="bg-white dark:bg-slate-900 rounded-xl shadow-2xl w-full max-w-md overflow-hidden border border-zinc-200 dark:border-slate-700/80 animate-in fade-in">
             <div
               className={`p-4 text-white font-bold text-sm flex justify-between items-center ${
                 metode === 'SINKRON' ? 'bg-cyan-800' : 'bg-emerald-800'
@@ -1123,58 +1123,58 @@ export const BayarBonView: React.FC<Props> = ({
               </button>
             </div>
 
-            <div className="p-5 space-y-3.5 text-xs text-zinc-700">
-              <div className="p-3 bg-zinc-50 rounded-lg border border-zinc-200 space-y-1.5">
+            <div className="p-5 space-y-3.5 text-xs text-zinc-700 dark:text-slate-200">
+              <div className="p-3 bg-zinc-50 dark:bg-slate-800/60 rounded-lg border border-zinc-200 dark:border-slate-700/80 space-y-1.5">
                 <div className="flex justify-between">
-                  <span className="text-zinc-500">Tanggal Pelunasan:</span>
-                  <span className="font-mono font-bold text-zinc-900">
+                  <span className="text-zinc-500 dark:text-slate-400">Tanggal Pelunasan:</span>
+                  <span className="font-mono font-bold text-zinc-900 dark:text-slate-100">
                     {normalizeDateToDmy(tanggalBayar)}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-zinc-500">Nama Mitra:</span>
-                  <span className="font-bold text-zinc-900">{statementData?.namaMitra}</span>
+                  <span className="text-zinc-500 dark:text-slate-400">Nama Mitra:</span>
+                  <span className="font-bold text-zinc-900 dark:text-slate-100">{statementData?.namaMitra}</span>
                 </div>
 
                 {metode === 'SINKRON' ? (
                   <>
                     <div className="flex justify-between">
-                      <span className="text-zinc-500">Total Bon Mitra Saat Ini:</span>
-                      <span className="font-mono font-semibold text-rose-700">
+                      <span className="text-zinc-500 dark:text-slate-400">Total Bon Mitra Saat Ini:</span>
+                      <span className="font-mono font-semibold text-rose-700 dark:text-rose-300">
                         {formatRupiah(bonKotorAwal)}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-zinc-500">Saldo Uang Hasil Bumi / Titipan:</span>
-                      <span className="font-mono font-semibold text-amber-800">
+                      <span className="text-zinc-500 dark:text-slate-400">Saldo Uang Hasil Bumi / Titipan:</span>
+                      <span className="font-mono font-semibold text-amber-800 dark:text-amber-300">
                         {formatRupiah(saldoTitipHasilBumi)}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-zinc-500">Rekening Kliring:</span>
-                      <span className="font-mono font-bold text-cyan-800">
+                      <span className="text-zinc-500 dark:text-slate-400">Rekening Kliring:</span>
+                      <span className="font-mono font-bold text-cyan-800 dark:text-cyan-300">
                         {effectiveSinkronMode === 'KOREKSI_LUNAS'
                           ? 'SINKRON Koreksi Lunas (Rp 0 Kas Masuk)'
                           : 'SINKRON (Rp 0 Kas Keluar/Masuk)'}
                       </span>
                     </div>
-                    <div className="flex justify-between pt-1.5 border-t border-zinc-200">
-                      <span className="text-zinc-700 font-bold">
+                    <div className="flex justify-between pt-1.5 border-t border-zinc-200 dark:border-slate-700/80">
+                      <span className="text-zinc-700 dark:text-slate-200 font-bold">
                         {effectiveSinkronMode === 'KOREKSI_LUNAS'
                           ? 'Nominal Dilunaskan via SINKRON:'
                           : 'Nominal Dipotong via SINKRON:'}
                       </span>
-                      <span className="font-bold text-sm text-cyan-800 font-mono">
+                      <span className="font-bold text-sm text-cyan-800 dark:text-cyan-300 font-mono">
                         {formatRupiah(nominalBayar)}
                       </span>
                     </div>
-                    <div className="flex justify-between text-[11px] text-zinc-600 pt-1">
+                    <div className="flex justify-between text-[11px] text-zinc-600 dark:text-slate-300 pt-1">
                       <span>Sisa Bon Mitra Setelahnya:</span>
-                      <span className="font-mono font-bold text-emerald-800">
+                      <span className="font-mono font-bold text-emerald-800 dark:text-emerald-300">
                         {formatRupiah(sisaBonSetelahTransaksi)}
                       </span>
                     </div>
-                    <div className="flex justify-between text-[11px] text-amber-900">
+                    <div className="flex justify-between text-[11px] text-amber-900 dark:text-amber-200">
                       <span>Sisa Uang Hasil Bumi Mitra:</span>
                       <span className="font-mono font-bold">
                         {formatRupiah(sisaTitipanSetelahSinkron)}
@@ -1186,34 +1186,34 @@ export const BayarBonView: React.FC<Props> = ({
                     {maksPotongSinkron > 0 && (
                       <>
                         <div className="flex justify-between">
-                          <span className="text-zinc-500">Total Bon Awal:</span>
-                          <span className="font-mono text-zinc-800">{formatRupiah(bonKotorAwal)}</span>
+                          <span className="text-zinc-500 dark:text-slate-400">Total Bon Awal:</span>
+                          <span className="font-mono text-zinc-800 dark:text-slate-100">{formatRupiah(bonKotorAwal)}</span>
                         </div>
-                        <div className="flex justify-between text-cyan-800">
+                        <div className="flex justify-between text-cyan-800 dark:text-cyan-300">
                           <span>Dipotong Otomatis via SINKRON Titipan:</span>
                           <span className="font-mono font-semibold">- {formatRupiah(maksPotongSinkron)}</span>
                         </div>
                       </>
                     )}
                     <div className="flex justify-between">
-                      <span className="text-zinc-500">Sisa Bon Bersih Wajib Bayar:</span>
-                      <span className="font-semibold text-zinc-800 font-mono">{formatRupiah(sisaBonFisik)}</span>
+                      <span className="text-zinc-500 dark:text-slate-400">Sisa Bon Bersih Wajib Bayar:</span>
+                      <span className="font-semibold text-zinc-800 dark:text-slate-100 font-mono">{formatRupiah(sisaBonFisik)}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-zinc-500">Rekening Masuk Kas:</span>
-                      <span className="font-mono font-bold text-emerald-800">
+                      <span className="text-zinc-500 dark:text-slate-400">Rekening Masuk Kas:</span>
+                      <span className="font-mono font-bold text-emerald-800 dark:text-emerald-300">
                         {metode === 'TUNAI' ? 'KAS01' : rekeningTujuan}
                       </span>
                     </div>
-                    <div className="flex justify-between pt-1 border-t border-zinc-200">
-                      <span className="text-zinc-500 font-bold">Nominal Setoran Diterima:</span>
-                      <span className="font-bold text-sm text-emerald-800 font-mono">
+                    <div className="flex justify-between pt-1 border-t border-zinc-200 dark:border-slate-700/80">
+                      <span className="text-zinc-500 dark:text-slate-400 font-bold">Nominal Setoran Diterima:</span>
+                      <span className="font-bold text-sm text-emerald-800 dark:text-emerald-300 font-mono">
                         {formatRupiah(nominalBayar)}
                       </span>
                     </div>
-                    <div className="flex justify-between text-[11px] text-zinc-500 pt-1">
+                    <div className="flex justify-between text-[11px] text-zinc-500 dark:text-slate-400 pt-1">
                       <span>Sisa Bon Mitra Setelahnya:</span>
-                      <span className="font-mono font-bold text-zinc-900">
+                      <span className="font-mono font-bold text-zinc-900 dark:text-slate-100">
                         {formatRupiah(sisaBonSetelahTransaksi)}
                       </span>
                     </div>
@@ -1221,14 +1221,14 @@ export const BayarBonView: React.FC<Props> = ({
                 )}
 
                 {estimasiPengurangNotaNgunci > 0 && (
-                  <div className="pt-2 mt-2 border-t border-rose-200 space-y-1 text-[11px]">
-                    <div className="flex justify-between text-emerald-800 font-semibold">
+                  <div className="pt-2 mt-2 border-t border-rose-200 dark:border-rose-800/70 space-y-1 text-[11px]">
+                    <div className="flex justify-between text-emerald-800 dark:text-emerald-300 font-semibold">
                       <span>Otomatis Mengurangi Nota Kunci:</span>
                       <span className="font-mono font-bold tabular-nums">
                         - {formatRupiah(estimasiPengurangNotaNgunci)}
                       </span>
                     </div>
-                    <div className="flex justify-between text-rose-900">
+                    <div className="flex justify-between text-rose-900 dark:text-rose-200">
                       <span>Sisa Uang Tidak Bisa Kembali:</span>
                       <span className="font-mono font-bold tabular-nums">
                         {formatRupiah(estimasiSisaNotaNgunci)}
@@ -1238,11 +1238,11 @@ export const BayarBonView: React.FC<Props> = ({
                 )}
               </div>
 
-              <div className="flex justify-end space-x-2 pt-2 border-t border-zinc-200">
+              <div className="flex justify-end space-x-2 pt-2 border-t border-zinc-200 dark:border-slate-700/80">
                 <button
                   type="button"
                   onClick={() => setShowConfirmModal(false)}
-                  className="px-3 py-1.5 text-zinc-600 hover:bg-zinc-100 rounded-md font-medium cursor-pointer"
+                  className="px-3 py-1.5 text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded-md font-medium cursor-pointer"
                 >
                   Batal / Cek Lagi
                 </button>

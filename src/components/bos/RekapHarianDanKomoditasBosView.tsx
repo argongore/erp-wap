@@ -100,35 +100,35 @@ function formatTanggalPanjang(iso: string): string {
 function getCommodityHeaderStyle(nama: string, index: number): { bg: string; text: string } {
   const upper = String(nama || '').toUpperCase().trim();
   if (upper.includes('KAYU MANIS KA') || upper.endsWith(' KA')) {
-    return { bg: 'bg-[#00FF00]', text: 'text-black' };
+    return { bg: 'bg-[#00FF00]', text: 'text-black dark:text-slate-100' };
   }
   if (upper.includes('KAYU MANIS KB') || upper.endsWith(' KB')) {
-    return { bg: 'bg-[#00FFFF]', text: 'text-black' };
+    return { bg: 'bg-[#00FFFF]', text: 'text-black dark:text-slate-100' };
   }
   if (upper.includes('KAYU MANIS STIK') || upper.includes('STIK')) {
-    return { bg: 'bg-[#FFFF00]', text: 'text-black' };
+    return { bg: 'bg-[#FFFF00]', text: 'text-black dark:text-slate-100' };
   }
   if (upper.includes('KAYU MANIS KF') || upper.endsWith(' KF')) {
-    return { bg: 'bg-[#FF9900]', text: 'text-black' };
+    return { bg: 'bg-[#FF9900]', text: 'text-black dark:text-slate-100' };
   }
   if (upper === 'KOPI' || upper.startsWith('KOPI ')) {
-    return { bg: 'bg-[#6FA8DC]', text: 'text-black' };
+    return { bg: 'bg-[#6FA8DC]', text: 'text-black dark:text-slate-100' };
   }
   if (upper.includes('LADA')) {
-    return { bg: 'bg-[#F9CB9C]', text: 'text-black' };
+    return { bg: 'bg-[#F9CB9C]', text: 'text-black dark:text-slate-100' };
   }
   if (upper.includes('CENGKEH')) {
-    return { bg: 'bg-[#B4A7D6]', text: 'text-black' };
+    return { bg: 'bg-[#B4A7D6]', text: 'text-black dark:text-slate-100' };
   }
   const palette = [
-    { bg: 'bg-[#00FF00]', text: 'text-black' },
-    { bg: 'bg-[#00FFFF]', text: 'text-black' },
-    { bg: 'bg-[#FFFF00]', text: 'text-black' },
-    { bg: 'bg-[#FF9900]', text: 'text-black' },
-    { bg: 'bg-[#6FA8DC]', text: 'text-black' },
-    { bg: 'bg-[#F9CB9C]', text: 'text-black' },
-    { bg: 'bg-[#B4A7D6]', text: 'text-black' },
-    { bg: 'bg-[#EA9999]', text: 'text-black' },
+    { bg: 'bg-[#00FF00]', text: 'text-black dark:text-slate-100' },
+    { bg: 'bg-[#00FFFF]', text: 'text-black dark:text-slate-100' },
+    { bg: 'bg-[#FFFF00]', text: 'text-black dark:text-slate-100' },
+    { bg: 'bg-[#FF9900]', text: 'text-black dark:text-slate-100' },
+    { bg: 'bg-[#6FA8DC]', text: 'text-black dark:text-slate-100' },
+    { bg: 'bg-[#F9CB9C]', text: 'text-black dark:text-slate-100' },
+    { bg: 'bg-[#B4A7D6]', text: 'text-black dark:text-slate-100' },
+    { bg: 'bg-[#EA9999]', text: 'text-black dark:text-slate-100' },
   ];
   return palette[index % palette.length];
 }
@@ -522,18 +522,18 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
   return (
     <div className="space-y-6">
       {/* HEADER FILTER TANGGAL & AKSI CEPAT */}
-      <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-2xs">
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800">
+              <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300">
                 <Calendar className="w-4 h-4" />
               </span>
               <div>
-                <h2 className="text-base sm:text-lg font-bold text-slate-900">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
                   Rekapan Transaksi Harian, Tutup Kasir ke Berangkas &amp; Barang Masuk Komoditas
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Menampilkan arus uang masuk/keluar beserta rinciannya, saldo akhir kasir sebelum dikosongkan ke Berangkas, serta rekap stok &amp; modal pembelian hasil bumi
                 </p>
               </div>
@@ -542,11 +542,11 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Navigasi Tanggal Mundur / Kalender / Maju */}
-            <div className="inline-flex items-center rounded-xl border border-slate-300 bg-slate-50 p-1">
+            <div className="inline-flex items-center rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-1">
               <button
                 type="button"
                 onClick={() => setSelectedIsoDate((prev) => shiftIsoDate(prev, -1))}
-                className="p-1.5 rounded-lg hover:bg-white text-slate-700 transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
                 title="Hari sebelumnya"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -557,12 +557,12 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                 onChange={(e) => {
                   if (e.target.value) setSelectedIsoDate(e.target.value);
                 }}
-                className="px-2.5 py-1 bg-transparent text-xs sm:text-sm font-bold text-slate-900 focus:outline-none cursor-pointer"
+                className="px-2.5 py-1 bg-transparent text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 focus:outline-none cursor-pointer"
               />
               <button
                 type="button"
                 onClick={() => setSelectedIsoDate((prev) => shiftIsoDate(prev, 1))}
-                className="p-1.5 rounded-lg hover:bg-white text-slate-700 transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
                 title="Hari berikutnya"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -575,7 +575,7 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
               className={`px-3 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
                 selectedIsoDate === todayIso
                   ? 'bg-emerald-700 text-white border-emerald-700'
-                  : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
+                  : 'bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700/80'
               }`}
             >
               Hari Ini
@@ -585,7 +585,7 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
               type="button"
               onClick={() => void handleCopyLaporanWa()}
               disabled={!data}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-300 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
             >
               {copiedWa ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copiedWa ? 'Tersalin ke WA' : 'Salin WA Bos'}</span>
@@ -594,7 +594,7 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Cetak</span>
@@ -603,18 +603,18 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
             <button
               type="button"
               onClick={() => void handleManualRefresh()}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
               title="Muat ulang rekapan"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-emerald-700' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-emerald-700 dark:text-emerald-300' : ''}`} />
             </button>
           </div>
         </div>
 
         {/* Pintasan Tanggal yang Memiliki Transaksi */}
         {data && data.daftarTanggalTersedia.length > 0 && (
-          <div className="mt-3 pt-3 border-t border-slate-100 flex items-center gap-2 overflow-x-auto pb-1">
-            <span className="text-[11px] font-semibold text-slate-500 shrink-0">
+          <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2 overflow-x-auto pb-1">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">
               Pintasan Tanggal Transaksi:
             </span>
             {data.daftarTanggalTersedia.slice(0, 10).map((tgl) => {
@@ -628,7 +628,7 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                   className={`px-2.5 py-1 rounded-lg text-xs font-mono font-semibold transition-colors shrink-0 cursor-pointer ${
                     active
                       ? 'bg-slate-900 text-white'
-                      : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                      : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
                   }`}
                 >
                   {tgl}
@@ -640,7 +640,7 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
       </section>
 
       {errorMsg && (
-        <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-4 text-xs sm:text-sm font-medium flex items-center gap-2">
+        <div className="bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-300 rounded-2xl p-4 text-xs sm:text-sm font-medium flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{errorMsg}</span>
         </div>
@@ -648,7 +648,7 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
 
       {/* BAGIAN 1: KESIMPULAN SALDO AKHIR KASIR SEBELUM DITRANSFER KE BERANGKAS */}
       {kesimpulan && (
-        <section className="bg-white border-2 border-emerald-600/30 rounded-2xl overflow-hidden shadow-2xs">
+        <section className="bg-white dark:bg-slate-900 border-2 border-emerald-600/30 rounded-2xl overflow-hidden shadow-2xs">
           <div className="bg-slate-900 text-white px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <Vault className="w-5 h-5 text-amber-400 shrink-0" />
@@ -668,15 +668,15 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
 
           <div className="p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
             {/* Kolom Kiri (7 kolom): Rumus Perhitungan Saldo Akhir Kasir */}
-            <div className="lg:col-span-7 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5">
-              <div className="text-xs font-bold uppercase tracking-wider text-slate-500 pb-1 border-b border-slate-200">
+            <div className="lg:col-span-7 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl p-4 space-y-2.5">
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 pb-1 border-b border-slate-200 dark:border-slate-700/80">
                 Perhitungan Pergerakan Uang Tunai Kasir Harian ({kesimpulan.kodeKasir} — Tanggal {data?.tanggal})
               </div>
 
               <div className="flex items-center justify-between text-xs sm:text-sm py-1 gap-2">
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-slate-700 font-semibold">
+                    <span className="text-slate-700 dark:text-slate-200 font-semibold">
                       1. Saldo Kasir Berjalan Pada Hari Itu ({kesimpulan.kodeKasir})
                     </span>
                     <button
@@ -689,56 +689,56 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                       <span>Sinkronkan Master KAS01</span>
                     </button>
                   </div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
                     Update otomatis pergerakan uang kasir utama pada tanggal {data?.tanggal}
                     {kesimpulan.isTanggalHariIni ? ` · Live Master KAS01: ${formatRupiah(kesimpulan.saldoKasirSaatIniLive)}` : ''}
                   </div>
                 </div>
-                <span className="font-mono font-bold text-slate-900 tabular-nums">
+                <span className="font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                   {formatRupiah(kesimpulan.saldoAkhirKasirPadaTanggal)}
                 </span>
               </div>
               {kasirResetMsg && (
-                <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900 font-semibold">
+                <div className="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 text-[11px] text-emerald-900 dark:text-emerald-200 font-semibold">
                   {kasirResetMsg}
                 </div>
               )}
 
               {kesimpulan.droppingMasukKasirHariIni > 0 && (
                 <div className="flex items-center justify-between text-xs sm:text-sm py-1">
-                  <span className="text-sky-700 font-medium">
+                  <span className="text-sky-700 dark:text-sky-300 font-medium">
                     + Tambahan Modal / Dropping Masuk ke Kasir ({data?.tanggal})
                   </span>
-                  <span className="font-mono font-bold text-sky-700 tabular-nums">
+                  <span className="font-mono font-bold text-sky-700 dark:text-sky-300 tabular-nums">
                     +{formatRupiah(kesimpulan.droppingMasukKasirHariIni)}
                   </span>
                 </div>
               )}
 
               <div className="flex items-center justify-between text-xs sm:text-sm py-1">
-                <span className="text-emerald-700 font-medium">
+                <span className="text-emerald-700 dark:text-emerald-300 font-medium">
                   + Total Uang Masuk Tunai Operasional Kasir ({data?.tanggal})
                 </span>
-                <span className="font-mono font-bold text-emerald-700 tabular-nums">
+                <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">
                   +{formatRupiah(kesimpulan.uangMasukOperasionalKasirHariIni)}
                 </span>
               </div>
 
               <div className="flex items-center justify-between text-xs sm:text-sm py-1">
-                <span className="text-rose-700 font-medium">
+                <span className="text-rose-700 dark:text-rose-300 font-medium">
                   − Total Uang Keluar Tunai Operasional Kasir ({data?.tanggal})
                 </span>
-                <span className="font-mono font-bold text-rose-700 tabular-nums">
+                <span className="font-mono font-bold text-rose-700 dark:text-rose-300 tabular-nums">
                   −{formatRupiah(kesimpulan.uangKeluarOperasionalKasirHariIni)}
                 </span>
               </div>
 
               {kesimpulan.mutasiPokokBrilinkKasirHariIni !== 0 && (
                 <div className="flex items-center justify-between text-xs sm:text-sm py-1">
-                  <span className="text-indigo-700 font-medium">
+                  <span className="text-indigo-700 dark:text-indigo-300 font-medium">
                     ± Mutasi Pokok Tunai BRILink di Kasir
                   </span>
-                  <span className="font-mono font-bold text-indigo-700 tabular-nums">
+                  <span className="font-mono font-bold text-indigo-700 dark:text-indigo-300 tabular-nums">
                     {kesimpulan.mutasiPokokBrilinkKasirHariIni >= 0 ? '+' : ''}
                     {formatRupiah(kesimpulan.mutasiPokokBrilinkKasirHariIni)}
                   </span>
@@ -747,10 +747,10 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
 
               {kesimpulan.transferKeluarKeBankLainHariIni > 0 && (
                 <div className="flex items-center justify-between text-xs sm:text-sm py-1">
-                  <span className="text-amber-700 font-medium">
+                  <span className="text-amber-700 dark:text-amber-300 font-medium">
                     − Setor Tunai Kasir ke Rekening Bank Lain
                   </span>
-                  <span className="font-mono font-bold text-amber-700 tabular-nums">
+                  <span className="font-mono font-bold text-amber-700 dark:text-amber-300 tabular-nums">
                     −{formatRupiah(kesimpulan.transferKeluarKeBankLainHariIni)}
                   </span>
                 </div>
@@ -758,51 +758,51 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
             </div>
 
             {/* Kolom Kanan (5 kolom): Status Pengembalian ke BERANGKAS & Selisih Harian (Target Rp 0) */}
-            <div className="lg:col-span-5 flex flex-col justify-between bg-amber-50/60 border border-amber-200 rounded-xl p-4 space-y-3">
+            <div className="lg:col-span-5 flex flex-col justify-between bg-amber-50/60 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 rounded-xl p-4 space-y-3">
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-amber-950">
+                  <span className="text-xs font-bold uppercase tracking-wider text-amber-950 dark:text-amber-200">
                     Tutup Buku ke {kesimpulan.namaBerangkas} ({data?.tanggal})
                   </span>
                   {selisihKasirPadaTanggal === 0 ? (
-                    <span className="inline-flex items-center gap-1 text-emerald-800 text-[11px] font-bold">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
+                    <span className="inline-flex items-center gap-1 text-emerald-800 dark:text-emerald-300 text-[11px] font-bold">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300" />
                       <span>Tutup Buku Pas (Rp 0)</span>
                     </span>
                   ) : selisihKasirPadaTanggal > 0 ? (
-                    <span className="text-amber-900 text-[11px] font-bold">
+                    <span className="text-amber-900 dark:text-amber-200 text-[11px] font-bold">
                       Belum Kembali ke Berangkas
                     </span>
                   ) : (
-                    <span className="text-rose-800 text-[11px] font-bold">
+                    <span className="text-rose-800 dark:text-rose-300 text-[11px] font-bold">
                       Ada Selisih Lebih Setor
                     </span>
                   )}
                 </div>
 
-                <div className="bg-white border border-amber-200 rounded-xl p-3 space-y-2 text-xs">
+                <div className="bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800/70 rounded-xl p-3 space-y-2 text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-600">
+                    <span className="text-slate-600 dark:text-slate-300">
                       Uang Kasir Sebelum ke {kesimpulan.namaBerangkas}:
                     </span>
-                    <span className="font-mono font-bold text-slate-900 tabular-nums">
+                    <span className="font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                       {formatRupiah(kesimpulan.saldoAkhirKasirSebelumSetorBerangkas)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-600">
+                    <span className="text-slate-600 dark:text-slate-300">
                       − Sudah Dikembalikan ke {kesimpulan.namaBerangkas} ({data?.tanggal}):
                     </span>
-                    <span className="font-mono font-bold text-emerald-800 tabular-nums">
+                    <span className="font-mono font-bold text-emerald-800 dark:text-emerald-300 tabular-nums">
                       −{formatRupiah(kesimpulan.sudahDisetorKeBerangkasHariIni)}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-200">
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-700/80">
                     <div>
-                      <div className="font-bold text-slate-900">
+                      <div className="font-bold text-slate-900 dark:text-slate-100">
                         = Saldo Akhir / Selisih Kasir ({data?.tanggal})
                       </div>
-                      <div className="text-[10px] text-slate-500">
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400">
                         {selisihKasirPadaTanggal === 0
                           ? 'Sudah kembali ke Berangkas dengan pas (Rp 0)'
                           : selisihKasirPadaTanggal > 0
@@ -813,10 +813,10 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                     <span
                       className={`font-mono text-base font-extrabold tabular-nums ${
                         selisihKasirPadaTanggal === 0
-                          ? 'text-emerald-700'
+                          ? 'text-emerald-700 dark:text-emerald-300'
                           : selisihKasirPadaTanggal > 0
-                          ? 'text-amber-800'
-                          : 'text-rose-700'
+                          ? 'text-amber-800 dark:text-amber-300'
+                          : 'text-rose-700 dark:text-rose-300'
                       }`}
                     >
                       {selisihKasirPadaTanggal > 0 ? '+' : ''}
@@ -860,26 +860,26 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
       )}
 
       {/* BAGIAN 2: ARUS KAS HARIAN — UANG MASUK & UANG KELUAR BESERTA DETAILNYA */}
-      <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
-        <div className="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl overflow-hidden shadow-2xs">
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm sm:text-base font-bold text-slate-900">
+            <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
               Arus Kas Harian: Rincian Uang Masuk &amp; Uang Keluar ({data?.tanggal || '-'})
             </h3>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Daftar lengkap setiap transaksi uang masuk dan uang keluar pada tanggal terpilih
             </p>
           </div>
 
           {/* Filter Cakupan Rekening */}
-          <div className="inline-flex items-center rounded-xl bg-slate-100 p-1 self-start sm:self-auto">
+          <div className="inline-flex items-center rounded-xl bg-slate-100 dark:bg-slate-800 p-1 self-start sm:self-auto">
             <button
               type="button"
               onClick={() => setScopeArusKas('SEMUA_REKENING')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                 scopeArusKas === 'SEMUA_REKENING'
-                  ? 'bg-white text-slate-900 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
               Semua Rekening (Kasir + Bank)
@@ -890,7 +890,7 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                 scopeArusKas === 'KHUSUS_KASIR'
                   ? 'bg-emerald-700 text-white shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
               Khusus Kasir Tunai (KAS01)
@@ -899,19 +899,19 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
         </div>
 
         {/* 3 Ringkasan Angka Arus Kas Harian */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-5 bg-slate-50/70 border-b border-slate-200">
-          <div className="bg-white border border-emerald-200 rounded-xl p-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-5 bg-slate-50/70 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700/80">
+          <div className="bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/70 rounded-xl p-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-emerald-800 uppercase">
+              <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 uppercase">
                 Total Uang Masuk ({filteredUangMasuk.length} Trx)
               </span>
-              <ArrowDownLeft className="w-4 h-4 text-emerald-600" />
+              <ArrowDownLeft className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             </div>
-            <div className="mt-1.5 font-mono text-xl sm:text-2xl font-extrabold text-emerald-700 tabular-nums">
+            <div className="mt-1.5 font-mono text-xl sm:text-2xl font-extrabold text-emerald-700 dark:text-emerald-300 tabular-nums">
               +{formatRupiah(displayedTotalMasuk)}
             </div>
             {scopeArusKas === 'SEMUA_REKENING' && data && (
-              <div className="mt-1.5 flex items-center gap-3 text-[11px] text-slate-500 font-mono">
+              <div className="mt-1.5 flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                 <span>Kasir: {formatRupiah(data.totalUangMasukKasirTunai)}</span>
                 <span>·</span>
                 <span>Bank: {formatRupiah(data.totalUangMasukBank)}</span>
@@ -919,18 +919,18 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
             )}
           </div>
 
-          <div className="bg-white border border-rose-200 rounded-xl p-4">
+          <div className="bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800/70 rounded-xl p-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-rose-800 uppercase">
+              <span className="text-xs font-bold text-rose-800 dark:text-rose-300 uppercase">
                 Total Uang Keluar ({filteredUangKeluar.length} Trx)
               </span>
-              <ArrowUpRight className="w-4 h-4 text-rose-600" />
+              <ArrowUpRight className="w-4 h-4 text-rose-600 dark:text-rose-400" />
             </div>
-            <div className="mt-1.5 font-mono text-xl sm:text-2xl font-extrabold text-rose-700 tabular-nums">
+            <div className="mt-1.5 font-mono text-xl sm:text-2xl font-extrabold text-rose-700 dark:text-rose-300 tabular-nums">
               −{formatRupiah(displayedTotalKeluar)}
             </div>
             {scopeArusKas === 'SEMUA_REKENING' && data && (
-              <div className="mt-1.5 flex items-center gap-3 text-[11px] text-slate-500 font-mono">
+              <div className="mt-1.5 flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                 <span>Kasir: {formatRupiah(data.totalUangKeluarKasirTunai)}</span>
                 <span>·</span>
                 <span>Bank: {formatRupiah(data.totalUangKeluarBank)}</span>
@@ -938,22 +938,22 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
             )}
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl p-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-600 uppercase">
+              <span className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase">
                 Selisih Bersih Harian (Masuk − Keluar)
               </span>
-              <Wallet className="w-4 h-4 text-slate-500" />
+              <Wallet className="w-4 h-4 text-slate-500 dark:text-slate-400" />
             </div>
             <div
               className={`mt-1.5 font-mono text-xl sm:text-2xl font-extrabold tabular-nums ${
-                displayedArusBersih >= 0 ? 'text-slate-900' : 'text-rose-700'
+                displayedArusBersih >= 0 ? 'text-slate-900 dark:text-slate-100' : 'text-rose-700 dark:text-rose-300'
               }`}
             >
               {displayedArusBersih >= 0 ? '+' : ''}
               {formatRupiah(displayedArusBersih)}
             </div>
-            <div className="mt-1.5 text-[11px] text-slate-500">
+            <div className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
               {scopeArusKas === 'KHUSUS_KASIR'
                 ? 'Khusus pergerakan uang tunai KAS01'
                 : 'Gabungan Kas Utama Kasir + Rekening Bank PT'}
@@ -962,27 +962,27 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
         </div>
 
         {/* Dua Tabel Detail: Uang Masuk & Uang Keluar */}
-        <div className="grid grid-cols-1 xl:grid-cols-2 divide-y xl:divide-y-0 xl:divide-x divide-slate-200">
+        <div className="grid grid-cols-1 xl:grid-cols-2 divide-y xl:divide-y-0 xl:divide-x divide-slate-200 dark:divide-slate-700/80">
           {/* TABEL DETAIL UANG MASUK */}
           <div className="flex flex-col">
-            <div className="px-5 py-3 bg-emerald-50/70 border-b border-emerald-100 flex items-center justify-between">
+            <div className="px-5 py-3 bg-emerald-50/70 dark:bg-emerald-950/40 border-b border-emerald-100 dark:border-emerald-900/60 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-600" />
-                <h4 className="text-xs sm:text-sm font-extrabold text-emerald-950 uppercase tracking-wide">
+                <h4 className="text-xs sm:text-sm font-extrabold text-emerald-950 dark:text-emerald-200 uppercase tracking-wide">
                   Detail Uang Masuk Hari Ini
                 </h4>
               </div>
-              <span className="text-xs font-mono font-bold text-emerald-800">
+              <span className="text-xs font-mono font-bold text-emerald-800 dark:text-emerald-300">
                 {filteredUangMasuk.length} Transaksi
               </span>
             </div>
 
             {data && data.rincianKategoriMasuk.length > 0 && (
-              <div className="px-5 py-2.5 bg-slate-50/60 border-b border-slate-100 flex flex-wrap gap-1.5">
+              <div className="px-5 py-2.5 bg-slate-50/60 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800 flex flex-wrap gap-1.5">
                 {data.rincianKategoriMasuk.map((kat) => (
                   <span
                     key={kat.label}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-emerald-200 text-[11px] font-medium text-emerald-900"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/70 text-[11px] font-medium text-emerald-900 dark:text-emerald-200"
                   >
                     <span>{kat.label}:</span>
                     <strong className="font-mono">
@@ -996,14 +996,14 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
             <div className="overflow-x-auto flex-1">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                  <tr className="border-b border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300">
                     <th className="py-2.5 px-4 font-bold">Jam / Ref</th>
                     <th className="py-2.5 px-3 font-bold">Pihak &amp; Detail Uang Masuk</th>
                     <th className="py-2.5 px-3 font-bold">Rekening</th>
                     <th className="py-2.5 px-4 font-bold text-right">Nominal Masuk</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {filteredUangMasuk.length === 0 ? (
                     <tr>
                       <td colSpan={4} className="py-10 px-4 text-center text-slate-400">
@@ -1015,29 +1015,29 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                       const nominalTampil =
                         scopeArusKas === 'KHUSUS_KASIR' ? item.nominalKasirTunai : item.nominalTotal;
                       return (
-                        <tr key={`in-${item.id}`} className="hover:bg-emerald-50/30 align-top">
+                        <tr key={`in-${item.id}`} className="hover:bg-emerald-50/30 dark:hover:bg-emerald-950/60 align-top">
                           <td className="py-3 px-4 whitespace-nowrap">
-                            <div className="font-mono font-bold text-slate-800">{item.jam || '-'}</div>
+                            <div className="font-mono font-bold text-slate-800 dark:text-slate-100">{item.jam || '-'}</div>
                             <div className="font-mono text-[10px] text-slate-400">{item.id}</div>
                           </td>
                           <td className="py-3 px-3">
                             <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
-                              <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold">
                                 {item.kategoriLabel}
                               </span>
                               {item.divisi && (
-                                <span className="text-[10px] font-semibold text-slate-500">
+                                <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
                                   · {item.divisi}
                                 </span>
                               )}
                             </div>
-                            <div className="font-bold text-slate-900">{item.pihak}</div>
-                            <div className="text-slate-600 mt-0.5 leading-snug">{item.deskripsi}</div>
+                            <div className="font-bold text-slate-900 dark:text-slate-100">{item.pihak}</div>
+                            <div className="text-slate-600 dark:text-slate-300 mt-0.5 leading-snug">{item.deskripsi}</div>
                             {item.fotoBukti && (
                               <button
                                 type="button"
                                 onClick={() => setPreviewItem(item)}
-                                className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:underline cursor-pointer"
+                                className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 hover:underline cursor-pointer"
                               >
                                 <ImageIcon className="w-3 h-3" />
                                 <span>Lihat Foto Bukti</span>
@@ -1048,8 +1048,8 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                             <span
                               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono text-[11px] font-bold ${
                                 item.rekeningKode === 'KAS01'
-                                  ? 'bg-amber-100 text-amber-900'
-                                  : 'bg-slate-100 text-slate-700'
+                                  ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200'
+                                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
                               }`}
                             >
                               {item.rekeningKode === 'KAS01' ? (
@@ -1059,11 +1059,11 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                               )}
                               {item.rekeningKode}
                             </span>
-                            <div className="text-[10px] text-slate-500 mt-0.5 max-w-[110px] truncate">
+                            <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 max-w-[110px] truncate">
                               {item.rekeningNama}
                             </div>
                           </td>
-                          <td className="py-3 px-4 text-right font-mono font-extrabold text-emerald-700 whitespace-nowrap tabular-nums">
+                          <td className="py-3 px-4 text-right font-mono font-extrabold text-emerald-700 dark:text-emerald-300 whitespace-nowrap tabular-nums">
                             +{formatRupiah(nominalTampil)}
                           </td>
                         </tr>
@@ -1073,11 +1073,11 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                 </tbody>
                 {filteredUangMasuk.length > 0 && (
                   <tfoot>
-                    <tr className="bg-emerald-50 border-t-2 border-emerald-200 font-bold">
-                      <td colSpan={3} className="py-2.5 px-4 text-emerald-950 uppercase">
+                    <tr className="bg-emerald-50 dark:bg-emerald-950/40 border-t-2 border-emerald-200 dark:border-emerald-800/70 font-bold">
+                      <td colSpan={3} className="py-2.5 px-4 text-emerald-950 dark:text-emerald-200 uppercase">
                         Total Uang Masuk ({data?.tanggal})
                       </td>
-                      <td className="py-2.5 px-4 text-right font-mono text-sm font-extrabold text-emerald-800 tabular-nums">
+                      <td className="py-2.5 px-4 text-right font-mono text-sm font-extrabold text-emerald-800 dark:text-emerald-300 tabular-nums">
                         +{formatRupiah(displayedTotalMasuk)}
                       </td>
                     </tr>
@@ -1089,24 +1089,24 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
 
           {/* TABEL DETAIL UANG KELUAR */}
           <div className="flex flex-col">
-            <div className="px-5 py-3 bg-rose-50/70 border-b border-rose-100 flex items-center justify-between">
+            <div className="px-5 py-3 bg-rose-50/70 dark:bg-rose-950/40 border-b border-rose-100 dark:border-rose-900/60 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-rose-600" />
-                <h4 className="text-xs sm:text-sm font-extrabold text-rose-950 uppercase tracking-wide">
+                <h4 className="text-xs sm:text-sm font-extrabold text-rose-950 dark:text-rose-200 uppercase tracking-wide">
                   Detail Uang Keluar Hari Ini
                 </h4>
               </div>
-              <span className="text-xs font-mono font-bold text-rose-800">
+              <span className="text-xs font-mono font-bold text-rose-800 dark:text-rose-300">
                 {filteredUangKeluar.length} Transaksi
               </span>
             </div>
 
             {data && data.rincianKategoriKeluar.length > 0 && (
-              <div className="px-5 py-2.5 bg-slate-50/60 border-b border-slate-100 flex flex-wrap gap-1.5">
+              <div className="px-5 py-2.5 bg-slate-50/60 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800 flex flex-wrap gap-1.5">
                 {data.rincianKategoriKeluar.map((kat) => (
                   <span
                     key={kat.label}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-rose-200 text-[11px] font-medium text-rose-900"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800/70 text-[11px] font-medium text-rose-900 dark:text-rose-200"
                   >
                     <span>{kat.label}:</span>
                     <strong className="font-mono">
@@ -1120,14 +1120,14 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
             <div className="overflow-x-auto flex-1">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                  <tr className="border-b border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300">
                     <th className="py-2.5 px-4 font-bold">Jam / Ref</th>
                     <th className="py-2.5 px-3 font-bold">Pihak &amp; Detail Uang Keluar</th>
                     <th className="py-2.5 px-3 font-bold">Rekening</th>
                     <th className="py-2.5 px-4 font-bold text-right">Nominal Keluar</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {filteredUangKeluar.length === 0 ? (
                     <tr>
                       <td colSpan={4} className="py-10 px-4 text-center text-slate-400">
@@ -1139,29 +1139,29 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                       const nominalTampil =
                         scopeArusKas === 'KHUSUS_KASIR' ? item.nominalKasirTunai : item.nominalTotal;
                       return (
-                        <tr key={`out-${item.id}`} className="hover:bg-rose-50/30 align-top">
+                        <tr key={`out-${item.id}`} className="hover:bg-rose-50/30 dark:hover:bg-rose-950/60 align-top">
                           <td className="py-3 px-4 whitespace-nowrap">
-                            <div className="font-mono font-bold text-slate-800">{item.jam || '-'}</div>
+                            <div className="font-mono font-bold text-slate-800 dark:text-slate-100">{item.jam || '-'}</div>
                             <div className="font-mono text-[10px] text-slate-400">{item.id}</div>
                           </td>
                           <td className="py-3 px-3">
                             <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
-                              <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">
+                              <span className="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-300 text-[10px] font-bold">
                                 {item.kategoriLabel}
                               </span>
                               {item.divisi && (
-                                <span className="text-[10px] font-semibold text-slate-500">
+                                <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
                                   · {item.divisi}
                                 </span>
                               )}
                             </div>
-                            <div className="font-bold text-slate-900">{item.pihak}</div>
-                            <div className="text-slate-600 mt-0.5 leading-snug">{item.deskripsi}</div>
+                            <div className="font-bold text-slate-900 dark:text-slate-100">{item.pihak}</div>
+                            <div className="text-slate-600 dark:text-slate-300 mt-0.5 leading-snug">{item.deskripsi}</div>
                             {item.fotoBukti && (
                               <button
                                 type="button"
                                 onClick={() => setPreviewItem(item)}
-                                className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 hover:underline cursor-pointer"
+                                className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 dark:text-rose-300 hover:underline cursor-pointer"
                               >
                                 <ImageIcon className="w-3 h-3" />
                                 <span>Lihat Foto Nota</span>
@@ -1172,8 +1172,8 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                             <span
                               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono text-[11px] font-bold ${
                                 item.rekeningKode === 'KAS01'
-                                  ? 'bg-amber-100 text-amber-900'
-                                  : 'bg-slate-100 text-slate-700'
+                                  ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200'
+                                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
                               }`}
                             >
                               {item.rekeningKode === 'KAS01' ? (
@@ -1183,11 +1183,11 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                               )}
                               {item.rekeningKode}
                             </span>
-                            <div className="text-[10px] text-slate-500 mt-0.5 max-w-[110px] truncate">
+                            <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 max-w-[110px] truncate">
                               {item.rekeningNama}
                             </div>
                           </td>
-                          <td className="py-3 px-4 text-right font-mono font-extrabold text-rose-700 whitespace-nowrap tabular-nums">
+                          <td className="py-3 px-4 text-right font-mono font-extrabold text-rose-700 dark:text-rose-300 whitespace-nowrap tabular-nums">
                             −{formatRupiah(nominalTampil)}
                           </td>
                         </tr>
@@ -1197,11 +1197,11 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                 </tbody>
                 {filteredUangKeluar.length > 0 && (
                   <tfoot>
-                    <tr className="bg-rose-50 border-t-2 border-rose-200 font-bold">
-                      <td colSpan={3} className="py-2.5 px-4 text-rose-950 uppercase">
+                    <tr className="bg-rose-50 dark:bg-rose-950/40 border-t-2 border-rose-200 dark:border-rose-800/70 font-bold">
+                      <td colSpan={3} className="py-2.5 px-4 text-rose-950 dark:text-rose-200 uppercase">
                         Total Uang Keluar ({data?.tanggal})
                       </td>
-                      <td className="py-2.5 px-4 text-right font-mono text-sm font-extrabold text-rose-800 tabular-nums">
+                      <td className="py-2.5 px-4 text-right font-mono text-sm font-extrabold text-rose-800 dark:text-rose-300 tabular-nums">
                         −{formatRupiah(displayedTotalKeluar)}
                       </td>
                     </tr>
@@ -1214,10 +1214,10 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
 
         {/* Mutasi Internal Pindah Buku (Kasir <-> Berangkas / Bank) jika ada */}
         {data && data.detailMutasiKasirBerangkas.length > 0 && (
-          <div className="border-t border-slate-200 bg-slate-50/70 px-5 py-4">
+          <div className="border-t border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/60 px-5 py-4">
             <div className="flex items-center gap-2 mb-2.5">
-              <ArrowRightLeft className="w-4 h-4 text-indigo-600" />
-              <h4 className="text-xs font-bold uppercase tracking-wide text-slate-700">
+              <ArrowRightLeft className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+              <h4 className="text-xs font-bold uppercase tracking-wide text-slate-700 dark:text-slate-200">
                 Riwayat Pindah Buku / Setor Berangkas &amp; Mutasi Pokok ({data.tanggal})
               </h4>
             </div>
@@ -1225,18 +1225,18 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
               {data.detailMutasiKasirBerangkas.map((m) => (
                 <div
                   key={`mut-${m.id}`}
-                  className="bg-white border border-slate-200 rounded-lg px-3.5 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                  className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-lg px-3.5 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
                 >
                   <div className="flex items-center gap-2">
-                    <span className="font-mono font-bold text-slate-600">{m.jam}</span>
-                    <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 font-bold text-[10px]">
+                    <span className="font-mono font-bold text-slate-600 dark:text-slate-300">{m.jam}</span>
+                    <span className="px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-300 font-bold text-[10px]">
                       {m.kategoriLabel}
                     </span>
-                    <span className="text-slate-700 font-medium">{m.deskripsi}</span>
+                    <span className="text-slate-700 dark:text-slate-200 font-medium">{m.deskripsi}</span>
                   </div>
                   <div className="flex items-center gap-3 font-mono">
-                    <span className="text-slate-500">{m.rekeningNama}</span>
-                    <span className="font-bold text-indigo-800 tabular-nums">
+                    <span className="text-slate-500 dark:text-slate-400">{m.rekeningNama}</span>
+                    <span className="font-bold text-indigo-800 dark:text-indigo-300 tabular-nums">
                       {formatRupiah(m.nominalTotal)}
                     </span>
                   </div>
@@ -1248,17 +1248,17 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
       </section>
 
       {/* BAGIAN 3: REKAPAN BARANG MASUK PER HARINYA — DIPISAHKAN BERDASARKAN KOMODITAS + STOK LAMA & MODAL HB */}
-      <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
-        <div className="px-5 py-4 border-b border-slate-200 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl overflow-hidden shadow-2xs">
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-700/80 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
           <div className="flex items-start gap-2.5">
-            <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-lime-100 text-lime-800 shrink-0 mt-0.5">
+            <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-lime-100 dark:bg-lime-900/40 text-lime-800 dark:text-lime-300 shrink-0 mt-0.5">
               <Sprout className="w-4 h-4" />
             </span>
             <div>
-              <h3 className="text-sm sm:text-base font-bold text-slate-900">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
                 Rekapan Barang Masuk &amp; Modal Pembelian Hasil Bumi — Per Komoditas
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Baris paling atas menampilkan <strong>Stok Lama &amp; Harga Rata-Rata Lama</strong>, diikuti pembelian masuk dari mitra dan <strong>Total Uang Modal Pembelian HB</strong> di bagian bawah
               </p>
             </div>
@@ -1266,14 +1266,14 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Switch Per Hari vs Akumulasi */}
-            <div className="inline-flex items-center rounded-xl bg-slate-100 p-1">
+            <div className="inline-flex items-center rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
               <button
                 type="button"
                 onClick={() => setModeKomoditas('HARIAN')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                   modeKomoditas === 'HARIAN'
                     ? 'bg-emerald-700 text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                 }`}
               >
                 Per Hari ({data?.tanggal || 'Hari Ini'})
@@ -1284,7 +1284,7 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                   modeKomoditas === 'AKUMULASI'
                     ? 'bg-slate-900 text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                 }`}
               >
                 Semua Tanggal (Buku Stok)
@@ -1295,7 +1295,7 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
               type="button"
               onClick={handleOpenStokLamaModal}
               disabled={!data}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-300 dark:border-amber-700/80 text-amber-950 dark:text-amber-200 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
               title="Input atau sesuaikan Stok Lama, Harga Rata-Rata Lama, dan Modal Awal per Komoditas"
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -1308,7 +1308,7 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
                 sembunyikanKomoditasKosong
                   ? 'bg-slate-900 border-slate-900 text-white'
-                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/80'
               }`}
             >
               <Filter className="w-3.5 h-3.5" />
@@ -1319,7 +1319,7 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
               type="button"
               onClick={handleDownloadCsvKomoditas}
               disabled={!data}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-300 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Unduh Excel/CSV</span>
@@ -1329,39 +1329,39 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
 
         {/* Ringkasan Uang Modal yang Sudah Dikeluarkan untuk Membeli Hasil Bumi */}
         {data && (
-          <div className="p-4 sm:p-5 bg-slate-50 border-b border-slate-200 grid grid-cols-1 md:grid-cols-3 gap-3.5">
-            <div className="bg-white border border-slate-200 rounded-xl px-4 py-3">
-              <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+          <div className="p-4 sm:p-5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700/80 grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl px-4 py-3">
+              <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 1. Modal Stok Lama (Sebelum {data.tanggal})
               </div>
-              <div className="mt-1 font-mono text-lg sm:text-xl font-extrabold text-slate-900 tabular-nums">
+              <div className="mt-1 font-mono text-lg sm:text-xl font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
                 {formatRupiah(data.totalModalStokLamaHariIni)}
               </div>
-              <div className="text-[11px] text-slate-500 font-mono mt-0.5">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">
                 Total Tonase Lama: <strong>{formatNumberId(data.totalKgStokLamaHariIni, 1)} Kg</strong>
               </div>
             </div>
 
-            <div className="bg-white border border-emerald-200 rounded-xl px-4 py-3">
-              <div className="text-[11px] font-bold uppercase tracking-wide text-emerald-800">
+            <div className="bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/70 rounded-xl px-4 py-3">
+              <div className="text-[11px] font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">
                 2. Modal Beli HB Masuk ({data.tanggal})
               </div>
-              <div className="mt-1 font-mono text-lg sm:text-xl font-extrabold text-emerald-700 tabular-nums">
+              <div className="mt-1 font-mono text-lg sm:text-xl font-extrabold text-emerald-700 dark:text-emerald-300 tabular-nums">
                 +{formatRupiah(data.totalRpHasilBumiHariIni)}
               </div>
-              <div className="text-[11px] text-slate-500 font-mono mt-0.5">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">
                 Tonase Masuk Hari Ini: <strong>{formatNumberId(data.totalKgHasilBumiHariIni, 1)} Kg</strong>
               </div>
             </div>
 
             <div className="bg-[#70AD47]/15 border-2 border-[#70AD47] rounded-xl px-4 py-3">
-              <div className="text-[11px] font-extrabold uppercase tracking-wide text-emerald-950">
+              <div className="text-[11px] font-extrabold uppercase tracking-wide text-emerald-950 dark:text-emerald-200">
                 3. Jumlah Uang Modal Pembelian HB (Stok Lama + Masuk)
               </div>
-              <div className="mt-1 font-mono text-lg sm:text-xl font-extrabold text-emerald-950 tabular-nums">
+              <div className="mt-1 font-mono text-lg sm:text-xl font-extrabold text-emerald-950 dark:text-emerald-200 tabular-nums">
                 {formatRupiah(data.totalUangModalHbDikeluarkan)}
               </div>
-              <div className="text-[11px] text-emerald-900 font-mono mt-0.5">
+              <div className="text-[11px] text-emerald-900 dark:text-emerald-200 font-mono mt-0.5">
                 Total Stok Terkumpul: <strong>{formatNumberId(data.totalKgStokGabunganHariIni, 1)} Kg</strong>
               </div>
             </div>
@@ -1369,8 +1369,8 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
         )}
 
         {/* SPREADSHEET MULTI-KOMODITAS BERDAMPINGAN (PERSIS CONTOH GAMBAR EXCEL BOS) */}
-        <div className="p-4 overflow-x-auto bg-white">
-          <div className="mb-2 flex items-center justify-between text-[11px] text-slate-500">
+        <div className="p-4 overflow-x-auto bg-white dark:bg-slate-900">
+          <div className="mb-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
             <span>
               Baris paling atas tiap komoditas = <strong>Stok Lama, Harga Rata-Rata Lama &amp; Jumlah Modal Lama</strong>. Baris hijau bawah = <strong>Total Stok, Harga Rata-Rata &amp; Total Uang Modal HB</strong>.
             </span>
@@ -1397,7 +1397,7 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                           {col.nama}
                         </th>
                         {idx < activeKomoditasBlocks.length - 1 && (
-                          <th className="w-4 min-w-[16px] bg-white border-0" />
+                          <th className="w-4 min-w-[16px] bg-white dark:bg-slate-900 border-0" />
                         )}
                       </React.Fragment>
                     );
@@ -1408,23 +1408,23 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                 <tr>
                   {activeKomoditasBlocks.map((col, idx) => (
                     <React.Fragment key={`hdr2-${col.kode}`}>
-                      <th className="bg-[#E2EFDA] text-black border border-slate-600 py-1.5 px-2.5 text-center font-sans font-extrabold min-w-[155px]">
+                      <th className="bg-[#E2EFDA] text-black dark:text-slate-100 border border-slate-600 py-1.5 px-2.5 text-center font-sans font-extrabold min-w-[155px]">
                         NAME
                       </th>
-                      <th className="bg-[#E2EFDA] text-black border border-slate-600 py-1.5 px-2 text-center font-sans font-extrabold min-w-[82px]">
+                      <th className="bg-[#E2EFDA] text-black dark:text-slate-100 border border-slate-600 py-1.5 px-2 text-center font-sans font-extrabold min-w-[82px]">
                         DATE
                       </th>
-                      <th className="bg-[#E2EFDA] text-black border border-slate-600 py-1.5 px-2 text-right font-sans font-semibold min-w-[74px]">
+                      <th className="bg-[#E2EFDA] text-black dark:text-slate-100 border border-slate-600 py-1.5 px-2 text-right font-sans font-semibold min-w-[74px]">
                         BUY (kg)
                       </th>
-                      <th className="bg-[#E2EFDA] text-black border border-slate-600 py-1.5 px-2 text-center font-sans font-extrabold min-w-[96px]">
+                      <th className="bg-[#E2EFDA] text-black dark:text-slate-100 border border-slate-600 py-1.5 px-2 text-center font-sans font-extrabold min-w-[96px]">
                         PRICE (Rp)
                       </th>
-                      <th className="bg-[#E2EFDA] text-black border border-slate-600 py-1.5 px-2.5 text-center font-sans font-extrabold min-w-[132px]">
+                      <th className="bg-[#E2EFDA] text-black dark:text-slate-100 border border-slate-600 py-1.5 px-2.5 text-center font-sans font-extrabold min-w-[132px]">
                         JUMLAH (Rp)
                       </th>
                       {idx < activeKomoditasBlocks.length - 1 && (
-                        <th className="w-4 min-w-[16px] bg-white border-0" />
+                        <th className="w-4 min-w-[16px] bg-white dark:bg-slate-900 border-0" />
                       )}
                     </React.Fragment>
                   ))}
@@ -1438,16 +1438,16 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                     const sl = col.stokLama;
                     return (
                       <React.Fragment key={`stoklama-${col.kode}`}>
-                        <td className="bg-white border border-slate-600 py-1.5 px-2.5 text-center font-serif font-extrabold text-black uppercase whitespace-nowrap">
+                        <td className="bg-white dark:bg-slate-900 border border-slate-600 py-1.5 px-2.5 text-center font-serif font-extrabold text-black dark:text-slate-100 uppercase whitespace-nowrap">
                           {sl.label}
                         </td>
-                        <td className="bg-white border border-slate-600 py-1.5 px-2 text-center font-serif font-extrabold text-black uppercase whitespace-nowrap">
+                        <td className="bg-white dark:bg-slate-900 border border-slate-600 py-1.5 px-2 text-center font-serif font-extrabold text-black dark:text-slate-100 uppercase whitespace-nowrap">
                           {sl.tanggalLabel}
                         </td>
-                        <td className="bg-white border border-slate-600 py-1.5 px-2 text-right font-semibold text-black whitespace-nowrap tabular-nums">
+                        <td className="bg-white dark:bg-slate-900 border border-slate-600 py-1.5 px-2 text-right font-semibold text-black dark:text-slate-100 whitespace-nowrap tabular-nums">
                           {formatNumberId(sl.beratKg, 1)}
                         </td>
-                        <td className="bg-white border border-slate-600 py-1.5 px-2 text-black whitespace-nowrap tabular-nums">
+                        <td className="bg-white dark:bg-slate-900 border border-slate-600 py-1.5 px-2 text-black dark:text-slate-100 whitespace-nowrap tabular-nums">
                           {sl.hargaRataPerKg > 0 ? (
                             <div className="flex items-center justify-between gap-1.5 font-extrabold">
                               <span>Rp</span>
@@ -1460,7 +1460,7 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                             </div>
                           )}
                         </td>
-                        <td className="bg-white border border-slate-600 py-1.5 px-2.5 text-black whitespace-nowrap tabular-nums">
+                        <td className="bg-white dark:bg-slate-900 border border-slate-600 py-1.5 px-2.5 text-black dark:text-slate-100 whitespace-nowrap tabular-nums">
                           {sl.jumlahModalRp > 0 ? (
                             <div className="flex items-center justify-between gap-2 font-extrabold">
                               <span>Rp</span>
@@ -1474,7 +1474,7 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                           )}
                         </td>
                         {colIdx < activeKomoditasBlocks.length - 1 && (
-                          <td className="w-4 min-w-[16px] bg-white border-0" />
+                          <td className="w-4 min-w-[16px] bg-white dark:bg-slate-900 border-0" />
                         )}
                       </React.Fragment>
                     );
@@ -1483,7 +1483,7 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
 
                 {/* BARIS-BARIS PEMBELIAN BARANG MASUK DARI MITRA */}
                 {Array.from({ length: paddedRowCount }).map((_, rowIdx) => (
-                  <tr key={`row-${rowIdx}`} className="hover:bg-slate-50/70">
+                  <tr key={`row-${rowIdx}`} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/80">
                     {activeKomoditasBlocks.map((col, colIdx) => {
                       const item = col.rows[rowIdx];
                       const prevItem = rowIdx > 0 ? col.rows[rowIdx - 1] : null;
@@ -1495,40 +1495,40 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                       return (
                         <React.Fragment key={`cell-${col.kode}-${rowIdx}`}>
                           <td
-                            className={`border border-slate-400 py-1 px-2.5 text-left font-sans font-semibold text-black uppercase whitespace-nowrap ${
-                              item ? 'bg-[#999999]/45' : 'bg-white'
+                            className={`border border-slate-400 py-1 px-2.5 text-left font-sans font-semibold text-black dark:text-slate-100 uppercase whitespace-nowrap ${
+                              item ? 'bg-[#999999]/45' : 'bg-white dark:bg-slate-900'
                             }`}
                           >
                             {item ? item.namaMitra : ''}
                           </td>
-                          <td className="border border-slate-400 py-1 px-2 text-right text-slate-800 whitespace-nowrap">
+                          <td className="border border-slate-400 py-1 px-2 text-right text-slate-800 dark:text-slate-100 whitespace-nowrap">
                             {showDate}
                           </td>
-                          <td className="border border-slate-400 py-1 px-2 text-right text-black whitespace-nowrap tabular-nums">
+                          <td className="border border-slate-400 py-1 px-2 text-right text-black dark:text-slate-100 whitespace-nowrap tabular-nums">
                             {item ? formatNumberId(item.beratBersihKg, 1) : ''}
                           </td>
-                          <td className="border border-slate-400 py-1 px-2 text-right text-black whitespace-nowrap tabular-nums">
+                          <td className="border border-slate-400 py-1 px-2 text-right text-black dark:text-slate-100 whitespace-nowrap tabular-nums">
                             {item
                               ? item.isBelumPutusHarga && item.hargaPerKg <= 0
                                 ? 'BELUM PUTUS'
                                 : formatNumberId(item.hargaPerKg, 0)
                               : ''}
                           </td>
-                          <td className="border border-slate-400 py-1 px-2.5 text-black whitespace-nowrap tabular-nums">
+                          <td className="border border-slate-400 py-1 px-2.5 text-black dark:text-slate-100 whitespace-nowrap tabular-nums">
                             {item && item.jumlahRp > 0 ? (
                               <div className="flex items-center justify-between gap-2 font-bold">
                                 <span>Rp</span>
                                 <span>{formatNumberId(item.jumlahRp, 0)}</span>
                               </div>
                             ) : (
-                              <div className="flex items-center justify-between gap-2 text-slate-600 font-bold">
+                              <div className="flex items-center justify-between gap-2 text-slate-600 dark:text-slate-300 font-bold">
                                 <span>Rp</span>
                                 <span>-</span>
                               </div>
                             )}
                           </td>
                           {colIdx < activeKomoditasBlocks.length - 1 && (
-                            <td className="w-4 min-w-[16px] bg-white border-0" />
+                            <td className="w-4 min-w-[16px] bg-white dark:bg-slate-900 border-0" />
                           )}
                         </React.Fragment>
                       );
@@ -1545,14 +1545,14 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                       <React.Fragment key={`sub-harian-${col.kode}`}>
                         <td
                           colSpan={2}
-                          className="bg-[#EAF4E6] text-slate-800 border border-slate-500 py-1.5 px-2.5 text-center font-sans text-[10px] font-bold uppercase"
+                          className="bg-[#EAF4E6] text-slate-800 dark:text-slate-100 border border-slate-500 py-1.5 px-2.5 text-center font-sans text-[10px] font-bold uppercase"
                         >
                           MASUK HARI INI ({data?.tanggal || '-'})
                         </td>
-                        <td className="bg-[#EAF4E6] text-slate-900 border border-slate-500 py-1.5 px-2 text-right font-bold whitespace-nowrap tabular-nums">
+                        <td className="bg-[#EAF4E6] text-slate-900 dark:text-slate-100 border border-slate-500 py-1.5 px-2 text-right font-bold whitespace-nowrap tabular-nums">
                           {formatNumberId(col.totalKgPeriode, 1)}
                         </td>
-                        <td className="bg-[#EAF4E6] text-slate-900 border border-slate-500 py-1.5 px-2 text-right font-bold whitespace-nowrap tabular-nums">
+                        <td className="bg-[#EAF4E6] text-slate-900 dark:text-slate-100 border border-slate-500 py-1.5 px-2 text-right font-bold whitespace-nowrap tabular-nums">
                           {col.rataHargaPerKgPeriode > 0 ? (
                             <div className="flex items-center justify-between gap-1">
                               <span>Rp</span>
@@ -1562,7 +1562,7 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                             '-'
                           )}
                         </td>
-                        <td className="bg-[#EAF4E6] text-slate-900 border border-slate-500 py-1.5 px-2.5 font-bold whitespace-nowrap tabular-nums">
+                        <td className="bg-[#EAF4E6] text-slate-900 dark:text-slate-100 border border-slate-500 py-1.5 px-2.5 font-bold whitespace-nowrap tabular-nums">
                           <div className="flex items-center justify-between gap-2">
                             <span>Rp</span>
                             <span>
@@ -1571,7 +1571,7 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                           </div>
                         </td>
                         {colIdx < activeKomoditasBlocks.length - 1 && (
-                          <td className="w-4 min-w-[16px] bg-white border-0" />
+                          <td className="w-4 min-w-[16px] bg-white dark:bg-slate-900 border-0" />
                         )}
                       </React.Fragment>
                     ))}
@@ -1584,14 +1584,14 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                     <React.Fragment key={`ftr-main-${col.kode}`}>
                       <td
                         colSpan={2}
-                        className="bg-[#70AD47] text-black border border-slate-700 py-2 px-2.5 text-center font-sans font-extrabold uppercase"
+                        className="bg-[#70AD47] text-black dark:text-slate-100 border border-slate-700 py-2 px-2.5 text-center font-sans font-extrabold uppercase"
                       >
                         TOTAL STOK &amp; MODAL HB
                       </td>
-                      <td className="bg-[#70AD47] text-black border border-slate-700 py-2 px-2 text-right font-serif text-xs font-extrabold whitespace-nowrap tabular-nums">
+                      <td className="bg-[#70AD47] text-black dark:text-slate-100 border border-slate-700 py-2 px-2 text-right font-serif text-xs font-extrabold whitespace-nowrap tabular-nums">
                         {formatNumberId(col.totalStokGabunganKg, 1)}
                       </td>
-                      <td className="bg-[#70AD47] text-black border border-slate-700 py-2 px-2 font-serif text-xs font-extrabold whitespace-nowrap tabular-nums">
+                      <td className="bg-[#70AD47] text-black dark:text-slate-100 border border-slate-700 py-2 px-2 font-serif text-xs font-extrabold whitespace-nowrap tabular-nums">
                         {col.rataHargaGabunganPerKg > 0 ? (
                           <div className="flex items-center justify-between gap-1.5">
                             <span>Rp</span>
@@ -1601,7 +1601,7 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                           <div className="text-right">-</div>
                         )}
                       </td>
-                      <td className="bg-[#70AD47] text-black border border-slate-700 py-2 px-2.5 font-serif text-xs font-extrabold whitespace-nowrap tabular-nums">
+                      <td className="bg-[#70AD47] text-black dark:text-slate-100 border border-slate-700 py-2 px-2.5 font-serif text-xs font-extrabold whitespace-nowrap tabular-nums">
                         <div className="flex items-center justify-between gap-2">
                           <span>Rp</span>
                           <span>
@@ -1612,7 +1612,7 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                         </div>
                       </td>
                       {colIdx < activeKomoditasBlocks.length - 1 && (
-                        <td className="w-4 min-w-[16px] bg-white border-0" />
+                        <td className="w-4 min-w-[16px] bg-white dark:bg-slate-900 border-0" />
                       )}
                     </React.Fragment>
                   ))}
@@ -1624,22 +1624,22 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
 
         {/* Rincian Barang Toko / Saprotan Masuk Hari Ini (jika ada kulakan pada tanggal tersebut) */}
         {data && data.barangTokoMasukHariIni.length > 0 && (
-          <div className="border-t border-slate-200 px-5 py-4 bg-slate-50/60">
+          <div className="border-t border-slate-200 dark:border-slate-700/80 px-5 py-4 bg-slate-50/60 dark:bg-slate-800/60">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
-                <Package className="w-4 h-4 text-sky-700" />
-                <h4 className="text-xs sm:text-sm font-bold text-slate-900">
+                <Package className="w-4 h-4 text-sky-700 dark:text-sky-300" />
+                <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
                   Barang Dagang Toko / Saprotan Masuk ({data.tanggal})
                 </h4>
               </div>
-              <span className="text-xs font-mono font-bold text-sky-800">
+              <span className="text-xs font-mono font-bold text-sky-800 dark:text-sky-300">
                 Total: {formatRupiah(data.totalRpBarangTokoHariIni)}
               </span>
             </div>
-            <div className="overflow-x-auto bg-white border border-slate-200 rounded-xl">
+            <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                  <tr className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300">
                     <th className="py-2 px-3 font-bold">No. Faktur</th>
                     <th className="py-2 px-3 font-bold">Supplier</th>
                     <th className="py-2 px-3 font-bold">Nama Barang</th>
@@ -1648,17 +1648,17 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                     <th className="py-2 px-3 font-bold text-right">Subtotal</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {data.barangTokoMasukHariIni.map((b, i) => (
-                    <tr key={`${b.idFaktur}-${i}`} className="hover:bg-slate-50/70">
-                      <td className="py-2 px-3 font-mono text-slate-600">{b.idFaktur}</td>
-                      <td className="py-2 px-3 font-semibold text-slate-800">{b.namaSupplier}</td>
-                      <td className="py-2 px-3 font-bold text-slate-900">{b.namaProduk}</td>
+                    <tr key={`${b.idFaktur}-${i}`} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/80">
+                      <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-300">{b.idFaktur}</td>
+                      <td className="py-2 px-3 font-semibold text-slate-800 dark:text-slate-100">{b.namaSupplier}</td>
+                      <td className="py-2 px-3 font-bold text-slate-900 dark:text-slate-100">{b.namaProduk}</td>
                       <td className="py-2 px-3 text-right font-mono">
                         {formatNumberId(b.qty)} {b.satuan}
                       </td>
                       <td className="py-2 px-3 text-right font-mono">{formatRupiah(b.hargaBeli)}</td>
-                      <td className="py-2 px-3 text-right font-mono font-bold text-slate-900">
+                      <td className="py-2 px-3 text-right font-mono font-bold text-slate-900 dark:text-slate-100">
                         {formatRupiah(b.subtotal)}
                       </td>
                     </tr>
@@ -1673,7 +1673,7 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
       {/* MODAL INPUT / EDIT STOK LAMA & HARGA RATA-RATA LAMA PER KOMODITAS */}
       {showStokLamaModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-4xl w-full max-h-[90dvh] flex flex-col overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-xl max-w-4xl w-full max-h-[90dvh] flex flex-col overflow-hidden">
             <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
               <div>
                 <h3 className="text-sm sm:text-base font-bold">
@@ -1695,15 +1695,15 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
             <form onSubmit={handleSaveStokLama} className="flex flex-col flex-1 min-h-0">
               <div className="p-5 overflow-y-auto space-y-3 flex-1">
                 {stokLamaSaveMsg && (
-                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">
+                  <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-300 text-xs font-semibold">
                     {stokLamaSaveMsg}
                   </div>
                 )}
 
-                <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                <div className="overflow-x-auto border border-slate-200 dark:border-slate-700/80 rounded-xl">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="bg-slate-100 border-b border-slate-200 text-slate-700">
+                      <tr className="bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200">
                         <th className="py-2.5 px-3 font-bold">Komoditas</th>
                         <th className="py-2.5 px-3 font-bold">Label Baris Atas (Contoh: SISA OKTOBER)</th>
                         <th className="py-2.5 px-3 font-bold text-right">Stok Lama (Kg)</th>
@@ -1711,11 +1711,11 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                         <th className="py-2.5 px-3 font-bold text-right">Jumlah Uang Modal Lama (Rp)</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {draftStokLamaList.map((row) => (
-                        <tr key={row.kode} className="hover:bg-slate-50/70">
+                        <tr key={row.kode} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/80">
                           <td className="py-2.5 px-3">
-                            <div className="font-bold text-slate-900">{row.nama}</div>
+                            <div className="font-bold text-slate-900 dark:text-slate-100">{row.nama}</div>
                             <div className="font-mono text-[10px] text-slate-400">
                               {row.kode} · {row.satuan}
                             </div>
@@ -1728,7 +1728,7 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                                 handleUpdateDraftRow(row.kode, 'keterangan', e.target.value)
                               }
                               placeholder="Contoh: SISA OKTOBER"
-                              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold uppercase text-slate-900 focus:outline-none focus:border-emerald-600"
+                              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold uppercase text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
                             />
                           </td>
                           <td className="py-2.5 px-3">
@@ -1740,7 +1740,7 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                               onChange={(e) =>
                                 handleUpdateDraftRow(row.kode, 'stokAwal', e.target.value)
                               }
-                              className="w-28 px-2.5 py-1.5 rounded-lg border border-slate-300 text-right font-mono font-bold text-slate-900 focus:outline-none focus:border-emerald-600"
+                              className="w-28 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-right font-mono font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
                             />
                           </td>
                           <td className="py-2.5 px-3">
@@ -1752,7 +1752,7 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                               onChange={(e) =>
                                 handleUpdateDraftRow(row.kode, 'rataRataModalAwal', e.target.value)
                               }
-                              className="w-32 px-2.5 py-1.5 rounded-lg border border-slate-300 text-right font-mono font-bold text-slate-900 focus:outline-none focus:border-emerald-600"
+                              className="w-32 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-right font-mono font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
                             />
                           </td>
                           <td className="py-2.5 px-3">
@@ -1764,7 +1764,7 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                               onChange={(e) =>
                                 handleUpdateDraftRow(row.kode, 'modalAwalTotal', e.target.value)
                               }
-                              className="w-40 px-2.5 py-1.5 rounded-lg border border-slate-300 text-right font-mono font-bold text-emerald-800 bg-emerald-50/40 focus:outline-none focus:border-emerald-600"
+                              className="w-40 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-right font-mono font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-50/40 dark:bg-emerald-950/40 focus:outline-none focus:border-emerald-600"
                             />
                           </td>
                         </tr>
@@ -1774,11 +1774,11 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                 </div>
               </div>
 
-              <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+              <div className="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-700/80 flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowStokLamaModal(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
                 >
                   Batal
                 </button>
@@ -1811,7 +1811,7 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
 
       {showResetKasirModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="bg-white rounded-xl max-w-md w-full overflow-hidden border border-slate-200 shadow-2xl text-xs">
+          <div className="bg-white dark:bg-slate-900 rounded-xl max-w-md w-full overflow-hidden border border-slate-200 dark:border-slate-700/80 shadow-2xl text-xs">
             <div className="p-4 bg-slate-900 text-white font-bold text-sm flex items-center justify-between">
               <div className="flex items-center space-x-2">
                 <RotateCcw className="w-4 h-4 text-emerald-400" />
@@ -1826,16 +1826,16 @@ export const RekapHarianDanKomoditasBosView: React.FC<RekapHarianDanKomoditasBos
                 ✕
               </button>
             </div>
-            <div className="p-5 space-y-3.5 text-slate-700">
+            <div className="p-5 space-y-3.5 text-slate-700 dark:text-slate-200">
               <p className="leading-relaxed">
                 Mengatur <strong>Saldo Awal Kasir (KAS01) menjadi Rp 0</strong> dan menyinkronkan ulang saldo kasir berdasarkan seluruh mutasi kasir riil agar tidak ada selisih saldo awal.
               </p>
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-700/80">
                 <button
                   type="button"
                   disabled={resettingKasir}
                   onClick={() => setShowResetKasirModal(false)}
-                  className="px-3.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 font-semibold cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold cursor-pointer"
                 >
                   Batal
                 </button>

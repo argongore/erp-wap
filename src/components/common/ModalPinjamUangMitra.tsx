@@ -146,7 +146,7 @@ export const ModalPinjamUangMitra: React.FC<ModalPinjamUangMitraProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-150">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden border border-zinc-200 my-6 flex flex-col max-h-[92vh]">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden border border-zinc-200 dark:border-slate-700/80 my-6 flex flex-col max-h-[92vh]">
         {/* Header Modal */}
         <div className="p-4 sm:p-5 bg-gradient-to-r from-emerald-800 via-teal-900 to-zinc-900 text-white flex items-center justify-between shrink-0">
           <div className="flex items-center space-x-3">
@@ -156,7 +156,7 @@ export const ModalPinjamUangMitra: React.FC<ModalPinjamUangMitraProps> = ({
             <div>
               <h2 className="text-base font-bold tracking-tight text-white flex items-center gap-2">
                 Pinjam Uang dari PT ke Mitra
-                <span className="text-[10px] bg-emerald-400 text-emerald-950 font-black px-2 py-0.5 rounded-full uppercase tracking-wider">
+                <span className="text-[10px] bg-emerald-400 text-emerald-950 dark:text-emerald-200 font-black px-2 py-0.5 rounded-full uppercase tracking-wider">
                   Masuk Saldo Titip
                 </span>
               </h2>
@@ -175,20 +175,20 @@ export const ModalPinjamUangMitra: React.FC<ModalPinjamUangMitraProps> = ({
         </div>
 
         {/* Content Form Scrollable */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5 text-xs text-zinc-800">
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5 text-xs text-zinc-800 dark:text-slate-100">
           {errorMsg && (
-            <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 flex items-center space-x-2">
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-xl text-rose-800 dark:text-rose-300 flex items-center space-x-2">
+              <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {/* Callout Penjelasan Alur Akuntansi */}
-          <div className="p-3.5 bg-emerald-50/80 border border-emerald-200 rounded-xl flex items-start space-x-2.5 text-emerald-950">
-            <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+          <div className="p-3.5 bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 rounded-xl flex items-start space-x-2.5 text-emerald-950 dark:text-emerald-200">
+            <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-300 shrink-0 mt-0.5" />
             <div className="space-y-1">
-              <strong className="font-bold text-emerald-900">Alur Keuangan Otomatis Terpadu:</strong>
-              <p className="text-[11px] text-zinc-600 leading-relaxed">
+              <strong className="font-bold text-emerald-900 dark:text-emerald-200">Alur Keuangan Otomatis Terpadu:</strong>
+              <p className="text-[11px] text-zinc-600 dark:text-slate-300 leading-relaxed">
                 1. Uang pinjaman akan <strong>menambah saldo fisik kasir / rekening bank PT</strong> yang Anda pilih di bawah.<br />
                 2. Secara bersamaan, nominal ini otomatis tercatat sebagai <strong>Saldo Titip Mitra</strong> (kewajiban hutang PT kepada mitra) dan terlampir di <strong>Rekening Koran Mitra</strong> lengkap dengan bukti foto nota.<br />
                 3. PT dapat melunasi/mengembalikan dana pinjaman kapan saja melalui menu <strong>Pencairan Titipan</strong>.
@@ -199,9 +199,9 @@ export const ModalPinjamUangMitra: React.FC<ModalPinjamUangMitraProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Pilihan Mitra (Bisa Search Nama/Kode/HP) */}
             <div>
-              <label className="block text-xs font-bold text-zinc-700 mb-1.5 flex items-center justify-between">
+              <label className="block text-xs font-bold text-zinc-700 dark:text-slate-200 mb-1.5 flex items-center justify-between">
                 <span>Mitra Pemberi Pinjaman:</span>
-                <span className="text-[10px] font-normal text-emerald-700 font-semibold">Cari Nama / Kode</span>
+                <span className="text-[10px] font-normal text-emerald-700 dark:text-emerald-300 font-semibold">Cari Nama / Kode</span>
               </label>
               <SearchableMitraSelect
                 mitras={activeMitras}
@@ -212,23 +212,23 @@ export const ModalPinjamUangMitra: React.FC<ModalPinjamUangMitraProps> = ({
                 accent="emerald"
               />
               {selectedMitra && (
-                <div className="mt-1 text-[11px] text-zinc-500 flex items-center justify-between bg-zinc-100/70 px-2.5 py-1 rounded-lg border border-zinc-200">
+                <div className="mt-1 text-[11px] text-zinc-500 dark:text-slate-400 flex items-center justify-between bg-zinc-100/70 dark:bg-slate-800/70 px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-slate-700/80">
                   <span>No HP: {selectedMitra.telepon || '-'}</span>
-                  <span className="font-semibold text-emerald-700">Role: {selectedMitra.role}</span>
+                  <span className="font-semibold text-emerald-700 dark:text-emerald-300">Role: {selectedMitra.role}</span>
                 </div>
               )}
             </div>
 
             {/* Pilihan Rekening Kas/Bank PT Penerima Dana */}
             <div>
-              <label className="block text-xs font-bold text-zinc-700 mb-1.5 flex items-center justify-between">
+              <label className="block text-xs font-bold text-zinc-700 dark:text-slate-200 mb-1.5 flex items-center justify-between">
                 <span>Rekening Kas/Bank PT (Uang Masuk):</span>
-                <span className="text-[10px] font-normal text-emerald-600 font-semibold">Kas PT Bertambah</span>
+                <span className="text-[10px] font-normal text-emerald-600 dark:text-emerald-400 font-semibold">Kas PT Bertambah</span>
               </label>
               <select
                 value={selectedRekeningKode}
                 onChange={(e) => setSelectedRekeningKode(e.target.value)}
-                className="w-full bg-zinc-50 border border-zinc-300 rounded-xl px-3 py-2.5 text-xs font-semibold text-zinc-900 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
+                className="w-full bg-zinc-50 dark:bg-slate-800/60 border border-zinc-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs font-semibold text-zinc-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
               >
                 {internalRekening
                   .filter((r) => !r.isVirtual && r.kode !== 'BON01' && r.kode !== 'TIT01')
@@ -242,12 +242,12 @@ export const ModalPinjamUangMitra: React.FC<ModalPinjamUangMitraProps> = ({
                 </option>
               </select>
               {selectedRekeningKode === 'SINKRON' ? (
-                <div className="mt-1 text-[11px] text-cyan-800 bg-cyan-50 px-2.5 py-1 rounded-lg border border-cyan-200 font-medium">
+                <div className="mt-1 text-[11px] text-cyan-800 dark:text-cyan-300 bg-cyan-50 dark:bg-cyan-950/40 px-2.5 py-1 rounded-lg border border-cyan-200 dark:border-cyan-800/70 font-medium">
                   Dicatat ke Saldo Titip Mitra secara <strong>SINKRON (Rp 0 Uang Riil)</strong>
                 </div>
               ) : (
                 selectedRekening && (
-                  <div className="mt-1 text-[11px] text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 font-medium">
+                  <div className="mt-1 text-[11px] text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-lg border border-emerald-200 dark:border-emerald-800/70 font-medium">
                     Dana tunai/transfer akan masuk ke <strong>{selectedRekening.nama}</strong>
                   </div>
                 )
@@ -258,7 +258,7 @@ export const ModalPinjamUangMitra: React.FC<ModalPinjamUangMitraProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {/* Nominal Pinjaman */}
             <div className="sm:col-span-2">
-              <label className="block text-xs font-bold text-zinc-700 mb-1.5">
+              <label className="block text-xs font-bold text-zinc-700 dark:text-slate-200 mb-1.5">
                 Nominal Pinjaman Uang (Rp):
               </label>
               <div className="relative">
@@ -272,13 +272,13 @@ export const ModalPinjamUangMitra: React.FC<ModalPinjamUangMitraProps> = ({
                   value={nominalInput}
                   onChange={(e) => setNominalInput(e.target.value)}
                   placeholder="0"
-                  className="w-full bg-zinc-50 border border-zinc-300 rounded-xl pl-11 pr-4 py-2 text-base font-mono font-bold text-zinc-900 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
+                  className="w-full bg-zinc-50 dark:bg-slate-800/60 border border-zinc-300 dark:border-slate-700 rounded-xl pl-11 pr-4 py-2 text-base font-mono font-bold text-zinc-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
                   required
                 />
               </div>
               <div className="mt-1.5 flex items-center justify-between text-[11px]">
-                <span className="text-zinc-500">Terbilang:</span>
-                <span className="font-mono font-bold text-emerald-700">{formatRupiah(nominal)}</span>
+                <span className="text-zinc-500 dark:text-slate-400">Terbilang:</span>
+                <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300">{formatRupiah(nominal)}</span>
               </div>
               <div className="flex flex-wrap gap-1.5 mt-2">
                 {[1000000, 2000000, 5000000, 10000000, 25000000, 50000000].map((amt) => (
@@ -286,7 +286,7 @@ export const ModalPinjamUangMitra: React.FC<ModalPinjamUangMitraProps> = ({
                     key={amt}
                     type="button"
                     onClick={() => setNominalInput(String(amt))}
-                    className="px-2 py-0.5 bg-zinc-100 hover:bg-emerald-100 text-zinc-700 hover:text-emerald-800 border border-zinc-200 rounded text-[10px] font-mono transition-colors cursor-pointer"
+                    className="px-2 py-0.5 bg-zinc-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-zinc-700 dark:text-slate-200 hover:text-emerald-800 dark:hover:text-emerald-300 border border-zinc-200 dark:border-slate-700/80 rounded text-[10px] font-mono transition-colors cursor-pointer"
                   >
                     +{amt / 1000000} Jt
                   </button>
@@ -297,22 +297,22 @@ export const ModalPinjamUangMitra: React.FC<ModalPinjamUangMitraProps> = ({
             {/* Tanggal & No Referensi */}
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-bold text-zinc-700 mb-1 flex items-center space-x-1">
-                  <Calendar className="w-3.5 h-3.5 text-zinc-500" />
+                <label className="block text-xs font-bold text-zinc-700 dark:text-slate-200 mb-1 flex items-center space-x-1">
+                  <Calendar className="w-3.5 h-3.5 text-zinc-500 dark:text-slate-400" />
                   <span>Tanggal Pinjaman:</span>
                 </label>
                 <input
                   type="date"
                   value={tanggal}
                   onChange={(e) => setTanggal(e.target.value)}
-                  className="w-full bg-zinc-50 border border-zinc-300 rounded-xl px-3 py-1.5 text-xs font-mono font-semibold text-zinc-900"
+                  className="w-full bg-zinc-50 dark:bg-slate-800/60 border border-zinc-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs font-mono font-semibold text-zinc-900 dark:text-slate-100"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-zinc-700 mb-1 flex items-center space-x-1">
-                  <FileText className="w-3.5 h-3.5 text-zinc-500" />
+                <label className="block text-xs font-bold text-zinc-700 dark:text-slate-200 mb-1 flex items-center space-x-1">
+                  <FileText className="w-3.5 h-3.5 text-zinc-500 dark:text-slate-400" />
                   <span>No. Bukti / Ref:</span>
                 </label>
                 <input
@@ -320,7 +320,7 @@ export const ModalPinjamUangMitra: React.FC<ModalPinjamUangMitraProps> = ({
                   value={noReferensi}
                   onChange={(e) => setNoReferensi(e.target.value)}
                   placeholder="PJM-001 / No Kwitansi"
-                  className="w-full bg-zinc-50 border border-zinc-300 rounded-xl px-3 py-1.5 text-xs font-mono font-semibold text-zinc-900 uppercase"
+                  className="w-full bg-zinc-50 dark:bg-slate-800/60 border border-zinc-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs font-mono font-semibold text-zinc-900 dark:text-slate-100 uppercase"
                 />
               </div>
             </div>
@@ -328,7 +328,7 @@ export const ModalPinjamUangMitra: React.FC<ModalPinjamUangMitraProps> = ({
 
           {/* Keterangan / Perjanjian */}
           <div>
-            <label className="block text-xs font-bold text-zinc-700 mb-1">
+            <label className="block text-xs font-bold text-zinc-700 dark:text-slate-200 mb-1">
               Keterangan / Tujuan Pinjaman Dana:
             </label>
             <input
@@ -336,22 +336,22 @@ export const ModalPinjamUangMitra: React.FC<ModalPinjamUangMitraProps> = ({
               value={keterangan}
               onChange={(e) => setKeterangan(e.target.value)}
               placeholder="Contoh: Pinjaman modal panen kopi dari Bapak H. Ahmad / Titipan dana segar operasional pabrik"
-              className="w-full bg-zinc-50 border border-zinc-300 rounded-xl px-3 py-2 text-xs text-zinc-900 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
+              className="w-full bg-zinc-50 dark:bg-slate-800/60 border border-zinc-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-zinc-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
             />
           </div>
 
           {/* Upload Foto / Capture Nota Fisik / Bukti Transfer */}
-          <div className="p-4 bg-zinc-50 rounded-xl border border-zinc-200 space-y-2">
+          <div className="p-4 bg-zinc-50 dark:bg-slate-800/60 rounded-xl border border-zinc-200 dark:border-slate-700/80 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-zinc-800 flex items-center space-x-1.5">
-                <Camera className="w-4 h-4 text-emerald-600" />
+              <span className="text-xs font-bold text-zinc-800 dark:text-slate-100 flex items-center space-x-1.5">
+                <Camera className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 <span>Foto Bukti Fisik Nota / Kwitansi Pinjaman / Bukti Transfer:</span>
               </span>
-              <span className="text-[10px] text-zinc-500">
+              <span className="text-[10px] text-zinc-500 dark:text-slate-400">
                 Otomatis ikut tercetak di Rekening Koran
               </span>
             </div>
-            <p className="text-[11px] text-zinc-500">
+            <p className="text-[11px] text-zinc-500 dark:text-slate-400">
               Ambil foto kwitansi kertas, surat tanda terima pinjaman, atau tangkapan layar bukti transfer agar bukti tersimpan permanen.
             </p>
             <ImageUploadZone
@@ -364,12 +364,12 @@ export const ModalPinjamUangMitra: React.FC<ModalPinjamUangMitraProps> = ({
           </div>
 
           {/* Footer Tombol */}
-          <div className="flex items-center justify-end space-x-2.5 pt-3 border-t border-zinc-200">
+          <div className="flex items-center justify-end space-x-2.5 pt-3 border-t border-zinc-200 dark:border-slate-700/80">
             <button
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="px-4 py-2 text-xs font-semibold text-zinc-600 hover:bg-zinc-100 rounded-xl transition-colors cursor-pointer"
+              className="px-4 py-2 text-xs font-semibold text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
             >
               Batal
             </button>

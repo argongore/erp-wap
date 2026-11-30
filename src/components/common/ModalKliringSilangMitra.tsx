@@ -455,7 +455,7 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-zinc-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-xl max-w-xl w-full border border-zinc-200 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div className="bg-white dark:bg-slate-900 rounded-xl max-w-xl w-full border border-zinc-200 dark:border-slate-700/80 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
         {/* Header */}
         <div className="px-5 py-4 bg-zinc-900 text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -487,27 +487,27 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4 overflow-y-auto text-xs">
           {errorMsg && (
-            <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+            <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-300 flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {/* Ringkasan Posisi Sebelum Pembayaran / Kliring */}
-          <div className="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200 space-y-3">
+          <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="p-3 rounded-lg bg-white border border-amber-200 space-y-0.5">
-                <div className="text-[11px] font-semibold text-amber-900 flex items-center gap-1.5">
-                  <HandCoins className="w-3.5 h-3.5 text-amber-700" />
+              <div className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800/70 space-y-0.5">
+                <div className="text-[11px] font-semibold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                  <HandCoins className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300" />
                   <span>Piutang Mitra (Bon)</span>
                 </div>
-                <div className="text-base font-black text-amber-950 font-mono tabular-nums">
+                <div className="text-base font-black text-amber-950 dark:text-amber-200 font-mono tabular-nums">
                   {formatRupiah(totalPiutang)}
                 </div>
-                <div className="text-[11px] text-zinc-500">
-                  Aktif <span className="font-mono font-semibold text-zinc-700">{formatRupiahSingkat(piutangAktif)}</span>
+                <div className="text-[11px] text-zinc-500 dark:text-slate-400">
+                  Aktif <span className="font-mono font-semibold text-zinc-700 dark:text-slate-200">{formatRupiahSingkat(piutangAktif)}</span>
                   {nominalNgunci > 0 && (
-                    <span className="text-rose-700">
+                    <span className="text-rose-700 dark:text-rose-300">
                       {' '}
                       · Ngunci <span className="font-mono font-semibold">{formatRupiahSingkat(nominalNgunci)}</span>
                     </span>
@@ -515,15 +515,15 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
                 </div>
               </div>
 
-              <div className="p-3 rounded-lg bg-white border border-emerald-200 space-y-0.5">
-                <div className="text-[11px] font-semibold text-emerald-900 flex items-center gap-1.5">
-                  <Wheat className="w-3.5 h-3.5 text-emerald-700" />
+              <div className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/70 space-y-0.5">
+                <div className="text-[11px] font-semibold text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5">
+                  <Wheat className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300" />
                   <span>Titipan / Hak Mitra</span>
                 </div>
-                <div className="text-base font-black text-emerald-950 font-mono tabular-nums">
+                <div className="text-base font-black text-emerald-950 dark:text-emerald-200 font-mono tabular-nums">
                   {formatRupiah(totalHutangPt)}
                 </div>
-                <div className="text-[11px] text-zinc-500">
+                <div className="text-[11px] text-zinc-500 dark:text-slate-400">
                   {(mitra.totalUpahBelumDibayar || 0) > 0
                     ? `Titip ${formatRupiahSingkat(mitra.totalTitipPanenMurni || 0)} · Upah ${formatRupiahSingkat(
                         mitra.totalUpahBelumDibayar || 0
@@ -533,17 +533,17 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
               </div>
             </div>
 
-            <div className="pt-2.5 border-t border-zinc-200 flex items-center justify-between gap-2">
-              <span className="text-zinc-600 font-semibold">
+            <div className="pt-2.5 border-t border-zinc-200 dark:border-slate-700/80 flex items-center justify-between gap-2">
+              <span className="text-zinc-600 dark:text-slate-300 font-semibold">
                 Yang Harus Dibayar Saat Ini (Belum Kliring):
               </span>
               <span
                 className={`font-mono tabular-nums font-black text-sm ${
                   selisihHutangAwal > 0
-                    ? 'text-emerald-800'
+                    ? 'text-emerald-800 dark:text-emerald-300'
                     : selisihPiutangAwal > 0
-                      ? 'text-rose-800'
-                      : 'text-zinc-800'
+                      ? 'text-rose-800 dark:text-rose-300'
+                      : 'text-zinc-800 dark:text-slate-100'
                 }`}
               >
                 {labelYangHarusDibayarAwal}
@@ -552,15 +552,15 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
           </div>
 
           {/* Segmented Mode Selector: Kliring Silang vs Ambil Uang Dulu Tanpa Potong Bon */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 p-1 bg-zinc-100 rounded-xl border border-zinc-200">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 p-1 bg-zinc-100 dark:bg-slate-800 rounded-xl border border-zinc-200 dark:border-slate-700/80">
             <button
               type="button"
               disabled={maxPotongSilang <= 0}
               onClick={() => setActiveMode('KLIRING_SILANG')}
               className={`py-2 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                 !isAmbilDuluMode
-                  ? 'bg-white text-zinc-900 shadow-2xs border border-zinc-200/80'
-                  : 'text-zinc-600 hover:text-zinc-900'
+                  ? 'bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 shadow-2xs border border-zinc-200/80 dark:border-slate-700/80'
+                  : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
               }`}
             >
               1. Kliring Silang (Potong / Angsur Bon)
@@ -571,8 +571,8 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
               onClick={() => setActiveMode('AMBIL_UANG_DULU')}
               className={`py-2 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                 isAmbilDuluMode
-                  ? 'bg-white text-emerald-900 shadow-2xs border border-emerald-200'
-                  : 'text-zinc-600 hover:text-zinc-900'
+                  ? 'bg-white dark:bg-slate-900 text-emerald-900 dark:text-emerald-200 shadow-2xs border border-emerald-200 dark:border-emerald-800/70'
+                  : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
               }`}
             >
               2. Ambil Uang Dulu (Tanpa Potong Bon)
@@ -638,7 +638,7 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
 
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
-                  <label className="font-bold text-zinc-800">
+                  <label className="font-bold text-zinc-800 dark:text-slate-100">
                     Nominal Potong / Angsur Bon dari Titipan (Rp)
                   </label>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -650,7 +650,7 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
                           onClick={() =>
                             setNominalPotongInput(selisihHutangAwal.toLocaleString('id-ID'))
                           }
-                          className="px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-bold cursor-pointer"
+                          className="px-2 py-1 rounded bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700/80 text-[11px] font-bold cursor-pointer"
                           title="Gunakan nominal sebesar selisih hutang untuk mengangsur piutang bon"
                         >
                           Angsur Senilai Hutang ({formatRupiahSingkat(selisihHutangAwal)})
@@ -687,7 +687,7 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
                                   Math.round(effectiveMax / 2).toLocaleString('id-ID')
                                 )
                               }
-                              className="px-2 py-1 rounded bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-300 text-[11px] font-semibold cursor-pointer"
+                              className="px-2 py-1 rounded bg-white dark:bg-slate-900 hover:bg-zinc-50 dark:hover:bg-slate-800/80 text-zinc-700 dark:text-slate-200 border border-zinc-300 dark:border-slate-700 text-[11px] font-semibold cursor-pointer"
                             >
                               50%
                             </button>
@@ -707,9 +707,9 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
                     setNominalPotongInput(val > 0 ? val.toLocaleString('id-ID') : '');
                   }}
                   placeholder="0"
-                  className="w-full px-3 py-2.5 border border-zinc-300 rounded-lg font-mono tabular-nums font-bold text-sm text-zinc-900 focus:outline-hidden focus:ring-1 focus:ring-zinc-900"
+                  className="w-full px-3 py-2.5 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums font-bold text-sm text-zinc-900 dark:text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-zinc-900"
                 />
-                <p className="text-[11px] text-zinc-500">
+                <p className="text-[11px] text-zinc-500 dark:text-slate-400">
                   Mengurangi Piutang Mitra sekaligus mengurangi Saldo Titipan tanpa mutasi kas fisik (Maksimal{' '}
                   {formatRupiah(
                     caraAlokasi === 'PILIH_NOTA'
@@ -723,15 +723,15 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
               {/* Opsi Penyelesaian Sisa Saldo */}
               {(sisaHutangSetelahPotong > 0 || sisaPiutangSetelahPotong > 0) && (
                 <div className="space-y-2 pt-1">
-                  <label className="block font-bold text-zinc-800">
+                  <label className="block font-bold text-zinc-800 dark:text-slate-100">
                     Tindak Lanjut Sisa Saldo Setelah Kliring Silang
                   </label>
                   <div className="grid grid-cols-1 gap-2">
                     <label
                       className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors ${
                         aksiSisa === 'HANYA_POTONG_SILANG'
-                          ? 'bg-zinc-100 border-zinc-500'
-                          : 'bg-white border-zinc-200 hover:bg-zinc-50'
+                          ? 'bg-zinc-100 dark:bg-slate-800 border-zinc-500'
+                          : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                       }`}
                     >
                       <input
@@ -742,10 +742,10 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
                         className="mt-0.5"
                       />
                       <div>
-                        <div className="font-bold text-zinc-900">
+                        <div className="font-bold text-zinc-900 dark:text-slate-100">
                           Hanya Potong / Angsur Bon Non-Tunai (Biarkan Sisa Tercatat)
                         </div>
-                        <div className="text-[11px] text-zinc-600">
+                        <div className="text-[11px] text-zinc-600 dark:text-slate-300">
                           Tidak ada uang keluar atau masuk rekening kas/bank saat ini.
                         </div>
                       </div>
@@ -755,8 +755,8 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
                       <label
                         className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors ${
                           aksiSisa === 'CAIRKAN_SISA_TITIPAN'
-                            ? 'bg-emerald-50/70 border-emerald-500'
-                            : 'bg-white border-zinc-200 hover:bg-zinc-50'
+                            ? 'bg-emerald-50/70 dark:bg-emerald-950/40 border-emerald-500'
+                            : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                         }`}
                       >
                         <input
@@ -767,11 +767,11 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
                           className="mt-0.5"
                         />
                         <div>
-                          <div className="font-bold text-emerald-950">
+                          <div className="font-bold text-emerald-950 dark:text-emerald-200">
                             Sekalian Bayarkan Sisa Hutang / Titipan ke Mitra (
                             {formatRupiah(sisaHutangSetelahPotong)})
                           </div>
-                          <div className="text-[11px] text-zinc-600">
+                          <div className="text-[11px] text-zinc-600 dark:text-slate-300">
                             Serahkan sisa hak mitra melalui Kas Kasir atau Transfer Bank PT.
                           </div>
                         </div>
@@ -782,8 +782,8 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
                       <label
                         className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors ${
                           aksiSisa === 'TERIMA_PELUNASAN_SISA_BON'
-                            ? 'bg-amber-50/70 border-amber-500'
-                            : 'bg-white border-zinc-200 hover:bg-zinc-50'
+                            ? 'bg-amber-50/70 dark:bg-amber-950/40 border-amber-500'
+                            : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                         }`}
                       >
                         <input
@@ -794,11 +794,11 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
                           className="mt-0.5"
                         />
                         <div>
-                          <div className="font-bold text-amber-950">
+                          <div className="font-bold text-amber-950 dark:text-amber-200">
                             Sekalian Terima Setoran Sisa Piutang dari Mitra (
                             {formatRupiah(sisaPiutangSetelahPotong)})
                           </div>
-                          <div className="text-[11px] text-zinc-600">
+                          <div className="text-[11px] text-zinc-600 dark:text-slate-300">
                             Terima pembayaran sisa bon ke Kas Kasir atau Rekening Bank PT.
                           </div>
                         </div>
@@ -810,10 +810,10 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
 
               {/* Form Penyelesaian Fisik bila dipilih pada Mode Kliring */}
               {aksiSisa !== 'HANYA_POTONG_SILANG' && (
-                <div className="p-3.5 rounded-lg bg-zinc-50 border border-zinc-200 space-y-3">
+                <div className="p-3.5 rounded-lg bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         Nominal Penyelesaian Fisik (Rp)
                       </label>
                       <input
@@ -824,11 +824,11 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
                           const val = parseDigits(e.target.value);
                           setNominalFisikInput(val > 0 ? val.toLocaleString('id-ID') : '');
                         }}
-                        className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg font-mono tabular-nums font-bold text-zinc-900"
+                        className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums font-bold text-zinc-900 dark:text-slate-100"
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">Metode Kas/Bank</label>
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Metode Kas/Bank</label>
                       <div className="grid grid-cols-2 gap-1.5">
                         {(['TUNAI', 'TRANSFER'] as const).map((mtd) => (
                           <button
@@ -838,7 +838,7 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
                             className={`py-2 px-3 rounded-lg font-bold transition-colors cursor-pointer ${
                               metodeFisik === mtd
                                 ? 'bg-zinc-900 text-white'
-                                : 'bg-white border border-zinc-300 text-zinc-700 hover:bg-zinc-100'
+                                : 'bg-white dark:bg-slate-900 border border-zinc-300 dark:border-slate-700 text-zinc-700 dark:text-slate-200 hover:bg-zinc-100 dark:hover:bg-slate-800'
                             }`}
                           >
                             {mtd}
@@ -850,13 +850,13 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
 
                   {metodeFisik === 'TRANSFER' && (
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         Pilih Rekening Bank PT
                       </label>
                       <select
                         value={rekeningFisik}
                         onChange={(e) => setRekeningFisik(e.target.value)}
-                        className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg font-semibold text-zinc-800"
+                        className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-zinc-300 dark:border-slate-700 rounded-lg font-semibold text-zinc-800 dark:text-slate-100"
                       >
                         {bankAccounts.map((rek) => (
                           <option key={rek.kode} value={rek.kode}>
@@ -871,14 +871,14 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
             </>
           ) : (
             /* MODE 2: AMBIL UANG DULU (TANPA POTONG BON) */
-            <div className="p-4 rounded-xl bg-emerald-50/50 border border-emerald-200 space-y-3.5">
+            <div className="p-4 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 space-y-3.5">
               <div className="space-y-1">
-                <div className="font-bold text-emerald-950">
+                <div className="font-bold text-emerald-950 dark:text-emerald-200">
                   Pengambilan Uang Titipan Tanpa Potong Bon
                 </div>
-                <p className="text-[11px] text-zinc-600 leading-relaxed">
+                <p className="text-[11px] text-zinc-600 dark:text-slate-300 leading-relaxed">
                   Gunakan opsi ini bila mitra membutuhkan dana titipannya untuk putar modal atau keperluan lain sehingga belum memotong bon.{' '}
-                  <strong className="text-zinc-900">
+                  <strong className="text-zinc-900 dark:text-slate-100">
                     Piutang {formatRupiah(totalPiutang)} tetap tercatat utuh.
                   </strong>
                 </p>
@@ -886,7 +886,7 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
 
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
-                  <label className="font-bold text-zinc-800">
+                  <label className="font-bold text-zinc-800 dark:text-slate-100">
                     Nominal Uang Diambil Mitra (Rp)
                   </label>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -896,7 +896,7 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
                         onClick={() =>
                           setNominalAmbilDuluInput(selisihHutangAwal.toLocaleString('id-ID'))
                         }
-                        className="px-2 py-1 rounded bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-bold cursor-pointer"
+                        className="px-2 py-1 rounded bg-white dark:bg-slate-900 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700/80 text-[11px] font-bold cursor-pointer"
                       >
                         Senilai Hutang ({formatRupiahSingkat(selisihHutangAwal)})
                       </button>
@@ -918,7 +918,7 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
                             Math.round(totalHutangPt / 2).toLocaleString('id-ID')
                           )
                         }
-                        className="px-2 py-1 rounded bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-300 text-[11px] font-semibold cursor-pointer"
+                        className="px-2 py-1 rounded bg-white dark:bg-slate-900 hover:bg-zinc-50 dark:hover:bg-slate-800/80 text-zinc-700 dark:text-slate-200 border border-zinc-300 dark:border-slate-700 text-[11px] font-semibold cursor-pointer"
                       >
                         50%
                       </button>
@@ -935,17 +935,17 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
                     setNominalAmbilDuluInput(val > 0 ? val.toLocaleString('id-ID') : '');
                   }}
                   placeholder="0"
-                  className="w-full px-3 py-2.5 bg-white border border-emerald-400 rounded-lg font-mono tabular-nums font-bold text-sm text-zinc-900 focus:outline-hidden focus:ring-1 focus:ring-emerald-700"
+                  className="w-full px-3 py-2.5 bg-white dark:bg-slate-900 border border-emerald-400 rounded-lg font-mono tabular-nums font-bold text-sm text-zinc-900 dark:text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-emerald-700"
                 />
-                <div className="text-[11px] text-zinc-600">
+                <div className="text-[11px] text-zinc-600 dark:text-slate-300">
                   Batas maksimal uang titipan yang bisa diambil:{' '}
-                  <strong className="font-mono text-zinc-900">{formatRupiah(totalHutangPt)}</strong>
+                  <strong className="font-mono text-zinc-900 dark:text-slate-100">{formatRupiah(totalHutangPt)}</strong>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1">
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Metode Penyerahan Uang
                   </label>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -957,7 +957,7 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
                         className={`py-2 px-3 rounded-lg font-bold transition-colors cursor-pointer ${
                           metodeFisik === mtd
                             ? 'bg-zinc-900 text-white'
-                            : 'bg-white border border-zinc-300 text-zinc-700 hover:bg-zinc-100'
+                            : 'bg-white dark:bg-slate-900 border border-zinc-300 dark:border-slate-700 text-zinc-700 dark:text-slate-200 hover:bg-zinc-100 dark:hover:bg-slate-800'
                         }`}
                       >
                         {mtd}
@@ -965,7 +965,7 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
                     ))}
                   </div>
                   {metodeFisik === 'TUNAI' && kasirAccount && (
-                    <div className="text-[10px] text-zinc-500 mt-1 font-mono tabular-nums">
+                    <div className="text-[10px] text-zinc-500 dark:text-slate-400 mt-1 font-mono tabular-nums">
                       Kas Kasir (KAS01): {formatRupiah(kasirAccount.saldoSaatIni)}
                     </div>
                   )}
@@ -973,13 +973,13 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
 
                 {metodeFisik === 'TRANSFER' && (
                   <div>
-                    <label className="block font-semibold text-zinc-700 mb-1">
+                    <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                       Rekening Bank Sumber
                     </label>
                     <select
                       value={rekeningFisik}
                       onChange={(e) => setRekeningFisik(e.target.value)}
-                      className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg font-semibold text-zinc-800"
+                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-zinc-300 dark:border-slate-700 rounded-lg font-semibold text-zinc-800 dark:text-slate-100"
                     >
                       {bankAccounts.map((rek) => (
                         <option key={rek.kode} value={rek.kode}>
@@ -1030,7 +1030,7 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
           </div>
 
           <div>
-            <label className="block font-semibold text-zinc-700 mb-1">
+            <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
               Catatan / Keterangan Transaksi (Opsional)
             </label>
             <input
@@ -1042,16 +1042,16 @@ export const ModalKliringSilangMitra: React.FC<Props> = ({
                   ? 'Contoh: Ambil uang panen untuk modal kebun dulu (belum potong bon)'
                   : 'Contoh: Angsur bon dari sisa hutang titipan hasil panen'
               }
-              className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-zinc-800"
+              className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-zinc-800 dark:text-slate-100"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-zinc-100">
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-zinc-100 dark:border-slate-800">
             <button
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="px-4 py-2 text-zinc-600 hover:bg-zinc-100 rounded-lg font-semibold cursor-pointer"
+              className="px-4 py-2 text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded-lg font-semibold cursor-pointer"
             >
               Batal
             </button>

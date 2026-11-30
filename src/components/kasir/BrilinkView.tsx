@@ -412,10 +412,10 @@ export const BrilinkView: React.FC<Props> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-zinc-900 tracking-tight">
+          <h1 className="text-xl font-bold text-zinc-900 dark:text-slate-100 tracking-tight">
             Menu Agen BRILink — Adm Tarik Tunai (+) &amp; Tukar Cash PT (−)
           </h1>
-          <p className="text-xs text-zinc-500 mt-0.5">
+          <p className="text-xs text-zinc-500 dark:text-slate-400 mt-0.5">
             Fokus pencatatan Uang Masuk dari Admin Tarik Tunai pelanggan dan Uang Keluar saat PT melakukan Tukar Cash Rupiah
           </p>
         </div>
@@ -423,68 +423,68 @@ export const BrilinkView: React.FC<Props> = ({
 
       {/* 3 Kartu KPI Ringkasan BRILink */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white rounded-xl border border-zinc-200 p-4">
-          <div className="flex items-center justify-between text-zinc-500 text-[11px] font-semibold uppercase tracking-wider">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 p-4">
+          <div className="flex items-center justify-between text-zinc-500 dark:text-slate-400 text-[11px] font-semibold uppercase tracking-wider">
             <span>Uang Masuk: Adm Tarik Tunai</span>
-            <ArrowDownLeft className="w-4 h-4 text-emerald-700" />
+            <ArrowDownLeft className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
           </div>
           <div
-            className="mt-1.5 text-xl font-bold font-mono tabular-nums text-emerald-700 truncate"
+            className="mt-1.5 text-xl font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-300 truncate"
             title={formatRupiah(kpi.totalAdmMasuk)}
           >
             +{formatRupiahSingkat(kpi.totalAdmMasuk)}
           </div>
-          <div className="mt-1 text-[11px] text-zinc-500 font-mono tabular-nums">
+          <div className="mt-1 text-[11px] text-zinc-500 dark:text-slate-400 font-mono tabular-nums">
             {formatRupiah(kpi.totalAdmMasuk)} · {kpi.countMasuk} transaksi
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-zinc-200 p-4">
-          <div className="flex items-center justify-between text-zinc-500 text-[11px] font-semibold uppercase tracking-wider">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 p-4">
+          <div className="flex items-center justify-between text-zinc-500 dark:text-slate-400 text-[11px] font-semibold uppercase tracking-wider">
             <span>Uang Keluar: Adm Tukar Cash PT</span>
-            <ArrowUpRight className="w-4 h-4 text-rose-700" />
+            <ArrowUpRight className="w-4 h-4 text-rose-700 dark:text-rose-300" />
           </div>
           <div
-            className="mt-1.5 text-xl font-bold font-mono tabular-nums text-rose-700 truncate"
+            className="mt-1.5 text-xl font-bold font-mono tabular-nums text-rose-700 dark:text-rose-300 truncate"
             title={formatRupiah(kpi.totalAdmKeluar)}
           >
             −{formatRupiahSingkat(kpi.totalAdmKeluar)}
           </div>
-          <div className="mt-1 text-[11px] text-zinc-500 font-mono tabular-nums">
+          <div className="mt-1 text-[11px] text-zinc-500 dark:text-slate-400 font-mono tabular-nums">
             {formatRupiah(kpi.totalAdmKeluar)} · {kpi.countKeluar} transaksi
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-zinc-200 p-4">
-          <div className="flex items-center justify-between text-zinc-500 text-[11px] font-semibold uppercase tracking-wider">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 p-4">
+          <div className="flex items-center justify-between text-zinc-500 dark:text-slate-400 text-[11px] font-semibold uppercase tracking-wider">
             <span>Selisih Bersih Admin BRILink</span>
-            <CreditCard className="w-4 h-4 text-sky-700" />
+            <CreditCard className="w-4 h-4 text-sky-700 dark:text-sky-300" />
           </div>
           <div
             className={`mt-1.5 text-xl font-bold font-mono tabular-nums truncate ${
-              kpi.labaBersihAdm >= 0 ? 'text-zinc-900' : 'text-rose-700'
+              kpi.labaBersihAdm >= 0 ? 'text-zinc-900 dark:text-slate-100' : 'text-rose-700 dark:text-rose-300'
             }`}
             title={formatRupiah(kpi.labaBersihAdm)}
           >
             {kpi.labaBersihAdm >= 0 ? '+' : ''}
             {formatRupiahSingkat(kpi.labaBersihAdm)}
           </div>
-          <div className="mt-1 text-[11px] text-zinc-500 font-mono tabular-nums">
+          <div className="mt-1 text-[11px] text-zinc-500 dark:text-slate-400 font-mono tabular-nums">
             {formatRupiah(kpi.labaBersihAdm)}
           </div>
         </div>
       </div>
 
       {successBanner && (
-        <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center justify-between gap-3">
+        <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 text-emerald-900 dark:text-emerald-200 text-xs flex items-center justify-between gap-3">
           <div className="flex items-center space-x-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-300 shrink-0" />
             <span className="font-medium">{successBanner}</span>
           </div>
           <button
             type="button"
             onClick={() => setSuccessBanner('')}
-            className="text-emerald-800 font-semibold hover:underline cursor-pointer shrink-0"
+            className="text-emerald-800 dark:text-emerald-300 font-semibold hover:underline cursor-pointer shrink-0"
           >
             Tutup
           </button>
@@ -492,15 +492,15 @@ export const BrilinkView: React.FC<Props> = ({
       )}
 
       {errorMsg && (
-        <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-center justify-between gap-3">
+        <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-rose-900 dark:text-rose-200 text-xs flex items-center justify-between gap-3">
           <div className="flex items-center space-x-2">
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
             <span className="font-medium">{errorMsg}</span>
           </div>
           <button
             type="button"
             onClick={() => setErrorMsg('')}
-            className="text-rose-800 font-semibold hover:underline cursor-pointer shrink-0"
+            className="text-rose-800 dark:text-rose-300 font-semibold hover:underline cursor-pointer shrink-0"
           >
             Tutup
           </button>
@@ -510,11 +510,11 @@ export const BrilinkView: React.FC<Props> = ({
       {/* Form Transaksi BRILink */}
       <form
         onSubmit={handleOpenVerifikasi}
-        className="bg-white rounded-2xl border border-zinc-200 p-5 sm:p-6 space-y-5 text-xs"
+        className="bg-white dark:bg-slate-900 rounded-2xl border border-zinc-200 dark:border-slate-700/80 p-5 sm:p-6 space-y-5 text-xs"
       >
         {/* Step 1: Pilih Mode BRILink (Jasa Tarik Tunai Penuh vs Input Admin Saja vs Tukar Cash PT) */}
         <div className="space-y-2">
-          <label className="block text-[11px] font-bold text-zinc-800 uppercase tracking-wider">
+          <label className="block text-[11px] font-bold text-zinc-800 dark:text-slate-100 uppercase tracking-wider">
             1. Pilih Jenis Layanan / Transaksi BRILink
           </label>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -532,19 +532,19 @@ export const BrilinkView: React.FC<Props> = ({
               }}
               className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
                 modeInput === 'TARIK_TUNAI_PENUH'
-                  ? 'bg-sky-50 border-sky-600 ring-2 ring-sky-600/30'
-                  : 'bg-white border-zinc-200 hover:bg-zinc-50'
+                  ? 'bg-sky-50 dark:bg-sky-950/40 border-sky-600 ring-2 ring-sky-600/30'
+                  : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-zinc-900 text-sm">
+                <span className="font-bold text-zinc-900 dark:text-slate-100 text-sm">
                   🏧 Jasa Tarik Tunai Pelanggan
                 </span>
-                <span className="font-mono text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-sky-100 text-sky-900">
+                <span className="font-mono text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-900/40 text-sky-900 dark:text-sky-200">
                   KAS01 → BRI
                 </span>
               </div>
-              <p className="text-[11px] text-zinc-600 mt-1 leading-relaxed">
+              <p className="text-[11px] text-zinc-600 dark:text-slate-300 mt-1 leading-relaxed">
                 <strong>Uang tunai keluar dari Kasir (KAS01)</strong>, uang penggantinya ditransfer pelanggan <strong>masuk ke Rekening BRI Kantor</strong> (tanpa masuk divisi), dan <strong>Biaya Admin</strong> masuk ke Divisi BRILink.
               </p>
             </button>
@@ -561,19 +561,19 @@ export const BrilinkView: React.FC<Props> = ({
               }}
               className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
                 modeInput === 'ADM_MASUK_SAJA'
-                  ? 'bg-emerald-50 border-emerald-600 ring-2 ring-emerald-600/30'
-                  : 'bg-white border-zinc-200 hover:bg-zinc-50'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-600 ring-2 ring-emerald-600/30'
+                  : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-zinc-900 text-sm">
+                <span className="font-bold text-zinc-900 dark:text-slate-100 text-sm">
                   + Input Biaya Admin Saja
                 </span>
-                <span className="font-mono text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900">
+                <span className="font-mono text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/40 text-emerald-900 dark:text-emerald-200">
                   ADM MASUK (+)
                 </span>
               </div>
-              <p className="text-[11px] text-zinc-600 mt-1 leading-relaxed">
+              <p className="text-[11px] text-zinc-600 dark:text-slate-300 mt-1 leading-relaxed">
                 Khusus mencatat <strong>Pendapatan Biaya Admin BRILink</strong> saja ke Kas/Bank &amp; Divisi BRILink tanpa mutasi pokok tarik tunai.
               </p>
             </button>
@@ -589,19 +589,19 @@ export const BrilinkView: React.FC<Props> = ({
               }}
               className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
                 modeInput === 'TUKAR_CASH'
-                  ? 'bg-rose-50 border-rose-600 ring-2 ring-rose-600/30'
-                  : 'bg-white border-zinc-200 hover:bg-zinc-50'
+                  ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-600 ring-2 ring-rose-600/30'
+                  : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-zinc-900 text-sm">
+                <span className="font-bold text-zinc-900 dark:text-slate-100 text-sm">
                   − Tukar Cash Rupiah PT
                 </span>
-                <span className="font-mono text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-rose-100 text-rose-900">
+                <span className="font-mono text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/40 text-rose-900 dark:text-rose-200">
                   KAS KELUAR (−)
                 </span>
               </div>
-              <p className="text-[11px] text-zinc-600 mt-1 leading-relaxed">
+              <p className="text-[11px] text-zinc-600 dark:text-slate-300 mt-1 leading-relaxed">
                 PT menukar saldo bank menjadi uang cash fisik rupiah. <strong>Biaya Admin Tukar Cash</strong> tercatat sebagai pengeluaran kas/bank PT.
               </p>
             </button>
@@ -612,16 +612,16 @@ export const BrilinkView: React.FC<Props> = ({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="sm:col-span-2 space-y-1.5">
             <div className="flex items-center justify-between">
-              <label className="text-[11px] font-bold text-zinc-800">
+              <label className="text-[11px] font-bold text-zinc-800 dark:text-slate-100">
                 2. Pelanggan / Agen Lawan Transaksi
               </label>
               <div className="flex items-center space-x-2">
-                <div className="inline-flex rounded border border-zinc-200 bg-zinc-100 p-0.5 text-[10px]">
+                <div className="inline-flex rounded border border-zinc-200 dark:border-slate-700/80 bg-zinc-100 dark:bg-slate-800 p-0.5 text-[10px]">
                   <button
                     type="button"
                     onClick={() => setModePelanggan('UMUM')}
                     className={`px-2 py-0.5 rounded font-semibold cursor-pointer ${
-                      modePelanggan === 'UMUM' ? 'bg-white text-zinc-900' : 'text-zinc-600'
+                      modePelanggan === 'UMUM' ? 'bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100' : 'text-zinc-600 dark:text-slate-300'
                     }`}
                   >
                     Pelanggan Umum
@@ -630,7 +630,7 @@ export const BrilinkView: React.FC<Props> = ({
                     type="button"
                     onClick={() => setModePelanggan('MITRA')}
                     className={`px-2 py-0.5 rounded font-semibold cursor-pointer ${
-                      modePelanggan === 'MITRA' ? 'bg-white text-zinc-900' : 'text-zinc-600'
+                      modePelanggan === 'MITRA' ? 'bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100' : 'text-zinc-600 dark:text-slate-300'
                     }`}
                   >
                     Mitra Terdaftar
@@ -639,7 +639,7 @@ export const BrilinkView: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={() => setShowQuickAddMitra((p) => !p)}
-                  className="inline-flex items-center space-x-1 text-[11px] font-semibold text-emerald-700 hover:underline cursor-pointer"
+                  className="inline-flex items-center space-x-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 hover:underline cursor-pointer"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   <span>+ Mitra Baru</span>
@@ -657,13 +657,13 @@ export const BrilinkView: React.FC<Props> = ({
                 }
                 value={namaPelangganManual}
                 onChange={(e) => setNamaPelangganManual(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-zinc-300 text-zinc-900 font-medium focus:outline-none focus:border-emerald-600"
+                className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 text-zinc-900 dark:text-slate-100 font-medium focus:outline-none focus:border-emerald-600"
               />
             ) : (
               <select
                 value={idMitra}
                 onChange={(e) => setIdMitra(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-zinc-300 bg-white text-zinc-900 font-semibold focus:outline-none focus:border-emerald-600"
+                className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 font-semibold focus:outline-none focus:border-emerald-600"
               >
                 {activeMitra.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -674,26 +674,26 @@ export const BrilinkView: React.FC<Props> = ({
             )}
 
             {showQuickAddMitra && (
-              <div className="p-3 rounded-lg bg-zinc-50 border border-zinc-200 grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div className="p-3 rounded-lg bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <input
                   type="text"
                   placeholder="Nama mitra baru..."
                   value={newMitraNama}
                   onChange={(e) => setNewMitraNama(e.target.value)}
-                  className="px-2.5 py-1.5 rounded border border-zinc-300 bg-white text-zinc-900"
+                  className="px-2.5 py-1.5 rounded border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100"
                 />
                 <input
                   type="text"
                   placeholder="No HP (opsional)..."
                   value={newMitraTelepon}
                   onChange={(e) => setNewMitraTelepon(e.target.value)}
-                  className="px-2.5 py-1.5 rounded border border-zinc-300 bg-white text-zinc-900"
+                  className="px-2.5 py-1.5 rounded border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100"
                 />
                 <button
                   type="button"
                   disabled={savingMitra || !newMitraNama.trim()}
                   onClick={handleQuickAddMitra}
-                  className="px-3 py-1.5 rounded bg-emerald-700 hover:bg-emerald-800 disabled:bg-zinc-300 text-white font-semibold cursor-pointer"
+                  className="px-3 py-1.5 rounded bg-emerald-700 hover:bg-emerald-800 disabled:bg-zinc-300 dark:disabled:bg-slate-700 dark:disabled:text-slate-400 dark:disabled:text-slate-500 text-white font-semibold cursor-pointer"
                 >
                   {savingMitra ? 'Menyimpan...' : 'Simpan Mitra'}
                 </button>
@@ -702,40 +702,40 @@ export const BrilinkView: React.FC<Props> = ({
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-zinc-800 mb-1.5">
+            <label className="block text-[11px] font-bold text-zinc-800 dark:text-slate-100 mb-1.5">
               Tanggal Transaksi
             </label>
             <input
               type="date"
               value={tanggal}
               onChange={(e) => setTanggal(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-zinc-300 font-mono tabular-nums text-zinc-900 focus:outline-none focus:border-emerald-600"
+              className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 font-mono tabular-nums text-zinc-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
             />
           </div>
         </div>
 
         {/* Step 3A: Blok Utama Jasa Tarik Tunai Pelanggan (Uang Keluar KAS01 -> Masuk Rek BRI) */}
         {modeInput === 'TARIK_TUNAI_PENUH' && (
-          <div className="p-4 rounded-xl border-2 border-sky-300 bg-sky-50/50 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-sky-200 pb-2.5">
+          <div className="p-4 rounded-xl border-2 border-sky-300 dark:border-sky-700/80 bg-sky-50/50 dark:bg-sky-950/40 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-sky-200 dark:border-sky-800/70 pb-2.5">
               <div>
-                <h3 className="text-xs font-bold text-sky-950 uppercase tracking-wider flex items-center gap-1.5">
-                  <ArrowLeftRight className="w-4 h-4 text-sky-700" />
+                <h3 className="text-xs font-bold text-sky-950 dark:text-sky-200 uppercase tracking-wider flex items-center gap-1.5">
+                  <ArrowLeftRight className="w-4 h-4 text-sky-700 dark:text-sky-300" />
                   <span>3A. Mutasi Pokok Tarik Tunai (Kasir KAS01 Keluar → Rekening BRI Masuk)</span>
                 </h3>
-                <p className="text-[11px] text-sky-800 mt-0.5">
+                <p className="text-[11px] text-sky-800 dark:text-sky-300 mt-0.5">
                   Otomatis mengurangi uang fisik di <strong>KAS01 (Kasir Utama)</strong> dan menambah saldo <strong>Rekening BRI Kantor</strong> tanpa mengotori Arus Kas Divisi.
                 </p>
               </div>
-              <span className="text-[10px] font-mono font-bold px-2 py-1 rounded bg-sky-200/80 text-sky-950 self-start">
+              <span className="text-[10px] font-mono font-bold px-2 py-1 rounded bg-sky-200/80 dark:bg-sky-900/60 text-sky-950 dark:text-sky-200 self-start">
                 MUTASI ANTAR REKENING PT (NON-DIVISI)
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-[11px] font-bold text-zinc-900 mb-1">
-                  Nominal Uang Tunai Diberikan dari Kasir / KAS01 (Rp) <span className="text-rose-600">*</span>
+                <label className="block text-[11px] font-bold text-zinc-900 dark:text-slate-100 mb-1">
+                  Nominal Uang Tunai Diberikan dari Kasir / KAS01 (Rp) <span className="text-rose-600 dark:text-rose-400">*</span>
                 </label>
                 <div className="relative">
                   <span className="absolute left-3 top-2.5 text-zinc-400 font-mono font-bold">
@@ -751,7 +751,7 @@ export const BrilinkView: React.FC<Props> = ({
                       setNominalPokokDisplay(num > 0 ? num.toLocaleString('id-ID') : '');
                       setStepVerifikasi(false);
                     }}
-                    className="w-full pl-9 pr-3 py-2 rounded-lg border border-sky-400 bg-white font-mono tabular-nums text-base font-bold text-sky-950 focus:outline-none focus:border-sky-700"
+                    className="w-full pl-9 pr-3 py-2 rounded-lg border border-sky-400 bg-white dark:bg-slate-900 font-mono tabular-nums text-base font-bold text-sky-950 dark:text-sky-200 focus:outline-none focus:border-sky-700"
                   />
                 </div>
                 <div className="flex flex-wrap gap-1.5 mt-2">
@@ -763,7 +763,7 @@ export const BrilinkView: React.FC<Props> = ({
                         setNominalPokokDisplay(amt.toLocaleString('id-ID'));
                         setStepVerifikasi(false);
                       }}
-                      className="px-2 py-1 rounded border border-sky-300 bg-white hover:bg-sky-100 font-mono tabular-nums text-[10px] font-semibold text-sky-900 cursor-pointer"
+                      className="px-2 py-1 rounded border border-sky-300 dark:border-sky-700/80 bg-white dark:bg-slate-900 hover:bg-sky-100 dark:hover:bg-sky-900/60 font-mono tabular-nums text-[10px] font-semibold text-sky-900 dark:text-sky-200 cursor-pointer"
                     >
                       {formatRupiahSingkat(amt)}
                     </button>
@@ -772,8 +772,8 @@ export const BrilinkView: React.FC<Props> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-zinc-900 mb-1">
-                  Rekening Bank Penerima Transfer Pelanggan (Default BRI) <span className="text-rose-600">*</span>
+                <label className="block text-[11px] font-bold text-zinc-900 dark:text-slate-100 mb-1">
+                  Rekening Bank Penerima Transfer Pelanggan (Default BRI) <span className="text-rose-600 dark:text-rose-400">*</span>
                 </label>
                 <select
                   value={rekeningBankPokok}
@@ -781,7 +781,7 @@ export const BrilinkView: React.FC<Props> = ({
                     setRekeningBankPokok(e.target.value);
                     setStepVerifikasi(false);
                   }}
-                  className="w-full px-3 py-2.5 rounded-lg border border-sky-400 bg-white text-zinc-900 font-bold focus:outline-none focus:border-sky-700"
+                  className="w-full px-3 py-2.5 rounded-lg border border-sky-400 bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 font-bold focus:outline-none focus:border-sky-700"
                 >
                   {bankAccounts.map((rek) => (
                     <option key={rek.kode} value={rek.kode}>
@@ -789,7 +789,7 @@ export const BrilinkView: React.FC<Props> = ({
                     </option>
                   ))}
                 </select>
-                <p className="text-[10px] text-sky-800 mt-1.5">
+                <p className="text-[10px] text-sky-800 dark:text-sky-300 mt-1.5">
                   Semua pelanggan tarik tunai diarahkan transfer ke rekening BRI kantor di atas sehingga uang kasir yang keluar otomatis tergantikan di saldo bank.
                 </p>
               </div>
@@ -797,15 +797,15 @@ export const BrilinkView: React.FC<Props> = ({
 
             {/* Simulasi Real-Time 3 Kotak: KAS01 Keluar, BRI Masuk, Admin Masuk */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-              <div className="p-2.5 rounded-lg bg-white border border-rose-200 font-mono text-[11px]">
-                <div className="text-[10px] font-sans font-bold text-rose-800 flex items-center gap-1">
+              <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800/70 font-mono text-[11px]">
+                <div className="text-[10px] font-sans font-bold text-rose-800 dark:text-rose-300 flex items-center gap-1">
                   <Wallet className="w-3 h-3" />
                   <span>1. Uang Keluar Kasir (KAS01)</span>
                 </div>
-                <div className="text-sm font-extrabold text-rose-700 mt-0.5">
+                <div className="text-sm font-extrabold text-rose-700 dark:text-rose-300 mt-0.5">
                   −{formatRupiah(nominalPokok)}
                 </div>
-                <div className="text-[10px] text-zinc-500 mt-0.5">
+                <div className="text-[10px] text-zinc-500 dark:text-slate-400 mt-0.5">
                   Sisa KAS01:{' '}
                   {formatRupiah(
                     (kas01Acc?.saldoSaatIni || 0) -
@@ -815,28 +815,28 @@ export const BrilinkView: React.FC<Props> = ({
                 </div>
               </div>
 
-              <div className="p-2.5 rounded-lg bg-white border border-sky-200 font-mono text-[11px]">
-                <div className="text-[10px] font-sans font-bold text-sky-800 flex items-center gap-1">
+              <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-800/70 font-mono text-[11px]">
+                <div className="text-[10px] font-sans font-bold text-sky-800 dark:text-sky-300 flex items-center gap-1">
                   <Building2 className="w-3 h-3" />
                   <span>2. Masuk Rek {rekeningBankPokok || 'BRI01'}</span>
                 </div>
-                <div className="text-sm font-extrabold text-sky-700 mt-0.5">
+                <div className="text-sm font-extrabold text-sky-700 dark:text-sky-300 mt-0.5">
                   +{formatRupiah(nominalPokok)}
                 </div>
-                <div className="text-[10px] text-zinc-500 mt-0.5">
+                <div className="text-[10px] text-zinc-500 dark:text-slate-400 mt-0.5">
                   Otomatis Non-Divisi (Pengganti Kas)
                 </div>
               </div>
 
-              <div className="p-2.5 rounded-lg bg-white border border-emerald-200 font-mono text-[11px]">
-                <div className="text-[10px] font-sans font-bold text-emerald-800 flex items-center gap-1">
+              <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/70 font-mono text-[11px]">
+                <div className="text-[10px] font-sans font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1">
                   <CreditCard className="w-3 h-3" />
                   <span>3. Untung Biaya Admin (+)</span>
                 </div>
-                <div className="text-sm font-extrabold text-emerald-700 mt-0.5">
+                <div className="text-sm font-extrabold text-emerald-700 dark:text-emerald-300 mt-0.5">
                   +{formatRupiah(nominalAdmin)}
                 </div>
-                <div className="text-[10px] text-zinc-500 mt-0.5 truncate">
+                <div className="text-[10px] text-zinc-500 dark:text-slate-400 mt-0.5 truncate">
                   Ke {metodeAdmin === 'TUNAI' ? 'KAS01' : rekeningAdminBank} ·{' '}
                   {isTanpaDivisi(divisi) ? 'Non-Divisi' : divisi}
                 </div>
@@ -849,13 +849,13 @@ export const BrilinkView: React.FC<Props> = ({
         <div
           className={`p-4 rounded-xl border space-y-3.5 ${
             isTarikTunai
-              ? 'bg-emerald-50/40 border-emerald-200'
-              : 'bg-rose-50/40 border-rose-200'
+              ? 'bg-emerald-50/40 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/70'
+              : 'bg-rose-50/40 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/70'
           }`}
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-[11px] font-bold text-zinc-900 mb-1">
+              <label className="block text-[11px] font-bold text-zinc-900 dark:text-slate-100 mb-1">
                 {modeInput === 'TARIK_TUNAI_PENUH'
                   ? '3B. Biaya Admin Tarik Tunai untuk Divisi BRILink (Rp) — Isi Rp 0 jika diinput terpisah'
                   : isTarikTunai
@@ -876,10 +876,10 @@ export const BrilinkView: React.FC<Props> = ({
                     setNominalAdminDisplay(num > 0 ? num.toLocaleString('id-ID') : '');
                     setStepVerifikasi(false);
                   }}
-                  className={`w-full pl-9 pr-3 py-2 rounded-lg border bg-white font-mono tabular-nums text-base font-bold focus:outline-none ${
+                  className={`w-full pl-9 pr-3 py-2 rounded-lg border bg-white dark:bg-slate-900 font-mono tabular-nums text-base font-bold focus:outline-none ${
                     isTarikTunai
-                      ? 'border-emerald-400 text-emerald-900 focus:border-emerald-600'
-                      : 'border-rose-400 text-rose-900 focus:border-rose-600'
+                      ? 'border-emerald-400 text-emerald-900 dark:text-emerald-200 focus:border-emerald-600'
+                      : 'border-rose-400 text-rose-900 dark:text-rose-200 focus:border-rose-600'
                   }`}
                 />
               </div>
@@ -893,7 +893,7 @@ export const BrilinkView: React.FC<Props> = ({
                       setNominalAdminDisplay('');
                       setStepVerifikasi(false);
                     }}
-                    className="px-2 py-1 rounded border border-zinc-300 bg-zinc-100 hover:bg-zinc-200 font-mono tabular-nums text-[10px] font-bold text-zinc-700 cursor-pointer"
+                    className="px-2 py-1 rounded border border-zinc-300 dark:border-slate-700 bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-200 dark:hover:bg-slate-700 font-mono tabular-nums text-[10px] font-bold text-zinc-700 dark:text-slate-200 cursor-pointer"
                   >
                     Rp 0 (Tanpa Admin)
                   </button>
@@ -906,7 +906,7 @@ export const BrilinkView: React.FC<Props> = ({
                       setNominalAdminDisplay(amt.toLocaleString('id-ID'));
                       setStepVerifikasi(false);
                     }}
-                    className="px-2 py-1 rounded border border-zinc-300 bg-white hover:bg-zinc-100 font-mono tabular-nums text-[10px] font-semibold text-zinc-700 cursor-pointer"
+                    className="px-2 py-1 rounded border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-zinc-100 dark:hover:bg-slate-800 font-mono tabular-nums text-[10px] font-semibold text-zinc-700 dark:text-slate-200 cursor-pointer"
                   >
                     {amt.toLocaleString('id-ID')}
                   </button>
@@ -915,7 +915,7 @@ export const BrilinkView: React.FC<Props> = ({
             </div>
 
             <div className="space-y-2">
-              <label className="block text-[11px] font-bold text-zinc-900">
+              <label className="block text-[11px] font-bold text-zinc-900 dark:text-slate-100">
                 Rekening {isTarikTunai ? 'Penerima Uang Biaya Admin (+)' : 'Sumber Bayar Biaya Admin (−)'}
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -928,11 +928,11 @@ export const BrilinkView: React.FC<Props> = ({
                   className={`py-2 px-3 rounded-lg border font-semibold transition-colors cursor-pointer text-left ${
                     metodeAdmin === 'TUNAI'
                       ? 'bg-zinc-900 text-white border-zinc-900'
-                      : 'bg-white text-zinc-700 border-zinc-300 hover:bg-zinc-50'
+                      : 'bg-white dark:bg-slate-900 text-zinc-700 dark:text-slate-200 border-zinc-300 dark:border-slate-700 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                   }`}
                 >
                   <div className="font-bold text-xs">Bayar Cash → Kasir (KAS01)</div>
-                  <div className={`text-[10px] mt-0.5 ${metodeAdmin === 'TUNAI' ? 'text-emerald-300' : 'text-zinc-500'}`}>
+                  <div className={`text-[10px] mt-0.5 ${metodeAdmin === 'TUNAI' ? 'text-emerald-300' : 'text-zinc-500 dark:text-slate-400'}`}>
                     {isTarikTunai ? '+Masuk Kasir & Rekap Uang Masuk' : '−Keluar Kasir KAS01'}
                   </div>
                 </button>
@@ -945,11 +945,11 @@ export const BrilinkView: React.FC<Props> = ({
                   className={`py-2 px-3 rounded-lg border font-semibold transition-colors cursor-pointer text-left ${
                     metodeAdmin === 'TRANSFER'
                       ? 'bg-zinc-900 text-white border-zinc-900'
-                      : 'bg-white text-zinc-700 border-zinc-300 hover:bg-zinc-50'
+                      : 'bg-white dark:bg-slate-900 text-zinc-700 dark:text-slate-200 border-zinc-300 dark:border-slate-700 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                   }`}
                 >
                   <div className="font-bold text-xs">Ikut Transfer → Bank / BRI</div>
-                  <div className={`text-[10px] mt-0.5 ${metodeAdmin === 'TRANSFER' ? 'text-sky-300' : 'text-zinc-500'}`}>
+                  <div className={`text-[10px] mt-0.5 ${metodeAdmin === 'TRANSFER' ? 'text-sky-300' : 'text-zinc-500 dark:text-slate-400'}`}>
                     {isTarikTunai ? `+Masuk ${rekeningAdminBank || 'BRI01'} & Rekap Uang Masuk` : `−Keluar ${rekeningAdminBank || 'BRI01'}`}
                   </div>
                 </button>
@@ -962,7 +962,7 @@ export const BrilinkView: React.FC<Props> = ({
                     setRekeningAdminBank(e.target.value);
                     setStepVerifikasi(false);
                   }}
-                  className="w-full px-3 py-2 rounded-lg border border-zinc-300 bg-white text-zinc-900 font-semibold focus:outline-none focus:border-emerald-600"
+                  className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 font-semibold focus:outline-none focus:border-emerald-600"
                 >
                   {bankAccounts.map((rek) => (
                     <option key={rek.kode} value={rek.kode}>
@@ -973,7 +973,7 @@ export const BrilinkView: React.FC<Props> = ({
               )}
 
               {isTarikTunai && (
-                <div className="text-[11px] text-emerald-900 bg-white/80 border border-emerald-200 rounded-lg px-2.5 py-1.5">
+                <div className="text-[11px] text-emerald-900 dark:text-emerald-200 bg-white/80 dark:bg-slate-900/80 border border-emerald-200 dark:border-emerald-800/70 rounded-lg px-2.5 py-1.5">
                   {metodeAdmin === 'TUNAI' ? (
                     <span>
                       ✓ Admin dibayar <strong>Cash</strong>: otomatis menambah saldo <strong>Kasir (KAS01)</strong>, masuk Divisi BRILink, dan tampil di <strong>Rekapan Transaksi Uang Masuk</strong>.
@@ -990,7 +990,7 @@ export const BrilinkView: React.FC<Props> = ({
 
           {/* Opsional Mutasi Pokok untuk mode Tukar Cash PT */}
           {modeInput === 'TUKAR_CASH' && (
-            <div className="pt-2 border-t border-zinc-200/80 space-y-2.5">
+            <div className="pt-2 border-t border-zinc-200/80 dark:border-slate-700/80 space-y-2.5">
               <label className="inline-flex items-center space-x-2 cursor-pointer">
                 <input
                   type="checkbox"
@@ -999,10 +999,10 @@ export const BrilinkView: React.FC<Props> = ({
                     setCatatMutasiPokok(e.target.checked);
                     setStepVerifikasi(false);
                   }}
-                  className="rounded border-zinc-300 text-emerald-700 focus:ring-emerald-600"
+                  className="rounded border-zinc-300 dark:border-slate-700 text-emerald-700 dark:text-emerald-300 focus:ring-emerald-600"
                 />
-                <span className="text-xs font-semibold text-zinc-800 flex items-center gap-1.5">
-                  <ArrowLeftRight className="w-3.5 h-3.5 text-sky-700" />
+                <span className="text-xs font-semibold text-zinc-800 dark:text-slate-100 flex items-center gap-1.5">
+                  <ArrowLeftRight className="w-3.5 h-3.5 text-sky-700 dark:text-sky-300" />
                   <span>
                     Catat sekaligus mutasi uang pokok Tukar Cash (−Bank PT / +KAS01)? (Opsional)
                   </span>
@@ -1010,9 +1010,9 @@ export const BrilinkView: React.FC<Props> = ({
               </label>
 
               {catatMutasiPokok && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-lg bg-white border border-zinc-200">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-lg bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-700/80">
                   <div>
-                    <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                    <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                       Nominal Pokok Tukar Cash (Rp)
                     </label>
                     <input
@@ -1024,17 +1024,17 @@ export const BrilinkView: React.FC<Props> = ({
                         const num = parseRupiahInput(e.target.value);
                         setNominalPokokDisplay(num > 0 ? num.toLocaleString('id-ID') : '');
                       }}
-                      className="w-full px-3 py-2 rounded-lg border border-zinc-300 font-mono tabular-nums font-bold text-zinc-900 focus:outline-none focus:border-sky-600"
+                      className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 font-mono tabular-nums font-bold text-zinc-900 dark:text-slate-100 focus:outline-none focus:border-sky-600"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                    <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                       Rekening Bank PT Sumber Tukar Cash
                     </label>
                     <select
                       value={rekeningBankPokok}
                       onChange={(e) => setRekeningBankPokok(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-zinc-300 bg-white text-zinc-900 font-semibold focus:outline-none focus:border-sky-600"
+                      className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 font-semibold focus:outline-none focus:border-sky-600"
                     >
                       {bankAccounts.map((rek) => (
                         <option key={rek.kode} value={rek.kode}>
@@ -1066,7 +1066,7 @@ export const BrilinkView: React.FC<Props> = ({
         />
 
         <div>
-          <label className="block text-[11px] font-bold text-zinc-800 mb-1">
+          <label className="block text-[11px] font-bold text-zinc-800 dark:text-slate-100 mb-1">
             Catatan Transaksi BRILink (Opsional)
           </label>
           <input
@@ -1078,7 +1078,7 @@ export const BrilinkView: React.FC<Props> = ({
             }
             value={keterangan}
             onChange={(e) => setKeterangan(e.target.value)}
-            className="w-full px-3 py-2 rounded-lg border border-zinc-300 text-zinc-900 focus:outline-none focus:border-emerald-600"
+            className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 text-zinc-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
           />
         </div>
 
@@ -1107,7 +1107,7 @@ export const BrilinkView: React.FC<Props> = ({
           />
         )}
 
-        <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-zinc-200">
+        <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-zinc-200 dark:border-slate-700/80">
           {stepVerifikasi ? (
             <>
               <button
@@ -1117,7 +1117,7 @@ export const BrilinkView: React.FC<Props> = ({
                   setVerifiedDoubleCheck(false);
                 }}
                 disabled={submitting}
-                className="px-4 py-2.5 rounded-lg border border-zinc-300 text-zinc-700 font-semibold hover:bg-zinc-50 cursor-pointer"
+                className="px-4 py-2.5 rounded-lg border border-zinc-300 dark:border-slate-700 text-zinc-700 dark:text-slate-200 font-semibold hover:bg-zinc-50 dark:hover:bg-slate-800/80 cursor-pointer"
               >
                 Cek Ulang Input
               </button>
@@ -1125,7 +1125,7 @@ export const BrilinkView: React.FC<Props> = ({
                 type="button"
                 onClick={handleFinalSubmit}
                 disabled={submitting || !verifiedDoubleCheck}
-                className={`px-5 py-2.5 rounded-lg disabled:bg-zinc-300 text-white font-semibold flex items-center space-x-2 cursor-pointer transition-colors ${
+                className={`px-5 py-2.5 rounded-lg disabled:bg-zinc-300 dark:disabled:bg-slate-700 dark:disabled:text-slate-400 dark:disabled:text-slate-500 text-white font-semibold flex items-center space-x-2 cursor-pointer transition-colors ${
                   isTarikTunai
                     ? 'bg-emerald-700 hover:bg-emerald-800'
                     : 'bg-rose-700 hover:bg-rose-800'
@@ -1150,7 +1150,7 @@ export const BrilinkView: React.FC<Props> = ({
                 submitting ||
                 (modeInput === 'TARIK_TUNAI_PENUH' ? nominalPokok <= 0 : nominalAdmin <= 0)
               }
-              className={`px-5 py-2.5 rounded-lg disabled:bg-zinc-300 text-white font-semibold flex items-center space-x-2 cursor-pointer transition-colors ${
+              className={`px-5 py-2.5 rounded-lg disabled:bg-zinc-300 dark:disabled:bg-slate-700 dark:disabled:text-slate-400 dark:disabled:text-slate-500 text-white font-semibold flex items-center space-x-2 cursor-pointer transition-colors ${
                 modeInput === 'TARIK_TUNAI_PENUH'
                   ? 'bg-sky-700 hover:bg-sky-800'
                   : isTarikTunai
@@ -1166,19 +1166,19 @@ export const BrilinkView: React.FC<Props> = ({
       </form>
 
       {/* Tabel Riwayat Transaksi BRILink */}
-      <div className="bg-white rounded-2xl border border-zinc-200 overflow-hidden">
-        <div className="px-5 py-4 border-b border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-zinc-200 dark:border-slate-700/80 overflow-hidden">
+        <div className="px-5 py-4 border-b border-zinc-200 dark:border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-bold text-zinc-900">
+            <h2 className="text-sm font-bold text-zinc-900 dark:text-slate-100">
               Riwayat Transaksi BRILink ({filteredHistory.length})
             </h2>
-            <p className="text-[11px] text-zinc-500">
+            <p className="text-[11px] text-zinc-500 dark:text-slate-400">
               Rekap uang masuk admin tarik tunai dan uang keluar admin tukar cash rupiah PT
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-lg border border-zinc-200 bg-zinc-100 p-0.5 text-xs">
+            <div className="inline-flex rounded-lg border border-zinc-200 dark:border-slate-700/80 bg-zinc-100 dark:bg-slate-800 p-0.5 text-xs">
               {(
                 [
                   { id: 'ALL', label: 'Semua' },
@@ -1192,8 +1192,8 @@ export const BrilinkView: React.FC<Props> = ({
                   onClick={() => setFilterJenis(tab.id)}
                   className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${
                     filterJenis === tab.id
-                      ? 'bg-white text-zinc-900 shadow-2xs'
-                      : 'text-zinc-600 hover:text-zinc-900'
+                      ? 'bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 shadow-2xs'
+                      : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
                   }`}
                 >
                   {tab.label}
@@ -1208,7 +1208,7 @@ export const BrilinkView: React.FC<Props> = ({
                 placeholder="Cari nota, pelanggan..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-8 pr-3 py-1.5 rounded-lg border border-zinc-200 text-xs focus:outline-none focus:border-emerald-600"
+                className="pl-8 pr-3 py-1.5 rounded-lg border border-zinc-200 dark:border-slate-700/80 text-xs focus:outline-none focus:border-emerald-600"
               />
             </div>
           </div>
@@ -1216,7 +1216,7 @@ export const BrilinkView: React.FC<Props> = ({
 
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left border-collapse">
-            <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-600 font-semibold uppercase tracking-wider text-[10px]">
+            <thead className="bg-zinc-50 dark:bg-slate-800/60 border-b border-zinc-200 dark:border-slate-700/80 text-zinc-600 dark:text-slate-300 font-semibold uppercase tracking-wider text-[10px]">
               <tr>
                 <th className="py-3 px-4">No Nota</th>
                 <th className="py-3 px-4">Tanggal</th>
@@ -1228,7 +1228,7 @@ export const BrilinkView: React.FC<Props> = ({
                 <th className="py-3 px-4 text-center">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-200">
+            <tbody className="divide-y divide-zinc-200 dark:divide-slate-700/80">
               {filteredHistory.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-10 text-center text-zinc-400">
@@ -1240,42 +1240,42 @@ export const BrilinkView: React.FC<Props> = ({
                   const isMasuk = item.jenisBrilink === 'TARIK_TUNAI';
                   const pokok = Number(item.nominalPokok) || 0;
                   return (
-                    <tr key={item.idTransaksi} className="hover:bg-zinc-50/80">
-                      <td className="py-3 px-4 font-mono font-bold text-zinc-900">
+                    <tr key={item.idTransaksi} className="hover:bg-zinc-50/80 dark:hover:bg-slate-800/80">
+                      <td className="py-3 px-4 font-mono font-bold text-zinc-900 dark:text-slate-100">
                         {item.idTransaksi}
                       </td>
-                      <td className="py-3 px-4 font-mono tabular-nums text-zinc-600 whitespace-nowrap">
+                      <td className="py-3 px-4 font-mono tabular-nums text-zinc-600 dark:text-slate-300 whitespace-nowrap">
                         {item.tanggal}{' '}
                         <span className="text-[10px] text-zinc-400">{item.jam}</span>
                       </td>
                       <td className="py-3 px-4">
                         <span
                           className={`font-bold ${
-                            isMasuk ? 'text-emerald-800' : 'text-rose-800'
+                            isMasuk ? 'text-emerald-800 dark:text-emerald-300' : 'text-rose-800 dark:text-rose-300'
                           }`}
                         >
                           {isMasuk ? '+ Adm Tarik Tunai' : '− Adm Tukar Cash PT'}
                         </span>
                         {item.keterangan && (
-                          <div className="text-[11px] text-zinc-500 truncate max-w-xs">
+                          <div className="text-[11px] text-zinc-500 dark:text-slate-400 truncate max-w-xs">
                             {item.keterangan}
                           </div>
                         )}
                       </td>
-                      <td className="py-3 px-4 font-semibold text-zinc-800">
+                      <td className="py-3 px-4 font-semibold text-zinc-800 dark:text-slate-100">
                         {item.namaPelanggan || 'Umum'}
                       </td>
-                      <td className="py-3 px-4 text-right font-mono tabular-nums text-zinc-600">
+                      <td className="py-3 px-4 text-right font-mono tabular-nums text-zinc-600 dark:text-slate-300">
                         {pokok > 0
                           ? `${formatRupiahSingkat(pokok)} (${item.rekeningBank || '-'})`
                           : '-'}
                       </td>
-                      <td className="py-3 px-4 font-mono text-zinc-700">
+                      <td className="py-3 px-4 font-mono text-zinc-700 dark:text-slate-200">
                         {item.rekeningAdmin} · {item.divisi || 'BRILink'}
                       </td>
                       <td
                         className={`py-3 px-4 text-right font-mono tabular-nums font-bold whitespace-nowrap ${
-                          isMasuk ? 'text-emerald-700' : 'text-rose-700'
+                          isMasuk ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'
                         }`}
                         title={formatRupiah(item.nominalAdmin)}
                       >
@@ -1297,7 +1297,7 @@ export const BrilinkView: React.FC<Props> = ({
                               type="button"
                               disabled={voidLoading}
                               onClick={() => setConfirmVoidId(null)}
-                              className="px-2 py-1 rounded bg-zinc-200 hover:bg-zinc-300 text-zinc-700 text-[10px] font-semibold cursor-pointer"
+                              className="px-2 py-1 rounded bg-zinc-200 dark:bg-slate-700/80 hover:bg-zinc-300 dark:hover:bg-slate-700 text-zinc-700 dark:text-slate-200 text-[10px] font-semibold cursor-pointer"
                             >
                               Tidak
                             </button>
@@ -1307,7 +1307,7 @@ export const BrilinkView: React.FC<Props> = ({
                             <button
                               type="button"
                               onClick={() => setEditTxId(item.idTransaksi)}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-zinc-100 hover:bg-zinc-900 text-zinc-700 hover:text-white border border-zinc-200 text-[10px] font-semibold cursor-pointer transition-colors"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-900 text-zinc-700 dark:text-slate-200 hover:text-white border border-zinc-200 dark:border-slate-700/80 text-[10px] font-semibold cursor-pointer transition-colors"
                               title="Edit nama pelanggan, nominal admin, pokok mutasi, rekening, atau tanggal"
                             >
                               <Pencil className="w-3 h-3" />
@@ -1316,7 +1316,7 @@ export const BrilinkView: React.FC<Props> = ({
                             <button
                               type="button"
                               onClick={() => onSuccess(buildReceiptFromRecord(item))}
-                              className="p-1.5 rounded hover:bg-zinc-100 text-zinc-600 hover:text-zinc-900 cursor-pointer"
+                              className="p-1.5 rounded hover:bg-zinc-100 dark:hover:bg-slate-800 text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100 cursor-pointer"
                               title="Cetak Struk BRILink"
                             >
                               <Printer className="w-3.5 h-3.5" />
@@ -1324,7 +1324,7 @@ export const BrilinkView: React.FC<Props> = ({
                             <button
                               type="button"
                               onClick={() => setConfirmVoidId(item.idTransaksi)}
-                              className="p-1.5 rounded hover:bg-rose-50 text-zinc-400 hover:text-rose-600 cursor-pointer"
+                              className="p-1.5 rounded hover:bg-rose-50 dark:hover:bg-rose-950/60 text-zinc-400 hover:text-rose-600 dark:hover:text-rose-300 cursor-pointer"
                               title="Batalkan Transaksi BRILink"
                             >
                               <Trash2 className="w-3.5 h-3.5" />

@@ -427,16 +427,16 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-bold text-zinc-900 tracking-tight">
+            <h1 className="text-xl font-bold text-zinc-900 dark:text-slate-100 tracking-tight">
               Audit Stok Barang &amp; Cek Stok Riil
             </h1>
             {auditData && (
-              <span className="text-xs font-medium text-zinc-500">
+              <span className="text-xs font-medium text-zinc-500 dark:text-slate-400">
                 · {auditData.periodeLabel}
               </span>
             )}
           </div>
-          <p className="text-xs text-zinc-500 mt-1">
+          <p className="text-xs text-zinc-500 dark:text-slate-400 mt-1">
             Lacak keseimbangan barang dari <strong>Stok Awal</strong> + <strong>Kulakan Pemasok</strong> −{' '}
             <strong>Penjualan &amp; Pemakaian</strong> ± <strong>Koreksi Opname</strong> untuk memastikan stok riil gudang.
           </p>
@@ -447,7 +447,7 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
             <button
               type="button"
               onClick={onNavigateToStokBarang}
-              className="px-3 py-2 text-xs font-semibold text-zinc-700 bg-white hover:bg-zinc-50 border border-zinc-200 rounded-lg transition-colors cursor-pointer"
+              className="px-3 py-2 text-xs font-semibold text-zinc-700 dark:text-slate-200 bg-white dark:bg-slate-900 hover:bg-zinc-50 dark:hover:bg-slate-800/80 border border-zinc-200 dark:border-slate-700/80 rounded-lg transition-colors cursor-pointer"
             >
               Lihat Stok Barang Toko
             </button>
@@ -459,9 +459,9 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
               auditData &&
               exportAuditStokRingkasanCsv(filteredItems, fisikInputs, auditData.periodeLabel)
             }
-            className="flex items-center space-x-1.5 px-3 py-2 text-xs font-semibold text-zinc-700 bg-white hover:bg-zinc-50 border border-zinc-200 rounded-lg transition-colors disabled:opacity-40 cursor-pointer"
+            className="flex items-center space-x-1.5 px-3 py-2 text-xs font-semibold text-zinc-700 dark:text-slate-200 bg-white dark:bg-slate-900 hover:bg-zinc-50 dark:hover:bg-slate-800/80 border border-zinc-200 dark:border-slate-700/80 rounded-lg transition-colors disabled:opacity-40 cursor-pointer"
           >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" />
+            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300" />
             <span>Export CSV</span>
           </button>
           <button
@@ -480,7 +480,7 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
             type="button"
             onClick={() => void loadAuditData()}
             disabled={loading}
-            className="flex items-center space-x-1.5 px-3 py-2 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
+            className="flex items-center space-x-1.5 px-3 py-2 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/40 hover:bg-teal-100 dark:hover:bg-teal-900/60 border border-teal-200 dark:border-teal-800/70 rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Audit Ulang</span>
@@ -490,23 +490,23 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
 
       {/* Feedback banners */}
       {successMsg && (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 flex items-center justify-between gap-2">
+        <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 rounded-lg text-xs text-emerald-800 dark:text-emerald-300 flex items-center justify-between gap-2">
           <div className="flex items-center space-x-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span>{successMsg}</span>
           </div>
-          <button type="button" onClick={() => setSuccessMsg('')} className="text-emerald-700 hover:text-emerald-900 cursor-pointer">
+          <button type="button" onClick={() => setSuccessMsg('')} className="text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 dark:hover:text-emerald-300 cursor-pointer">
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
       {errorMsg && (
-        <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-800 flex items-center justify-between gap-2">
+        <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-lg text-xs text-rose-800 dark:text-rose-300 flex items-center justify-between gap-2">
           <div className="flex items-center space-x-2">
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
             <span>{errorMsg}</span>
           </div>
-          <button type="button" onClick={() => setErrorMsg('')} className="text-rose-700 hover:text-rose-900 cursor-pointer">
+          <button type="button" onClick={() => setErrorMsg('')} className="text-rose-700 dark:text-rose-300 hover:text-rose-900 dark:hover:text-rose-300 cursor-pointer">
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -515,79 +515,79 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
       {/* KPI Summary Grid */}
       {summary && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          <div className="bg-white border border-zinc-200 rounded-xl p-4">
-            <div className="flex items-center justify-between text-xs text-zinc-500 font-medium">
+          <div className="bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-700/80 rounded-xl p-4">
+            <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-slate-400 font-medium">
               <span>Produk Fisik Diaudit</span>
               <Layers className="w-4 h-4 text-zinc-400" />
             </div>
-            <div className="mt-2 text-2xl font-bold text-zinc-900 font-mono tabular-nums">
+            <div className="mt-2 text-2xl font-bold text-zinc-900 dark:text-slate-100 font-mono tabular-nums">
               {summary.totalProdukFisik}
             </div>
-            <div className="mt-1 text-[11px] text-zinc-500">
+            <div className="mt-1 text-[11px] text-zinc-500 dark:text-slate-400">
               {summary.totalProdukTanpaStok > 0
                 ? `${summary.totalProdukTanpaStok} jasa/alat non-stok dikecualikan`
                 : 'Semua item memiliki stok fisik'}
             </div>
           </div>
 
-          <div className="bg-white border border-zinc-200 rounded-xl p-4">
-            <div className="flex items-center justify-between text-xs text-zinc-500 font-medium">
+          <div className="bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-700/80 rounded-xl p-4">
+            <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-slate-400 font-medium">
               <span>Total Masuk (Kulakan)</span>
-              <ArrowDownLeft className="w-4 h-4 text-emerald-600" />
+              <ArrowDownLeft className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             </div>
-            <div className="mt-2 text-2xl font-bold text-emerald-700 font-mono tabular-nums">
+            <div className="mt-2 text-2xl font-bold text-emerald-700 dark:text-emerald-300 font-mono tabular-nums">
               +{fmtQty(summary.totalQtyMasukKulakan)}
             </div>
-            <div className="mt-1 text-[11px] text-zinc-500 font-mono tabular-nums">
+            <div className="mt-1 text-[11px] text-zinc-500 dark:text-slate-400 font-mono tabular-nums">
               Nilai Modal: {formatRupiah(summary.totalNilaiMasukKulakan)}
             </div>
           </div>
 
-          <div className="bg-white border border-zinc-200 rounded-xl p-4">
-            <div className="flex items-center justify-between text-xs text-zinc-500 font-medium">
+          <div className="bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-700/80 rounded-xl p-4">
+            <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-slate-400 font-medium">
               <span>Total Keluar (Jual &amp; Pakai)</span>
-              <ArrowUpRight className="w-4 h-4 text-rose-600" />
+              <ArrowUpRight className="w-4 h-4 text-rose-600 dark:text-rose-400" />
             </div>
-            <div className="mt-2 text-2xl font-bold text-rose-700 font-mono tabular-nums">
+            <div className="mt-2 text-2xl font-bold text-rose-700 dark:text-rose-300 font-mono tabular-nums">
               −{fmtQty(summary.totalQtyKeluarPenjualan)}
             </div>
-            <div className="mt-1 text-[11px] text-zinc-500 font-mono tabular-nums">
+            <div className="mt-1 text-[11px] text-zinc-500 dark:text-slate-400 font-mono tabular-nums">
               Omzet: {formatRupiah(summary.totalNilaiOmzetPenjualan)}
             </div>
           </div>
 
-          <div className="bg-white border border-zinc-200 rounded-xl p-4">
-            <div className="flex items-center justify-between text-xs text-zinc-500 font-medium">
+          <div className="bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-700/80 rounded-xl p-4">
+            <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-slate-400 font-medium">
               <span>Rekonsiliasi Audit</span>
               {summary.totalItemSelisih === 0 ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               ) : (
-                <AlertTriangle className="w-4 h-4 text-amber-600" />
+                <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
               )}
             </div>
             <div
               className={`mt-2 text-2xl font-bold font-mono tabular-nums ${
-                summary.totalItemSelisih === 0 ? 'text-emerald-700' : 'text-amber-700'
+                summary.totalItemSelisih === 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'
               }`}
             >
               {summary.totalItemSelisih === 0
                 ? '100% Cocok'
                 : `${summary.totalItemSelisih} Perlu Cek`}
             </div>
-            <div className="mt-1 text-[11px] text-zinc-500">
+            <div className="mt-1 text-[11px] text-zinc-500 dark:text-slate-400">
               {summary.totalItemCocok} cocok · {summary.totalItemStokMenipis} stok menipis
             </div>
           </div>
 
-          <div className="bg-white border border-zinc-200 rounded-xl p-4">
-            <div className="flex items-center justify-between text-xs text-zinc-500 font-medium">
+          <div className="bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-700/80 rounded-xl p-4">
+            <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-slate-400 font-medium">
               <span>Nilai Aset Stok Audit</span>
-              <PackageCheck className="w-4 h-4 text-teal-600" />
+              <PackageCheck className="w-4 h-4 text-teal-600 dark:text-teal-400" />
             </div>
-            <div className="mt-2 text-lg font-bold text-zinc-900 font-mono tabular-nums truncate">
+            <div className="mt-2 text-lg font-bold text-zinc-900 dark:text-slate-100 font-mono tabular-nums truncate">
               {formatRupiah(summary.totalNilaiAsetStokAudit)}
             </div>
-            <div className="mt-1 text-[11px] text-zinc-500 font-mono tabular-nums">
+            <div className="mt-1 text-[11px] text-zinc-500 dark:text-slate-400 font-mono tabular-nums">
               Nilai Sistem: {formatRupiah(summary.totalNilaiAsetStokSistem)}
             </div>
           </div>
@@ -595,7 +595,7 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
       )}
 
       {/* Filter & Controls Toolbar */}
-      <div className="bg-white border border-zinc-200 rounded-xl p-4 space-y-3">
+      <div className="bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-700/80 rounded-xl p-4 space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           {/* Status tabs */}
           <div className="flex flex-wrap items-center gap-1.5">
@@ -614,7 +614,7 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   statusFilter === tab.id
                     ? 'bg-zinc-900 text-white'
-                    : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+                    : 'bg-zinc-100 dark:bg-slate-800 text-zinc-600 dark:text-slate-300 hover:bg-zinc-200 dark:hover:bg-slate-700'
                 }`}
               >
                 {tab.label}
@@ -631,14 +631,14 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                 placeholder="Cari kode / nama barang..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 text-xs border border-zinc-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-teal-500"
+                className="w-full pl-8 pr-3 py-1.5 text-xs border border-zinc-200 dark:border-slate-700/80 rounded-lg focus:outline-none focus:ring-1 focus:ring-teal-500"
               />
             </div>
 
             <select
               value={selectedKategori}
               onChange={(e) => setSelectedKategori(e.target.value)}
-              className="px-2.5 py-1.5 text-xs font-medium border border-zinc-200 rounded-lg bg-white text-zinc-700 focus:outline-none focus:ring-1 focus:ring-teal-500"
+              className="px-2.5 py-1.5 text-xs font-medium border border-zinc-200 dark:border-slate-700/80 rounded-lg bg-white dark:bg-slate-900 text-zinc-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-teal-500"
             >
               <option value="ALL">Semua Kategori</option>
               {categories.map((kat) => (
@@ -654,7 +654,7 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                 value={tanggalDari}
                 onChange={(e) => setTanggalDari(e.target.value)}
                 title="Audit dari tanggal"
-                className="px-2 py-1.5 text-xs border border-zinc-200 rounded-lg bg-white text-zinc-700"
+                className="px-2 py-1.5 text-xs border border-zinc-200 dark:border-slate-700/80 rounded-lg bg-white dark:bg-slate-900 text-zinc-700 dark:text-slate-200"
               />
               <span className="text-zinc-400">s/d</span>
               <input
@@ -662,7 +662,7 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                 value={tanggalSampai}
                 onChange={(e) => setTanggalSampai(e.target.value)}
                 title="Audit sampai tanggal"
-                className="px-2 py-1.5 text-xs border border-zinc-200 rounded-lg bg-white text-zinc-700"
+                className="px-2 py-1.5 text-xs border border-zinc-200 dark:border-slate-700/80 rounded-lg bg-white dark:bg-slate-900 text-zinc-700 dark:text-slate-200"
               />
               {(tanggalDari || tanggalSampai) && (
                 <button
@@ -671,7 +671,7 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                     setTanggalDari('');
                     setTanggalSampai('');
                   }}
-                  className="px-2 py-1.5 text-xs text-zinc-600 hover:text-zinc-900 bg-zinc-100 rounded-lg cursor-pointer"
+                  className="px-2 py-1.5 text-xs text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100 bg-zinc-100 dark:bg-slate-800 rounded-lg cursor-pointer"
                 >
                   Reset
                 </button>
@@ -681,23 +681,23 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
         </div>
 
         {/* Reconciliation / Opname Action Bar */}
-        <div className="pt-3 border-t border-zinc-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-600">
-            <ClipboardCheck className="w-4 h-4 text-teal-600 shrink-0" />
+        <div className="pt-3 border-t border-zinc-100 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-600 dark:text-slate-300">
+            <ClipboardCheck className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
             <span>Petugas Opname:</span>
             <input
               type="text"
               value={petugasAudit}
               onChange={(e) => setPetugasAudit(e.target.value)}
               placeholder="Nama petugas..."
-              className="px-2.5 py-1 text-xs border border-zinc-200 rounded-lg w-36 focus:outline-none focus:ring-1 focus:ring-teal-500"
+              className="px-2.5 py-1 text-xs border border-zinc-200 dark:border-slate-700/80 rounded-lg w-36 focus:outline-none focus:ring-1 focus:ring-teal-500"
             />
             <input
               type="text"
               value={catatanAuditUmum}
               onChange={(e) => setCatatanAuditUmum(e.target.value)}
               placeholder="Catatan audit / opname (opsional)..."
-              className="px-2.5 py-1 text-xs border border-zinc-200 rounded-lg w-56 focus:outline-none focus:ring-1 focus:ring-teal-500"
+              className="px-2.5 py-1 text-xs border border-zinc-200 dark:border-slate-700/80 rounded-lg w-56 focus:outline-none focus:ring-1 focus:ring-teal-500"
             />
           </div>
 
@@ -708,13 +708,13 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setConfirmSyncAllOpen(true)}
-                    className="px-3 py-1.5 text-xs font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg transition-colors cursor-pointer"
+                    className="px-3 py-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800/70 rounded-lg transition-colors cursor-pointer"
                   >
                     Sinkronkan {discrepantItems.length} Selisih ke Hitungan Audit
                   </button>
                 ) : (
-                  <div className="flex items-center gap-1.5 bg-amber-50 border border-amber-300 px-2.5 py-1 rounded-lg">
-                    <span className="text-[11px] font-semibold text-amber-900">
+                  <div className="flex items-center gap-1.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/80 px-2.5 py-1 rounded-lg">
+                    <span className="text-[11px] font-semibold text-amber-900 dark:text-amber-200">
                       Samakan Stok Sistem = Hitungan Audit untuk {discrepantItems.length} item?
                     </span>
                     <button
@@ -728,7 +728,7 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setConfirmSyncAllOpen(false)}
-                      className="px-2 py-1 text-[11px] font-semibold text-zinc-700 hover:bg-zinc-200 rounded cursor-pointer"
+                      className="px-2 py-1 text-[11px] font-semibold text-zinc-700 dark:text-slate-200 hover:bg-zinc-200 dark:hover:bg-slate-700 rounded cursor-pointer"
                     >
                       Batal
                     </button>
@@ -755,10 +755,10 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
       </div>
 
       {/* Main Reconciliation Table */}
-      <div className="bg-white border border-zinc-200 rounded-xl overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-700/80 rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left border-collapse">
-            <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-600 font-semibold uppercase tracking-wider text-[10px]">
+            <thead className="bg-zinc-50 dark:bg-slate-800/60 border-b border-zinc-200 dark:border-slate-700/80 text-zinc-600 dark:text-slate-300 font-semibold uppercase tracking-wider text-[10px]">
               <tr>
                 <th className="py-3 px-3.5">Produk</th>
                 <th className="py-3 px-3 text-right">Stok Awal</th>
@@ -772,10 +772,10 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                 <th className="py-3 px-3.5 text-center">Jejak &amp; Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100 text-zinc-800">
+            <tbody className="divide-y divide-zinc-100 dark:divide-slate-800 text-zinc-800 dark:text-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={10} className="py-12 text-center text-zinc-500">
+                  <td colSpan={10} className="py-12 text-center text-zinc-500 dark:text-slate-400">
                     Menghitung jejak audit stok dari Kulakan ke Penjualan...
                   </td>
                 </tr>
@@ -798,24 +798,24 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                   return (
                     <tr
                       key={item.kode}
-                      className={`hover:bg-zinc-50/90 transition-colors ${
+                      className={`hover:bg-zinc-50/90 dark:hover:bg-slate-800/80 transition-colors ${
                         item.statusAudit === 'MINUS'
-                          ? 'bg-rose-50/35'
+                          ? 'bg-rose-50/35 dark:bg-rose-950/40'
                           : hasGap
-                          ? 'bg-amber-50/30'
+                          ? 'bg-amber-50/30 dark:bg-amber-950/40'
                           : ''
                       }`}
                     >
                       {/* Produk */}
                       <td className="py-3 px-3.5 align-top">
-                        <div className="font-semibold text-zinc-900 leading-snug">
+                        <div className="font-semibold text-zinc-900 dark:text-slate-100 leading-snug">
                           {item.namaProduk}
                         </div>
-                        <div className="text-[11px] text-zinc-500 mt-0.5 font-mono">
+                        <div className="text-[11px] text-zinc-500 dark:text-slate-400 mt-0.5 font-mono">
                           {item.kode} · {item.kategori} · {item.satuan}
                         </div>
                         {item.tanggalAuditTerakhir && (
-                          <div className="text-[10px] text-teal-700 mt-0.5">
+                          <div className="text-[10px] text-teal-700 dark:text-teal-300 mt-0.5">
                             Opname terakhir: {item.tanggalAuditTerakhir} (Riil: {fmtQty(item.stokFisikTerakhir ?? item.stokSistemSaatIni)})
                           </div>
                         )}
@@ -831,7 +831,7 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                             setAwalKeterangan(item.keteranganStokAwal || '');
                           }}
                           title="Klik untuk atur Stok Awal"
-                          className="inline-flex items-center gap-1 font-mono tabular-nums font-semibold text-zinc-800 hover:text-teal-700 underline decoration-dotted underline-offset-4 cursor-pointer"
+                          className="inline-flex items-center gap-1 font-mono tabular-nums font-semibold text-zinc-800 dark:text-slate-100 hover:text-teal-700 dark:hover:text-teal-300 underline decoration-dotted underline-offset-4 cursor-pointer"
                         >
                           <span>{fmtQty(item.stokAwalPeriode)}</span>
                         </button>
@@ -844,13 +844,13 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                       <td className="py-3 px-3 text-right align-top">
                         <div
                           className={`font-mono tabular-nums font-semibold ${
-                            item.totalMasukKulakan > 0 ? 'text-emerald-700' : 'text-zinc-400'
+                            item.totalMasukKulakan > 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-zinc-400'
                           }`}
                         >
                           +{fmtQty(item.totalMasukKulakan)}
                         </div>
                         {item.jumlahNotaKulakan > 0 && (
-                          <div className="text-[10px] text-zinc-500 mt-0.5">
+                          <div className="text-[10px] text-zinc-500 dark:text-slate-400 mt-0.5">
                             {item.jumlahNotaKulakan} nota · {formatRupiah(item.nilaiMasukKulakan)}
                           </div>
                         )}
@@ -860,13 +860,13 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                       <td className="py-3 px-3 text-right align-top">
                         <div
                           className={`font-mono tabular-nums font-semibold ${
-                            item.totalKeluarPenjualan > 0 ? 'text-rose-700' : 'text-zinc-400'
+                            item.totalKeluarPenjualan > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-zinc-400'
                           }`}
                         >
                           −{fmtQty(item.totalKeluarPenjualan)}
                         </div>
                         {item.jumlahNotaPenjualan > 0 && (
-                          <div className="text-[10px] text-zinc-500 mt-0.5">
+                          <div className="text-[10px] text-zinc-500 dark:text-slate-400 mt-0.5">
                             {item.jumlahNotaPenjualan} nota · {formatRupiah(item.nilaiOmzetPenjualan)}
                           </div>
                         )}
@@ -877,16 +877,16 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                         <span
                           className={
                             item.totalKoreksiOpname > 0
-                              ? 'text-sky-700 font-semibold'
+                              ? 'text-sky-700 dark:text-sky-300 font-semibold'
                               : item.totalKoreksiOpname < 0
-                              ? 'text-amber-700 font-semibold'
+                              ? 'text-amber-700 dark:text-amber-300 font-semibold'
                               : 'text-zinc-400'
                           }
                         >
                           {fmtSignedQty(item.totalKoreksiOpname)}
                         </span>
                         {item.jumlahKoreksiOpname > 0 && (
-                          <div className="text-[10px] text-zinc-500 mt-0.5">
+                          <div className="text-[10px] text-zinc-500 dark:text-slate-400 mt-0.5">
                             {item.jumlahKoreksiOpname}x opname
                           </div>
                         )}
@@ -894,21 +894,21 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
 
                       {/* Hitungan Audit */}
                       <td className="py-3 px-3 text-right align-top">
-                        <div className="font-mono tabular-nums font-bold text-sm text-zinc-900">
+                        <div className="font-mono tabular-nums font-bold text-sm text-zinc-900 dark:text-slate-100">
                           {fmtQty(item.stokHitunganAudit)}
                         </div>
-                        <div className="text-[10px] text-zinc-500 font-mono tabular-nums mt-0.5">
+                        <div className="text-[10px] text-zinc-500 dark:text-slate-400 font-mono tabular-nums mt-0.5">
                           {formatRupiah(item.nilaiAsetStokAudit)}
                         </div>
                       </td>
 
                       {/* Stok Sistem */}
                       <td className="py-3 px-3 text-right align-top">
-                        <div className="font-mono tabular-nums font-semibold text-sm text-zinc-700">
+                        <div className="font-mono tabular-nums font-semibold text-sm text-zinc-700 dark:text-slate-200">
                           {fmtQty(item.stokSistemSaatIni)}
                         </div>
                         {item.stokSistemSaatIni <= item.minimum && (
-                          <div className="text-[10px] font-semibold text-amber-700 mt-0.5">
+                          <div className="text-[10px] font-semibold text-amber-700 dark:text-amber-300 mt-0.5">
                             Min {fmtQty(item.minimum)}
                           </div>
                         )}
@@ -917,7 +917,7 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                       {/* Selisih & Status */}
                       <td className="py-3 px-3 text-right align-top">
                         {item.statusAudit === 'COCOK' ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70 text-[10px] font-bold">
                             <CheckCircle2 className="w-3 h-3" />
                             COCOK
                           </span>
@@ -925,7 +925,7 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                           <div className="space-y-1">
                             <div
                               className={`font-mono tabular-nums font-bold text-xs ${
-                                item.selisihSistemVsAudit < 0 ? 'text-rose-700' : 'text-amber-700'
+                                item.selisihSistemVsAudit < 0 ? 'text-rose-700 dark:text-rose-300' : 'text-amber-700 dark:text-amber-300'
                               }`}
                             >
                               {fmtSignedQty(item.selisihSistemVsAudit)} {item.satuan}
@@ -933,10 +933,10 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                             <span
                               className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-bold border ${
                                 item.statusAudit === 'MINUS'
-                                  ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                  ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/70'
                                   : item.statusAudit === 'BELUM_SET_AWAL'
-                                  ? 'bg-sky-50 text-sky-700 border-sky-200'
-                                  : 'bg-amber-50 text-amber-800 border-amber-200'
+                                  ? 'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800/70'
+                                  : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/70'
                               }`}
                             >
                               {item.statusAudit === 'BELUM_SET_AWAL'
@@ -961,16 +961,16 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                               }))
                             }
                             placeholder={fmtQty(item.stokHitunganAudit)}
-                            className="w-24 px-2 py-1 text-right font-mono tabular-nums text-xs border border-zinc-300 rounded-md focus:outline-none focus:ring-1 focus:ring-teal-500 bg-white"
+                            className="w-24 px-2 py-1 text-right font-mono tabular-nums text-xs border border-zinc-300 dark:border-slate-700 rounded-md focus:outline-none focus:ring-1 focus:ring-teal-500 bg-white dark:bg-slate-900"
                           />
                           {hasTypedFisik && liveDiffFisik !== null && (
                             <span
                               className={`text-[10px] font-mono tabular-nums font-semibold ${
                                 Math.abs(liveDiffFisik) < 0.0001
-                                  ? 'text-emerald-700'
+                                  ? 'text-emerald-700 dark:text-emerald-300'
                                   : liveDiffFisik > 0
-                                  ? 'text-sky-700'
-                                  : 'text-rose-700'
+                                  ? 'text-sky-700 dark:text-sky-300'
+                                  : 'text-rose-700 dark:text-rose-300'
                               }`}
                             >
                               vs Audit: {fmtSignedQty(liveDiffFisik)}
@@ -988,7 +988,7 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                               setSelectedProdukKode(item.kode);
                               setDetailTab('KRONOLOGIS');
                             }}
-                            className="w-full px-2.5 py-1 text-[11px] font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-md transition-colors cursor-pointer whitespace-nowrap"
+                            className="w-full px-2.5 py-1 text-[11px] font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/40 hover:bg-teal-100 dark:hover:bg-teal-900/60 border border-teal-200 dark:border-teal-800/70 rounded-md transition-colors cursor-pointer whitespace-nowrap"
                           >
                             Jejak &amp; Kartu
                           </button>
@@ -1014,7 +1014,7 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                               disabled={savingAwal}
                               onClick={() => void handleAnchorStokAwalFromSystem(item)}
                               title="Tetapkan Stok Awal agar selaras dengan stok saat ini"
-                              className="w-full px-2 py-1 text-[10px] font-semibold text-sky-800 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-md transition-colors cursor-pointer whitespace-nowrap"
+                              className="w-full px-2 py-1 text-[10px] font-semibold text-sky-800 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/60 border border-sky-200 dark:border-sky-800/70 rounded-md transition-colors cursor-pointer whitespace-nowrap"
                             >
                               Jadikan Stok Awal
                             </button>
@@ -1023,7 +1023,7 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                               type="button"
                               disabled={savingModalAction}
                               onClick={() => void handleSyncItemToAudit(item)}
-                              className="w-full px-2 py-1 text-[10px] font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-md transition-colors cursor-pointer whitespace-nowrap"
+                              className="w-full px-2 py-1 text-[10px] font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800/70 rounded-md transition-colors cursor-pointer whitespace-nowrap"
                             >
                               Ikuti Audit ({fmtQty(Math.max(0, item.stokHitunganAudit))})
                             </button>
@@ -1041,21 +1041,21 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
 
       {/* Recent Audit / Opname Logs */}
       {auditData && auditData.recentAuditLogs.length > 0 && (
-        <div className="bg-white border border-zinc-200 rounded-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-zinc-100 flex items-center justify-between">
+        <div className="bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-700/80 rounded-xl overflow-hidden">
+          <div className="px-4 py-3 border-b border-zinc-100 dark:border-slate-800 flex items-center justify-between">
             <div className="flex items-center space-x-2">
-              <History className="w-4 h-4 text-zinc-500" />
-              <h2 className="text-xs font-bold text-zinc-900 uppercase tracking-wider">
+              <History className="w-4 h-4 text-zinc-500 dark:text-slate-400" />
+              <h2 className="text-xs font-bold text-zinc-900 dark:text-slate-100 uppercase tracking-wider">
                 Riwayat Aktivitas Audit &amp; Opname Stok Riil
               </h2>
             </div>
-            <span className="text-[11px] text-zinc-500">
+            <span className="text-[11px] text-zinc-500 dark:text-slate-400">
               {auditData.recentAuditLogs.length} catatan terakhir
             </span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left border-collapse">
-              <thead className="bg-zinc-50 text-zinc-500 text-[10px] uppercase">
+              <thead className="bg-zinc-50 dark:bg-slate-800/60 text-zinc-500 dark:text-slate-400 text-[10px] uppercase">
                 <tr>
                   <th className="py-2.5 px-4">Waktu</th>
                   <th className="py-2.5 px-4">Produk</th>
@@ -1066,20 +1066,20 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                   <th className="py-2.5 px-4">Petugas &amp; Catatan</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-100">
+              <tbody className="divide-y divide-zinc-100 dark:divide-slate-800">
                 {auditData.recentAuditLogs.slice(0, 12).map((log) => (
-                  <tr key={log.id} className="hover:bg-zinc-50/80">
-                    <td className="py-2.5 px-4 font-mono text-[11px] text-zinc-600 whitespace-nowrap">
+                  <tr key={log.id} className="hover:bg-zinc-50/80 dark:hover:bg-slate-800/80">
+                    <td className="py-2.5 px-4 font-mono text-[11px] text-zinc-600 dark:text-slate-300 whitespace-nowrap">
                       {log.tanggal} · {log.jam}
                     </td>
-                    <td className="py-2.5 px-4 font-semibold text-zinc-900">
+                    <td className="py-2.5 px-4 font-semibold text-zinc-900 dark:text-slate-100">
                       {log.namaProduk}{' '}
-                      <span className="font-mono text-[11px] font-normal text-zinc-500">
+                      <span className="font-mono text-[11px] font-normal text-zinc-500 dark:text-slate-400">
                         ({log.kodeProduk})
                       </span>
                     </td>
                     <td className="py-2.5 px-4">
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-zinc-100 text-zinc-700">
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-zinc-100 dark:bg-slate-800 text-zinc-700 dark:text-slate-200">
                         {log.mode === 'OPNAME_FISIK'
                           ? 'Opname Fisik Riil'
                           : log.mode === 'SINKRON_KE_AUDIT'
@@ -1087,17 +1087,17 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                           : 'Set Stok Awal'}
                       </span>
                     </td>
-                    <td className="py-2.5 px-4 text-right font-mono tabular-nums text-zinc-600">
+                    <td className="py-2.5 px-4 text-right font-mono tabular-nums text-zinc-600 dark:text-slate-300">
                       {fmtQty(log.stokSistemSebelum)}
                     </td>
-                    <td className="py-2.5 px-4 text-right font-mono tabular-nums text-zinc-600">
+                    <td className="py-2.5 px-4 text-right font-mono tabular-nums text-zinc-600 dark:text-slate-300">
                       {fmtQty(log.stokHitunganSebelum)}
                     </td>
-                    <td className="py-2.5 px-4 text-right font-mono tabular-nums font-bold text-teal-700">
+                    <td className="py-2.5 px-4 text-right font-mono tabular-nums font-bold text-teal-700 dark:text-teal-300">
                       {fmtQty(log.stokFisikRiil)} {log.satuan}
                     </td>
-                    <td className="py-2.5 px-4 text-zinc-600 text-[11px]">
-                      <span className="font-semibold text-zinc-800">{log.petugas}</span> · {log.catatan}
+                    <td className="py-2.5 px-4 text-zinc-600 dark:text-slate-300 text-[11px]">
+                      <span className="font-semibold text-zinc-800 dark:text-slate-100">{log.petugas}</span> · {log.catatan}
                     </td>
                   </tr>
                 ))}
@@ -1110,46 +1110,46 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
       {/* Modal Edit Stok Awal Cepat */}
       {editingAwalItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/50">
-          <div className="bg-white rounded-xl border border-zinc-200 shadow-xl w-full max-w-md overflow-hidden">
-            <div className="px-5 py-4 border-b border-zinc-100 flex items-center justify-between">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 shadow-xl w-full max-w-md overflow-hidden">
+            <div className="px-5 py-4 border-b border-zinc-100 dark:border-slate-800 flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold text-zinc-900">Atur Stok Awal Produk</h3>
-                <p className="text-xs text-zinc-500 mt-0.5">
+                <h3 className="text-sm font-bold text-zinc-900 dark:text-slate-100">Atur Stok Awal Produk</h3>
+                <p className="text-xs text-zinc-500 dark:text-slate-400 mt-0.5">
                   {editingAwalItem.namaProduk} ({editingAwalItem.kode})
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setEditingAwalItem(null)}
-                className="p-1 text-zinc-400 hover:text-zinc-700 rounded-lg cursor-pointer"
+                className="p-1 text-zinc-400 hover:text-zinc-700 dark:hover:text-slate-100 rounded-lg cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleSaveStokAwalModal} className="p-5 space-y-4">
-              <div className="p-3 rounded-lg bg-zinc-50 border border-zinc-200 text-xs space-y-1">
+              <div className="p-3 rounded-lg bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 text-xs space-y-1">
                 <div className="flex justify-between">
-                  <span className="text-zinc-500">Masuk Kulakan Tercatat:</span>
-                  <span className="font-mono font-semibold text-emerald-700">
+                  <span className="text-zinc-500 dark:text-slate-400">Masuk Kulakan Tercatat:</span>
+                  <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-300">
                     +{fmtQty(editingAwalItem.totalMasukKulakan)} {editingAwalItem.satuan}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-zinc-500">Keluar Penjualan Tercatat:</span>
-                  <span className="font-mono font-semibold text-rose-700">
+                  <span className="text-zinc-500 dark:text-slate-400">Keluar Penjualan Tercatat:</span>
+                  <span className="font-mono font-semibold text-rose-700 dark:text-rose-300">
                     −{fmtQty(editingAwalItem.totalKeluarPenjualan)} {editingAwalItem.satuan}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-zinc-500">Stok Sistem Saat Ini:</span>
-                  <span className="font-mono font-bold text-zinc-900">
+                  <span className="text-zinc-500 dark:text-slate-400">Stok Sistem Saat Ini:</span>
+                  <span className="font-mono font-bold text-zinc-900 dark:text-slate-100">
                     {fmtQty(editingAwalItem.stokSistemSaatIni)} {editingAwalItem.satuan}
                   </span>
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Qty Stok Awal ({editingAwalItem.satuan})
                 </label>
                 <input
@@ -1158,12 +1158,12 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                   required
                   value={awalInputVal}
                   onChange={(e) => setAwalInputVal(e.target.value)}
-                  className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-zinc-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-teal-500"
+                  className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-zinc-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-teal-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Catatan Stok Awal
                 </label>
                 <input
@@ -1171,7 +1171,7 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                   value={awalKeterangan}
                   onChange={(e) => setAwalKeterangan(e.target.value)}
                   placeholder="Misal: Saldo sisa opname awal bulan"
-                  className="w-full px-3 py-2 text-xs border border-zinc-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-teal-500"
+                  className="w-full px-3 py-2 text-xs border border-zinc-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-teal-500"
                 />
               </div>
 
@@ -1179,7 +1179,7 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setEditingAwalItem(null)}
-                  className="px-3.5 py-2 text-xs font-semibold text-zinc-700 bg-zinc-100 hover:bg-zinc-200 rounded-lg cursor-pointer"
+                  className="px-3.5 py-2 text-xs font-semibold text-zinc-700 dark:text-slate-200 bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-200 dark:hover:bg-slate-700 rounded-lg cursor-pointer"
                 >
                   Batal
                 </button>
@@ -1199,22 +1199,22 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
       {/* Modal Detail Traceability Produk (Kulakan -> Opname -> Penjualan -> Stok Riil) */}
       {selectedProduk && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-zinc-900/55">
-          <div className="bg-white rounded-2xl border border-zinc-200 shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-zinc-200 dark:border-slate-700/80 shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
             {/* Modal Header */}
-            <div className="px-5 py-4 border-b border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+            <div className="px-5 py-4 border-b border-zinc-200 dark:border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-zinc-100 text-zinc-800">
+                  <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-zinc-100 dark:bg-slate-800 text-zinc-800 dark:text-slate-100">
                     {selectedProduk.kode}
                   </span>
-                  <h2 className="text-base font-bold text-zinc-900">
+                  <h2 className="text-base font-bold text-zinc-900 dark:text-slate-100">
                     {selectedProduk.namaProduk}
                   </h2>
-                  <span className="text-xs text-zinc-500">
+                  <span className="text-xs text-zinc-500 dark:text-slate-400">
                     · {selectedProduk.kategori} · {selectedProduk.satuan}
                   </span>
                 </div>
-                <p className="text-xs text-zinc-500 mt-0.5">
+                <p className="text-xs text-zinc-500 dark:text-slate-400 mt-0.5">
                   Jejak audit kronologis dari Stok Awal, Kulakan Masuk, Penyesuaian Opname, hingga Penjualan &amp; Pemakaian.
                 </p>
               </div>
@@ -1237,7 +1237,7 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setSelectedProdukKode(null)}
-                  className="p-1.5 text-zinc-400 hover:text-zinc-800 hover:bg-zinc-100 rounded-lg cursor-pointer"
+                  className="p-1.5 text-zinc-400 hover:text-zinc-800 dark:hover:text-slate-100 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1248,33 +1248,33 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
             <div className="p-5 overflow-y-auto space-y-4">
               {/* Equation Proof Strip */}
               <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
-                <div className="p-3 rounded-lg bg-zinc-50 border border-zinc-200">
-                  <div className="text-[10px] font-semibold text-zinc-500 uppercase">Stok Awal</div>
-                  <div className="mt-1 text-base font-bold font-mono tabular-nums text-zinc-900">
+                <div className="p-3 rounded-lg bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80">
+                  <div className="text-[10px] font-semibold text-zinc-500 dark:text-slate-400 uppercase">Stok Awal</div>
+                  <div className="mt-1 text-base font-bold font-mono tabular-nums text-zinc-900 dark:text-slate-100">
                     {fmtQty(selectedProduk.stokAwalPeriode)}
                   </div>
                 </div>
-                <div className="p-3 rounded-lg bg-emerald-50/70 border border-emerald-200">
-                  <div className="text-[10px] font-semibold text-emerald-700 uppercase">+ Kulakan</div>
-                  <div className="mt-1 text-base font-bold font-mono tabular-nums text-emerald-800">
+                <div className="p-3 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70">
+                  <div className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 uppercase">+ Kulakan</div>
+                  <div className="mt-1 text-base font-bold font-mono tabular-nums text-emerald-800 dark:text-emerald-300">
                     +{fmtQty(selectedProduk.totalMasukKulakan)}
                   </div>
                 </div>
-                <div className="p-3 rounded-lg bg-rose-50/70 border border-rose-200">
-                  <div className="text-[10px] font-semibold text-rose-700 uppercase">− Penjualan</div>
-                  <div className="mt-1 text-base font-bold font-mono tabular-nums text-rose-800">
+                <div className="p-3 rounded-lg bg-rose-50/70 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70">
+                  <div className="text-[10px] font-semibold text-rose-700 dark:text-rose-300 uppercase">− Penjualan</div>
+                  <div className="mt-1 text-base font-bold font-mono tabular-nums text-rose-800 dark:text-rose-300">
                     −{fmtQty(selectedProduk.totalKeluarPenjualan)}
                   </div>
                 </div>
-                <div className="p-3 rounded-lg bg-sky-50/70 border border-sky-200">
-                  <div className="text-[10px] font-semibold text-sky-700 uppercase">± Opname</div>
-                  <div className="mt-1 text-base font-bold font-mono tabular-nums text-sky-800">
+                <div className="p-3 rounded-lg bg-sky-50/70 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70">
+                  <div className="text-[10px] font-semibold text-sky-700 dark:text-sky-300 uppercase">± Opname</div>
+                  <div className="mt-1 text-base font-bold font-mono tabular-nums text-sky-800 dark:text-sky-300">
                     {fmtSignedQty(selectedProduk.totalKoreksiOpname)}
                   </div>
                 </div>
-                <div className="p-3 rounded-lg bg-teal-50 border border-teal-200">
-                  <div className="text-[10px] font-semibold text-teal-800 uppercase">= Hitungan Audit</div>
-                  <div className="mt-1 text-base font-bold font-mono tabular-nums text-teal-900">
+                <div className="p-3 rounded-lg bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800/70">
+                  <div className="text-[10px] font-semibold text-teal-800 dark:text-teal-300 uppercase">= Hitungan Audit</div>
+                  <div className="mt-1 text-base font-bold font-mono tabular-nums text-teal-900 dark:text-teal-200">
                     {fmtQty(selectedProduk.stokHitunganAudit)} {selectedProduk.satuan}
                   </div>
                 </div>
@@ -1293,21 +1293,21 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
 
               {/* Financial & Margin Summary Strip */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <div className="px-3.5 py-2.5 rounded-lg border border-zinc-200 bg-white flex items-center justify-between">
-                  <span className="text-zinc-500">Total Nilai Kulakan Masuk</span>
-                  <span className="font-mono font-bold text-zinc-900">
+                <div className="px-3.5 py-2.5 rounded-lg border border-zinc-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 flex items-center justify-between">
+                  <span className="text-zinc-500 dark:text-slate-400">Total Nilai Kulakan Masuk</span>
+                  <span className="font-mono font-bold text-zinc-900 dark:text-slate-100">
                     {formatRupiah(selectedProduk.nilaiMasukKulakan)}
                   </span>
                 </div>
-                <div className="px-3.5 py-2.5 rounded-lg border border-zinc-200 bg-white flex items-center justify-between">
-                  <span className="text-zinc-500">Total Omzet Penjualan</span>
-                  <span className="font-mono font-bold text-zinc-900">
+                <div className="px-3.5 py-2.5 rounded-lg border border-zinc-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 flex items-center justify-between">
+                  <span className="text-zinc-500 dark:text-slate-400">Total Omzet Penjualan</span>
+                  <span className="font-mono font-bold text-zinc-900 dark:text-slate-100">
                     {formatRupiah(selectedProduk.nilaiOmzetPenjualan)}
                   </span>
                 </div>
-                <div className="px-3.5 py-2.5 rounded-lg border border-zinc-200 bg-white flex items-center justify-between">
-                  <span className="text-zinc-500">Total Laba Kotor Terjual</span>
-                  <span className="font-mono font-bold text-emerald-700">
+                <div className="px-3.5 py-2.5 rounded-lg border border-zinc-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 flex items-center justify-between">
+                  <span className="text-zinc-500 dark:text-slate-400">Total Laba Kotor Terjual</span>
+                  <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300">
                     {formatRupiah(selectedProduk.totalLabaKotorPenjualan)}
                   </span>
                 </div>
@@ -1316,10 +1316,10 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
               {/* Action Controls inside Detail Modal */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {/* Set Stok Awal */}
-                <div className="p-3.5 rounded-xl border border-zinc-200 bg-zinc-50/70 space-y-2.5">
+                <div className="p-3.5 rounded-xl border border-zinc-200 dark:border-slate-700/80 bg-zinc-50/70 dark:bg-slate-800/60 space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-zinc-800 flex items-center gap-1.5">
-                      <SlidersHorizontal className="w-3.5 h-3.5 text-zinc-600" />
+                    <span className="text-xs font-bold text-zinc-800 dark:text-slate-100 flex items-center gap-1.5">
+                      <SlidersHorizontal className="w-3.5 h-3.5 text-zinc-600 dark:text-slate-300" />
                       <span>Koreksi Stok Awal Gudang</span>
                     </span>
                     {selectedProduk.statusAudit === 'BELUM_SET_AWAL' && (
@@ -1327,7 +1327,7 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                         type="button"
                         disabled={savingAwal}
                         onClick={() => void handleAnchorStokAwalFromSystem(selectedProduk)}
-                        className="text-[11px] font-semibold text-sky-700 hover:text-sky-900 underline cursor-pointer"
+                        className="text-[11px] font-semibold text-sky-700 dark:text-sky-300 hover:text-sky-900 dark:hover:text-sky-300 underline cursor-pointer"
                       >
                         Sesuaikan Otomatis dari Sistem
                       </button>
@@ -1340,20 +1340,20 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                       value={modalAwalInput}
                       onChange={(e) => setModalAwalInput(e.target.value)}
                       placeholder="Stok Awal"
-                      className="w-24 px-2.5 py-1.5 text-xs font-mono tabular-nums border border-zinc-300 rounded-lg bg-white"
+                      className="w-24 px-2.5 py-1.5 text-xs font-mono tabular-nums border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900"
                     />
                     <input
                       type="text"
                       value={modalAwalCatatan}
                       onChange={(e) => setModalAwalCatatan(e.target.value)}
                       placeholder="Keterangan stok awal..."
-                      className="flex-1 min-w-[140px] px-2.5 py-1.5 text-xs border border-zinc-300 rounded-lg bg-white"
+                      className="flex-1 min-w-[140px] px-2.5 py-1.5 text-xs border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900"
                     />
                     <button
                       type="button"
                       disabled={savingModalAction}
                       onClick={() => void handleSaveDetailModalAwal()}
-                      className="px-3 py-1.5 text-xs font-semibold text-zinc-800 bg-white hover:bg-zinc-100 border border-zinc-300 rounded-lg cursor-pointer"
+                      className="px-3 py-1.5 text-xs font-semibold text-zinc-800 dark:text-slate-100 bg-white dark:bg-slate-900 hover:bg-zinc-100 dark:hover:bg-slate-800 border border-zinc-300 dark:border-slate-700 rounded-lg cursor-pointer"
                     >
                       Simpan Awal
                     </button>
@@ -1361,10 +1361,10 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                 </div>
 
                 {/* Terapkan Opname Fisik Riil */}
-                <div className="p-3.5 rounded-xl border border-teal-200 bg-teal-50/40 space-y-2.5">
+                <div className="p-3.5 rounded-xl border border-teal-200 dark:border-teal-800/70 bg-teal-50/40 dark:bg-teal-950/40 space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-teal-900 flex items-center gap-1.5">
-                      <ClipboardCheck className="w-3.5 h-3.5 text-teal-700" />
+                    <span className="text-xs font-bold text-teal-900 dark:text-teal-200 flex items-center gap-1.5">
+                      <ClipboardCheck className="w-3.5 h-3.5 text-teal-700 dark:text-teal-300" />
                       <span>Tetapkan Stok Fisik Riil (Opname)</span>
                     </span>
                     {Math.abs(selectedProduk.selisihSistemVsAudit) > 0.0001 && (
@@ -1372,7 +1372,7 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                         type="button"
                         disabled={savingModalAction}
                         onClick={() => void handleSyncItemToAudit(selectedProduk)}
-                        className="text-[11px] font-semibold text-amber-800 hover:text-amber-950 underline cursor-pointer"
+                        className="text-[11px] font-semibold text-amber-800 dark:text-amber-300 hover:text-amber-950 dark:hover:text-amber-300 underline cursor-pointer"
                       >
                         Samakan Sistem = Audit ({fmtQty(Math.max(0, selectedProduk.stokHitunganAudit))})
                       </button>
@@ -1385,14 +1385,14 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                       value={modalFisikInput}
                       onChange={(e) => setModalFisikInput(e.target.value)}
                       placeholder="Qty Fisik Riil"
-                      className="w-24 px-2.5 py-1.5 text-xs font-mono tabular-nums border border-teal-300 rounded-lg bg-white"
+                      className="w-24 px-2.5 py-1.5 text-xs font-mono tabular-nums border border-teal-300 dark:border-teal-700/80 rounded-lg bg-white dark:bg-slate-900"
                     />
                     <input
                       type="text"
                       value={modalFisikCatatan}
                       onChange={(e) => setModalFisikCatatan(e.target.value)}
                       placeholder="Alasan selisih / catatan opname..."
-                      className="flex-1 min-w-[140px] px-2.5 py-1.5 text-xs border border-teal-300 rounded-lg bg-white"
+                      className="flex-1 min-w-[140px] px-2.5 py-1.5 text-xs border border-teal-300 dark:border-teal-700/80 rounded-lg bg-white dark:bg-slate-900"
                     />
                     <button
                       type="button"
@@ -1418,7 +1418,7 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
               </div>
 
               {/* Detail Ledger Tabs */}
-              <div className="flex flex-wrap items-center gap-1.5 border-b border-zinc-200 pb-2">
+              <div className="flex flex-wrap items-center gap-1.5 border-b border-zinc-200 dark:border-slate-700/80 pb-2">
                 {(
                   [
                     { id: 'KRONOLOGIS', label: `Kartu Stok Kronologis (${selectedProduk.movements.length})` },
@@ -1434,7 +1434,7 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                       detailTab === t.id
                         ? 'bg-zinc-900 text-white'
-                        : 'text-zinc-600 hover:bg-zinc-100'
+                        : 'text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800'
                     }`}
                   >
                     {t.label}
@@ -1443,10 +1443,10 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
               </div>
 
               {/* Movements Ledger Table */}
-              <div className="border border-zinc-200 rounded-xl overflow-hidden">
+              <div className="border border-zinc-200 dark:border-slate-700/80 rounded-xl overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs text-left border-collapse">
-                    <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-600 text-[10px] uppercase">
+                    <thead className="bg-zinc-50 dark:bg-slate-800/60 border-b border-zinc-200 dark:border-slate-700/80 text-zinc-600 dark:text-slate-300 text-[10px] uppercase">
                       <tr>
                         <th className="py-2.5 px-3">Tanggal &amp; Jam</th>
                         <th className="py-2.5 px-3">Tahap</th>
@@ -1458,21 +1458,21 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                         <th className="py-2.5 px-3">Keterangan</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-zinc-100">
+                    <tbody className="divide-y divide-zinc-100 dark:divide-slate-800">
                       {detailTab === 'KRONOLOGIS' && (
-                        <tr className="bg-zinc-50/70">
-                          <td className="py-2.5 px-3 font-mono text-[11px] text-zinc-500">Awal</td>
-                          <td className="py-2.5 px-3 font-bold text-zinc-700">STOK AWAL</td>
+                        <tr className="bg-zinc-50/70 dark:bg-slate-800/60">
+                          <td className="py-2.5 px-3 font-mono text-[11px] text-zinc-500 dark:text-slate-400">Awal</td>
+                          <td className="py-2.5 px-3 font-bold text-zinc-700 dark:text-slate-200">STOK AWAL</td>
                           <td className="py-2.5 px-3 text-zinc-400">-</td>
-                          <td className="py-2.5 px-3 text-zinc-600">Saldo Awal Periode</td>
-                          <td className="py-2.5 px-3 text-right font-mono tabular-nums text-zinc-700">
+                          <td className="py-2.5 px-3 text-zinc-600 dark:text-slate-300">Saldo Awal Periode</td>
+                          <td className="py-2.5 px-3 text-right font-mono tabular-nums text-zinc-700 dark:text-slate-200">
                             {fmtQty(selectedProduk.stokAwalPeriode)}
                           </td>
                           <td className="py-2.5 px-3 text-right text-zinc-400">-</td>
-                          <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-zinc-900">
+                          <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-zinc-900 dark:text-slate-100">
                             {fmtQty(selectedProduk.stokAwalPeriode)} {selectedProduk.satuan}
                           </td>
-                          <td className="py-2.5 px-3 text-zinc-500 text-[11px]">
+                          <td className="py-2.5 px-3 text-zinc-500 dark:text-slate-400 text-[11px]">
                             {selectedProduk.keteranganStokAwal || 'Posisi awal sebelum transaksi kulakan/penjualan'}
                           </td>
                         </tr>
@@ -1492,18 +1492,18 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                             mv.jenis === 'PEMAKAIAN' ||
                             mv.jenis === 'INTERNAL_PT';
                           return (
-                            <tr key={mv.id} className="hover:bg-zinc-50/80">
-                              <td className="py-2.5 px-3 font-mono text-[11px] text-zinc-600 whitespace-nowrap">
+                            <tr key={mv.id} className="hover:bg-zinc-50/80 dark:hover:bg-slate-800/80">
+                              <td className="py-2.5 px-3 font-mono text-[11px] text-zinc-600 dark:text-slate-300 whitespace-nowrap">
                                 {mv.tanggal} · {mv.jam}
                               </td>
                               <td className="py-2.5 px-3">
                                 <span
                                   className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold border ${
                                     isMasuk
-                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                      ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70'
                                       : isKeluar
-                                      ? 'bg-rose-50 text-rose-700 border-rose-200'
-                                      : 'bg-sky-50 text-sky-700 border-sky-200'
+                                      ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/70'
+                                      : 'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800/70'
                                   }`}
                                 >
                                   {mv.jenis === 'KULAKAN'
@@ -1519,45 +1519,45 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                                     : 'OPNAME (±)'}
                                 </span>
                               </td>
-                              <td className="py-2.5 px-3 font-mono text-[11px] font-semibold text-zinc-800 whitespace-nowrap">
+                              <td className="py-2.5 px-3 font-mono text-[11px] font-semibold text-zinc-800 dark:text-slate-100 whitespace-nowrap">
                                 {mv.idReferensi}
                                 {mv.noFaktur && (
-                                  <div className="text-[10px] font-normal text-zinc-500">
+                                  <div className="text-[10px] font-normal text-zinc-500 dark:text-slate-400">
                                     Fak: {mv.noFaktur}
                                   </div>
                                 )}
                               </td>
                               <td className="py-2.5 px-3">
-                                <div className="font-semibold text-zinc-900">{mv.pihakTerkait}</div>
+                                <div className="font-semibold text-zinc-900 dark:text-slate-100">{mv.pihakTerkait}</div>
                                 {mv.metode && (
-                                  <div className="text-[10px] text-zinc-500">{mv.metode}</div>
+                                  <div className="text-[10px] text-zinc-500 dark:text-slate-400">{mv.metode}</div>
                                 )}
                               </td>
                               <td
                                 className={`py-2.5 px-3 text-right font-mono tabular-nums font-bold ${
                                   mv.deltaQty > 0
-                                    ? 'text-emerald-700'
+                                    ? 'text-emerald-700 dark:text-emerald-300'
                                     : mv.deltaQty < 0
-                                    ? 'text-rose-700'
-                                    : 'text-zinc-600'
+                                    ? 'text-rose-700 dark:text-rose-300'
+                                    : 'text-zinc-600 dark:text-slate-300'
                                 }`}
                               >
                                 {fmtSignedQty(mv.deltaQty)}
                               </td>
                               <td className="py-2.5 px-3 text-right font-mono tabular-nums">
-                                <div className="font-semibold text-zinc-900">
+                                <div className="font-semibold text-zinc-900 dark:text-slate-100">
                                   {formatRupiah(mv.subtotal)}
                                 </div>
                                 {mv.hargaSatuan > 0 && (
-                                  <div className="text-[10px] text-zinc-500">
+                                  <div className="text-[10px] text-zinc-500 dark:text-slate-400">
                                     @{formatRupiah(mv.hargaSatuan)}
                                   </div>
                                 )}
                               </td>
-                              <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-zinc-900">
+                              <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-zinc-900 dark:text-slate-100">
                                 {fmtQty(mv.saldoSetelah)} {selectedProduk.satuan}
                               </td>
-                              <td className="py-2.5 px-3 text-zinc-600 text-[11px] max-w-[220px]">
+                              <td className="py-2.5 px-3 text-zinc-600 dark:text-slate-300 text-[11px] max-w-[220px]">
                                 {mv.keterangan}
                               </td>
                             </tr>

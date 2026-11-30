@@ -239,10 +239,10 @@ export const ArusKasDivisiSelectorCard: React.FC<ArusKasDivisiSelectorCardProps>
         direction === 'MASUK'
           ? isDark
             ? 'bg-emerald-950/25 border-emerald-700/60'
-            : 'bg-emerald-50/60 border-emerald-300'
+            : 'bg-emerald-50/60 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700/80'
           : isDark
           ? 'bg-sky-950/25 border-sky-800/60'
-          : 'bg-sky-50/60 border-sky-300'
+          : 'bg-sky-50/60 dark:bg-sky-950/40 border-sky-300 dark:border-sky-700/80'
       }`}
     >
       {/* Header Label */}
@@ -253,15 +253,15 @@ export const ArusKasDivisiSelectorCard: React.FC<ArusKasDivisiSelectorCardProps>
               direction === 'MASUK'
                 ? isDark
                   ? 'text-emerald-400'
-                  : 'text-emerald-700'
+                  : 'text-emerald-700 dark:text-emerald-300'
                 : isDark
                 ? 'text-sky-400'
-                : 'text-sky-700'
+                : 'text-sky-700 dark:text-sky-300'
             }`}
           />
           <span
             className={`font-bold text-xs ${
-              isDark ? 'text-zinc-100' : 'text-zinc-900'
+              isDark ? 'text-zinc-100' : 'text-zinc-900 dark:text-slate-100'
             }`}
           >
             Pilih Arus Kas Divisi <span className="text-rose-500">*</span>
@@ -274,7 +274,7 @@ export const ArusKasDivisiSelectorCard: React.FC<ArusKasDivisiSelectorCardProps>
               className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
                 isDark
                   ? 'bg-zinc-800 text-zinc-200 border-zinc-600'
-                  : 'bg-zinc-200 text-zinc-800 border-zinc-400'
+                  : 'bg-zinc-200 dark:bg-slate-700/80 text-zinc-800 dark:text-slate-100 border-zinc-400'
               }`}
             >
               Tanpa Arus Kas Divisi
@@ -284,7 +284,7 @@ export const ArusKasDivisiSelectorCard: React.FC<ArusKasDivisiSelectorCardProps>
               className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
                 isDark
                   ? 'bg-amber-950/70 text-amber-300 border-amber-800'
-                  : 'bg-amber-100 text-amber-900 border-amber-300'
+                  : 'bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700/80'
               }`}
             >
               Non-Tunai (Saldo Divisi Tetap)
@@ -294,7 +294,7 @@ export const ArusKasDivisiSelectorCard: React.FC<ArusKasDivisiSelectorCardProps>
               className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded border ${
                 isDark
                   ? 'bg-emerald-950 text-emerald-300 border-emerald-700'
-                  : 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                  : 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700/80'
               }`}
             >
               <TrendingUp className="w-3 h-3" />
@@ -305,7 +305,7 @@ export const ArusKasDivisiSelectorCard: React.FC<ArusKasDivisiSelectorCardProps>
               className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded border ${
                 isDark
                   ? 'bg-sky-950 text-sky-300 border-sky-800'
-                  : 'bg-sky-100 text-sky-900 border-sky-300'
+                  : 'bg-sky-100 dark:bg-sky-900/40 text-sky-900 dark:text-sky-200 border-sky-300 dark:border-sky-700/80'
               }`}
             >
               <Boxes className="w-3 h-3" />
@@ -316,7 +316,7 @@ export const ArusKasDivisiSelectorCard: React.FC<ArusKasDivisiSelectorCardProps>
               className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded border ${
                 isDark
                   ? 'bg-rose-950 text-rose-300 border-rose-800'
-                  : 'bg-rose-100 text-rose-800 border-rose-300'
+                  : 'bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-700/80'
               }`}
             >
               <TrendingDown className="w-3 h-3" />
@@ -331,7 +331,7 @@ export const ArusKasDivisiSelectorCard: React.FC<ArusKasDivisiSelectorCardProps>
               className={`inline-flex items-center gap-0.5 text-[10px] font-semibold px-2 py-0.5 rounded border cursor-pointer transition-colors ${
                 isDark
                   ? 'bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border-zinc-700'
-                  : 'bg-white hover:bg-zinc-100 text-zinc-700 border-zinc-300'
+                  : 'bg-white dark:bg-slate-900 hover:bg-zinc-100 dark:hover:bg-slate-800 text-zinc-700 dark:text-slate-200 border-zinc-300 dark:border-slate-700'
               }`}
               title="Tambah Divisi Baru"
             >
@@ -343,7 +343,7 @@ export const ArusKasDivisiSelectorCard: React.FC<ArusKasDivisiSelectorCardProps>
               className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
                 isDark
                   ? 'bg-emerald-950 text-emerald-300 border-emerald-700'
-                  : 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                  : 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700/80'
               }`}
             >
               Terkunci: {divisi}
@@ -363,7 +363,7 @@ export const ArusKasDivisiSelectorCard: React.FC<ArusKasDivisiSelectorCardProps>
             className={`flex-1 px-2.5 py-1.5 rounded-lg border text-xs ${
               isDark
                 ? 'bg-zinc-900 border-zinc-700 text-zinc-100 placeholder-zinc-500'
-                : 'bg-white border-zinc-300 text-zinc-900 placeholder-zinc-400'
+                : 'bg-white dark:bg-slate-900 border-zinc-300 dark:border-slate-700 text-zinc-900 dark:text-slate-100 placeholder-zinc-400 dark:placeholder-slate-500'
             }`}
           />
           <button
@@ -398,7 +398,7 @@ export const ArusKasDivisiSelectorCard: React.FC<ArusKasDivisiSelectorCardProps>
                     : 'bg-sky-700 text-white border-sky-800 shadow-xs'
                   : isDark
                   ? 'bg-zinc-900/90 border-zinc-800 text-zinc-300 hover:border-zinc-600'
-                  : 'bg-white border-zinc-200 text-zinc-800 hover:border-zinc-400'
+                  : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 text-zinc-800 dark:text-slate-100 hover:border-zinc-400'
               }`}
             >
               <div className="font-bold text-[11px] truncate">{opt}</div>
@@ -410,7 +410,7 @@ export const ArusKasDivisiSelectorCard: React.FC<ArusKasDivisiSelectorCardProps>
                       : 'text-emerald-100 font-semibold'
                     : isDark
                     ? 'text-zinc-400'
-                    : 'text-zinc-500'
+                    : 'text-zinc-500 dark:text-slate-400'
                 }`}
                 title={`${acc.kode}: ${formatRupiah(acc.saldoSaatIni)}`}
               >
@@ -430,7 +430,7 @@ export const ArusKasDivisiSelectorCard: React.FC<ArusKasDivisiSelectorCardProps>
                   : 'bg-zinc-900 text-white border-zinc-900 shadow-xs'
                 : isDark
                 ? 'bg-zinc-950/70 border-dashed border-zinc-700 text-zinc-400 hover:border-zinc-500 hover:text-zinc-200'
-                : 'bg-zinc-50 border-dashed border-zinc-300 text-zinc-700 hover:border-zinc-500'
+                : 'bg-zinc-50 dark:bg-slate-800/60 border-dashed border-zinc-300 dark:border-slate-700 text-zinc-700 dark:text-slate-200 hover:border-zinc-500'
             }`}
           >
             <div className="flex items-center justify-between gap-2">
@@ -445,7 +445,7 @@ export const ArusKasDivisiSelectorCard: React.FC<ArusKasDivisiSelectorCardProps>
                       : 'bg-white/20 text-amber-200 font-bold'
                     : isDark
                     ? 'bg-zinc-900 text-zinc-400'
-                    : 'bg-zinc-200 text-zinc-600'
+                    : 'bg-zinc-200 dark:bg-slate-700/80 text-zinc-600 dark:text-slate-300'
                 }`}
               >
                 OPSIONAL NON-DIVISI
@@ -460,20 +460,20 @@ export const ArusKasDivisiSelectorCard: React.FC<ArusKasDivisiSelectorCardProps>
         className={`rounded-lg border p-2.5 grid grid-cols-3 gap-2 font-mono tabular-nums text-[11px] ${
           isDark
             ? 'bg-zinc-950/90 border-zinc-800'
-            : 'bg-white border-zinc-200'
+            : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80'
         }`}
       >
         <div className="min-w-0">
           <div
             className={`text-[10px] font-sans truncate ${
-              isDark ? 'text-zinc-400' : 'text-zinc-500'
+              isDark ? 'text-zinc-400' : 'text-zinc-500 dark:text-slate-400'
             }`}
           >
             Saldo {activeDivisiAcc.kode}
           </div>
           <div
             className={`font-semibold truncate ${
-              isDark ? 'text-zinc-200' : 'text-zinc-800'
+              isDark ? 'text-zinc-200' : 'text-zinc-800 dark:text-slate-100'
             }`}
             title={formatRupiah(activeDivisiAcc.saldoSaatIni)}
           >
@@ -484,7 +484,7 @@ export const ArusKasDivisiSelectorCard: React.FC<ArusKasDivisiSelectorCardProps>
         <div className="min-w-0">
           <div
             className={`text-[10px] font-sans truncate ${
-              isDark ? 'text-zinc-400' : 'text-zinc-500'
+              isDark ? 'text-zinc-400' : 'text-zinc-500 dark:text-slate-400'
             }`}
           >
             {isNonTunai
@@ -500,18 +500,18 @@ export const ArusKasDivisiSelectorCard: React.FC<ArusKasDivisiSelectorCardProps>
               isNonTunai
                 ? isDark
                   ? 'text-amber-400'
-                  : 'text-amber-700'
+                  : 'text-amber-700 dark:text-amber-300'
                 : direction === 'MASUK'
                 ? isDark
                   ? 'text-emerald-400'
-                  : 'text-emerald-700'
+                  : 'text-emerald-700 dark:text-emerald-300'
                 : isModalPembelian
                 ? isDark
                   ? 'text-sky-300'
-                  : 'text-sky-700'
+                  : 'text-sky-700 dark:text-sky-300'
                 : isDark
                 ? 'text-rose-400'
-                : 'text-rose-700'
+                : 'text-rose-700 dark:text-rose-300'
             }`}
             title={formatRupiah(nominal)}
           >
@@ -526,7 +526,7 @@ export const ArusKasDivisiSelectorCard: React.FC<ArusKasDivisiSelectorCardProps>
         <div className="min-w-0">
           <div
             className={`text-[10px] font-sans truncate ${
-              isDark ? 'text-zinc-400' : 'text-zinc-500'
+              isDark ? 'text-zinc-400' : 'text-zinc-500 dark:text-slate-400'
             }`}
           >
             Nilai Saldo Divisi
@@ -536,10 +536,10 @@ export const ArusKasDivisiSelectorCard: React.FC<ArusKasDivisiSelectorCardProps>
               estimasiSaldoDivisi < 0
                 ? isDark
                   ? 'text-rose-400'
-                  : 'text-rose-700'
+                  : 'text-rose-700 dark:text-rose-300'
                 : isDark
                 ? 'text-emerald-300'
-                : 'text-emerald-800'
+                : 'text-emerald-800 dark:text-emerald-300'
             }`}
             title={formatRupiah(estimasiSaldoDivisi)}
           >
@@ -550,7 +550,7 @@ export const ArusKasDivisiSelectorCard: React.FC<ArusKasDivisiSelectorCardProps>
 
       <p
         className={`text-[10px] leading-snug ${
-          isDark ? 'text-zinc-400' : 'text-zinc-600'
+          isDark ? 'text-zinc-400' : 'text-zinc-600 dark:text-slate-300'
         }`}
       >
         {tanpaDivisiActive ? (
@@ -717,15 +717,15 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
 
   const containerCls = isDark
     ? 'rounded-xl border border-amber-500/40 bg-zinc-950/90 p-3.5 space-y-3 text-xs'
-    : 'rounded-xl border border-amber-300 bg-amber-50/50 p-3.5 space-y-3 text-xs';
+    : 'rounded-xl border border-amber-300 dark:border-amber-700/80 bg-amber-50/50 dark:bg-amber-950/40 p-3.5 space-y-3 text-xs';
 
   const cardCls = isDark
     ? 'rounded-lg border border-zinc-800 bg-zinc-900 p-3 space-y-2'
-    : 'rounded-lg border border-zinc-200 bg-white p-3 space-y-2';
+    : 'rounded-lg border border-zinc-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-3 space-y-2';
 
   const selectCls = isDark
     ? 'w-full px-2.5 py-1.5 rounded-lg border border-zinc-700 bg-zinc-950 text-zinc-100 text-xs font-semibold focus:outline-none focus:border-emerald-500'
-    : 'w-full px-2.5 py-1.5 rounded-lg border border-zinc-300 bg-white text-zinc-900 text-xs font-semibold focus:outline-none focus:border-emerald-600';
+    : 'w-full px-2.5 py-1.5 rounded-lg border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 text-xs font-semibold focus:outline-none focus:border-emerald-600';
 
   const mergedDivisiOptions = useMemo(() => {
     const s = new Set<string>(divisiOptions);
@@ -740,11 +740,11 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <ShieldCheck
-            className={`w-4 h-4 shrink-0 ${isDark ? 'text-amber-400' : 'text-amber-700'}`}
+            className={`w-4 h-4 shrink-0 ${isDark ? 'text-amber-400' : 'text-amber-700 dark:text-amber-300'}`}
           />
           <span
             className={`font-bold uppercase tracking-wider text-[11px] ${
-              isDark ? 'text-amber-300' : 'text-amber-950'
+              isDark ? 'text-amber-300' : 'text-amber-950 dark:text-amber-200'
             }`}
           >
             Double-Check Verifikasi Rekening &amp; Arus Kas Divisi
@@ -752,7 +752,7 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
         </div>
         <span
           className={`text-[10px] font-semibold ${
-            isDark ? 'text-zinc-400' : 'text-zinc-600'
+            isDark ? 'text-zinc-400' : 'text-zinc-600 dark:text-slate-300'
           }`}
         >
           Wajib dicek sebelum simpan
@@ -768,17 +768,17 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
                 isNonTunai
                   ? isDark
                     ? 'text-amber-400'
-                    : 'text-amber-700'
+                    : 'text-amber-700 dark:text-amber-300'
                   : direction === 'MASUK'
                   ? isDark
                     ? 'text-emerald-400'
-                    : 'text-emerald-700'
+                    : 'text-emerald-700 dark:text-emerald-300'
                   : isDark
                   ? 'text-rose-400'
-                  : 'text-rose-700'
+                  : 'text-rose-700 dark:text-rose-300'
               }`}
             />
-            <span className={isDark ? 'text-zinc-200' : 'text-zinc-900'}>
+            <span className={isDark ? 'text-zinc-200' : 'text-zinc-900 dark:text-slate-100'}>
               {direction === 'MASUK'
                 ? '1. Uang Riil Masuk ke Rekening Fisik Apa?'
                 : '1. Uang Riil Keluar dari Rekening Fisik Apa?'}
@@ -790,10 +790,10 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
                 direction === 'MASUK'
                   ? isDark
                     ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
-                    : 'bg-emerald-100 text-emerald-800'
+                    : 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300'
                   : isDark
                   ? 'bg-rose-950 text-rose-300 border border-rose-800'
-                  : 'bg-rose-100 text-rose-800'
+                  : 'bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-300'
               }`}
             >
               {direction === 'MASUK' ? (
@@ -816,13 +816,13 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
             className={`p-2.5 rounded-lg border text-[11px] space-y-1 ${
               isDark
                 ? 'bg-zinc-950 border-zinc-800 text-zinc-300'
-                : 'bg-zinc-50 border-zinc-200 text-zinc-700'
+                : 'bg-zinc-50 dark:bg-slate-800/60 border-zinc-200 dark:border-slate-700/80 text-zinc-700 dark:text-slate-200'
             }`}
           >
-            <div className={`font-bold ${isDark ? 'text-amber-300' : 'text-amber-900'}`}>
+            <div className={`font-bold ${isDark ? 'text-amber-300' : 'text-amber-900 dark:text-amber-200'}`}>
               {nonTunaiLabel}
             </div>
-            <p className={isDark ? 'text-zinc-400 text-[10px]' : 'text-zinc-500 text-[10px]'}>
+            <p className={isDark ? 'text-zinc-400 text-[10px]' : 'text-zinc-500 dark:text-slate-400 text-[10px]'}>
               Tidak ada uang kas tunai maupun saldo rekening bank fisik yang berubah pada saat ini.
             </p>
           </div>
@@ -832,7 +832,7 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
               <div>
                 <label
                   className={`block text-[10px] font-semibold mb-1 ${
-                    isDark ? 'text-zinc-400' : 'text-zinc-600'
+                    isDark ? 'text-zinc-400' : 'text-zinc-600 dark:text-slate-300'
                   }`}
                 >
                   {direction === 'MASUK'
@@ -859,16 +859,16 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
                 className={`p-2 rounded-lg border ${
                   isDark
                     ? 'bg-zinc-950 border-zinc-800'
-                    : 'bg-zinc-50 border-zinc-200'
+                    : 'bg-zinc-50 dark:bg-slate-800/60 border-zinc-200 dark:border-slate-700/80'
                 }`}
               >
-                <div className={`font-bold ${isDark ? 'text-zinc-100' : 'text-zinc-900'}`}>
+                <div className={`font-bold ${isDark ? 'text-zinc-100' : 'text-zinc-900 dark:text-slate-100'}`}>
                   {activeRealAccount
                     ? `${activeRealAccount.kode} — ${activeRealAccount.nama}`
                     : 'KAS01 — Kas Tunai Utama'}
                 </div>
                 {activeRealAccount && (
-                  <div className={`text-[10px] ${isDark ? 'text-zinc-400' : 'text-zinc-500'}`}>
+                  <div className={`text-[10px] ${isDark ? 'text-zinc-400' : 'text-zinc-500 dark:text-slate-400'}`}>
                     a.n. {activeRealAccount.atasNama} · {activeRealAccount.nomorRekening}
                   </div>
                 )}
@@ -878,19 +878,19 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
             {/* Mutasi Saldo Riil Preview */}
             <div
               className={`grid grid-cols-3 gap-2 pt-1.5 border-t text-[11px] font-mono tabular-nums ${
-                isDark ? 'border-zinc-800' : 'border-zinc-200'
+                isDark ? 'border-zinc-800' : 'border-zinc-200 dark:border-slate-700/80'
               }`}
             >
               <div>
-                <div className={`text-[10px] font-sans ${isDark ? 'text-zinc-400' : 'text-zinc-500'}`}>
+                <div className={`text-[10px] font-sans ${isDark ? 'text-zinc-400' : 'text-zinc-500 dark:text-slate-400'}`}>
                   Saldo Fisik Saat Ini
                 </div>
-                <div className={`font-semibold ${isDark ? 'text-zinc-200' : 'text-zinc-800'}`}>
+                <div className={`font-semibold ${isDark ? 'text-zinc-200' : 'text-zinc-800 dark:text-slate-100'}`}>
                   {formatRupiah(saldoSaatIni)}
                 </div>
               </div>
               <div>
-                <div className={`text-[10px] font-sans ${isDark ? 'text-zinc-400' : 'text-zinc-500'}`}>
+                <div className={`text-[10px] font-sans ${isDark ? 'text-zinc-400' : 'text-zinc-500 dark:text-slate-400'}`}>
                   {direction === 'MASUK' ? 'Uang Masuk (+)' : 'Uang Keluar (-)'}
                 </div>
                 <div
@@ -898,10 +898,10 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
                     direction === 'MASUK'
                       ? isDark
                         ? 'text-emerald-400'
-                        : 'text-emerald-700'
+                        : 'text-emerald-700 dark:text-emerald-300'
                       : isDark
                       ? 'text-rose-400'
-                      : 'text-rose-700'
+                      : 'text-rose-700 dark:text-rose-300'
                   }`}
                 >
                   {direction === 'MASUK' ? '+' : '-'}
@@ -909,7 +909,7 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
                 </div>
               </div>
               <div>
-                <div className={`text-[10px] font-sans ${isDark ? 'text-zinc-400' : 'text-zinc-500'}`}>
+                <div className={`text-[10px] font-sans ${isDark ? 'text-zinc-400' : 'text-zinc-500 dark:text-slate-400'}`}>
                   Saldo Fisik Akhir
                 </div>
                 <div
@@ -917,10 +917,10 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
                     saldoTidakCukup
                       ? isDark
                         ? 'text-rose-400'
-                        : 'text-rose-700'
+                        : 'text-rose-700 dark:text-rose-300'
                       : isDark
                       ? 'text-amber-300'
-                      : 'text-zinc-900'
+                      : 'text-zinc-900 dark:text-slate-100'
                   }`}
                 >
                   {formatRupiah(estimasiSaldoAkhir)}
@@ -933,7 +933,7 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
                 className={`p-2 rounded-md border flex items-center gap-1.5 text-[11px] font-semibold ${
                   isDark
                     ? 'bg-rose-950/70 border-rose-800 text-rose-300'
-                    : 'bg-rose-50 border-rose-200 text-rose-700'
+                    : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/70 text-rose-700 dark:text-rose-300'
                 }`}
               >
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
@@ -949,9 +949,9 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 font-bold">
             <Building2
-              className={`w-3.5 h-3.5 shrink-0 ${isDark ? 'text-sky-400' : 'text-sky-700'}`}
+              className={`w-3.5 h-3.5 shrink-0 ${isDark ? 'text-sky-400' : 'text-sky-700 dark:text-sky-300'}`}
             />
-            <span className={isDark ? 'text-zinc-200' : 'text-zinc-900'}>
+            <span className={isDark ? 'text-zinc-200' : 'text-zinc-900 dark:text-slate-100'}>
               2. Arus Kas Bergerak di Divisi Apa?
             </span>
           </div>
@@ -959,7 +959,7 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
             className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
               isDark
                 ? 'bg-sky-950 text-sky-300 border-sky-800'
-                : 'bg-sky-100 text-sky-900 border-sky-300'
+                : 'bg-sky-100 dark:bg-sky-900/40 text-sky-900 dark:text-sky-200 border-sky-300 dark:border-sky-700/80'
             }`}
           >
             {activeDivisiAcc.kode}
@@ -994,19 +994,19 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
         {/* Mutasi Saldo Arus Kas Divisi Preview */}
         <div
           className={`grid grid-cols-3 gap-2 pt-1.5 border-t text-[11px] font-mono tabular-nums ${
-            isDark ? 'border-zinc-800' : 'border-zinc-200'
+            isDark ? 'border-zinc-800' : 'border-zinc-200 dark:border-slate-700/80'
           }`}
         >
           <div>
-            <div className={`text-[10px] font-sans ${isDark ? 'text-zinc-400' : 'text-zinc-500'}`}>
+            <div className={`text-[10px] font-sans ${isDark ? 'text-zinc-400' : 'text-zinc-500 dark:text-slate-400'}`}>
               Saldo Divisi Saat Ini
             </div>
-            <div className={`font-semibold ${isDark ? 'text-zinc-200' : 'text-zinc-800'}`}>
+            <div className={`font-semibold ${isDark ? 'text-zinc-200' : 'text-zinc-800 dark:text-slate-100'}`}>
               {tanpaDivisiActive ? 'Rp 0 (Non-Divisi)' : formatRupiah(activeDivisiAcc.saldoSaatIni)}
             </div>
           </div>
           <div>
-            <div className={`text-[10px] font-sans ${isDark ? 'text-zinc-400' : 'text-zinc-500'}`}>
+            <div className={`text-[10px] font-sans ${isDark ? 'text-zinc-400' : 'text-zinc-500 dark:text-slate-400'}`}>
               {tanpaDivisiActive || isNonTunai
                 ? 'Mutasi Arus Kas'
                 : direction === 'MASUK'
@@ -1020,18 +1020,18 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
                 tanpaDivisiActive || isNonTunai
                   ? isDark
                     ? 'text-amber-400'
-                    : 'text-amber-700'
+                    : 'text-amber-700 dark:text-amber-300'
                   : direction === 'MASUK'
                   ? isDark
                     ? 'text-emerald-400'
-                    : 'text-emerald-700'
+                    : 'text-emerald-700 dark:text-emerald-300'
                   : isModalPembelian
                   ? isDark
                     ? 'text-sky-300'
-                    : 'text-sky-700'
+                    : 'text-sky-700 dark:text-sky-300'
                   : isDark
                   ? 'text-rose-400'
-                  : 'text-rose-700'
+                  : 'text-rose-700 dark:text-rose-300'
               }`}
             >
               {tanpaDivisiActive || isNonTunai
@@ -1042,7 +1042,7 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
             </div>
           </div>
           <div>
-            <div className={`text-[10px] font-sans ${isDark ? 'text-zinc-400' : 'text-zinc-500'}`}>
+            <div className={`text-[10px] font-sans ${isDark ? 'text-zinc-400' : 'text-zinc-500 dark:text-slate-400'}`}>
               Nilai Saldo Divisi
             </div>
             <div
@@ -1050,10 +1050,10 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
                 estimasiSaldoDivisiAkhir < 0
                   ? isDark
                     ? 'text-rose-400'
-                    : 'text-rose-700'
+                    : 'text-rose-700 dark:text-rose-300'
                   : isDark
                   ? 'text-emerald-300'
-                  : 'text-emerald-800'
+                  : 'text-emerald-800 dark:text-emerald-300'
               }`}
             >
               {tanpaDivisiActive ? 'Rp 0 (Non-Divisi)' : formatRupiah(estimasiSaldoDivisiAkhir)}
@@ -1061,7 +1061,7 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
           </div>
         </div>
 
-        <p className={`text-[10px] ${isDark ? 'text-zinc-400' : 'text-zinc-500'}`}>
+        <p className={`text-[10px] ${isDark ? 'text-zinc-400' : 'text-zinc-500 dark:text-slate-400'}`}>
           {tanpaDivisiActive
             ? 'Transaksi ini TIDAK dimasukkan ke buku arus kas maupun laba-rugi divisi mana pun.'
             : isNonTunai
@@ -1080,10 +1080,10 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
           verified
             ? isDark
               ? 'bg-emerald-950/60 border-emerald-600 text-emerald-200'
-              : 'bg-emerald-50 border-emerald-500 text-emerald-950'
+              : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 text-emerald-950 dark:text-emerald-200'
             : isDark
             ? 'bg-zinc-900 border-zinc-700 text-zinc-200 hover:border-amber-500/70'
-            : 'bg-white border-zinc-300 text-zinc-800 hover:border-amber-500'
+            : 'bg-white dark:bg-slate-900 border-zinc-300 dark:border-slate-700 text-zinc-800 dark:text-slate-100 hover:border-amber-500'
         }`}
       >
         <input
@@ -1095,11 +1095,11 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
         />
         <span className="text-[11px] leading-snug font-semibold">
           Saya sudah verifikasi ulang: Rekening Fisik{' '}
-          <strong className={isDark ? 'text-white' : 'text-zinc-950'}>
+          <strong className={isDark ? 'text-white' : 'text-zinc-950 dark:text-slate-50'}>
             {ringkasanRekeningText}
           </strong>{' '}
           &amp; Arus Kas Divisi{' '}
-          <strong className={isDark ? 'text-sky-300' : 'text-sky-900'}>
+          <strong className={isDark ? 'text-sky-300' : 'text-sky-900 dark:text-sky-200'}>
             {tanpaDivisiActive ? 'Tanpa Divisi (Non-Divisi)' : `${divisi} (${activeDivisiAcc.kode})`}
           </strong>{' '}
           sudah sesuai.

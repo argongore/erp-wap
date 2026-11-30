@@ -158,24 +158,24 @@ export const TransferRekeningView: React.FC<Props> = ({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <div className="flex items-center space-x-2">
-            <h1 className="text-xl font-bold text-zinc-900 tracking-tight">Transfer Antar Rekening Perusahaan</h1>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-sky-100 text-sky-800">
+            <h1 className="text-xl font-bold text-zinc-900 dark:text-slate-100 tracking-tight">Transfer Antar Rekening Perusahaan</h1>
+            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-sky-100 dark:bg-sky-900/40 text-sky-800 dark:text-sky-300">
               FITUR BARU E
             </span>
           </div>
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-zinc-500 dark:text-slate-400">
             Perpindahan dana kas/bank internal perusahaan secara aman, tercatat di audit log, dan tanpa distorsi laba rugi
           </p>
         </div>
       </div>
 
       {/* Info Rules Box */}
-      <div className="p-4 bg-sky-50/70 border border-sky-200 rounded-xl text-xs text-sky-950 space-y-1">
-        <div className="flex items-center space-x-2 font-bold text-sky-900">
-          <Info className="w-4 h-4 text-sky-700" />
+      <div className="p-4 bg-sky-50/70 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70 rounded-xl text-xs text-sky-950 dark:text-sky-200 space-y-1">
+        <div className="flex items-center space-x-2 font-bold text-sky-900 dark:text-sky-200">
+          <Info className="w-4 h-4 text-sky-700 dark:text-sky-300" />
           <span>Aturan Transfer Antar Rekening &amp; Rekening Anak Perusahaan (DP Parabot):</span>
         </div>
-        <ul className="list-disc list-inside space-y-0.5 text-[11px] text-sky-900 pl-1">
+        <ul className="list-disc list-inside space-y-0.5 text-[11px] text-sky-900 dark:text-sky-200 pl-1">
           <li>
             Transfer antar Bank/Kas PT murni pergerakan uang internal tanpa mempengaruhi laba rugi.
           </li>
@@ -192,8 +192,8 @@ export const TransferRekeningView: React.FC<Props> = ({
       </div>
 
       {errorMsg && (
-        <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-800 flex items-center space-x-2">
-          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+        <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-lg text-xs text-rose-800 dark:text-rose-300 flex items-center space-x-2">
+          <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
@@ -202,20 +202,20 @@ export const TransferRekeningView: React.FC<Props> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Input Form */}
         <div className="lg:col-span-6 space-y-4">
-          <div className="bg-white rounded-xl border border-zinc-200 shadow-2xs p-5 space-y-4">
-            <h2 className="text-xs font-bold text-zinc-900 uppercase tracking-wider">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 shadow-2xs p-5 space-y-4">
+            <h2 className="text-xs font-bold text-zinc-900 dark:text-slate-100 uppercase tracking-wider">
               Formulir Transfer Dana Internal
             </h2>
 
             {/* Rekening Sumber */}
             <div>
-              <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+              <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                 Rekening Sumber (Pengirim Dana) <span className="text-rose-500">*</span>
               </label>
               <select
                 value={rekeningSumber}
                 onChange={(e) => setRekeningSumber(e.target.value)}
-                className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-xs font-medium focus:ring-1 focus:ring-sky-600"
+                className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-medium focus:ring-1 focus:ring-sky-600"
               >
                 {validAccounts.map((r) => (
                   <option key={r.kode} value={r.kode}>
@@ -228,9 +228,9 @@ export const TransferRekeningView: React.FC<Props> = ({
                   </option>
                 ))}
               </select>
-              <div className="flex justify-between text-[11px] text-zinc-500 mt-1">
+              <div className="flex justify-between text-[11px] text-zinc-500 dark:text-slate-400 mt-1">
                 <span>Saldo Aktual Sumber:</span>
-                <span className="font-bold text-emerald-800 font-mono tabular-nums">
+                <span className="font-bold text-emerald-800 dark:text-emerald-300 font-mono tabular-nums">
                   {formatRupiah(sourceObj?.saldoSaatIni || 0)}
                 </span>
               </div>
@@ -238,13 +238,13 @@ export const TransferRekeningView: React.FC<Props> = ({
 
             {/* Rekening Tujuan */}
             <div>
-              <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+              <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                 Rekening Tujuan (Penerima Dana) <span className="text-rose-500">*</span>
               </label>
               <select
                 value={rekeningTujuan}
                 onChange={(e) => setRekeningTujuan(e.target.value)}
-                className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-xs font-medium focus:ring-1 focus:ring-sky-600"
+                className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-medium focus:ring-1 focus:ring-sky-600"
               >
                 {validAccounts.map((r) => (
                   <option key={r.kode} value={r.kode}>
@@ -257,9 +257,9 @@ export const TransferRekeningView: React.FC<Props> = ({
                   </option>
                 ))}
               </select>
-              <div className="flex justify-between text-[11px] text-zinc-500 mt-1">
+              <div className="flex justify-between text-[11px] text-zinc-500 dark:text-slate-400 mt-1">
                 <span>Saldo Aktual Tujuan:</span>
-                <span className="font-bold text-sky-800 font-mono tabular-nums">
+                <span className="font-bold text-sky-800 dark:text-sky-300 font-mono tabular-nums">
                   {formatRupiah(destObj?.saldoSaatIni || 0)}
                 </span>
               </div>
@@ -267,13 +267,13 @@ export const TransferRekeningView: React.FC<Props> = ({
 
             {/* Banner Mode Piutang Anak Perusahaan (DP Parabot) */}
             {isTouchAnakPerusahaan && !isSameAccount && (
-              <div className="p-3.5 bg-amber-50/90 border border-amber-300 rounded-lg text-xs text-amber-950 space-y-1">
-                <div className="font-bold text-amber-900">
+              <div className="p-3.5 bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/80 rounded-lg text-xs text-amber-950 dark:text-amber-200 space-y-1">
+                <div className="font-bold text-amber-900 dark:text-amber-200">
                   {isDestAnakPerusahaan
                     ? `Pencatatan Otomatis: Piutang Anak Perusahaan (${destObj?.nama}) ke Perusahaan`
                     : `Pelunasan Piutang / Dana Masuk dari Anak Perusahaan (${sourceObj?.nama})`}
                 </div>
-                <p className="text-[11px] text-zinc-700 leading-relaxed">
+                <p className="text-[11px] text-zinc-700 dark:text-slate-200 leading-relaxed">
                   {isDestAnakPerusahaan
                     ? `Transfer dari ${sourceObj?.nama} (${sourceObj?.kode}) ke rekening Anak Perusahaan ${destObj?.nama} (${destObj?.kode}) — misalnya untuk payment barang toko DP Parabot — otomatis mengurangi saldo ${sourceObj?.kode} dan dicatat sebagai PIUTANG ANAK PERUSAHAAN KE PERUSAHAAN pada Rekening Koran ${destObj?.nama}.`
                     : `Transfer dari ${sourceObj?.nama} (${sourceObj?.kode}) ke ${destObj?.nama} (${destObj?.kode}) otomatis mengurangi Piutang Anak Perusahaan ke Perusahaan (atau menjadi saldo Titipan/Talangan Anak Perusahaan jika melebihi piutang berjalan).`}
@@ -283,8 +283,8 @@ export const TransferRekeningView: React.FC<Props> = ({
 
             {/* Banner Mode Rekening Titip Uang Karyawan */}
             {isTouchTitip && !isSameAccount && (
-              <div className="p-3.5 bg-sky-50/90 border border-sky-300 rounded-lg text-xs text-sky-950 space-y-1">
-                <div className="font-bold text-sky-900">
+              <div className="p-3.5 bg-sky-50/90 dark:bg-sky-950/40 border border-sky-300 dark:border-sky-700/80 rounded-lg text-xs text-sky-950 dark:text-sky-200 space-y-1">
+                <div className="font-bold text-sky-900 dark:text-sky-200">
                   {isDestTitip
                     ? `Penitipan Dana Amanah ke Karyawan: ${
                         destObj?.namaKaryawanTerkait || destObj?.atasNama || destObj?.nama
@@ -293,7 +293,7 @@ export const TransferRekeningView: React.FC<Props> = ({
                         sourceObj?.namaKaryawanTerkait || sourceObj?.atasNama || sourceObj?.nama
                       }`}
                 </div>
-                <p className="text-[11px] text-zinc-700 leading-relaxed">
+                <p className="text-[11px] text-zinc-700 dark:text-slate-200 leading-relaxed">
                   {isDestTitip
                     ? `Dana ${formatRupiah(nominal)} dari ${sourceObj?.nama} (${sourceObj?.kode}) dititipkan ke ${destObj?.nama} (${destObj?.kode}). Mutasi ini otomatis tampil di Panel Audit Rekening Titip pada Rekening Koran karyawan terkait sehingga seluruh pembelanjaan backup transaksi mudah diaudit tanpa mencampur kasbon pribadinya.`
                     : `Sisa dana amanah dari ${sourceObj?.nama} (${sourceObj?.kode}) dikembalikan ke rekening perusahaan ${destObj?.nama} (${destObj?.kode}) dan tercatat di Panel Audit Rekening Titip pada Rekening Koran karyawan terkait.`}
@@ -303,14 +303,14 @@ export const TransferRekeningView: React.FC<Props> = ({
 
             {/* Same Account Warning */}
             {isSameAccount && (
-              <div className="p-2.5 bg-rose-50 border border-rose-300 rounded-lg text-xs text-rose-800">
+              <div className="p-2.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-700/80 rounded-lg text-xs text-rose-800 dark:text-rose-300">
                 ⚠ Rekening sumber dan tujuan tidak boleh sama!
               </div>
             )}
 
             {/* Nominal */}
             <div>
-              <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+              <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                 Nominal Transfer (Rp) <span className="text-rose-500">*</span>
               </label>
               <input
@@ -321,15 +321,15 @@ export const TransferRekeningView: React.FC<Props> = ({
                 placeholder="Masukkan nominal transfer..."
                 value={nominalInput}
                 onChange={(e) => setNominalInput(e.target.value)}
-                className="w-full px-3 py-2.5 border border-zinc-300 rounded-lg text-sm font-mono font-bold focus:ring-1 focus:ring-sky-600"
+                className="w-full px-3 py-2.5 border border-zinc-300 dark:border-slate-700 rounded-lg text-sm font-mono font-bold focus:ring-1 focus:ring-sky-600"
               />
-              <div className="text-xs font-semibold text-sky-800 mt-1">{formatRupiah(nominal)}</div>
+              <div className="text-xs font-semibold text-sky-800 dark:text-sky-300 mt-1">{formatRupiah(nominal)}</div>
             </div>
 
             {/* Balance check warning */}
             {!isBalanceSufficient && !isSameAccount && (
-              <div className="p-3 bg-rose-50 border border-rose-300 rounded-lg text-xs text-rose-800 flex items-start space-x-2">
-                <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-700/80 rounded-lg text-xs text-rose-800 dark:text-rose-300 flex items-start space-x-2">
+                <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                 <div>
                   <strong>Saldo Sumber Tidak Cukup!</strong>
                   <p className="text-[11px] mt-0.5">
@@ -342,18 +342,18 @@ export const TransferRekeningView: React.FC<Props> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Tanggal Transfer (Fleksibel)
                 </label>
                 <input
                   type="date"
                   value={tanggalTransfer}
                   onChange={(e) => setTanggalTransfer(e.target.value)}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-xs font-mono"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-mono"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Keterangan / Alasan Mutasi
                 </label>
                 <input
@@ -361,7 +361,7 @@ export const TransferRekeningView: React.FC<Props> = ({
                   placeholder="Misal: Penarikan tunai dari bank / Setoran harian"
                   value={keterangan}
                   onChange={(e) => setKeterangan(e.target.value)}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-xs"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs"
                 />
               </div>
             </div>
@@ -379,45 +379,45 @@ export const TransferRekeningView: React.FC<Props> = ({
 
         {/* Right: History Transfer List */}
         <div className="lg:col-span-6 space-y-4">
-          <div className="bg-white rounded-xl border border-zinc-200 shadow-2xs overflow-hidden">
-            <div className="p-4 border-b border-zinc-100 flex items-center justify-between">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 shadow-2xs overflow-hidden">
+            <div className="p-4 border-b border-zinc-100 dark:border-slate-800 flex items-center justify-between">
               <div className="flex items-center space-x-2">
-                <History className="w-4 h-4 text-sky-600" />
-                <h2 className="text-xs font-bold text-zinc-900 uppercase">
+                <History className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+                <h2 className="text-xs font-bold text-zinc-900 dark:text-slate-100 uppercase">
                   Riwayat Mutasi (DB_TRANSFER_REKENING)
                 </h2>
               </div>
-              <span className="text-xs text-zinc-500">{transferList.length} Transaksi</span>
+              <span className="text-xs text-zinc-500 dark:text-slate-400">{transferList.length} Transaksi</span>
             </div>
 
-            <div className="divide-y divide-zinc-100 max-h-[460px] overflow-y-auto text-xs">
+            <div className="divide-y divide-zinc-100 dark:divide-slate-800 max-h-[460px] overflow-y-auto text-xs">
               {transferList.length === 0 ? (
                 <div className="py-12 text-center text-zinc-400">Belum ada mutasi antar rekening tercatat</div>
               ) : (
                 transferList.map((t) => (
-                  <div key={t.noTransfer} className="p-3.5 hover:bg-zinc-50/70 transition-colors space-y-1">
+                  <div key={t.noTransfer} className="p-3.5 hover:bg-zinc-50/70 dark:hover:bg-slate-800/80 transition-colors space-y-1">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-2">
-                        <span className="font-mono font-bold text-zinc-900">{t.noTransfer}</span>
-                        <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800">
+                        <span className="font-mono font-bold text-zinc-900 dark:text-slate-100">{t.noTransfer}</span>
+                        <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300">
                           {t.status}
                         </span>
                       </div>
-                      <span className="font-bold text-sky-700 font-mono">{formatRupiah(t.nominal)}</span>
+                      <span className="font-bold text-sky-700 dark:text-sky-300 font-mono">{formatRupiah(t.nominal)}</span>
                     </div>
 
-                    <div className="flex items-center space-x-2 text-[11px] font-medium text-zinc-700">
-                      <span className="bg-zinc-100 px-1.5 py-0.5 rounded font-mono">{t.rekeningSumber}</span>
+                    <div className="flex items-center space-x-2 text-[11px] font-medium text-zinc-700 dark:text-slate-200">
+                      <span className="bg-zinc-100 dark:bg-slate-800 px-1.5 py-0.5 rounded font-mono">{t.rekeningSumber}</span>
                       <ArrowLeftRight className="w-3.5 h-3.5 text-zinc-400" />
-                      <span className="bg-sky-50 text-sky-800 px-1.5 py-0.5 rounded font-mono font-bold">
+                      <span className="bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 px-1.5 py-0.5 rounded font-mono font-bold">
                         {t.rekeningTujuan}
                       </span>
                       {t.namaKaryawanTerkait ? (
-                        <span className="text-[10px] text-sky-800 font-semibold">
+                        <span className="text-[10px] text-sky-800 dark:text-sky-300 font-semibold">
                           · Rekening Titip ({t.namaKaryawanTerkait})
                         </span>
                       ) : t.namaMitraTerkait ? (
-                        <span className="text-[10px] text-teal-800 font-semibold">
+                        <span className="text-[10px] text-teal-800 dark:text-teal-300 font-semibold">
                           · 1 Transaksi Mitra: {t.namaMitraTerkait}
                         </span>
                       ) : null}
@@ -432,7 +432,7 @@ export const TransferRekeningView: React.FC<Props> = ({
                         <button
                           type="button"
                           onClick={() => setEditTxId(t.noTransfer)}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-zinc-100 hover:bg-zinc-900 text-zinc-700 hover:text-white border border-zinc-200 font-semibold text-[10px] transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-900 text-zinc-700 dark:text-slate-200 hover:text-white border border-zinc-200 dark:border-slate-700/80 font-semibold text-[10px] transition-colors cursor-pointer"
                         >
                           <Pencil className="w-2.5 h-2.5" />
                           <span>Edit</span>
@@ -450,7 +450,7 @@ export const TransferRekeningView: React.FC<Props> = ({
       {/* Confirmation Modal */}
       {showConfirmModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden border border-zinc-200 animate-in fade-in">
+          <div className="bg-white dark:bg-slate-900 rounded-xl shadow-2xl w-full max-w-md overflow-hidden border border-zinc-200 dark:border-slate-700/80 animate-in fade-in">
             <div className="p-4 bg-sky-800 text-white font-bold text-sm flex justify-between items-center">
               <span>Konfirmasi Transfer Antar Rekening</span>
               <button onClick={() => setShowConfirmModal(false)} className="text-sky-200 hover:text-white">
@@ -458,31 +458,31 @@ export const TransferRekeningView: React.FC<Props> = ({
               </button>
             </div>
 
-            <div className="p-5 space-y-3.5 text-xs text-zinc-700">
-              <div className="p-3 bg-zinc-50 rounded-lg border border-zinc-200 space-y-1.5">
+            <div className="p-5 space-y-3.5 text-xs text-zinc-700 dark:text-slate-200">
+              <div className="p-3 bg-zinc-50 dark:bg-slate-800/60 rounded-lg border border-zinc-200 dark:border-slate-700/80 space-y-1.5">
                 <div className="flex justify-between">
-                  <span className="text-zinc-500">Tanggal Transfer:</span>
-                  <span className="font-mono font-bold text-zinc-900">
+                  <span className="text-zinc-500 dark:text-slate-400">Tanggal Transfer:</span>
+                  <span className="font-mono font-bold text-zinc-900 dark:text-slate-100">
                     {normalizeDateToDmy(tanggalTransfer)}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-zinc-500">Dari Rekening:</span>
-                  <span className="font-mono font-bold text-rose-700">
+                  <span className="text-zinc-500 dark:text-slate-400">Dari Rekening:</span>
+                  <span className="font-mono font-bold text-rose-700 dark:text-rose-300">
                     {sourceObj?.kode} ({sourceObj?.nama})
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-zinc-500">Ke Rekening:</span>
-                  <span className="font-mono font-bold text-emerald-700">
+                  <span className="text-zinc-500 dark:text-slate-400">Ke Rekening:</span>
+                  <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300">
                     {destObj?.kode} ({destObj?.nama})
                   </span>
                 </div>
-                <div className="flex justify-between pt-1 border-t border-zinc-200">
-                  <span className="text-zinc-500 font-bold">Nominal Transfer:</span>
-                  <span className="font-bold text-sm text-sky-800">{formatRupiah(nominal)}</span>
+                <div className="flex justify-between pt-1 border-t border-zinc-200 dark:border-slate-700/80">
+                  <span className="text-zinc-500 dark:text-slate-400 font-bold">Nominal Transfer:</span>
+                  <span className="font-bold text-sm text-sky-800 dark:text-sky-300">{formatRupiah(nominal)}</span>
                 </div>
-                <div className="text-[11px] text-zinc-500 space-y-0.5 pt-1">
+                <div className="text-[11px] text-zinc-500 dark:text-slate-400 space-y-0.5 pt-1">
                   <div className="flex justify-between">
                     <span>Sisa Saldo {sourceObj?.kode}:</span>
                     <span className="font-mono">{formatRupiah((sourceObj?.saldoSaatIni || 0) - nominal)}</span>
@@ -494,11 +494,11 @@ export const TransferRekeningView: React.FC<Props> = ({
                 </div>
               </div>
 
-              <div className="flex justify-end space-x-2 pt-2 border-t border-zinc-200">
+              <div className="flex justify-end space-x-2 pt-2 border-t border-zinc-200 dark:border-slate-700/80">
                 <button
                   type="button"
                   onClick={() => setShowConfirmModal(false)}
-                  className="px-3 py-1.5 text-zinc-600 hover:bg-zinc-100 rounded-md font-medium"
+                  className="px-3 py-1.5 text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded-md font-medium"
                 >
                   Batal / Cek Lagi
                 </button>

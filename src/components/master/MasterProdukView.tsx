@@ -564,14 +564,14 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <div className="flex items-center space-x-2">
-            <h1 className="text-xl font-bold text-zinc-900 tracking-tight">
+            <h1 className="text-xl font-bold text-zinc-900 dark:text-slate-100 tracking-tight">
               Master Produk &amp; Kategori Barang Toko
             </h1>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
+            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300">
               MODUL 3
             </span>
           </div>
-          <p className="text-xs text-zinc-500 mt-0.5">
+          <p className="text-xs text-zinc-500 dark:text-slate-400 mt-0.5">
             Katalog barang dagangan riil perusahaan dengan kategori fleksibel (bebas ketik sendiri), HPP modal, dan harga jual kasir
           </p>
         </div>
@@ -580,10 +580,10 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
           <button
             type="button"
             onClick={onRefresh}
-            className="flex items-center space-x-1.5 px-3 py-2 text-xs font-semibold text-zinc-700 bg-white hover:bg-zinc-50 border border-zinc-300 rounded-lg shadow-2xs transition-colors cursor-pointer"
+            className="flex items-center space-x-1.5 px-3 py-2 text-xs font-semibold text-zinc-700 dark:text-slate-200 bg-white dark:bg-slate-900 hover:bg-zinc-50 dark:hover:bg-slate-800/80 border border-zinc-300 dark:border-slate-700 rounded-lg shadow-2xs transition-colors cursor-pointer"
             title="Segarkan data produk riil"
           >
-            <RefreshCw className="w-3.5 h-3.5 text-emerald-700" />
+            <RefreshCw className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300" />
             <span>Segarkan</span>
           </button>
 
@@ -596,9 +596,9 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
               setDeletingTarget(null);
               setShowManageKategoriModal(true);
             }}
-            className="flex items-center space-x-1.5 px-3.5 py-2 text-xs font-semibold text-zinc-800 bg-white hover:bg-zinc-50 border border-zinc-300 rounded-lg shadow-2xs transition-colors cursor-pointer"
+            className="flex items-center space-x-1.5 px-3.5 py-2 text-xs font-semibold text-zinc-800 dark:text-slate-100 bg-white dark:bg-slate-900 hover:bg-zinc-50 dark:hover:bg-slate-800/80 border border-zinc-300 dark:border-slate-700 rounded-lg shadow-2xs transition-colors cursor-pointer"
           >
-            <FolderEdit className="w-4 h-4 text-emerald-700" />
+            <FolderEdit className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
             <span>Kelola Kategori ({allCategories.length})</span>
           </button>
 
@@ -636,30 +636,30 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
 
       {/* Alerts */}
       {successMsg && (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 flex items-center justify-between">
+        <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 rounded-xl text-xs text-emerald-900 dark:text-emerald-200 flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span className="font-medium">{successMsg}</span>
           </div>
           <button
             type="button"
             onClick={() => setSuccessMsg('')}
-            className="text-emerald-700 hover:text-emerald-950 font-bold ml-2 cursor-pointer"
+            className="text-emerald-700 dark:text-emerald-300 hover:text-emerald-950 dark:hover:text-emerald-300 font-bold ml-2 cursor-pointer"
           >
             ✕
           </button>
         </div>
       )}
       {errorMsg && (
-        <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-900 flex items-center justify-between">
+        <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-xl text-xs text-rose-900 dark:text-rose-200 flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
             <span className="font-medium">{errorMsg}</span>
           </div>
           <button
             type="button"
             onClick={() => setErrorMsg('')}
-            className="text-rose-700 hover:text-rose-950 font-bold ml-2 cursor-pointer"
+            className="text-rose-700 dark:text-rose-300 hover:text-rose-950 dark:hover:text-rose-300 font-bold ml-2 cursor-pointer"
           >
             ✕
           </button>
@@ -667,17 +667,17 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
       )}
 
       {/* Panduan Ringkas Kategori Bebas & Edit Produk */}
-      <div className="bg-zinc-50 border border-zinc-200 rounded-xl p-4">
+      <div className="bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 rounded-xl p-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center space-x-3">
             <div className="w-8 h-8 rounded-lg bg-emerald-700 text-white flex items-center justify-center shrink-0">
               <BookOpen className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-xs font-bold text-zinc-900">
+              <h2 className="text-xs font-bold text-zinc-900 dark:text-slate-100">
                 Kategori Produk Fleksibel Sesuai Data Riil Perusahaan
               </h2>
-              <p className="text-[11px] text-zinc-600">
+              <p className="text-[11px] text-zinc-600 dark:text-slate-300">
                 Ketik sendiri nama kategori saat tambah/edit produk, ubah nama kategori lama, atau centang beberapa produk untuk pindah kategori sekaligus.
               </p>
             </div>
@@ -685,7 +685,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
           <button
             type="button"
             onClick={() => setShowGuide(!showGuide)}
-            className="flex items-center space-x-1 text-xs font-semibold text-zinc-700 hover:text-zinc-900 bg-white px-2.5 py-1.5 rounded-lg border border-zinc-200 transition-colors cursor-pointer shrink-0"
+            className="flex items-center space-x-1 text-xs font-semibold text-zinc-700 dark:text-slate-200 hover:text-zinc-900 dark:hover:text-slate-100 bg-white dark:bg-slate-900 px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-slate-700/80 transition-colors cursor-pointer shrink-0"
           >
             <span>{showGuide ? 'Tutup Panduan' : 'Cara Pakai'}</span>
             {showGuide ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -693,26 +693,26 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
         </div>
 
         {showGuide && (
-          <div className="mt-3.5 pt-3.5 border-t border-zinc-200 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-zinc-700">
-            <div className="bg-white rounded-lg p-3 border border-zinc-200 space-y-1">
-              <div className="font-bold text-zinc-900">1. Ketik Kategori Sendiri</div>
-              <p className="text-[11px] text-zinc-600 leading-relaxed">
+          <div className="mt-3.5 pt-3.5 border-t border-zinc-200 dark:border-slate-700/80 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-zinc-700 dark:text-slate-200">
+            <div className="bg-white dark:bg-slate-900 rounded-lg p-3 border border-zinc-200 dark:border-slate-700/80 space-y-1">
+              <div className="font-bold text-zinc-900 dark:text-slate-100">1. Ketik Kategori Sendiri</div>
+              <p className="text-[11px] text-zinc-600 dark:text-slate-300 leading-relaxed">
                 Saat menambah atau mengedit produk, ketik langsung kategori riil perusahaan Anda (contoh:{' '}
                 <strong>MATERIAL BANGUNAN</strong>, <strong>KOPI KEMASAN</strong>, <strong>BBM SOLAR</strong>,{' '}
                 <strong>KAYU &amp; PAPAN</strong>) tanpa dibatasi pilihan bawaan.
               </p>
             </div>
 
-            <div className="bg-white rounded-lg p-3 border border-zinc-200 space-y-1">
-              <div className="font-bold text-zinc-900">2. Pindah Kategori Massal</div>
-              <p className="text-[11px] text-zinc-600 leading-relaxed">
+            <div className="bg-white dark:bg-slate-900 rounded-lg p-3 border border-zinc-200 dark:border-slate-700/80 space-y-1">
+              <div className="font-bold text-zinc-900 dark:text-slate-100">2. Pindah Kategori Massal</div>
+              <p className="text-[11px] text-zinc-600 dark:text-slate-300 leading-relaxed">
                 Centang kotak di sebelah kiri beberapa produk yang sejenis pada tabel, lalu ketik nama kategori baru pada bilah aksi untuk memindahkan semuanya dalam satu klik.
               </p>
             </div>
 
-            <div className="bg-white rounded-lg p-3 border border-zinc-200 space-y-1">
-              <div className="font-bold text-zinc-900">3. Kelola &amp; Ganti Nama Kategori</div>
-              <p className="text-[11px] text-zinc-600 leading-relaxed">
+            <div className="bg-white dark:bg-slate-900 rounded-lg p-3 border border-zinc-200 dark:border-slate-700/80 space-y-1">
+              <div className="font-bold text-zinc-900 dark:text-slate-100">3. Kelola &amp; Ganti Nama Kategori</div>
+              <p className="text-[11px] text-zinc-600 dark:text-slate-300 leading-relaxed">
                 Klik tombol <strong>Kelola Kategori</strong> di kanan atas untuk membuat daftar kategori baru, mengganti nama kategori yang sudah ada, atau menghapus kategori kosong.
               </p>
             </div>
@@ -722,64 +722,64 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
 
       {/* Dynamic Stats Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        <div className="bg-white rounded-xl border border-zinc-200 p-3.5 shadow-2xs">
-          <div className="flex items-center justify-between text-zinc-500">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 p-3.5 shadow-2xs">
+          <div className="flex items-center justify-between text-zinc-500 dark:text-slate-400">
             <span className="text-[11px] font-medium uppercase tracking-wider">Total Produk</span>
-            <Package className="w-4 h-4 text-emerald-700" />
+            <Package className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
           </div>
-          <div className="text-xl font-bold text-zinc-900 mt-1 font-mono tabular-nums">{totalCount}</div>
-          <p className="text-[10px] text-zinc-500 mt-0.5">{aktifCount} berstatus aktif</p>
+          <div className="text-xl font-bold text-zinc-900 dark:text-slate-100 mt-1 font-mono tabular-nums">{totalCount}</div>
+          <p className="text-[10px] text-zinc-500 dark:text-slate-400 mt-0.5">{aktifCount} berstatus aktif</p>
         </div>
 
-        <div className="bg-white rounded-xl border border-zinc-200 p-3.5 shadow-2xs">
-          <div className="flex items-center justify-between text-zinc-500">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 p-3.5 shadow-2xs">
+          <div className="flex items-center justify-between text-zinc-500 dark:text-slate-400">
             <span className="text-[11px] font-medium uppercase tracking-wider">Jumlah Kategori</span>
-            <Tag className="w-4 h-4 text-amber-600" />
+            <Tag className="w-4 h-4 text-amber-600 dark:text-amber-400" />
           </div>
-          <div className="text-xl font-bold text-zinc-900 mt-1 font-mono tabular-nums">
+          <div className="text-xl font-bold text-zinc-900 dark:text-slate-100 mt-1 font-mono tabular-nums">
             {allCategories.length}
           </div>
-          <p className="text-[10px] text-zinc-500 mt-0.5">Bebas tambah sesuai data riil</p>
+          <p className="text-[10px] text-zinc-500 dark:text-slate-400 mt-0.5">Bebas tambah sesuai data riil</p>
         </div>
 
-        <div className="bg-white rounded-xl border border-zinc-200 p-3.5 shadow-2xs">
-          <div className="flex items-center justify-between text-zinc-500">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 p-3.5 shadow-2xs">
+          <div className="flex items-center justify-between text-zinc-500 dark:text-slate-400">
             <span className="text-[11px] font-medium uppercase tracking-wider truncate">
               {topKategori1 ? formatKategoriLabel(topKategori1.nama) : 'Kategori #1'}
             </span>
           </div>
-          <div className="text-xl font-bold text-zinc-900 mt-1 font-mono tabular-nums">
+          <div className="text-xl font-bold text-zinc-900 dark:text-slate-100 mt-1 font-mono tabular-nums">
             {topKategori1 ? topKategori1.jumlahProduk : 0}
           </div>
-          <p className="text-[10px] text-zinc-500 mt-0.5">Produk terdaftar</p>
+          <p className="text-[10px] text-zinc-500 dark:text-slate-400 mt-0.5">Produk terdaftar</p>
         </div>
 
-        <div className="bg-white rounded-xl border border-zinc-200 p-3.5 shadow-2xs">
-          <div className="flex items-center justify-between text-zinc-500">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 p-3.5 shadow-2xs">
+          <div className="flex items-center justify-between text-zinc-500 dark:text-slate-400">
             <span className="text-[11px] font-medium uppercase tracking-wider truncate">
               {topKategori2 ? formatKategoriLabel(topKategori2.nama) : 'Kategori #2'}
             </span>
           </div>
-          <div className="text-xl font-bold text-zinc-900 mt-1 font-mono tabular-nums">
+          <div className="text-xl font-bold text-zinc-900 dark:text-slate-100 mt-1 font-mono tabular-nums">
             {topKategori2 ? topKategori2.jumlahProduk : 0}
           </div>
-          <p className="text-[10px] text-zinc-500 mt-0.5">Produk terdaftar</p>
+          <p className="text-[10px] text-zinc-500 dark:text-slate-400 mt-0.5">Produk terdaftar</p>
         </div>
 
-        <div className="bg-white rounded-xl border border-zinc-200 p-3.5 shadow-2xs col-span-2 sm:col-span-1">
-          <div className="flex items-center justify-between text-zinc-500">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 p-3.5 shadow-2xs col-span-2 sm:col-span-1">
+          <div className="flex items-center justify-between text-zinc-500 dark:text-slate-400">
             <span className="text-[11px] font-medium uppercase tracking-wider">Siap Dijual</span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+            <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
           </div>
-          <div className="text-xl font-bold text-emerald-900 mt-1 font-mono tabular-nums">
+          <div className="text-xl font-bold text-emerald-900 dark:text-emerald-200 mt-1 font-mono tabular-nums">
             {Math.round((aktifCount / Math.max(1, totalCount)) * 100)}%
           </div>
-          <p className="text-[10px] text-zinc-500 mt-0.5">Tampil di kasir penjualan</p>
+          <p className="text-[10px] text-zinc-500 dark:text-slate-400 mt-0.5">Tampil di kasir penjualan</p>
         </div>
       </div>
 
       {/* Filter & Search Bar */}
-      <div className="bg-white rounded-xl border border-zinc-200 p-4 shadow-2xs space-y-3">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 p-4 shadow-2xs space-y-3">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           {/* Search Box */}
           <div className="relative flex-1">
@@ -789,13 +789,13 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
               placeholder="Cari produk berdasarkan nama, kode, kategori, atau satuan..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-8 py-2 border border-zinc-300 rounded-lg text-xs font-medium focus:ring-1 focus:ring-emerald-600 focus:border-emerald-600"
+              className="w-full pl-9 pr-8 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-medium focus:ring-1 focus:ring-emerald-600 focus:border-emerald-600"
             />
             {searchTerm && (
               <button
                 type="button"
                 onClick={() => setSearchTerm('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-400 hover:text-zinc-600 cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-400 hover:text-zinc-600 dark:hover:text-slate-200 cursor-pointer"
               >
                 ✕
               </button>
@@ -804,15 +804,15 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
 
           {/* Status Filter */}
           <div className="flex items-center space-x-2">
-            <span className="text-[11px] font-semibold text-zinc-500">Status:</span>
-            <div className="inline-flex rounded-lg border border-zinc-200 p-0.5 bg-zinc-50 text-xs">
+            <span className="text-[11px] font-semibold text-zinc-500 dark:text-slate-400">Status:</span>
+            <div className="inline-flex rounded-lg border border-zinc-200 dark:border-slate-700/80 p-0.5 bg-zinc-50 dark:bg-slate-800/60 text-xs">
               <button
                 type="button"
                 onClick={() => setSelectedStatusFilter('ALL')}
                 className={`px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
                   selectedStatusFilter === 'ALL'
-                    ? 'bg-white text-zinc-900 shadow-2xs'
-                    : 'text-zinc-600 hover:text-zinc-900'
+                    ? 'bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 shadow-2xs'
+                    : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
                 }`}
               >
                 Semua
@@ -823,7 +823,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                 className={`px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
                   selectedStatusFilter === 'AKTIF'
                     ? 'bg-emerald-700 text-white shadow-2xs'
-                    : 'text-zinc-600 hover:text-zinc-900'
+                    : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
                 }`}
               >
                 Aktif
@@ -834,7 +834,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                 className={`px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
                   selectedStatusFilter === 'NONAKTIF'
                     ? 'bg-rose-700 text-white shadow-2xs'
-                    : 'text-zinc-600 hover:text-zinc-900'
+                    : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
                 }`}
               >
                 Nonaktif
@@ -845,14 +845,14 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
 
         {/* Dynamic Kategori Filter Tabs */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
-          <span className="text-[11px] font-semibold text-zinc-500 shrink-0 mr-1">Kategori:</span>
+          <span className="text-[11px] font-semibold text-zinc-500 dark:text-slate-400 shrink-0 mr-1">Kategori:</span>
           <button
             type="button"
             onClick={() => setSelectedKategoriFilter('ALL')}
             className={`px-2.5 py-1 rounded-lg font-medium transition-colors cursor-pointer shrink-0 ${
               selectedKategoriFilter === 'ALL'
                 ? 'bg-zinc-900 text-white'
-                : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+                : 'bg-zinc-100 dark:bg-slate-800 text-zinc-600 dark:text-slate-300 hover:bg-zinc-200 dark:hover:bg-slate-700'
             }`}
           >
             Semua ({produkList.length})
@@ -868,7 +868,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                 className={`px-2.5 py-1 rounded-lg font-medium transition-colors cursor-pointer shrink-0 ${
                   isSelected
                     ? 'bg-emerald-700 text-white'
-                    : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+                    : 'bg-zinc-100 dark:bg-slate-800 text-zinc-600 dark:text-slate-300 hover:bg-zinc-200 dark:hover:bg-slate-700'
                 }`}
               >
                 {formatKategoriLabel(kat.nama)} ({kat.jumlahProduk})
@@ -883,7 +883,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
               setKategoriModalSuccess('');
               setShowManageKategoriModal(true);
             }}
-            className="px-2.5 py-1 rounded-lg font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors cursor-pointer shrink-0 flex items-center space-x-1"
+            className="px-2.5 py-1 rounded-lg font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/70 transition-colors cursor-pointer shrink-0 flex items-center space-x-1"
           >
             <Plus className="w-3 h-3" />
             <span>Kategori Baru</span>
@@ -961,29 +961,29 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
       </datalist>
 
       {/* Main Table */}
-      <div className="bg-white rounded-xl border border-zinc-200 shadow-2xs overflow-hidden">
-        <div className="p-3 bg-zinc-50 border-b border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-          <span className="font-semibold text-zinc-700">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 shadow-2xs overflow-hidden">
+        <div className="p-3 bg-zinc-50 dark:bg-slate-800/60 border-b border-zinc-200 dark:border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <span className="font-semibold text-zinc-700 dark:text-slate-200">
             Menampilkan {filteredProducts.length} dari {produkList.length} Produk
           </span>
-          <span className="text-[11px] text-zinc-500">
+          <span className="text-[11px] text-zinc-500 dark:text-slate-400">
             Centang produk untuk pindah kategori massal, atau klik <strong>Edit Produk</strong> untuk ubah rincian satuan
           </span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left border-collapse">
-            <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-600 font-semibold uppercase tracking-wider text-[10px]">
+            <thead className="bg-zinc-50 dark:bg-slate-800/60 border-b border-zinc-200 dark:border-slate-700/80 text-zinc-600 dark:text-slate-300 font-semibold uppercase tracking-wider text-[10px]">
               <tr>
                 <th className="py-3 pl-4 pr-2 w-9">
                   <button
                     type="button"
                     onClick={toggleSelectAllFiltered}
-                    className="text-zinc-500 hover:text-emerald-700 flex items-center justify-center cursor-pointer"
+                    className="text-zinc-500 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-300 flex items-center justify-center cursor-pointer"
                     title="Pilih semua produk yang ditampilkan"
                   >
                     {allFilteredSelected ? (
-                      <CheckSquare className="w-4 h-4 text-emerald-700" />
+                      <CheckSquare className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
                     ) : (
                       <Square className="w-4 h-4" />
                     )}
@@ -998,10 +998,10 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                 <th className="py-3 px-4 text-right">HARGA REKANAN</th>
                 <th className="py-3 px-3 text-center">STOK GUDANG</th>
                 <th className="py-3 px-3 text-center">STATUS</th>
-                <th className="py-3 px-4 text-center font-bold text-zinc-800">AKSI</th>
+                <th className="py-3 px-4 text-center font-bold text-zinc-800 dark:text-slate-100">AKSI</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100 text-zinc-800">
+            <tbody className="divide-y divide-zinc-100 dark:divide-slate-800 text-zinc-800 dark:text-slate-100">
               {filteredProducts.length === 0 ? (
                 <tr>
                   <td colSpan={11} className="py-10 text-center text-zinc-400">
@@ -1025,7 +1025,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                     <tr
                       key={p.kode}
                       className={`transition-colors ${
-                        isChecked ? 'bg-emerald-50/60' : 'hover:bg-zinc-50/80'
+                        isChecked ? 'bg-emerald-50/60 dark:bg-emerald-950/40' : 'hover:bg-zinc-50/80 dark:hover:bg-slate-800/80'
                       }`}
                     >
                       {/* Checkbox */}
@@ -1033,10 +1033,10 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                         <button
                           type="button"
                           onClick={() => toggleSelectKode(p.kode)}
-                          className="text-zinc-400 hover:text-emerald-700 flex items-center justify-center cursor-pointer"
+                          className="text-zinc-400 hover:text-emerald-700 dark:hover:text-emerald-300 flex items-center justify-center cursor-pointer"
                         >
                           {isChecked ? (
-                            <CheckSquare className="w-4 h-4 text-emerald-700" />
+                            <CheckSquare className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
                           ) : (
                             <Square className="w-4 h-4" />
                           )}
@@ -1045,21 +1045,21 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
 
                       {/* Kode */}
                       <td className="py-3 px-3">
-                        <span className="font-mono font-bold text-zinc-900 bg-zinc-100 px-2 py-0.5 rounded border border-zinc-200">
+                        <span className="font-mono font-bold text-zinc-900 dark:text-slate-100 bg-zinc-100 dark:bg-slate-800 px-2 py-0.5 rounded border border-zinc-200 dark:border-slate-700/80">
                           {p.kode}
                         </span>
                       </td>
 
                       {/* Kategori */}
                       <td className="py-3 px-3">
-                        <span className="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-zinc-100 text-zinc-800 border border-zinc-200">
+                        <span className="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-zinc-100 dark:bg-slate-800 text-zinc-800 dark:text-slate-100 border border-zinc-200 dark:border-slate-700/80">
                           {formatKategoriLabel(katNorm)}
                         </span>
                       </td>
 
                       {/* Nama Produk */}
                       <td className="py-3 px-4">
-                        <div className="font-semibold text-zinc-900">{p.nama}</div>
+                        <div className="font-semibold text-zinc-900 dark:text-slate-100">{p.nama}</div>
                         {katMeta?.deskripsi && (
                           <div className="text-[10px] text-zinc-400 truncate max-w-xs">
                             {katMeta.deskripsi}
@@ -1068,42 +1068,42 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                       </td>
 
                       {/* Satuan */}
-                      <td className="py-3 px-3 font-medium text-zinc-600">{p.satuan}</td>
+                      <td className="py-3 px-3 font-medium text-zinc-600 dark:text-slate-300">{p.satuan}</td>
 
                       {/* HPP Modal */}
-                      <td className="py-3 px-4 text-right text-zinc-600 font-mono tabular-nums">
+                      <td className="py-3 px-4 text-right text-zinc-600 dark:text-slate-300 font-mono tabular-nums">
                         {formatRupiah(p.hargaBeli)}
                       </td>
 
                       {/* Harga Jual Kasir */}
                       <td className="py-3 px-4 text-right">
-                        <div className="font-bold text-emerald-800 font-mono tabular-nums">
+                        <div className="font-bold text-emerald-800 dark:text-emerald-300 font-mono tabular-nums">
                           {formatRupiah(p.hargaJual)}
                         </div>
                         {marginRp > 0 && (
-                          <div className="text-[10px] text-emerald-600 font-medium tabular-nums">
+                          <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium tabular-nums">
                             +{Math.round(marginPct)}% margin
                           </div>
                         )}
                       </td>
 
                       {/* Harga Rekanan */}
-                      <td className="py-3 px-4 text-right font-mono tabular-nums text-zinc-700">
+                      <td className="py-3 px-4 text-right font-mono tabular-nums text-zinc-700 dark:text-slate-200">
                         {formatRupiah(p.hargaKhususRekanan || p.hargaJual)}
                       </td>
 
                       {/* Stok Gudang */}
                       <td className="py-3 px-3 text-center">
                         {isProdukTanpaStok(p, serverKategoriList) ? (
-                          <span className="text-[11px] font-semibold text-sky-700 whitespace-nowrap">
+                          <span className="text-[11px] font-semibold text-sky-700 dark:text-sky-300 whitespace-nowrap">
                             Tanpa Stok (Seperti Alat)
                           </span>
                         ) : stokItem ? (
                           <span
                             className={`font-mono font-bold px-2 py-0.5 rounded tabular-nums ${
                               stokItem.stok <= stokItem.minimum
-                                ? 'bg-rose-50 text-rose-800 border border-rose-200'
-                                : 'bg-zinc-100 text-zinc-800'
+                                ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800/70'
+                                : 'bg-zinc-100 dark:bg-slate-800 text-zinc-800 dark:text-slate-100'
                             }`}
                           >
                             {stokItem.stok} {p.satuan}
@@ -1118,8 +1118,8 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                         <span
                           className={`text-[10px] font-semibold px-2 py-0.5 rounded ${
                             p.status === 'AKTIF'
-                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                              : 'bg-zinc-100 text-zinc-600 border border-zinc-200'
+                              ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70'
+                              : 'bg-zinc-100 dark:bg-slate-800 text-zinc-600 dark:text-slate-300 border border-zinc-200 dark:border-slate-700/80'
                           }`}
                         >
                           {p.status}
@@ -1141,10 +1141,10 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                           <button
                             type="button"
                             onClick={() => setProductToDelete(p)}
-                            className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-xs transition-colors cursor-pointer"
+                            className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/70 font-semibold text-xs transition-colors cursor-pointer"
                             title={`Hapus produk ${p.nama}`}
                           >
-                            <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                            <Trash2 className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
                             <span>Hapus</span>
                           </button>
                         </div>
@@ -1163,7 +1163,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
       {/* ======================================================== */}
       {showManageKategoriModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden border border-zinc-200 my-6">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden border border-zinc-200 dark:border-slate-700/80 my-6">
             <div className="p-4 sm:p-5 bg-zinc-900 text-white flex items-center justify-between">
               <div className="flex items-center space-x-3">
                 <div className="w-9 h-9 rounded-xl bg-emerald-600/20 border border-emerald-500/40 flex items-center justify-center">
@@ -1189,15 +1189,15 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
 
             <div className="p-5 space-y-5 text-xs max-h-[82vh] overflow-y-auto">
               {kategoriModalSuccess && (
-                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-900 flex items-center justify-between">
+                <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 rounded-xl text-emerald-900 dark:text-emerald-200 flex items-center justify-between">
                   <div className="flex items-center space-x-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                     <span className="font-medium">{kategoriModalSuccess}</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setKategoriModalSuccess('')}
-                    className="text-emerald-700 font-bold ml-2 cursor-pointer"
+                    className="text-emerald-700 dark:text-emerald-300 font-bold ml-2 cursor-pointer"
                   >
                     ✕
                   </button>
@@ -1205,15 +1205,15 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
               )}
 
               {kategoriModalError && (
-                <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-900 flex items-center justify-between">
+                <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-xl text-rose-900 dark:text-rose-200 flex items-center justify-between">
                   <div className="flex items-center space-x-2">
-                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                    <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                     <span className="font-medium">{kategoriModalError}</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setKategoriModalError('')}
-                    className="text-rose-700 font-bold ml-2 cursor-pointer"
+                    className="text-rose-700 dark:text-rose-300 font-bold ml-2 cursor-pointer"
                   >
                     ✕
                   </button>
@@ -1223,16 +1223,16 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
               {/* Form Tambah Kategori Baru */}
               <form
                 onSubmit={handleAddCustomKategori}
-                className="p-4 bg-zinc-50 border border-zinc-200 rounded-xl space-y-3"
+                className="p-4 bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 rounded-xl space-y-3"
               >
-                <div className="font-bold text-zinc-900 flex items-center space-x-1.5">
-                  <Plus className="w-4 h-4 text-emerald-700" />
+                <div className="font-bold text-zinc-900 dark:text-slate-100 flex items-center space-x-1.5">
+                  <Plus className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
                   <span>Tambah Kategori Baru</span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                   <div className="sm:col-span-5">
-                    <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                    <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                       Nama Kategori <span className="text-rose-500">*</span>
                     </label>
                     <input
@@ -1244,11 +1244,11 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                         setNewKategoriNama(v);
                         if (isKategoriAlatNonStok(v)) setNewKategoriTanpaStok(true);
                       }}
-                      className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg font-semibold text-zinc-900 focus:ring-1 focus:ring-emerald-600"
+                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-zinc-300 dark:border-slate-700 rounded-lg font-semibold text-zinc-900 dark:text-slate-100 focus:ring-1 focus:ring-emerald-600"
                     />
                   </div>
                   <div className="sm:col-span-5">
-                    <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                    <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                       Keterangan Singkat <span className="text-zinc-400 font-normal">(Opsional)</span>
                     </label>
                     <input
@@ -1256,7 +1256,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                       placeholder="Contoh: Pasir, koral, bata, sewa unit..."
                       value={newKategoriDeskripsi}
                       onChange={(e) => setNewKategoriDeskripsi(e.target.value)}
-                      className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-zinc-700 focus:ring-1 focus:ring-emerald-600"
+                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-zinc-300 dark:border-slate-700 rounded-lg text-zinc-700 dark:text-slate-200 focus:ring-1 focus:ring-emerald-600"
                     />
                   </div>
                   <div className="sm:col-span-2 flex items-end">
@@ -1271,17 +1271,17 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                 </div>
 
                 <div className="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold text-zinc-700">
+                  <span className="text-[11px] font-semibold text-zinc-700 dark:text-slate-200">
                     Pendefinisian Stok Default Kategori Ini:
                   </span>
-                  <div className="inline-flex rounded-lg border border-zinc-300 p-0.5 bg-white">
+                  <div className="inline-flex rounded-lg border border-zinc-300 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-900">
                     <button
                       type="button"
                       onClick={() => setNewKategoriTanpaStok(false)}
                       className={`px-3 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
                         !newKategoriTanpaStok
                           ? 'bg-emerald-700 text-white'
-                          : 'text-zinc-600 hover:text-zinc-900'
+                          : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
                       }`}
                     >
                       Memerlukan Stok Gudang
@@ -1292,7 +1292,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                       className={`px-3 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
                         newKategoriTanpaStok
                           ? 'bg-sky-700 text-white'
-                          : 'text-zinc-600 hover:text-zinc-900'
+                          : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
                       }`}
                     >
                       Tanpa Stok (Seperti Alat)
@@ -1304,26 +1304,26 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
               {/* Daftar Kategori Saat Ini */}
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-zinc-800">
+                  <span className="font-bold text-zinc-800 dark:text-slate-100">
                     Daftar Kategori Saat Ini ({allCategories.length})
                   </span>
-                  <span className="text-[11px] text-zinc-500">
+                  <span className="text-[11px] text-zinc-500 dark:text-slate-400">
                     Mengubah nama kategori otomatis memperbarui seluruh produk di dalamnya
                   </span>
                 </div>
 
-                <div className="border border-zinc-200 rounded-xl divide-y divide-zinc-100 overflow-hidden">
+                <div className="border border-zinc-200 dark:border-slate-700/80 rounded-xl divide-y divide-zinc-100 dark:divide-slate-800 overflow-hidden">
                   {allCategories.map((kat) => {
                     const isRenaming = renamingTarget === kat.nama;
                     const isDeleting = deletingTarget?.nama === kat.nama;
 
                     return (
-                      <div key={kat.nama} className="p-3 bg-white hover:bg-zinc-50/60 transition-colors">
+                      <div key={kat.nama} className="p-3 bg-white dark:bg-slate-900 hover:bg-zinc-50/60 dark:hover:bg-slate-800/80 transition-colors">
                         {isRenaming ? (
                           <div className="space-y-2.5">
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                               <div>
-                                <label className="block text-[10px] font-semibold text-zinc-500 mb-0.5">
+                                <label className="block text-[10px] font-semibold text-zinc-500 dark:text-slate-400 mb-0.5">
                                   Nama Kategori Baru
                                 </label>
                                 <input
@@ -1331,11 +1331,11 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                                   autoFocus
                                   value={renameValue}
                                   onChange={(e) => setRenameValue(e.target.value)}
-                                  className="w-full px-2.5 py-1.5 border border-emerald-500 rounded-lg font-bold text-zinc-900"
+                                  className="w-full px-2.5 py-1.5 border border-emerald-500 rounded-lg font-bold text-zinc-900 dark:text-slate-100"
                                 />
                               </div>
                               <div>
-                                <label className="block text-[10px] font-semibold text-zinc-500 mb-0.5">
+                                <label className="block text-[10px] font-semibold text-zinc-500 dark:text-slate-400 mb-0.5">
                                   Keterangan
                                 </label>
                                 <input
@@ -1343,19 +1343,19 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                                   value={renameDescValue}
                                   onChange={(e) => setRenameDescValue(e.target.value)}
                                   placeholder="Keterangan kategori (opsional)"
-                                  className="w-full px-2.5 py-1.5 border border-zinc-300 rounded-lg text-zinc-700"
+                                  className="w-full px-2.5 py-1.5 border border-zinc-300 dark:border-slate-700 rounded-lg text-zinc-700 dark:text-slate-200"
                                 />
                               </div>
                             </div>
                             <div className="flex items-center justify-between">
-                              <span className="text-[11px] text-amber-700 font-medium">
+                              <span className="text-[11px] text-amber-700 dark:text-amber-300 font-medium">
                                 {kat.jumlahProduk} produk dalam kategori "{formatKategoriLabel(kat.nama)}" akan ikut diperbarui.
                               </span>
                               <div className="flex items-center space-x-2">
                                 <button
                                   type="button"
                                   onClick={() => setRenamingTarget(null)}
-                                  className="px-2.5 py-1 rounded-lg border border-zinc-200 text-zinc-600 hover:bg-zinc-100 cursor-pointer"
+                                  className="px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-slate-700/80 text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 cursor-pointer"
                                 >
                                   Batal
                                 </button>
@@ -1371,13 +1371,13 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                             </div>
                           </div>
                         ) : isDeleting ? (
-                          <div className="bg-rose-50 border border-rose-200 rounded-lg p-3 space-y-2.5">
-                            <div className="font-semibold text-rose-900">
+                          <div className="bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-lg p-3 space-y-2.5">
+                            <div className="font-semibold text-rose-900 dark:text-rose-200">
                               Hapus kategori "{formatKategoriLabel(kat.nama)}"?
                             </div>
                             {kat.jumlahProduk > 0 ? (
                               <div className="space-y-1.5">
-                                <p className="text-[11px] text-rose-800">
+                                <p className="text-[11px] text-rose-800 dark:text-rose-300">
                                   Terdapat <strong>{kat.jumlahProduk} produk</strong> pada kategori ini. Ketik atau pilih kategori tujuan untuk memindahkan produk tersebut:
                                 </p>
                                 <input
@@ -1386,11 +1386,11 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                                   value={fallbackKategoriOnDelete}
                                   onChange={(e) => setFallbackKategoriOnDelete(e.target.value)}
                                   placeholder="Kategori pengganti (contoh: LAINNYA)"
-                                  className="w-full sm:w-72 px-2.5 py-1.5 bg-white border border-rose-300 rounded-lg font-semibold text-zinc-900"
+                                  className="w-full sm:w-72 px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-rose-300 dark:border-rose-700/80 rounded-lg font-semibold text-zinc-900 dark:text-slate-100"
                                 />
                               </div>
                             ) : (
-                              <p className="text-[11px] text-rose-700">
+                              <p className="text-[11px] text-rose-700 dark:text-rose-300">
                                 Kategori ini kosong (0 produk) dan dapat dihapus langsung.
                               </p>
                             )}
@@ -1398,7 +1398,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                               <button
                                 type="button"
                                 onClick={() => setDeletingTarget(null)}
-                                className="px-2.5 py-1 rounded-lg bg-white border border-zinc-300 text-zinc-700 cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-zinc-300 dark:border-slate-700 text-zinc-700 dark:text-slate-200 cursor-pointer"
                               >
                                 Batal
                               </button>
@@ -1419,18 +1419,18 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                           <div className="flex items-center justify-between gap-3">
                             <div className="min-w-0">
                               <div className="flex items-center space-x-2">
-                                <span className="font-bold text-zinc-900">
+                                <span className="font-bold text-zinc-900 dark:text-slate-100">
                                   {formatKategoriLabel(kat.nama)}
                                 </span>
-                                <span className="text-[11px] text-zinc-500 font-mono tabular-nums">
+                                <span className="text-[11px] text-zinc-500 dark:text-slate-400 font-mono tabular-nums">
                                   · {kat.jumlahProduk} produk ·{' '}
-                                  <span className={kat.tanpaStok ? 'text-sky-700 font-semibold' : 'text-emerald-700 font-semibold'}>
+                                  <span className={kat.tanpaStok ? 'text-sky-700 dark:text-sky-300 font-semibold' : 'text-emerald-700 dark:text-emerald-300 font-semibold'}>
                                     {kat.tanpaStok ? 'Tanpa Stok' : 'Memerlukan Stok'}
                                   </span>
                                 </span>
                               </div>
                               {kat.deskripsi && (
-                                <p className="text-[11px] text-zinc-500 mt-0.5 truncate">
+                                <p className="text-[11px] text-zinc-500 dark:text-slate-400 mt-0.5 truncate">
                                   {kat.deskripsi}
                                 </p>
                               )}
@@ -1445,7 +1445,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                                   setRenameValue(formatKategoriLabel(kat.nama));
                                   setRenameDescValue(kat.deskripsi || '');
                                 }}
-                                className="px-2.5 py-1 rounded-lg border border-zinc-200 hover:bg-zinc-100 text-zinc-700 font-medium flex items-center space-x-1 cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-slate-700/80 hover:bg-zinc-100 dark:hover:bg-slate-800 text-zinc-700 dark:text-slate-200 font-medium flex items-center space-x-1 cursor-pointer"
                               >
                                 <Pencil className="w-3 h-3" />
                                 <span>Ubah Nama</span>
@@ -1460,7 +1460,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                                     other ? formatKategoriLabel(other.nama) : 'LAINNYA'
                                   );
                                 }}
-                                className="p-1.5 rounded-lg border border-zinc-200 hover:bg-rose-50 hover:border-rose-200 text-zinc-500 hover:text-rose-600 cursor-pointer"
+                                className="p-1.5 rounded-lg border border-zinc-200 dark:border-slate-700/80 hover:bg-rose-50 dark:hover:bg-rose-950/60 hover:border-rose-200 dark:hover:border-rose-800/70 text-zinc-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 cursor-pointer"
                                 title="Hapus kategori"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -1474,7 +1474,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                 </div>
               </div>
 
-              <div className="flex justify-end pt-2 border-t border-zinc-200">
+              <div className="flex justify-end pt-2 border-t border-zinc-200 dark:border-slate-700/80">
                 <button
                   type="button"
                   onClick={() => setShowManageKategoriModal(false)}
@@ -1493,7 +1493,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
       {/* ======================================================== */}
       {editingProduk && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden border border-zinc-200 my-6">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden border border-zinc-200 dark:border-slate-700/80 my-6">
             <div className="p-4 sm:p-5 bg-zinc-900 text-white flex items-center justify-between">
               <div className="flex items-center space-x-3">
                 <div className="w-10 h-10 rounded-xl bg-amber-500/20 flex items-center justify-center border border-amber-400/30">
@@ -1521,16 +1521,16 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
             </div>
 
             <form onSubmit={handleUpdate} className="p-5 sm:p-6 space-y-4 text-xs max-h-[82vh] overflow-y-auto">
-              <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-950 flex items-start space-x-2.5">
-                <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-                <p className="text-[11px] text-amber-900 leading-relaxed">
+              <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 rounded-xl text-amber-950 dark:text-amber-200 flex items-start space-x-2.5">
+                <Info className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
+                <p className="text-[11px] text-amber-900 dark:text-amber-200 leading-relaxed">
                   Anda dapat <strong>mengetik langsung kategori baru</strong> sesuai data riil perusahaan atau memilih dari kategori yang sudah ada di bawah kolom input.
                 </p>
               </div>
 
               {errorMsg && (
-                <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 flex items-center space-x-2 font-semibold">
-                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-xl text-rose-800 dark:text-rose-300 flex items-center space-x-2 font-semibold">
+                  <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                   <span>{errorMsg}</span>
                 </div>
               )}
@@ -1538,25 +1538,25 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
               {/* Row 1: Kode (Read-Only) & Status */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1">
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Kode Produk <span className="text-zinc-400 font-normal">(Permanen)</span>
                   </label>
                   <input
                     type="text"
                     disabled
                     value={formKode}
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-lg bg-zinc-100 font-mono text-zinc-500 font-bold cursor-not-allowed"
+                    className="w-full px-3 py-2 border border-zinc-200 dark:border-slate-700/80 rounded-lg bg-zinc-100 dark:bg-slate-800 font-mono text-zinc-500 dark:text-slate-400 font-bold cursor-not-allowed"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1">
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Status Produk <span className="text-rose-500">*</span>
                   </label>
                   <select
                     value={formStatus}
                     onChange={(e) => setFormStatus(e.target.value as 'AKTIF' | 'NONAKTIF')}
-                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-semibold focus:ring-1 focus:ring-emerald-600 bg-white"
+                    className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-semibold focus:ring-1 focus:ring-emerald-600 bg-white dark:bg-slate-900"
                   >
                     <option value="AKTIF">AKTIF (Tampil di Kasir &amp; Siap Dijual)</option>
                     <option value="NONAKTIF">NONAKTIF (Sembunyikan dari Kasir)</option>
@@ -1567,10 +1567,10 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
               {/* Row 2: Kategori Produk (Bebas Ketik Sendiri + Pilihan Cepat) */}
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="font-semibold text-zinc-700">
+                  <label className="font-semibold text-zinc-700 dark:text-slate-200">
                     Set Kategori Produk <span className="text-rose-500">*</span>
                   </label>
-                  <span className="text-[10px] text-emerald-700 font-semibold">
+                  <span className="text-[10px] text-emerald-700 dark:text-emerald-300 font-semibold">
                     Bisa input nama kategori baru atau pilih yang ada
                   </span>
                 </div>
@@ -1587,7 +1587,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                       setFormTanpaStok(true);
                     }
                   }}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-semibold text-zinc-900 focus:ring-1 focus:ring-emerald-600"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-semibold text-zinc-900 dark:text-slate-100 focus:ring-1 focus:ring-emerald-600"
                 />
                 {allCategories.length > 0 && (
                   <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
@@ -1606,7 +1606,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                           className={`text-[10px] px-2 py-0.5 rounded border transition-colors cursor-pointer ${
                             isMatch
                               ? 'bg-emerald-700 text-white border-emerald-700 font-bold'
-                              : 'bg-zinc-100 text-zinc-700 border-zinc-200 hover:bg-zinc-200'
+                              : 'bg-zinc-100 dark:bg-slate-800 text-zinc-700 dark:text-slate-200 border-zinc-200 dark:border-slate-700/80 hover:bg-zinc-200 dark:hover:bg-slate-700'
                           }`}
                         >
                           {label}
@@ -1618,12 +1618,12 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
               </div>
 
               {/* Row 2B: Opsi Pendefinisian Stok (Memerlukan Stok vs Tanpa Stok seperti Alat) */}
-              <div className="p-3 bg-zinc-50 border border-zinc-200 rounded-xl space-y-2">
+              <div className="p-3 bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 rounded-xl space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="font-semibold text-zinc-800">
+                  <label className="font-semibold text-zinc-800 dark:text-slate-100">
                     Pendefinisian Stok Produk <span className="text-rose-500">*</span>
                   </label>
-                  <span className="text-[10px] text-zinc-500">
+                  <span className="text-[10px] text-zinc-500 dark:text-slate-400">
                     Pilih apakah item ini memakai stok fisik gudang
                   </span>
                 </div>
@@ -1633,12 +1633,12 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                     onClick={() => setFormTanpaStok(false)}
                     className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
                       !formTanpaStok
-                        ? 'bg-emerald-50 border-emerald-600 text-emerald-950 ring-1 ring-emerald-600'
-                        : 'bg-white border-zinc-300 text-zinc-700 hover:bg-zinc-50'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-600 text-emerald-950 dark:text-emerald-200 ring-1 ring-emerald-600'
+                        : 'bg-white dark:bg-slate-900 border-zinc-300 dark:border-slate-700 text-zinc-700 dark:text-slate-200 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                     }`}
                   >
                     <div className="font-bold text-xs">Memerlukan Stok Gudang</div>
-                    <div className="text-[10px] text-zinc-500 mt-0.5">
+                    <div className="text-[10px] text-zinc-500 dark:text-slate-400 mt-0.5">
                       Stok bertambah saat kulakan dan berkurang otomatis saat terjual di Kasir.
                     </div>
                   </button>
@@ -1647,12 +1647,12 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                     onClick={() => setFormTanpaStok(true)}
                     className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
                       formTanpaStok
-                        ? 'bg-sky-50 border-sky-600 text-sky-950 ring-1 ring-sky-600'
-                        : 'bg-white border-zinc-300 text-zinc-700 hover:bg-zinc-50'
+                        ? 'bg-sky-50 dark:bg-sky-950/40 border-sky-600 text-sky-950 dark:text-sky-200 ring-1 ring-sky-600'
+                        : 'bg-white dark:bg-slate-900 border-zinc-300 dark:border-slate-700 text-zinc-700 dark:text-slate-200 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                     }`}
                   >
                     <div className="font-bold text-xs">Tanpa Stok (Seperti Kategori Alat)</div>
-                    <div className="text-[10px] text-zinc-500 mt-0.5">
+                    <div className="text-[10px] text-zinc-500 dark:text-slate-400 mt-0.5">
                       Langsung siap ditransaksikan di Kasir tanpa perlu stok fisik di gudang.
                     </div>
                   </button>
@@ -1661,7 +1661,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
 
               {/* Row 3: Nama Produk */}
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Nama Produk Lengkap <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -1670,13 +1670,13 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                   placeholder="Contoh: Beras Belitang / Pasir m2 / Sewa Exca"
                   value={formNama}
                   onChange={(e) => setFormNama(e.target.value)}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-semibold text-zinc-900 focus:ring-1 focus:ring-emerald-600"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-semibold text-zinc-900 dark:text-slate-100 focus:ring-1 focus:ring-emerald-600"
                 />
               </div>
 
               {/* Row 4: Satuan */}
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Satuan Produk <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -1685,7 +1685,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                   placeholder="Ketik satuan (Sak / Kg / Jam / Hari / Rit / Meter Kubik...)"
                   value={formSatuan}
                   onChange={(e) => setFormSatuan(e.target.value)}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-medium focus:ring-1 focus:ring-emerald-600"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-medium focus:ring-1 focus:ring-emerald-600"
                 />
                 <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
                   <span className="text-[10px] text-zinc-400">Pilihan cepat:</span>
@@ -1697,7 +1697,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                       className={`text-[10px] px-2 py-0.5 rounded border transition-colors cursor-pointer ${
                         formSatuan.toLowerCase() === st.toLowerCase()
                           ? 'bg-emerald-700 text-white border-emerald-700 font-bold'
-                          : 'bg-zinc-100 text-zinc-700 border-zinc-200 hover:bg-zinc-200'
+                          : 'bg-zinc-100 dark:bg-slate-800 text-zinc-700 dark:text-slate-200 border-zinc-200 dark:border-slate-700/80 hover:bg-zinc-200 dark:hover:bg-slate-700'
                       }`}
                     >
                       {st}
@@ -1709,7 +1709,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
               {/* Row 5: Harga Beli (HPP) & Harga Jual Kasir */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1">
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Harga Beli / HPP Modal <span className="text-zinc-400 font-normal">(Rp)</span>
                   </label>
                   <input
@@ -1718,15 +1718,15 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                     placeholder="0"
                     value={formHargaBeli}
                     onChange={(e) => setFormHargaBeli(e.target.value)}
-                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-mono tabular-nums text-zinc-800 focus:ring-1 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums text-zinc-800 dark:text-slate-100 focus:ring-1 focus:ring-emerald-600"
                   />
-                  <span className="text-[10px] text-zinc-500 mt-0.5 block tabular-nums">
+                  <span className="text-[10px] text-zinc-500 dark:text-slate-400 mt-0.5 block tabular-nums">
                     Preview: {formatRupiah(Number(formHargaBeli) || 0)}
                   </span>
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1">
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Harga Jual Kasir (Umum) <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -1736,9 +1736,9 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                     placeholder="0"
                     value={formHargaJual}
                     onChange={(e) => setFormHargaJual(e.target.value)}
-                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-mono tabular-nums font-bold text-emerald-900 focus:ring-1 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums font-bold text-emerald-900 dark:text-emerald-200 focus:ring-1 focus:ring-emerald-600"
                   />
-                  <span className="text-[10px] text-zinc-500 mt-0.5 block tabular-nums">
+                  <span className="text-[10px] text-zinc-500 dark:text-slate-400 mt-0.5 block tabular-nums">
                     Preview: {formatRupiah(Number(formHargaJual) || 0)}
                   </span>
                 </div>
@@ -1747,7 +1747,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
               {/* Row 6: Harga Khusus Rekanan & Minimum Stok */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1">
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Harga Khusus Rekanan / Mitra <span className="text-zinc-400 font-normal">(Rp)</span>
                   </label>
                   <input
@@ -1756,23 +1756,23 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                     placeholder="Kosongkan jika sama dengan harga umum"
                     value={formHargaRekanan}
                     onChange={(e) => setFormHargaRekanan(e.target.value)}
-                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-mono tabular-nums text-zinc-800 focus:ring-1 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums text-zinc-800 dark:text-slate-100 focus:ring-1 focus:ring-emerald-600"
                   />
                 </div>
 
                 {formTanpaStok ? (
-                  <div className="p-2.5 bg-sky-50 border border-sky-200 rounded-lg text-[11px] text-sky-900 flex items-start gap-2">
-                    <Info className="w-4 h-4 text-sky-700 shrink-0 mt-0.5" />
+                  <div className="p-2.5 bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70 rounded-lg text-[11px] text-sky-900 dark:text-sky-200 flex items-start gap-2">
+                    <Info className="w-4 h-4 text-sky-700 dark:text-sky-300 shrink-0 mt-0.5" />
                     <div>
                       <span className="font-bold block">Tanpa Stok (Seperti Kategori Alat)</span>
-                      <span className="text-sky-800">
+                      <span className="text-sky-800 dark:text-sky-300">
                         Produk ini tidak memerlukan stok gudang dan selalu siap ditransaksikan di Kasir.
                       </span>
                     </div>
                   </div>
                 ) : (
                   <div>
-                    <label className="block font-semibold text-zinc-700 mb-1">
+                    <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                       Batas Peringatan Stok Minimum <span className="text-zinc-400 font-normal">({formSatuan})</span>
                     </label>
                     <input
@@ -1780,25 +1780,25 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                       min="0"
                       value={formMinimum}
                       onChange={(e) => setFormMinimum(e.target.value)}
-                      className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-mono tabular-nums text-zinc-800 focus:ring-1 focus:ring-emerald-600"
+                      className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums text-zinc-800 dark:text-slate-100 focus:ring-1 focus:ring-emerald-600"
                     />
                   </div>
                 )}
               </div>
 
               {/* Live Margin Calculation Card */}
-              <div className="p-3 bg-zinc-50 border border-zinc-200 rounded-xl flex items-center justify-between text-xs">
+              <div className="p-3 bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 rounded-xl flex items-center justify-between text-xs">
                 <div>
-                  <span className="text-[11px] text-zinc-500 font-medium">Estimasi Margin Keuntungan Kasir:</span>
-                  <div className="font-bold text-zinc-900 tabular-nums">
+                  <span className="text-[11px] text-zinc-500 dark:text-slate-400 font-medium">Estimasi Margin Keuntungan Kasir:</span>
+                  <div className="font-bold text-zinc-900 dark:text-slate-100 tabular-nums">
                     {formatRupiah(Math.max(0, editMarginRp))} per {formSatuan || 'unit'}
                   </div>
                 </div>
                 <div className="text-right">
-                  <span className="text-[11px] text-zinc-500 font-medium">Persentase Margin:</span>
+                  <span className="text-[11px] text-zinc-500 dark:text-slate-400 font-medium">Persentase Margin:</span>
                   <div
                     className={`font-bold font-mono text-sm tabular-nums ${
-                      editMarginRp >= 0 ? 'text-emerald-700' : 'text-rose-700'
+                      editMarginRp >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'
                     }`}
                   >
                     {Math.round(editMarginPersen)}%
@@ -1807,11 +1807,11 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
               </div>
 
               {/* Action Buttons */}
-              <div className="flex items-center justify-end space-x-2.5 pt-4 border-t border-zinc-200">
+              <div className="flex items-center justify-end space-x-2.5 pt-4 border-t border-zinc-200 dark:border-slate-700/80">
                 <button
                   type="button"
                   onClick={() => setEditingProduk(null)}
-                  className="px-4 py-2 text-zinc-700 hover:bg-zinc-100 rounded-xl font-medium transition-colors cursor-pointer"
+                  className="px-4 py-2 text-zinc-700 dark:text-slate-200 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded-xl font-medium transition-colors cursor-pointer"
                 >
                   Batal
                 </button>
@@ -1843,7 +1843,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
       {/* ======================================================== */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden border border-zinc-200 my-6">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden border border-zinc-200 dark:border-slate-700/80 my-6">
             <div className="p-4 sm:p-5 bg-zinc-900 text-white flex items-center justify-between">
               <div className="flex items-center space-x-3">
                 <div className="w-10 h-10 rounded-xl bg-emerald-600/20 flex items-center justify-center border border-emerald-500/40">
@@ -1867,8 +1867,8 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
 
             <form onSubmit={handleCreate} className="p-5 sm:p-6 space-y-4 text-xs max-h-[82vh] overflow-y-auto">
               {errorMsg && (
-                <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 flex items-center space-x-2 font-semibold">
-                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-xl text-rose-800 dark:text-rose-300 flex items-center space-x-2 font-semibold">
+                  <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                   <span>{errorMsg}</span>
                 </div>
               )}
@@ -1876,7 +1876,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
               {/* Row 1: Kode Produk & Stok Awal */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1">
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Kode Produk <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -1885,30 +1885,30 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                     placeholder="PRD-036"
                     value={formKode}
                     onChange={(e) => setFormKode(e.target.value.toUpperCase())}
-                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-1 focus:ring-emerald-600 font-mono font-bold"
+                    className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-emerald-600 font-mono font-bold"
                   />
                   <span className="text-[10px] text-zinc-400 mt-0.5 block">Kode unik produk / jasa</span>
                 </div>
 
                 {formTanpaStok ? (
-                  <div className="p-2.5 bg-sky-50 border border-sky-200 rounded-lg text-[11px] text-sky-900 flex items-start gap-2">
-                    <Info className="w-4 h-4 text-sky-700 shrink-0 mt-0.5" />
+                  <div className="p-2.5 bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70 rounded-lg text-[11px] text-sky-900 dark:text-sky-200 flex items-start gap-2">
+                    <Info className="w-4 h-4 text-sky-700 dark:text-sky-300 shrink-0 mt-0.5" />
                     <div>
                       <span className="font-bold block">Tanpa Stok (Seperti Kategori Alat)</span>
-                      <span className="text-sky-800">
+                      <span className="text-sky-800 dark:text-sky-300">
                         Langsung siap ditransaksikan di Kasir tanpa perlu stok fisik di gudang.
                       </span>
                     </div>
                   </div>
                 ) : (
                   <div>
-                    <label className="block font-semibold text-zinc-700 mb-1">Stok Awal di Gudang</label>
+                    <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Stok Awal di Gudang</label>
                     <input
                       type="number"
                       min="0"
                       value={formStokAwal}
                       onChange={(e) => setFormStokAwal(e.target.value)}
-                      className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-1 focus:ring-emerald-600 font-mono tabular-nums"
+                      className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-emerald-600 font-mono tabular-nums"
                     />
                     <span className="text-[10px] text-zinc-400 mt-0.5 block">Jumlah fisik awal saat didaftarkan</span>
                   </div>
@@ -1918,10 +1918,10 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
               {/* Row 2: Set Kategori Produk (Bisa Input Nama Kategori Sendiri) */}
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="font-semibold text-zinc-700">
+                  <label className="font-semibold text-zinc-700 dark:text-slate-200">
                     Set Kategori Produk <span className="text-rose-500">*</span>
                   </label>
-                  <span className="text-[10px] text-emerald-700 font-semibold">
+                  <span className="text-[10px] text-emerald-700 dark:text-emerald-300 font-semibold">
                     Bisa input nama kategori baru atau pilih yang ada
                   </span>
                 </div>
@@ -1940,7 +1940,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                       setFormSatuan('Jam');
                     }
                   }}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-1 focus:ring-emerald-600 font-semibold text-zinc-900"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-emerald-600 font-semibold text-zinc-900 dark:text-slate-100"
                 />
                 {allCategories.length > 0 && (
                   <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
@@ -1963,7 +1963,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                           className={`text-[10px] px-2 py-0.5 rounded border transition-colors cursor-pointer ${
                             isMatch
                               ? 'bg-emerald-700 text-white border-emerald-700 font-bold'
-                              : 'bg-zinc-100 text-zinc-700 border-zinc-200 hover:bg-zinc-200'
+                              : 'bg-zinc-100 dark:bg-slate-800 text-zinc-700 dark:text-slate-200 border-zinc-200 dark:border-slate-700/80 hover:bg-zinc-200 dark:hover:bg-slate-700'
                           }`}
                         >
                           {label}
@@ -1975,12 +1975,12 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
               </div>
 
               {/* Row 2B: Opsi Pendefinisian Stok (Memerlukan Stok vs Tanpa Stok seperti Kategori Alat) */}
-              <div className="p-3 bg-zinc-50 border border-zinc-200 rounded-xl space-y-2">
+              <div className="p-3 bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 rounded-xl space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="font-semibold text-zinc-800">
+                  <label className="font-semibold text-zinc-800 dark:text-slate-100">
                     Pendefinisian Stok Produk <span className="text-rose-500">*</span>
                   </label>
-                  <span className="text-[10px] text-zinc-500">
+                  <span className="text-[10px] text-zinc-500 dark:text-slate-400">
                     Atur kebutuhan stok untuk produk ini
                   </span>
                 </div>
@@ -1990,12 +1990,12 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                     onClick={() => setFormTanpaStok(false)}
                     className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
                       !formTanpaStok
-                        ? 'bg-emerald-50 border-emerald-600 text-emerald-950 ring-1 ring-emerald-600'
-                        : 'bg-white border-zinc-300 text-zinc-700 hover:bg-zinc-50'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-600 text-emerald-950 dark:text-emerald-200 ring-1 ring-emerald-600'
+                        : 'bg-white dark:bg-slate-900 border-zinc-300 dark:border-slate-700 text-zinc-700 dark:text-slate-200 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                     }`}
                   >
                     <div className="font-bold text-xs">Memerlukan Stok Gudang</div>
-                    <div className="text-[10px] text-zinc-500 mt-0.5">
+                    <div className="text-[10px] text-zinc-500 dark:text-slate-400 mt-0.5">
                       Stok dipantau di gudang, bertambah dari pembelian &amp; berkurang saat terjual.
                     </div>
                   </button>
@@ -2007,12 +2007,12 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                     }}
                     className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
                       formTanpaStok
-                        ? 'bg-sky-50 border-sky-600 text-sky-950 ring-1 ring-sky-600'
-                        : 'bg-white border-zinc-300 text-zinc-700 hover:bg-zinc-50'
+                        ? 'bg-sky-50 dark:bg-sky-950/40 border-sky-600 text-sky-950 dark:text-sky-200 ring-1 ring-sky-600'
+                        : 'bg-white dark:bg-slate-900 border-zinc-300 dark:border-slate-700 text-zinc-700 dark:text-slate-200 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                     }`}
                   >
                     <div className="font-bold text-xs">Tanpa Stok (Seperti Kategori Alat)</div>
-                    <div className="text-[10px] text-zinc-500 mt-0.5">
+                    <div className="text-[10px] text-zinc-500 dark:text-slate-400 mt-0.5">
                       Tidak memakai stok fisik (seperti Alat/Jasa) &amp; selalu siap dipakai di Kasir.
                     </div>
                   </button>
@@ -2021,7 +2021,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
 
               {/* Row 3: Nama Produk */}
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Nama Produk / Layanan <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -2034,13 +2034,13 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                   }
                   value={formNama}
                   onChange={(e) => setFormNama(e.target.value)}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-1 focus:ring-emerald-600 font-semibold"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-emerald-600 font-semibold"
                 />
               </div>
 
               {/* Row 4: Satuan */}
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Satuan Transaksi <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -2049,7 +2049,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                   placeholder="Ketik satuan sendiri (Jam / Hari / Rit / Sak / Kg...)"
                   value={formSatuan}
                   onChange={(e) => setFormSatuan(e.target.value)}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-1 focus:ring-emerald-600 font-medium"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-emerald-600 font-medium"
                 />
                 <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
                   <span className="text-[10px] text-zinc-400">Pilihan cepat:</span>
@@ -2061,7 +2061,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                       className={`text-[10px] px-2 py-0.5 rounded border transition-colors cursor-pointer ${
                         formSatuan.toLowerCase() === st.toLowerCase()
                           ? 'bg-emerald-700 text-white border-emerald-700 font-bold'
-                          : 'bg-zinc-100 text-zinc-700 border-zinc-200 hover:bg-zinc-200'
+                          : 'bg-zinc-100 dark:bg-slate-800 text-zinc-700 dark:text-slate-200 border-zinc-200 dark:border-slate-700/80 hover:bg-zinc-200 dark:hover:bg-slate-700'
                       }`}
                     >
                       {st}
@@ -2073,7 +2073,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
               {/* Row 5: Harga Beli & Harga Jual */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1">
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     {formTanpaStok
                       ? 'Modal Operasional Dasar (Opsional, Rp)'
                       : 'Harga Beli / HPP Modal (Rp)'}
@@ -2084,12 +2084,12 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                     placeholder="0"
                     value={formHargaBeli}
                     onChange={(e) => setFormHargaBeli(e.target.value)}
-                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-mono tabular-nums focus:ring-1 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums focus:ring-1 focus:ring-emerald-600"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1">
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     {formTanpaStok
                       ? 'Tarif Sewa / Harga Kasir (Umum)'
                       : 'Harga Jual Kasir (Umum)'}{' '}
@@ -2102,7 +2102,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                     placeholder="0"
                     value={formHargaJual}
                     onChange={(e) => setFormHargaJual(e.target.value)}
-                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-mono tabular-nums font-bold text-emerald-900 focus:ring-1 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums font-bold text-emerald-900 dark:text-emerald-200 focus:ring-1 focus:ring-emerald-600"
                   />
                 </div>
               </div>
@@ -2110,37 +2110,37 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
               {/* Row 6: Harga Rekanan & Minimum Stok */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1">Harga Khusus Rekanan / Mitra (Rp)</label>
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Harga Khusus Rekanan / Mitra (Rp)</label>
                   <input
                     type="number"
                     min="0"
                     placeholder="Kosongkan jika sama dengan harga umum"
                     value={formHargaRekanan}
                     onChange={(e) => setFormHargaRekanan(e.target.value)}
-                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-mono tabular-nums focus:ring-1 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums focus:ring-1 focus:ring-emerald-600"
                   />
                 </div>
 
                 {!formTanpaStok && (
                   <div>
-                    <label className="block font-semibold text-zinc-700 mb-1">Peringatan Minimum Stok ({formSatuan})</label>
+                    <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Peringatan Minimum Stok ({formSatuan})</label>
                     <input
                       type="number"
                       min="0"
                       value={formMinimum}
                       onChange={(e) => setFormMinimum(e.target.value)}
-                      className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-mono tabular-nums focus:ring-1 focus:ring-emerald-600"
+                      className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums focus:ring-1 focus:ring-emerald-600"
                     />
                   </div>
                 )}
               </div>
 
               {/* Action Buttons */}
-              <div className="flex items-center justify-end space-x-2.5 pt-4 border-t border-zinc-200">
+              <div className="flex items-center justify-end space-x-2.5 pt-4 border-t border-zinc-200 dark:border-slate-700/80">
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 text-zinc-600 hover:bg-zinc-100 rounded-xl font-medium transition-colors cursor-pointer"
+                  className="px-4 py-2 text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded-xl font-medium transition-colors cursor-pointer"
                 >
                   Batal
                 </button>
@@ -2160,7 +2160,7 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
       {/* Modal Konfirmasi Hapus Produk */}
       {productToDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-rose-200">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-rose-200 dark:border-rose-800/70">
             <div className="p-4 bg-rose-600 text-white font-bold text-sm flex items-center justify-between">
               <div className="flex items-center space-x-2">
                 <Trash2 className="w-4 h-4" />
@@ -2174,24 +2174,24 @@ export const MasterProdukView: React.FC<Props> = ({ produkList, stokList = [], o
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="p-5 space-y-4 text-xs text-zinc-700">
+            <div className="p-5 space-y-4 text-xs text-zinc-700 dark:text-slate-200">
               <p>
                 Apakah Anda yakin ingin menghapus produk ini dari database master dan stok toko?
               </p>
-              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl space-y-1">
-                <div className="font-bold text-sm text-rose-900">{productToDelete.nama}</div>
-                <div className="font-mono text-[11px] text-zinc-600">Kode: {productToDelete.kode} · Satuan: {productToDelete.satuan}</div>
-                <div className="text-[11px] text-zinc-600">Kategori: {productToDelete.kategori} · Harga Jual: {formatRupiah(productToDelete.hargaJual || 0)}</div>
+              <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-xl space-y-1">
+                <div className="font-bold text-sm text-rose-900 dark:text-rose-200">{productToDelete.nama}</div>
+                <div className="font-mono text-[11px] text-zinc-600 dark:text-slate-300">Kode: {productToDelete.kode} · Satuan: {productToDelete.satuan}</div>
+                <div className="text-[11px] text-zinc-600 dark:text-slate-300">Kategori: {productToDelete.kategori} · Harga Jual: {formatRupiah(productToDelete.hargaJual || 0)}</div>
               </div>
-              <p className="text-[11px] text-zinc-500">
+              <p className="text-[11px] text-zinc-500 dark:text-slate-400">
                 Setelah dihapus, produk tidak akan muncul lagi di kasir penjualan, master produk, maupun kartu stok gudang.
               </p>
-              <div className="flex items-center justify-end space-x-2 pt-2 border-t border-zinc-100">
+              <div className="flex items-center justify-end space-x-2 pt-2 border-t border-zinc-100 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setProductToDelete(null)}
                   disabled={deletingProduct}
-                  className="px-4 py-2 text-zinc-600 hover:bg-zinc-100 rounded-xl font-medium transition-colors cursor-pointer"
+                  className="px-4 py-2 text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded-xl font-medium transition-colors cursor-pointer"
                 >
                   Batal
                 </button>

@@ -264,7 +264,7 @@ export const ExportLaporanPdfModal: React.FC<ExportLaporanPdfModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/70 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-zinc-200 overflow-hidden my-auto">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-3xl w-full shadow-2xl border border-zinc-200 dark:border-slate-700/80 overflow-hidden my-auto">
         {/* Modal Header */}
         <div className="px-5 py-4 bg-zinc-900 text-white flex items-center justify-between border-b border-zinc-800">
           <div className="flex items-center space-x-3">
@@ -293,16 +293,16 @@ export const ExportLaporanPdfModal: React.FC<ExportLaporanPdfModalProps> = ({
         {/* Modal Body */}
         <div className="p-5 space-y-5 max-h-[78vh] overflow-y-auto">
           {archiveError && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start space-x-2">
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-300 text-xs flex items-start space-x-2">
+              <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
               <span>{archiveError}</span>
             </div>
           )}
 
           {/* 1. Pilih Cakupan Periode Laporan */}
           <div className="space-y-2.5">
-            <label className="text-xs font-bold text-zinc-800 uppercase tracking-wider flex items-center space-x-1.5">
-              <Calendar className="w-3.5 h-3.5 text-cyan-700" />
+            <label className="text-xs font-bold text-zinc-800 dark:text-slate-100 uppercase tracking-wider flex items-center space-x-1.5">
+              <Calendar className="w-3.5 h-3.5 text-cyan-700 dark:text-cyan-300" />
               <span>1. Pilih Jenis &amp; Periode Laporan PDF</span>
             </label>
 
@@ -315,12 +315,12 @@ export const ExportLaporanPdfModal: React.FC<ExportLaporanPdfModalProps> = ({
                 }}
                 className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                   scopeMode === 'BULANAN_AUDIT'
-                    ? 'border-cyan-700 bg-cyan-50/70 ring-1 ring-cyan-700'
-                    : 'border-zinc-200 bg-white hover:bg-zinc-50'
+                    ? 'border-cyan-700 bg-cyan-50/70 dark:bg-cyan-950/40 ring-1 ring-cyan-700'
+                    : 'border-zinc-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                 }`}
               >
-                <div className="text-xs font-bold text-zinc-900">Laporan Bulanan</div>
-                <div className="text-[11px] text-zinc-500 mt-0.5">
+                <div className="text-xs font-bold text-zinc-900 dark:text-slate-100">Laporan Bulanan</div>
+                <div className="text-[11px] text-zinc-500 dark:text-slate-400 mt-0.5">
                   Standar arsip fisik bulanan &amp; pemeriksaan audit eksternal
                 </div>
               </button>
@@ -330,12 +330,12 @@ export const ExportLaporanPdfModal: React.FC<ExportLaporanPdfModalProps> = ({
                 onClick={() => setScopeMode('SESUAI_FILTER_SAAT_INI')}
                 className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                   scopeMode === 'SESUAI_FILTER_SAAT_INI'
-                    ? 'border-cyan-700 bg-cyan-50/70 ring-1 ring-cyan-700'
-                    : 'border-zinc-200 bg-white hover:bg-zinc-50'
+                    ? 'border-cyan-700 bg-cyan-50/70 dark:bg-cyan-950/40 ring-1 ring-cyan-700'
+                    : 'border-zinc-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                 }`}
               >
-                <div className="text-xs font-bold text-zinc-900">Sesuai Tabel Saat Ini</div>
-                <div className="text-[11px] text-zinc-500 mt-0.5">
+                <div className="text-xs font-bold text-zinc-900 dark:text-slate-100">Sesuai Tabel Saat Ini</div>
+                <div className="text-[11px] text-zinc-500 dark:text-slate-400 mt-0.5">
                   Ekspor persis {currentFilteredTransactions.length} baris yang sedang difilter di layar
                 </div>
               </button>
@@ -348,12 +348,12 @@ export const ExportLaporanPdfModal: React.FC<ExportLaporanPdfModalProps> = ({
                 }}
                 className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                   scopeMode === 'RENTANG_TANGGAL'
-                    ? 'border-cyan-700 bg-cyan-50/70 ring-1 ring-cyan-700'
-                    : 'border-zinc-200 bg-white hover:bg-zinc-50'
+                    ? 'border-cyan-700 bg-cyan-50/70 dark:bg-cyan-950/40 ring-1 ring-cyan-700'
+                    : 'border-zinc-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                 }`}
               >
-                <div className="text-xs font-bold text-zinc-900">Rentang Tanggal</div>
-                <div className="text-[11px] text-zinc-500 mt-0.5">
+                <div className="text-xs font-bold text-zinc-900 dark:text-slate-100">Rentang Tanggal</div>
+                <div className="text-[11px] text-zinc-500 dark:text-slate-400 mt-0.5">
                   Pilih tanggal awal s/d akhir untuk audit mingguan atau kuartalan
                 </div>
               </button>
@@ -361,15 +361,15 @@ export const ExportLaporanPdfModal: React.FC<ExportLaporanPdfModalProps> = ({
 
             {/* Sub-selector for BULANAN_AUDIT */}
             {scopeMode === 'BULANAN_AUDIT' && (
-              <div className="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                  <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Bulan Laporan Audit
                   </label>
                   <select
                     value={bulan}
                     onChange={(e) => setBulan(e.target.value)}
-                    className="w-full text-xs font-semibold border border-zinc-300 rounded-lg px-3 py-2 bg-white text-zinc-900 focus:outline-hidden focus:ring-1 focus:ring-cyan-600"
+                    className="w-full text-xs font-semibold border border-zinc-300 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-cyan-600"
                   >
                     {Object.entries(NAMA_BULAN_INDO).map(([kode, nama]) => (
                       <option key={kode} value={kode}>
@@ -379,13 +379,13 @@ export const ExportLaporanPdfModal: React.FC<ExportLaporanPdfModalProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                  <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Tahun Buku
                   </label>
                   <select
                     value={tahun}
                     onChange={(e) => setTahun(e.target.value)}
-                    className="w-full text-xs font-mono font-bold border border-zinc-300 rounded-lg px-3 py-2 bg-white text-zinc-900 focus:outline-hidden focus:ring-1 focus:ring-cyan-600"
+                    className="w-full text-xs font-mono font-bold border border-zinc-300 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-cyan-600"
                   >
                     {yearOptions.map((y) => (
                       <option key={y} value={y}>
@@ -399,27 +399,27 @@ export const ExportLaporanPdfModal: React.FC<ExportLaporanPdfModalProps> = ({
 
             {/* Sub-selector for RENTANG_TANGGAL */}
             {scopeMode === 'RENTANG_TANGGAL' && (
-              <div className="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                  <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Dari Tanggal
                   </label>
                   <input
                     type="date"
                     value={startDateIso}
                     onChange={(e) => setStartDateIso(e.target.value)}
-                    className="w-full text-xs font-mono border border-zinc-300 rounded-lg px-3 py-2 bg-white text-zinc-900 focus:outline-hidden focus:ring-1 focus:ring-cyan-600"
+                    className="w-full text-xs font-mono border border-zinc-300 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-cyan-600"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                  <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Sampai Tanggal
                   </label>
                   <input
                     type="date"
                     value={endDateIso}
                     onChange={(e) => setEndDateIso(e.target.value)}
-                    className="w-full text-xs font-mono border border-zinc-300 rounded-lg px-3 py-2 bg-white text-zinc-900 focus:outline-hidden focus:ring-1 focus:ring-cyan-600"
+                    className="w-full text-xs font-mono border border-zinc-300 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-cyan-600"
                   />
                 </div>
               </div>
@@ -427,25 +427,25 @@ export const ExportLaporanPdfModal: React.FC<ExportLaporanPdfModalProps> = ({
 
             {/* Info for SESUAI_FILTER_SAAT_INI */}
             {scopeMode === 'SESUAI_FILTER_SAAT_INI' && (
-              <div className="p-3 rounded-xl bg-zinc-50 border border-zinc-200 text-xs text-zinc-700 flex items-center justify-between">
+              <div className="p-3 rounded-xl bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 text-xs text-zinc-700 dark:text-slate-200 flex items-center justify-between">
                 <div>
-                  <span className="font-semibold text-zinc-900">Periode Aktif:</span> {currentPeriodLabel}
+                  <span className="font-semibold text-zinc-900 dark:text-slate-100">Periode Aktif:</span> {currentPeriodLabel}
                   <span className="text-zinc-400 mx-1.5">•</span>
-                  <span className="text-zinc-600">{currentFilterSummary}</span>
+                  <span className="text-zinc-600 dark:text-slate-300">{currentFilterSummary}</span>
                 </div>
               </div>
             )}
           </div>
 
           {/* 2. Pratinjau Ringkasan Data yang Akan Diekspor */}
-          <div className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-3.5 space-y-2.5">
+          <div className="rounded-xl border border-zinc-200 dark:border-slate-700/80 bg-zinc-50/70 dark:bg-slate-800/60 p-3.5 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-zinc-800 flex items-center space-x-1.5">
-                <FileText className="w-3.5 h-3.5 text-cyan-700" />
+              <span className="text-xs font-bold text-zinc-800 dark:text-slate-100 flex items-center space-x-1.5">
+                <FileText className="w-3.5 h-3.5 text-cyan-700 dark:text-cyan-300" />
                 <span>Pratinjau Ikhtisar Data Dokumen PDF</span>
               </span>
               {loadingArchive && scopeMode !== 'SESUAI_FILTER_SAAT_INI' && (
-                <span className="inline-flex items-center space-x-1 text-[11px] text-cyan-700 font-semibold">
+                <span className="inline-flex items-center space-x-1 text-[11px] text-cyan-700 dark:text-cyan-300 font-semibold">
                   <RefreshCw className="w-3 h-3 animate-spin" />
                   <span>Memuat arsip...</span>
                 </span>
@@ -453,33 +453,33 @@ export const ExportLaporanPdfModal: React.FC<ExportLaporanPdfModalProps> = ({
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div className="bg-white p-2.5 rounded-lg border border-zinc-200">
-                <div className="text-[10px] font-semibold text-zinc-500 uppercase">Baris Jurnal</div>
-                <div className="text-sm font-black font-mono tabular-nums text-zinc-900 mt-0.5">
+              <div className="bg-white dark:bg-slate-900 p-2.5 rounded-lg border border-zinc-200 dark:border-slate-700/80">
+                <div className="text-[10px] font-semibold text-zinc-500 dark:text-slate-400 uppercase">Baris Jurnal</div>
+                <div className="text-sm font-black font-mono tabular-nums text-zinc-900 dark:text-slate-100 mt-0.5">
                   {previewMetrics.count} Transaksi
                 </div>
               </div>
-              <div className="bg-white p-2.5 rounded-lg border border-emerald-200">
-                <div className="text-[10px] font-semibold text-emerald-700 uppercase flex items-center space-x-1">
+              <div className="bg-white dark:bg-slate-900 p-2.5 rounded-lg border border-emerald-200 dark:border-emerald-800/70">
+                <div className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 uppercase flex items-center space-x-1">
                   <ArrowDownLeft className="w-3 h-3" />
                   <span>Uang Masuk</span>
                 </div>
-                <div className="text-sm font-black font-mono tabular-nums text-emerald-700 mt-0.5">
+                <div className="text-sm font-black font-mono tabular-nums text-emerald-700 dark:text-emerald-300 mt-0.5">
                   +{formatRupiah(previewMetrics.masuk)}
                 </div>
               </div>
-              <div className="bg-white p-2.5 rounded-lg border border-rose-200">
-                <div className="text-[10px] font-semibold text-rose-700 uppercase flex items-center space-x-1">
+              <div className="bg-white dark:bg-slate-900 p-2.5 rounded-lg border border-rose-200 dark:border-rose-800/70">
+                <div className="text-[10px] font-semibold text-rose-700 dark:text-rose-300 uppercase flex items-center space-x-1">
                   <ArrowUpRight className="w-3 h-3" />
                   <span>Uang Keluar</span>
                 </div>
-                <div className="text-sm font-black font-mono tabular-nums text-rose-700 mt-0.5">
+                <div className="text-sm font-black font-mono tabular-nums text-rose-700 dark:text-rose-300 mt-0.5">
                   -{formatRupiah(previewMetrics.keluar)}
                 </div>
               </div>
-              <div className="bg-white p-2.5 rounded-lg border border-blue-200">
-                <div className="text-[10px] font-semibold text-blue-700 uppercase">Arus Kas Bersih</div>
-                <div className="text-sm font-black font-mono tabular-nums text-blue-800 mt-0.5">
+              <div className="bg-white dark:bg-slate-900 p-2.5 rounded-lg border border-blue-200 dark:border-blue-800/70">
+                <div className="text-[10px] font-semibold text-blue-700 dark:text-blue-300 uppercase">Arus Kas Bersih</div>
+                <div className="text-sm font-black font-mono tabular-nums text-blue-800 dark:text-blue-300 mt-0.5">
                   {previewMetrics.net >= 0 ? '+' : '-'}
                   {formatRupiah(Math.abs(previewMetrics.net))}
                 </div>
@@ -487,7 +487,7 @@ export const ExportLaporanPdfModal: React.FC<ExportLaporanPdfModalProps> = ({
             </div>
 
             {previewMetrics.count === 0 && !loadingArchive && (
-              <div className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+              <div className="text-[11px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 rounded-lg px-3 py-2">
                 Belum ada transaksi tercatat pada periode ini. Anda tetap dapat mengunduh PDF sebagai{' '}
                 <span className="font-bold">Laporan Nihil</span> resmi untuk kelengkapan arsip bulanan.
               </div>
@@ -495,21 +495,21 @@ export const ExportLaporanPdfModal: React.FC<ExportLaporanPdfModalProps> = ({
           </div>
 
           {/* 3. Pengaturan Tata Letak & Struktur Audit */}
-          <div className="space-y-3 pt-1 border-t border-zinc-200">
-            <div className="text-xs font-bold text-zinc-800 uppercase tracking-wider flex items-center space-x-1.5">
-              <SlidersHorizontal className="w-3.5 h-3.5 text-cyan-700" />
+          <div className="space-y-3 pt-1 border-t border-zinc-200 dark:border-slate-700/80">
+            <div className="text-xs font-bold text-zinc-800 dark:text-slate-100 uppercase tracking-wider flex items-center space-x-1.5">
+              <SlidersHorizontal className="w-3.5 h-3.5 text-cyan-700 dark:text-cyan-300" />
               <span>2. Format Kertas &amp; Kelengkapan Audit</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Orientasi Kertas A4
                 </label>
                 <select
                   value={orientation}
                   onChange={(e) => setOrientation(e.target.value as 'landscape' | 'portrait')}
-                  className="w-full text-xs border border-zinc-300 rounded-lg px-3 py-2 bg-white text-zinc-800 focus:outline-hidden focus:ring-1 focus:ring-cyan-600"
+                  className="w-full text-xs border border-zinc-300 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-900 text-zinc-800 dark:text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-cyan-600"
                 >
                   <option value="landscape">A4 Landscape / Mendatar (Rekomendasi Tabel Audit Lengkap)</option>
                   <option value="portrait">A4 Portrait / Tegak (Ringkas untuk Map Binder)</option>
@@ -517,13 +517,13 @@ export const ExportLaporanPdfModal: React.FC<ExportLaporanPdfModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Urutan Kronologi Jurnal
                 </label>
                 <select
                   value={sortOrder}
                   onChange={(e) => setSortOrder(e.target.value as 'ASC' | 'DESC')}
-                  className="w-full text-xs border border-zinc-300 rounded-lg px-3 py-2 bg-white text-zinc-800 focus:outline-hidden focus:ring-1 focus:ring-cyan-600"
+                  className="w-full text-xs border border-zinc-300 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-900 text-zinc-800 dark:text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-cyan-600"
                 >
                   <option value="ASC">Kronologis Tanggal Awal s/d Akhir (Standar Pembukuan &amp; Audit)</option>
                   <option value="DESC">Transaksi Terbaru ke Terlama</option>
@@ -532,22 +532,22 @@ export const ExportLaporanPdfModal: React.FC<ExportLaporanPdfModalProps> = ({
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
-              <label className="inline-flex items-center space-x-2 text-xs text-zinc-700 cursor-pointer select-none">
+              <label className="inline-flex items-center space-x-2 text-xs text-zinc-700 dark:text-slate-200 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={includeRekapKategoriRekening}
                   onChange={(e) => setIncludeRekapKategoriRekening(e.target.checked)}
-                  className="rounded border-zinc-300 text-cyan-700 focus:ring-cyan-600"
+                  className="rounded border-zinc-300 dark:border-slate-700 text-cyan-700 dark:text-cyan-300 focus:ring-cyan-600"
                 />
                 <span>Sertakan Tabel Ringkasan Kategori &amp; Mutasi Rekening</span>
               </label>
 
-              <label className="inline-flex items-center space-x-2 text-xs text-zinc-700 cursor-pointer select-none">
+              <label className="inline-flex items-center space-x-2 text-xs text-zinc-700 dark:text-slate-200 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={includeTandaTangan}
                   onChange={(e) => setIncludeTandaTangan(e.target.checked)}
-                  className="rounded border-zinc-300 text-cyan-700 focus:ring-cyan-600"
+                  className="rounded border-zinc-300 dark:border-slate-700 text-cyan-700 dark:text-cyan-300 focus:ring-cyan-600"
                 />
                 <span>Sertakan Kolom Tanda Tangan Pengesahan &amp; Auditor</span>
               </label>
@@ -556,15 +556,15 @@ export const ExportLaporanPdfModal: React.FC<ExportLaporanPdfModalProps> = ({
 
           {/* 4. Pejabat Penandatangan (Opsional) */}
           {includeTandaTangan && (
-            <div className="space-y-2.5 pt-2 border-t border-zinc-200">
-              <div className="text-xs font-bold text-zinc-800 uppercase tracking-wider flex items-center space-x-1.5">
-                <UserCheck className="w-3.5 h-3.5 text-cyan-700" />
+            <div className="space-y-2.5 pt-2 border-t border-zinc-200 dark:border-slate-700/80">
+              <div className="text-xs font-bold text-zinc-800 dark:text-slate-100 uppercase tracking-wider flex items-center space-x-1.5">
+                <UserCheck className="w-3.5 h-3.5 text-cyan-700 dark:text-cyan-300" />
                 <span>3. Nama Pejabat Pengesahan (Opsional untuk Arsip Cetak)</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block text-[11px] font-medium text-zinc-600 mb-1">
+                  <label className="block text-[11px] font-medium text-zinc-600 dark:text-slate-300 mb-1">
                     Staf Keuangan / Kasir
                   </label>
                   <input
@@ -572,11 +572,11 @@ export const ExportLaporanPdfModal: React.FC<ExportLaporanPdfModalProps> = ({
                     value={namaStafKeuangan}
                     onChange={(e) => setNamaStafKeuangan(e.target.value)}
                     placeholder="Kosongkan untuk garis ttd..."
-                    className="w-full text-xs border border-zinc-300 rounded-lg px-2.5 py-1.5 text-zinc-800 placeholder-zinc-400 focus:outline-hidden focus:ring-1 focus:ring-cyan-600"
+                    className="w-full text-xs border border-zinc-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-zinc-800 dark:text-slate-100 placeholder-zinc-400 dark:placeholder-slate-500 focus:outline-hidden focus:ring-1 focus:ring-cyan-600"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-zinc-600 mb-1">
+                  <label className="block text-[11px] font-medium text-zinc-600 dark:text-slate-300 mb-1">
                     Pemeriksa / Auditor
                   </label>
                   <input
@@ -584,11 +584,11 @@ export const ExportLaporanPdfModal: React.FC<ExportLaporanPdfModalProps> = ({
                     value={namaPemeriksaAudit}
                     onChange={(e) => setNamaPemeriksaAudit(e.target.value)}
                     placeholder="Kosongkan untuk garis ttd..."
-                    className="w-full text-xs border border-zinc-300 rounded-lg px-2.5 py-1.5 text-zinc-800 placeholder-zinc-400 focus:outline-hidden focus:ring-1 focus:ring-cyan-600"
+                    className="w-full text-xs border border-zinc-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-zinc-800 dark:text-slate-100 placeholder-zinc-400 dark:placeholder-slate-500 focus:outline-hidden focus:ring-1 focus:ring-cyan-600"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-zinc-600 mb-1">
+                  <label className="block text-[11px] font-medium text-zinc-600 dark:text-slate-300 mb-1">
                     Direktur / Pimpinan
                   </label>
                   <input
@@ -596,7 +596,7 @@ export const ExportLaporanPdfModal: React.FC<ExportLaporanPdfModalProps> = ({
                     value={namaPimpinan}
                     onChange={(e) => setNamaPimpinan(e.target.value)}
                     placeholder="Nama Direktur..."
-                    className="w-full text-xs border border-zinc-300 rounded-lg px-2.5 py-1.5 text-zinc-800 placeholder-zinc-400 focus:outline-hidden focus:ring-1 focus:ring-cyan-600"
+                    className="w-full text-xs border border-zinc-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-zinc-800 dark:text-slate-100 placeholder-zinc-400 dark:placeholder-slate-500 focus:outline-hidden focus:ring-1 focus:ring-cyan-600"
                   />
                 </div>
               </div>
@@ -605,9 +605,9 @@ export const ExportLaporanPdfModal: React.FC<ExportLaporanPdfModalProps> = ({
 
           {/* Confirmation Banner after Download */}
           {lastExportResult && (
-            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs text-emerald-900">
+            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 flex items-center justify-between text-xs text-emerald-900 dark:text-emerald-200">
               <div className="flex items-center space-x-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <span>
                   Dokumen <span className="font-mono font-bold">{lastExportResult.fileName}</span> (
                   {lastExportResult.totalRows} baris jurnal) berhasil diunduh.
@@ -618,11 +618,11 @@ export const ExportLaporanPdfModal: React.FC<ExportLaporanPdfModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="px-5 py-3.5 bg-zinc-50 border-t border-zinc-200 flex items-center justify-between gap-3">
+        <div className="px-5 py-3.5 bg-zinc-50 dark:bg-slate-800/60 border-t border-zinc-200 dark:border-slate-700/80 flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-lg border border-zinc-300 bg-white hover:bg-zinc-100 text-zinc-700 text-xs font-semibold transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-zinc-100 dark:hover:bg-slate-800 text-zinc-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
           >
             Tutup
           </button>

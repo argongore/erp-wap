@@ -175,7 +175,7 @@ export const InputKerjaHarianModal: React.FC<InputKerjaHarianModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4 overflow-y-auto">
-      <div className="bg-white border border-zinc-200 w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden text-zinc-900 flex flex-col max-h-[92vh] animate-in fade-in">
+      <div className="bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-700/80 w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden text-zinc-900 dark:text-slate-100 flex flex-col max-h-[92vh] animate-in fade-in">
         {/* Modal Header */}
         <div className="p-4 bg-emerald-700 text-white flex items-center justify-between">
           <div className="flex items-center space-x-3">
@@ -200,8 +200,8 @@ export const InputKerjaHarianModal: React.FC<InputKerjaHarianModalProps> = ({
         {/* Modal Form */}
         <form onSubmit={handleSubmit} className="p-5 overflow-y-auto flex-1 space-y-4 text-xs">
           {errorMsg && (
-            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl flex items-center space-x-2">
-              <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600" />
+            <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-300 rounded-xl flex items-center space-x-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
               <span>{errorMsg}</span>
             </div>
           )}
@@ -209,13 +209,13 @@ export const InputKerjaHarianModal: React.FC<InputKerjaHarianModalProps> = ({
           {/* Row 1: Karyawan & Tanggal */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block font-bold text-zinc-700 mb-1">
+              <label className="block font-bold text-zinc-700 dark:text-slate-200 mb-1">
                 Pilih Karyawan Yang Bertugas <span className="text-rose-500">*</span>
               </label>
               <select
                 value={selectedKryId}
                 onChange={(e) => handleSelectEmployee(e.target.value)}
-                className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-xs font-semibold focus:ring-1 focus:ring-emerald-600"
+                className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-semibold focus:ring-1 focus:ring-emerald-600"
                 required
               >
                 {activeKaryawanList.map((k) => (
@@ -227,14 +227,14 @@ export const InputKerjaHarianModal: React.FC<InputKerjaHarianModalProps> = ({
             </div>
 
             <div>
-              <label className="block font-bold text-zinc-700 mb-1">
+              <label className="block font-bold text-zinc-700 dark:text-slate-200 mb-1">
                 Tanggal Kerja <span className="text-rose-500">*</span>
               </label>
               <input
                 type="date"
                 value={tanggalKerja}
                 onChange={(e) => setTanggalKerja(e.target.value)}
-                className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-xs font-mono font-bold focus:ring-1 focus:ring-emerald-600"
+                className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-mono font-bold focus:ring-1 focus:ring-emerald-600"
                 required
               />
             </div>
@@ -242,23 +242,23 @@ export const InputKerjaHarianModal: React.FC<InputKerjaHarianModalProps> = ({
 
           {/* Employee Status Card */}
           {activeKry && (
-            <div className="p-3 bg-zinc-50 border border-zinc-200 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="p-3 bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs">
               <div>
-                <span className="font-bold text-zinc-800">{activeKry.nama}</span>{' '}
-                <span className="text-[11px] text-zinc-500">
+                <span className="font-bold text-zinc-800 dark:text-slate-100">{activeKry.nama}</span>{' '}
+                <span className="text-[11px] text-zinc-500 dark:text-slate-400">
                   ({activeKry.jabatan} - Divisi: {activeKry.divisi || activeKry.departemen})
                 </span>
               </div>
               <div className="flex items-center space-x-3">
-                <span className="text-[11px] text-zinc-600">
+                <span className="text-[11px] text-zinc-600 dark:text-slate-300">
                   Hak Upah Berjalan:{' '}
-                  <strong className="text-emerald-700 font-mono">
+                  <strong className="text-emerald-700 dark:text-emerald-300 font-mono">
                     {formatRupiah(activeKry.totalUpahBelumDibayar)}
                   </strong>
                 </span>
-                <span className="text-[11px] text-zinc-600">
+                <span className="text-[11px] text-zinc-600 dark:text-slate-300">
                   Total Bon:{' '}
-                  <strong className="text-amber-700 font-mono">
+                  <strong className="text-amber-700 dark:text-amber-300 font-mono">
                     {formatRupiah(activeKry.totalBonKaryawan)}
                   </strong>
                 </span>
@@ -268,7 +268,7 @@ export const InputKerjaHarianModal: React.FC<InputKerjaHarianModalProps> = ({
 
           {/* Row 2: Divisi Penugasan Hari Ini */}
           <div className="space-y-1.5">
-            <label className="block font-bold text-zinc-700">
+            <label className="block font-bold text-zinc-700 dark:text-slate-200">
               Divisi Penugasan Hari Ini <span className="text-rose-500">*</span>
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -284,11 +284,11 @@ export const InputKerjaHarianModal: React.FC<InputKerjaHarianModalProps> = ({
                     }}
                     className={`p-2.5 rounded-xl border text-left flex items-start space-x-2 transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-emerald-50 border-emerald-600 text-emerald-900 shadow-2xs font-bold'
-                        : 'bg-white border-zinc-200 text-zinc-700 hover:bg-zinc-50'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-600 text-emerald-900 dark:text-emerald-200 shadow-2xs font-bold'
+                        : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 text-zinc-700 dark:text-slate-200 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                     }`}
                   >
-                    <Icon className={`w-4 h-4 shrink-0 mt-0.5 ${isSelected ? 'text-emerald-700' : 'text-zinc-500'}`} />
+                    <Icon className={`w-4 h-4 shrink-0 mt-0.5 ${isSelected ? 'text-emerald-700 dark:text-emerald-300' : 'text-zinc-500 dark:text-slate-400'}`} />
                     <div className="truncate">
                       <div className="text-xs truncate">{d.nama}</div>
                       <div className="text-[9px] font-mono opacity-70">{d.kodeRekening}</div>
@@ -304,11 +304,11 @@ export const InputKerjaHarianModal: React.FC<InputKerjaHarianModalProps> = ({
                 }}
                 className={`p-2.5 rounded-xl border text-left flex items-start space-x-2 transition-all cursor-pointer ${
                   isTanpaDivisi(divisi)
-                    ? 'bg-zinc-100 border-zinc-700 text-zinc-900 shadow-2xs font-bold'
-                    : 'bg-white border-zinc-200 text-zinc-700 hover:bg-zinc-50'
+                    ? 'bg-zinc-100 dark:bg-slate-800 border-zinc-700 text-zinc-900 dark:text-slate-100 shadow-2xs font-bold'
+                    : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 text-zinc-700 dark:text-slate-200 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                 }`}
               >
-                <Layers className={`w-4 h-4 shrink-0 mt-0.5 ${isTanpaDivisi(divisi) ? 'text-zinc-800' : 'text-zinc-500'}`} />
+                <Layers className={`w-4 h-4 shrink-0 mt-0.5 ${isTanpaDivisi(divisi) ? 'text-zinc-800 dark:text-slate-100' : 'text-zinc-500 dark:text-slate-400'}`} />
                 <div className="truncate">
                   <div className="text-xs truncate">⊘ Tanpa Divisi</div>
                   <div className="text-[9px] font-mono opacity-70">Non-Divisi</div>
@@ -320,7 +320,7 @@ export const InputKerjaHarianModal: React.FC<InputKerjaHarianModalProps> = ({
           {/* Row 3: Deskripsi "Hari ini kerja untuk apa" */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <label className="block font-bold text-zinc-700">
+              <label className="block font-bold text-zinc-700 dark:text-slate-200">
                 Hari Ini Sedang Bekerja Untuk Apa? <span className="text-rose-500">*</span>
               </label>
               <span className="text-[10px] text-zinc-400">Deskripsi pekerjaan spesifik</span>
@@ -331,7 +331,7 @@ export const InputKerjaHarianModal: React.FC<InputKerjaHarianModalProps> = ({
               placeholder="Contoh: Sortasi 20 ton gabah basah dari Mitra Tani, lembur pengeringan dryer..."
               value={tugasPekerjaan}
               onChange={(e) => setTugasPekerjaan(e.target.value)}
-              className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-xs focus:ring-1 focus:ring-emerald-600 font-medium"
+              className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs focus:ring-1 focus:ring-emerald-600 font-medium"
             />
             {/* Quick Presets */}
             <div className="flex flex-wrap items-center gap-1 text-[10px] pt-0.5">
@@ -341,7 +341,7 @@ export const InputKerjaHarianModal: React.FC<InputKerjaHarianModalProps> = ({
                   key={i}
                   type="button"
                   onClick={() => setTugasPekerjaan(preset)}
-                  className="px-2 py-0.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 rounded-md transition-colors cursor-pointer truncate max-w-[200px]"
+                  className="px-2 py-0.5 bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-200 dark:hover:bg-slate-700 text-zinc-700 dark:text-slate-200 rounded-md transition-colors cursor-pointer truncate max-w-[200px]"
                 >
                   {preset}
                 </button>
@@ -350,20 +350,20 @@ export const InputKerjaHarianModal: React.FC<InputKerjaHarianModalProps> = ({
           </div>
 
           {/* Row 4: Upah Dinamis (Tidak Baku / Fleksibel) */}
-          <div className="p-3.5 bg-emerald-50/60 border border-emerald-200 rounded-xl space-y-3">
+          <div className="p-3.5 bg-emerald-50/60 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 rounded-xl space-y-3">
             <div className="flex items-center justify-between">
-              <span className="font-bold text-emerald-950 flex items-center space-x-1.5">
-                <DollarSign className="w-4 h-4 text-emerald-700" />
+              <span className="font-bold text-emerald-950 dark:text-emerald-200 flex items-center space-x-1.5">
+                <DollarSign className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
                 <span>Nominal Upah Kerja Harian (Fleksibel / Tidak Baku)</span>
               </span>
-              <span className="text-[10px] text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded font-semibold">
+              <span className="text-[10px] text-emerald-800 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/40 px-2 py-0.5 rounded font-semibold">
                 Dapat Diedit Bebas
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Upah Harian Pokok (Rp)
                 </label>
                 <input
@@ -373,15 +373,15 @@ export const InputKerjaHarianModal: React.FC<InputKerjaHarianModalProps> = ({
                   required
                   value={upahHarianInput}
                   onChange={(e) => setUpahHarianInput(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-mono font-bold focus:ring-1 focus:ring-emerald-600"
+                  className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-mono font-bold focus:ring-1 focus:ring-emerald-600"
                 />
-                <span className="text-[10px] text-zinc-500 mt-0.5 block">
+                <span className="text-[10px] text-zinc-500 dark:text-slate-400 mt-0.5 block">
                   Standar karyawan: {formatRupiah(defaultUpah)}
                 </span>
               </div>
 
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Uang Makan / Lembur / Bonus (Rp)
                 </label>
                 <input
@@ -390,17 +390,17 @@ export const InputKerjaHarianModal: React.FC<InputKerjaHarianModalProps> = ({
                   step="any"
                   value={uangMakanInput}
                   onChange={(e) => setUangMakanInput(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-mono font-bold focus:ring-1 focus:ring-emerald-600"
+                  className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-mono font-bold focus:ring-1 focus:ring-emerald-600"
                 />
-                <span className="text-[10px] text-zinc-500 mt-0.5 block">
+                <span className="text-[10px] text-zinc-500 dark:text-slate-400 mt-0.5 block">
                   Tambahan insentif harian
                 </span>
               </div>
             </div>
 
-            <div className="pt-2 border-t border-emerald-200/80 flex items-center justify-between">
-              <span className="font-semibold text-zinc-700 text-xs">Total Hak Upah Hari Ini:</span>
-              <span className="font-mono font-black text-emerald-800 text-base">
+            <div className="pt-2 border-t border-emerald-200/80 dark:border-emerald-800/70 flex items-center justify-between">
+              <span className="font-semibold text-zinc-700 dark:text-slate-200 text-xs">Total Hak Upah Hari Ini:</span>
+              <span className="font-mono font-black text-emerald-800 dark:text-emerald-300 text-base">
                 {formatRupiah(totalUpah)}
               </span>
             </div>
@@ -408,7 +408,7 @@ export const InputKerjaHarianModal: React.FC<InputKerjaHarianModalProps> = ({
 
           {/* Row 5: Pilihan Alur Penyelesaian Upah */}
           <div className="space-y-2">
-            <label className="block font-bold text-zinc-700">
+            <label className="block font-bold text-zinc-700 dark:text-slate-200">
               Pilih Alur Pembayaran Upah Harian:
             </label>
             <div className="grid grid-cols-2 gap-3">
@@ -417,15 +417,15 @@ export const InputKerjaHarianModal: React.FC<InputKerjaHarianModalProps> = ({
                 onClick={() => setModeBayar('CATAT_HAK_UPAH')}
                 className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                   modeBayar === 'CATAT_HAK_UPAH'
-                    ? 'bg-sky-50 border-sky-600 text-sky-950 font-bold shadow-2xs'
-                    : 'bg-white border-zinc-200 text-zinc-700 hover:bg-zinc-50'
+                    ? 'bg-sky-50 dark:bg-sky-950/40 border-sky-600 text-sky-950 dark:text-sky-200 font-bold shadow-2xs'
+                    : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 text-zinc-700 dark:text-slate-200 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                 }`}
               >
                 <div className="flex items-center space-x-2">
-                  <Receipt className="w-4 h-4 text-sky-700" />
+                  <Receipt className="w-4 h-4 text-sky-700 dark:text-sky-300" />
                   <span className="text-xs">Catat Hak Upah Berjalan</span>
                 </div>
-                <p className="text-[10px] text-zinc-500 font-normal mt-1 leading-tight">
+                <p className="text-[10px] text-zinc-500 dark:text-slate-400 font-normal mt-1 leading-tight">
                   Akumulasi ke buku rekap karyawan (belum cair). Nanti bisa disinkronkan &amp; dipotong bon.
                 </p>
               </button>
@@ -435,15 +435,15 @@ export const InputKerjaHarianModal: React.FC<InputKerjaHarianModalProps> = ({
                 onClick={() => setModeBayar('LANGSUNG_CAIR')}
                 className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                   modeBayar === 'LANGSUNG_CAIR'
-                    ? 'bg-emerald-50 border-emerald-600 text-emerald-950 font-bold shadow-2xs'
-                    : 'bg-white border-zinc-200 text-zinc-700 hover:bg-zinc-50'
+                    ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-600 text-emerald-950 dark:text-emerald-200 font-bold shadow-2xs'
+                    : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 text-zinc-700 dark:text-slate-200 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                 }`}
               >
                 <div className="flex items-center space-x-2">
-                  <Wallet className="w-4 h-4 text-emerald-700" />
+                  <Wallet className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
                   <span className="text-xs">Langsung Cairkan Hari Ini</span>
                 </div>
-                <p className="text-[10px] text-zinc-500 font-normal mt-1 leading-tight">
+                <p className="text-[10px] text-zinc-500 dark:text-slate-400 font-normal mt-1 leading-tight">
                   Potong kas divisi/kasir hari ini juga. Bisa langsung potong bon karyawan jika ada.
                 </p>
               </button>
@@ -452,20 +452,20 @@ export const InputKerjaHarianModal: React.FC<InputKerjaHarianModalProps> = ({
 
           {/* Direct Settlement Options */}
           {modeBayar === 'LANGSUNG_CAIR' && (
-            <div className="p-3.5 bg-amber-50/70 border border-amber-200 rounded-xl space-y-3">
-              <span className="font-bold text-amber-950 text-xs block">
+            <div className="p-3.5 bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 rounded-xl space-y-3">
+              <span className="font-bold text-amber-950 dark:text-amber-200 text-xs block">
                 Pengaturan Pencairan Kas &amp; Potong Bon:
               </span>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                  <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Rekening Pembayar Upah
                   </label>
                   <select
                     value={rekeningSumber}
                     onChange={(e) => setRekeningSumber(e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-semibold"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-semibold"
                   >
                     {validRekeningList.map((r) => (
                       <option key={r.kode} value={r.kode}>
@@ -479,13 +479,13 @@ export const InputKerjaHarianModal: React.FC<InputKerjaHarianModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                  <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Potong Bon Karyawan (Total Bon: {formatRupiah(totalBon)})
                   </label>
                   <select
                     value={persentasePotongKasbon}
                     onChange={(e) => setPersentasePotongKasbon(Number(e.target.value))}
-                    className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-semibold"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-semibold"
                     disabled={totalBon <= 0}
                   >
                     <option value={0}>0% (Tanpa Potongan)</option>
@@ -499,11 +499,11 @@ export const InputKerjaHarianModal: React.FC<InputKerjaHarianModalProps> = ({
           )}
 
           {/* Action Buttons */}
-          <div className="flex justify-end space-x-2 pt-3 border-t border-zinc-200">
+          <div className="flex justify-end space-x-2 pt-3 border-t border-zinc-200 dark:border-slate-700/80">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-zinc-600 hover:bg-zinc-100 rounded-lg font-semibold transition-colors cursor-pointer"
+              className="px-4 py-2 text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded-lg font-semibold transition-colors cursor-pointer"
             >
               Batal
             </button>

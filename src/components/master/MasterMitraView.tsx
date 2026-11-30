@@ -566,12 +566,12 @@ export const MasterMitraView: React.FC<Props> = ({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <div className="flex items-center space-x-2">
-            <h1 className="text-xl font-bold text-zinc-900 tracking-tight">Master &amp; Rekap Mitra Bisnis</h1>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-sky-100 text-sky-800">
+            <h1 className="text-xl font-bold text-zinc-900 dark:text-slate-100 tracking-tight">Master &amp; Rekap Mitra Bisnis</h1>
+            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-sky-100 dark:bg-sky-900/40 text-sky-800 dark:text-sky-300">
               MODUL 4
             </span>
           </div>
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-zinc-500 dark:text-slate-400">
             Rekap lengkap posisi keuangan: hutang pembelian hasil bumi (titipan belum diambil) dan saldo bon mitra (barang + uang tunai)
           </p>
         </div>
@@ -579,10 +579,10 @@ export const MasterMitraView: React.FC<Props> = ({
         <div className="flex flex-wrap items-center gap-2 self-start">
           <button
             onClick={handleRefreshAll}
-            className="p-2 text-zinc-600 bg-white hover:bg-zinc-50 border border-zinc-300 rounded-lg shadow-2xs transition-colors cursor-pointer"
+            className="p-2 text-zinc-600 dark:text-slate-300 bg-white dark:bg-slate-900 hover:bg-zinc-50 dark:hover:bg-slate-800/80 border border-zinc-300 dark:border-slate-700 rounded-lg shadow-2xs transition-colors cursor-pointer"
             title="Segarkan Rekap Data"
           >
-            <RefreshCw className={`w-4 h-4 ${loadingRekap ? 'animate-spin text-sky-600' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${loadingRekap ? 'animate-spin text-sky-600 dark:text-sky-400' : ''}`} />
           </button>
 
           {/* Tombol Sinkronisasi Langsung ke Google Spreadsheet */}
@@ -599,10 +599,10 @@ export const MasterMitraView: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => handlePrintThermalList()}
-            className="flex items-center space-x-1.5 px-3 py-2 text-xs font-extrabold text-zinc-950 bg-amber-400 hover:bg-amber-300 border border-amber-500 rounded-lg shadow-xs transition-colors cursor-pointer"
+            className="flex items-center space-x-1.5 px-3 py-2 text-xs font-extrabold text-zinc-950 dark:text-slate-50 bg-amber-400 hover:bg-amber-300 border border-amber-500 rounded-lg shadow-xs transition-colors cursor-pointer"
             title="Cetak Daftar Piutang / Hutang Mitra ke Printer Thermal 80mm / 58mm"
           >
-            <Printer className="w-4 h-4 text-zinc-950" />
+            <Printer className="w-4 h-4 text-zinc-950 dark:text-slate-50" />
             <span>Thermal Piutang/Hutang</span>
           </button>
 
@@ -621,10 +621,10 @@ export const MasterMitraView: React.FC<Props> = ({
             <button
               type="button"
               onClick={onOpenDuplicateMerger}
-              className="flex items-center space-x-1.5 px-3 py-2 text-xs font-semibold text-zinc-800 bg-white hover:bg-zinc-50 border border-zinc-300 rounded-lg shadow-2xs transition-colors cursor-pointer"
+              className="flex items-center space-x-1.5 px-3 py-2 text-xs font-semibold text-zinc-800 dark:text-slate-100 bg-white dark:bg-slate-900 hover:bg-zinc-50 dark:hover:bg-slate-800/80 border border-zinc-300 dark:border-slate-700 rounded-lg shadow-2xs transition-colors cursor-pointer"
               title="Lacak dan satukan akun mitra yang namanya ganda atau salah ejaan (misal Wiwid vs Wiwit)"
             >
-              <Scale className="w-4 h-4 text-emerald-700" />
+              <Scale className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
               <span>Audit &amp; Gabung Nama Kembar</span>
             </button>
           )}
@@ -657,10 +657,10 @@ export const MasterMitraView: React.FC<Props> = ({
 
           <button
             onClick={() => setBersihkanNotaModalOpen(true)}
-            className="flex items-center space-x-1.5 px-3 py-2 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-300 rounded-lg shadow-xs transition-colors cursor-pointer"
+            className="flex items-center space-x-1.5 px-3 py-2 text-xs font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-300 dark:border-rose-700/80 rounded-lg shadow-xs transition-colors cursor-pointer"
             title="Bersihkan bukti nota lalu berdasarkan nama mitra atau rentang waktu"
           >
-            <Trash2 className="w-4 h-4 text-rose-600" />
+            <Trash2 className="w-4 h-4 text-rose-600 dark:text-rose-400" />
             <span>Bersihkan Bukti Nota</span>
           </button>
 
@@ -670,10 +670,10 @@ export const MasterMitraView: React.FC<Props> = ({
               setActionErrorMsg('');
               setShowResetGlobalModal(true);
             }}
-            className="flex items-center space-x-1.5 px-3 py-2 text-xs font-bold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded-lg shadow-xs transition-colors cursor-pointer"
+            className="flex items-center space-x-1.5 px-3 py-2 text-xs font-bold text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-300 dark:border-amber-700/80 rounded-lg shadow-xs transition-colors cursor-pointer"
             title="Kosongkan seluruh nominal saldo, piutang, bon, dan titipan mitra ke Rp 0"
           >
-            <RotateCcw className="w-4 h-4 text-amber-700" />
+            <RotateCcw className="w-4 h-4 text-amber-700 dark:text-amber-300" />
             <span>Kosongkan Saldo &amp; Bon</span>
           </button>
 
@@ -708,15 +708,15 @@ export const MasterMitraView: React.FC<Props> = ({
         <div
           className={`p-3 rounded-xl border text-xs flex items-center justify-between gap-3 animate-in fade-in ${
             supabaseFeedback.success
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-              : 'bg-rose-50 border-rose-200 text-rose-900'
+              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/70 text-emerald-900 dark:text-emerald-200'
+              : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/70 text-rose-900 dark:text-rose-200'
           }`}
         >
           <div className="flex items-center space-x-2">
             {supabaseFeedback.success ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
             ) : (
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
             )}
             <span className="font-semibold">{supabaseFeedback.message}</span>
           </div>
@@ -724,7 +724,7 @@ export const MasterMitraView: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => setSupabaseFeedback(null)}
-            className="text-zinc-400 hover:text-zinc-600 cursor-pointer text-xs p-1"
+            className="text-zinc-400 hover:text-zinc-600 dark:hover:text-slate-200 cursor-pointer text-xs p-1"
           >
             ✕
           </button>
@@ -732,17 +732,17 @@ export const MasterMitraView: React.FC<Props> = ({
       )}
 
       {/* Info Banner: Penyimpanan Cloud Supabase PostgreSQL */}
-      <div className="p-3 bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl text-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-        <div className="flex items-center space-x-2 text-emerald-950">
-          <Database className="w-4 h-4 text-emerald-600 shrink-0" />
+      <div className="p-3 bg-gradient-to-r from-emerald-50 dark:from-emerald-950/50 to-teal-50 dark:to-teal-950/50 border border-emerald-200 dark:border-emerald-800/70 rounded-xl text-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div className="flex items-center space-x-2 text-emerald-950 dark:text-emerald-200">
+          <Database className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
           <span>
             <strong>Cloud Database Supabase:</strong> Tabel{' '}
-            <code className="bg-white px-2 py-0.5 rounded border border-emerald-300 font-mono text-[11px] text-emerald-900 font-bold">
+            <code className="bg-white dark:bg-slate-900 px-2 py-0.5 rounded border border-emerald-300 dark:border-emerald-700/80 font-mono text-[11px] text-emerald-900 dark:text-emerald-200 font-bold">
               wijaya_agro_erp_state (PostgreSQL)
             </code>
           </span>
         </div>
-        <div className="text-[11px] text-emerald-800 font-medium">
+        <div className="text-[11px] text-emerald-800 dark:text-emerald-300 font-medium">
           Seluruh data 24 mitra riil, bukti nota fisik, dan saldo titip disinkronkan 24/7 ke Cloud.
         </div>
       </div>
@@ -752,21 +752,21 @@ export const MasterMitraView: React.FC<Props> = ({
         {/* Card 1: 1. Piutang (Mitra Berhutang) */}
         <div
           onClick={() => setViewModeMaster('REKAP_UANG_KITA')}
-          className="p-4 bg-white rounded-xl border border-amber-300 shadow-2xs space-y-1.5 min-w-0 overflow-hidden cursor-pointer hover:border-amber-500 transition-colors"
+          className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-amber-300 dark:border-amber-700/80 shadow-2xs space-y-1.5 min-w-0 overflow-hidden cursor-pointer hover:border-amber-500 transition-colors"
         >
           <div className="flex items-center justify-between gap-2 min-w-0">
-            <span className="text-[10px] font-bold text-amber-900 uppercase tracking-wider flex items-center space-x-1 min-w-0 truncate">
-              <HandCoins className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+            <span className="text-[10px] font-bold text-amber-900 dark:text-amber-200 uppercase tracking-wider flex items-center space-x-1 min-w-0 truncate">
+              <HandCoins className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300 shrink-0" />
               <span className="truncate">1. PIUTANG (MITRA BERHUTANG)</span>
             </span>
           </div>
           <p
-            className="text-xl font-black text-amber-950 font-mono tabular-nums truncate whitespace-nowrap"
+            className="text-xl font-black text-amber-950 dark:text-amber-200 font-mono tabular-nums truncate whitespace-nowrap"
             title={formatRupiah(totalPiutangAktifMitra)}
           >
             {formatRupiahSingkat(totalPiutangAktifMitra)}
           </p>
-          <p className="text-[11px] text-zinc-500 leading-tight">
+          <p className="text-[11px] text-zinc-500 dark:text-slate-400 leading-tight">
             {rekapData?.mitraPiutangAktifCount ?? rekapData?.mitraDenganBonCount ?? 0} mitra punya piutang aktif berjalan.
           </p>
         </div>
@@ -774,21 +774,21 @@ export const MasterMitraView: React.FC<Props> = ({
         {/* Card 2: 2. Hutang (PT Berhutang: Uang Titip & HB Titip) */}
         <div
           onClick={() => setViewModeMaster('REKAP_UANG_KITA')}
-          className="p-4 bg-white rounded-xl border border-purple-300 shadow-2xs space-y-1.5 min-w-0 overflow-hidden cursor-pointer hover:border-purple-500 transition-colors"
+          className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-purple-300 dark:border-purple-700/80 shadow-2xs space-y-1.5 min-w-0 overflow-hidden cursor-pointer hover:border-purple-500 transition-colors"
         >
           <div className="flex items-center justify-between gap-2 min-w-0">
-            <span className="text-[10px] font-bold text-purple-900 uppercase tracking-wider flex items-center space-x-1 min-w-0 truncate">
-              <Wheat className="w-3.5 h-3.5 text-purple-700 shrink-0" />
+            <span className="text-[10px] font-bold text-purple-900 dark:text-purple-200 uppercase tracking-wider flex items-center space-x-1 min-w-0 truncate">
+              <Wheat className="w-3.5 h-3.5 text-purple-700 dark:text-purple-300 shrink-0" />
               <span className="truncate">2. HUTANG (PT BERHUTANG)</span>
             </span>
           </div>
           <p
-            className="text-xl font-black text-purple-950 font-mono tabular-nums truncate whitespace-nowrap"
+            className="text-xl font-black text-purple-950 dark:text-purple-200 font-mono tabular-nums truncate whitespace-nowrap"
             title={formatRupiah(totalHutangKitaKeMitra)}
           >
             {formatRupiahSingkat(totalHutangKitaKeMitra)}
           </p>
-          <p className="text-[11px] text-zinc-500 leading-tight">
+          <p className="text-[11px] text-zinc-500 dark:text-slate-400 leading-tight">
             Termasuk Uang Titip &amp; HB Titip ({rekapData?.mitraDenganHutangTitipCount || 0} mitra).
           </p>
         </div>
@@ -796,17 +796,17 @@ export const MasterMitraView: React.FC<Props> = ({
         {/* Card 3: Total Rekening Mitra / Nota Supplier */}
         <div
           onClick={() => setViewModeMaster('REKAP_UANG_KITA')}
-          className="p-4 bg-white rounded-xl border border-emerald-300 shadow-2xs space-y-1.5 min-w-0 overflow-hidden cursor-pointer hover:border-emerald-500 transition-colors"
+          className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-emerald-300 dark:border-emerald-700/80 shadow-2xs space-y-1.5 min-w-0 overflow-hidden cursor-pointer hover:border-emerald-500 transition-colors"
         >
           <div className="flex items-center justify-between gap-2 min-w-0">
-            <span className="text-[10px] font-bold text-emerald-900 uppercase tracking-wider flex items-center space-x-1 min-w-0 truncate">
-              <Scale className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+            <span className="text-[10px] font-bold text-emerald-900 dark:text-emerald-200 uppercase tracking-wider flex items-center space-x-1 min-w-0 truncate">
+              <Scale className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300 shrink-0" />
               <span className="truncate">TOTAL REKENING MITRA / NOTA SUPPLIER</span>
             </span>
           </div>
           <p
             className={`text-xl font-black font-mono tabular-nums truncate whitespace-nowrap ${
-              totalRekeningMitraNotaSupplier >= 0 ? 'text-emerald-900' : 'text-purple-900'
+              totalRekeningMitraNotaSupplier >= 0 ? 'text-emerald-900 dark:text-emerald-200' : 'text-purple-900 dark:text-purple-200'
             }`}
             title={formatRupiah(totalRekeningMitraNotaSupplier)}
           >
@@ -814,7 +814,7 @@ export const MasterMitraView: React.FC<Props> = ({
               ? `-${formatRupiahSingkat(Math.abs(totalRekeningMitraNotaSupplier))}`
               : formatRupiahSingkat(totalRekeningMitraNotaSupplier)}
           </p>
-          <p className="text-[11px] text-zinc-500 leading-tight">
+          <p className="text-[11px] text-zinc-500 dark:text-slate-400 leading-tight">
             Rumus: Jumlah Piutang − Jumlah Hutang (Tanpa Ngunci).
           </p>
         </div>
@@ -822,35 +822,35 @@ export const MasterMitraView: React.FC<Props> = ({
         {/* Card 4: 3. Ngunci */}
         <div
           onClick={() => setViewModeMaster('KHUSUS_NOTA_NGUNCI')}
-          className="p-4 bg-white rounded-xl border border-rose-300 shadow-2xs space-y-1.5 min-w-0 overflow-hidden cursor-pointer hover:border-rose-500 transition-colors"
+          className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-rose-300 dark:border-rose-700/80 shadow-2xs space-y-1.5 min-w-0 overflow-hidden cursor-pointer hover:border-rose-500 transition-colors"
         >
           <div className="flex items-center justify-between gap-2 min-w-0">
-            <span className="text-[10px] font-bold text-rose-900 uppercase tracking-wider flex items-center space-x-1 min-w-0 truncate">
-              <Lock className="w-3.5 h-3.5 text-rose-700 shrink-0" />
+            <span className="text-[10px] font-bold text-rose-900 dark:text-rose-200 uppercase tracking-wider flex items-center space-x-1 min-w-0 truncate">
+              <Lock className="w-3.5 h-3.5 text-rose-700 dark:text-rose-300 shrink-0" />
               <span className="truncate">3. NGUNCI (TAK KEMBALI)</span>
             </span>
           </div>
           <p
-            className="text-xl font-black text-rose-800 font-mono tabular-nums truncate whitespace-nowrap"
+            className="text-xl font-black text-rose-800 dark:text-rose-300 font-mono tabular-nums truncate whitespace-nowrap"
             title={formatRupiah(totalNominalNotaNgunci)}
           >
             {formatRupiahSingkat(totalNominalNotaNgunci)}
           </p>
-          <p className="text-[11px] text-zinc-500 leading-tight">
+          <p className="text-[11px] text-zinc-500 dark:text-slate-400 leading-tight">
             {rekapData?.mitraNotaNgunciCount || 0} mitra ({rekapData?.totalLembarNotaNgunci || 0} nota) · berkurang jika dibayar.
           </p>
         </div>
       </div>
 
       {/* Navigasi Utama 3 Tampilan Master Mitra */}
-      <div className="bg-white border border-zinc-200 rounded-xl p-1.5 flex flex-wrap items-center gap-1.5 shadow-2xs">
+      <div className="bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-700/80 rounded-xl p-1.5 flex flex-wrap items-center gap-1.5 shadow-2xs">
         <button
           type="button"
           onClick={() => setViewModeMaster('BUKU_OPERASIONAL')}
           className={`flex-1 min-w-[200px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
             viewModeMaster === 'BUKU_OPERASIONAL'
               ? 'bg-zinc-900 text-white'
-              : 'text-zinc-600 hover:bg-zinc-100'
+              : 'text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800'
           }`}
         >
           <Users className="w-4 h-4 shrink-0" />
@@ -863,7 +863,7 @@ export const MasterMitraView: React.FC<Props> = ({
           className={`flex-1 min-w-[240px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
             viewModeMaster === 'REKAP_UANG_KITA'
               ? 'bg-emerald-800 text-white'
-              : 'text-zinc-600 hover:bg-zinc-100'
+              : 'text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800'
           }`}
         >
           <LayoutList className="w-4 h-4 shrink-0" />
@@ -876,7 +876,7 @@ export const MasterMitraView: React.FC<Props> = ({
           className={`flex-1 min-w-[220px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
             viewModeMaster === 'KHUSUS_NOTA_NGUNCI'
               ? 'bg-rose-800 text-white'
-              : 'text-rose-800 bg-rose-50/70 hover:bg-rose-100'
+              : 'text-rose-800 dark:text-rose-300 bg-rose-50/70 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60'
           }`}
         >
           <Lock className="w-4 h-4 shrink-0" />
@@ -889,14 +889,14 @@ export const MasterMitraView: React.FC<Props> = ({
 
       {/* Notifications */}
       {successMsg && (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 flex items-center space-x-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+        <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 rounded-lg text-xs text-emerald-800 dark:text-emerald-300 flex items-center space-x-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           <span>{successMsg}</span>
         </div>
       )}
       {errorMsg && (
-        <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-800 flex items-center space-x-2">
-          <AlertCircle className="w-4 h-4 text-rose-600" />
+        <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-lg text-xs text-rose-800 dark:text-rose-300 flex items-center space-x-2">
+          <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400" />
           <span>{errorMsg}</span>
         </div>
       )}
@@ -959,7 +959,7 @@ export const MasterMitraView: React.FC<Props> = ({
                 className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
                   activeFilter === 'ALL'
                     ? 'bg-zinc-900 text-white shadow-2xs'
-                    : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+                    : 'bg-zinc-100 dark:bg-slate-800 text-zinc-600 dark:text-slate-300 hover:bg-zinc-200 dark:hover:bg-slate-700'
                 }`}
               >
                 Semua ({items.length})
@@ -970,7 +970,7 @@ export const MasterMitraView: React.FC<Props> = ({
                 className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
                   activeFilter === 'SUPPLIER'
                     ? 'bg-amber-700 text-white shadow-2xs'
-                    : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200'
+                    : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800/70'
                 }`}
               >
                 Supplier ({countSupplier})
@@ -981,7 +981,7 @@ export const MasterMitraView: React.FC<Props> = ({
                 className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
                   activeFilter === 'CUSTOMER'
                     ? 'bg-sky-700 text-white shadow-2xs'
-                    : 'bg-sky-50 text-sky-800 hover:bg-sky-100 border border-sky-200'
+                    : 'bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/60 border border-sky-200 dark:border-sky-800/70'
                 }`}
               >
                 Customer ({countCustomer})
@@ -992,7 +992,7 @@ export const MasterMitraView: React.FC<Props> = ({
                 className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
                   activeFilter === 'SUPPLIER_CUSTOMER'
                     ? 'bg-emerald-700 text-white shadow-2xs'
-                    : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200'
+                    : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/70'
                 }`}
               >
                 Supplier dan Customer ({countSupplierCustomer})
@@ -1003,7 +1003,7 @@ export const MasterMitraView: React.FC<Props> = ({
                 className={`flex items-center space-x-1 px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
                   activeFilter === 'ANAK_PERUSAHAAN'
                     ? 'bg-teal-700 text-white shadow-2xs'
-                    : 'bg-teal-50 text-teal-800 hover:bg-teal-100 border border-teal-200'
+                    : 'bg-teal-50 dark:bg-teal-950/40 text-teal-800 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/60 border border-teal-200 dark:border-teal-800/70'
                 }`}
               >
                 <Building2 className="w-3.5 h-3.5" />
@@ -1015,7 +1015,7 @@ export const MasterMitraView: React.FC<Props> = ({
                 className={`flex items-center space-x-1 px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
                   activeFilter === 'KARYAWAN'
                     ? 'bg-indigo-700 text-white shadow-2xs'
-                    : 'bg-indigo-50 text-indigo-800 hover:bg-indigo-100 border border-indigo-200'
+                    : 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-800/70'
                 }`}
               >
                 <span>Karyawan dan Mitra ({countKaryawanMitra})</span>
@@ -1026,7 +1026,7 @@ export const MasterMitraView: React.FC<Props> = ({
                 className={`flex items-center space-x-1 px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
                   activeFilter === 'HUTANG_TITIP'
                     ? 'bg-purple-700 text-white shadow-2xs'
-                    : 'bg-purple-50 text-purple-800 hover:bg-purple-100 border border-purple-200'
+                    : 'bg-purple-50 dark:bg-purple-950/40 text-purple-800 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/60 border border-purple-200 dark:border-purple-800/70'
                 }`}
               >
                 <Wheat className="w-3.5 h-3.5" />
@@ -1038,7 +1038,7 @@ export const MasterMitraView: React.FC<Props> = ({
                 className={`flex items-center space-x-1 px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
                   activeFilter === 'BON_AKTIF'
                     ? 'bg-amber-800 text-white shadow-2xs'
-                    : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200'
+                    : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800/70'
                 }`}
               >
                 <HandCoins className="w-3.5 h-3.5" />
@@ -1050,7 +1050,7 @@ export const MasterMitraView: React.FC<Props> = ({
                 className={`flex items-center space-x-1 px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
                   activeFilter === 'SIAP_KLIRING'
                     ? 'bg-indigo-700 text-white shadow-2xs'
-                    : 'bg-indigo-50 text-indigo-800 hover:bg-indigo-100 border border-indigo-200'
+                    : 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-800/70'
                 }`}
                 title="Mitra yang memiliki Piutang sekaligus Hutang dalam satu akun (Siap Kliring Silang)"
               >
@@ -1063,7 +1063,7 @@ export const MasterMitraView: React.FC<Props> = ({
                 className={`flex items-center space-x-1 px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
                   activeFilter === 'NOTA_NGUNCI'
                     ? 'bg-rose-800 text-white shadow-2xs'
-                    : 'bg-rose-50 text-rose-800 hover:bg-rose-100 border border-rose-200'
+                    : 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800/70'
                 }`}
               >
                 <Lock className="w-3.5 h-3.5" />
@@ -1079,28 +1079,28 @@ export const MasterMitraView: React.FC<Props> = ({
                 placeholder="Cari nama, kode, HP..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-zinc-300 rounded-lg focus:ring-1 focus:ring-sky-600 text-zinc-800"
+                className="w-full pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-sky-600 text-zinc-800 dark:text-slate-100"
               />
             </div>
           </div>
 
       {/* Main Table: Rekap Master Mitra */}
-      <div className="bg-white rounded-xl border border-zinc-200 shadow-2xs overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 shadow-2xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left border-collapse">
-            <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-600 font-semibold uppercase tracking-wider text-[10px]">
+            <thead className="bg-zinc-50 dark:bg-slate-800/60 border-b border-zinc-200 dark:border-slate-700/80 text-zinc-600 dark:text-slate-300 font-semibold uppercase tracking-wider text-[10px]">
               <tr>
                 <th className="py-3 px-4">KODE / IDENTITAS MITRA</th>
                 <th className="py-3 px-4">ROLE &amp; KONTAK</th>
                 <th className="py-3 px-4 text-right">
                   HUTANG KITA KE MITRA
-                  <div className="text-[9px] font-normal text-purple-700 normal-case">
+                  <div className="text-[9px] font-normal text-purple-700 dark:text-purple-300 normal-case">
                     (Titip Panen Belum Diambil)
                   </div>
                 </th>
                 <th className="py-3 px-4 text-right">
                   BON MITRA
-                  <div className="text-[9px] font-normal text-amber-700 normal-case">
+                  <div className="text-[9px] font-normal text-amber-700 dark:text-amber-300 normal-case">
                     (Kasbon Barang + Uang)
                   </div>
                 </th>
@@ -1109,21 +1109,21 @@ export const MasterMitraView: React.FC<Props> = ({
                 <th className="py-3 px-4 text-center">AKSI &amp; STATEMENT</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100 text-zinc-800">
+            <tbody className="divide-y divide-zinc-100 dark:divide-slate-800 text-zinc-800 dark:text-slate-100">
               {filteredItems.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-zinc-500">
+                  <td colSpan={7} className="py-12 text-center text-zinc-500 dark:text-slate-400">
                     <div className="max-w-md mx-auto space-y-3">
-                      <div className="w-12 h-12 bg-sky-50 text-sky-600 rounded-full flex items-center justify-center mx-auto border border-sky-200">
+                      <div className="w-12 h-12 bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 rounded-full flex items-center justify-center mx-auto border border-sky-200 dark:border-sky-800/70">
                         <Users className="w-6 h-6" />
                       </div>
                       <div>
-                        <div className="font-bold text-sm text-zinc-800">
+                        <div className="font-bold text-sm text-zinc-800 dark:text-slate-100">
                           {mitraList.length === 0
                             ? 'Database Mitra Masih Bersih (Siap Input Real Data)'
                             : 'Tidak ada mitra yang cocok dengan filter atau pencarian'}
                         </div>
-                        <p className="text-xs text-zinc-500 mt-1">
+                        <p className="text-xs text-zinc-500 dark:text-slate-400 mt-1">
                           {mitraList.length === 0
                             ? 'Sesuai instruksi Anda, data mitra telah dikosongkan. Silakan input data asli mitra, petani, customer, atau anak buah Anda sekarang.'
                             : 'Coba ubah kata kunci pencarian atau ganti filter kategori.'}
@@ -1157,8 +1157,8 @@ export const MasterMitraView: React.FC<Props> = ({
                   return (
                     <tr
                       key={`${m.id}-${m.kode}`}
-                      className={`hover:bg-zinc-50/80 transition-colors ${
-                        isAnak ? 'bg-teal-50/30' : ''
+                      className={`hover:bg-zinc-50/80 dark:hover:bg-slate-800/80 transition-colors ${
+                        isAnak ? 'bg-teal-50/30 dark:bg-teal-950/40' : ''
                       }`}
                     >
                       {/* Identity */}
@@ -1184,18 +1184,18 @@ export const MasterMitraView: React.FC<Props> = ({
                           />
                           <div>
                             <div className="flex items-center space-x-2">
-                              <span className="font-mono font-bold text-zinc-900 bg-zinc-100 px-2 py-0.5 rounded border border-zinc-200">
+                              <span className="font-mono font-bold text-zinc-900 dark:text-slate-100 bg-zinc-100 dark:bg-slate-800 px-2 py-0.5 rounded border border-zinc-200 dark:border-slate-700/80">
                                 {m.kode}
                               </span>
-                              <span className="font-bold text-zinc-900 text-sm">{m.nama}</span>
+                              <span className="font-bold text-zinc-900 dark:text-slate-100 text-sm">{m.nama}</span>
                             </div>
                             {isAnak && rekKode && (
-                              <div className="text-[11px] text-teal-800 font-semibold mt-0.5">
+                              <div className="text-[11px] text-teal-800 dark:text-teal-300 font-semibold mt-0.5">
                                 Terintegrasi 1 Transaksi dengan Rekening <span className="font-mono">{rekKode}</span>
                               </div>
                             )}
                             {m.alamat && (
-                              <div className="text-[10px] text-zinc-500 mt-0.5 truncate max-w-xs">
+                              <div className="text-[10px] text-zinc-500 dark:text-slate-400 mt-0.5 truncate max-w-xs">
                                 {m.alamat}
                               </div>
                             )}
@@ -1210,14 +1210,14 @@ export const MasterMitraView: React.FC<Props> = ({
                           const roleLabel = getRoleMitraLabel(canonRole);
                           const roleColorClass =
                             canonRole === 'ANAK_PERUSAHAAN'
-                              ? 'text-teal-900'
+                              ? 'text-teal-900 dark:text-teal-200'
                               : canonRole === 'KARYAWAN'
-                              ? 'text-indigo-900'
+                              ? 'text-indigo-900 dark:text-indigo-200'
                               : canonRole === 'SUPPLIER'
-                              ? 'text-amber-800'
+                              ? 'text-amber-800 dark:text-amber-300'
                               : canonRole === 'CUSTOMER'
-                              ? 'text-sky-800'
-                              : 'text-emerald-800';
+                              ? 'text-sky-800 dark:text-sky-300'
+                              : 'text-emerald-800 dark:text-emerald-300';
                           return (
                             <div className={`text-[11px] font-bold ${roleColorClass}`}>
                               {roleLabel}
@@ -1225,18 +1225,18 @@ export const MasterMitraView: React.FC<Props> = ({
                           );
                         })()}
                         {isAnak && (
-                          <div className="text-[10px] text-teal-700 font-medium mt-0.5">
+                          <div className="text-[10px] text-teal-700 dark:text-teal-300 font-medium mt-0.5">
                             Anak Perusahaan PT. Wijaya Agro Perkasa
                           </div>
                         )}
                         {(m.isKaryawan || m.role === 'KARYAWAN') && (
-                          <div className="text-[10px] text-indigo-700 font-medium mt-0.5">
+                          <div className="text-[10px] text-indigo-700 dark:text-indigo-300 font-medium mt-0.5">
                             {m.jabatanKaryawan
                               ? `${m.jabatanKaryawan} · ${m.divisiKaryawan || 'PT'}`
                               : 'Terhubung ke Gaji & Kasbon Karyawan'}
                           </div>
                         )}
-                        <div className="text-[10px] font-mono text-zinc-600 mt-1">
+                        <div className="text-[10px] font-mono text-zinc-600 dark:text-slate-300 mt-1">
                           HP: {m.telepon || '-'}
                         </div>
                       </td>
@@ -1245,42 +1245,42 @@ export const MasterMitraView: React.FC<Props> = ({
                       <td className="py-3 px-4 text-right">
                         {hasTitip ? (
                           <div className="space-y-0.5">
-                            <div className="font-mono font-black text-purple-700 text-sm tabular-nums">
+                            <div className="font-mono font-black text-purple-700 dark:text-purple-300 text-sm tabular-nums">
                               +{formatRupiah(m.totalHutangTitipPanen)}
                             </div>
                             {(m.totalTitipPanenMurni || 0) > 0 && (m.totalUpahBelumDibayar || 0) > 0 ? (
-                              <div className="text-[10px] text-zinc-600 font-mono tabular-nums space-y-0.5">
+                              <div className="text-[10px] text-zinc-600 dark:text-slate-300 font-mono tabular-nums space-y-0.5">
                                 <div>Titip Panen: {formatRupiah(m.totalTitipPanenMurni || 0)}</div>
-                                <div className="text-emerald-700">
+                                <div className="text-emerald-700 dark:text-emerald-300">
                                   Upah Belum Cair: {formatRupiah(m.totalUpahBelumDibayar || 0)}
                                 </div>
                               </div>
                             ) : (m.totalUpahBelumDibayar || 0) > 0 ? (
-                              <div className="text-[10px] text-emerald-700 font-medium">
+                              <div className="text-[10px] text-emerald-700 dark:text-emerald-300 font-medium">
                                 Hak upah kerja belum cair
                               </div>
                             ) : (
-                              <div className="text-[10px] text-purple-700">Simpanan panen aktif</div>
+                              <div className="text-[10px] text-purple-700 dark:text-purple-300">Simpanan panen aktif</div>
                             )}
                             {(m.totalGajiSudahDibayar || 0) > 0 && (
-                              <div className="text-[10px] text-emerald-700 font-mono tabular-nums">
+                              <div className="text-[10px] text-emerald-700 dark:text-emerald-300 font-mono tabular-nums">
                                 Gaji Sudah Cair: {formatRupiah(m.totalGajiSudahDibayar || 0)}
                               </div>
                             )}
                           </div>
                         ) : (m.totalGajiSudahDibayar || 0) > 0 ? (
                           <div>
-                            <div className="text-zinc-500 font-mono text-xs">Rp 0 (Tidak ada tunggakan)</div>
-                            <div className="text-[10px] text-emerald-700 font-mono tabular-nums mt-0.5">
+                            <div className="text-zinc-500 dark:text-slate-400 font-mono text-xs">Rp 0 (Tidak ada tunggakan)</div>
+                            <div className="text-[10px] text-emerald-700 dark:text-emerald-300 font-mono tabular-nums mt-0.5">
                               Gaji Sudah Cair: {formatRupiah(m.totalGajiSudahDibayar || 0)}
                             </div>
                           </div>
                         ) : isAnak && saldoRekAnak < 0 ? (
                           <div>
-                            <div className="font-mono font-black text-rose-700 text-sm tabular-nums">
+                            <div className="font-mono font-black text-rose-700 dark:text-rose-300 text-sm tabular-nums">
                               +{formatRupiah(Math.abs(saldoRekAnak))}
                             </div>
-                            <div className="text-[10px] text-rose-700">Talangan {m.nama} ke PT</div>
+                            <div className="text-[10px] text-rose-700 dark:text-rose-300">Talangan {m.nama} ke PT</div>
                           </div>
                         ) : (
                           <span className="text-zinc-400 font-mono">-</span>
@@ -1293,25 +1293,25 @@ export const MasterMitraView: React.FC<Props> = ({
                           <div>
                             <div
                               className={`font-mono font-black text-sm tabular-nums ${
-                                m.isNotaNgunci ? 'text-rose-700' : 'text-amber-700'
+                                m.isNotaNgunci ? 'text-rose-700 dark:text-rose-300' : 'text-amber-700 dark:text-amber-300'
                               }`}
                             >
                               -{formatRupiah(m.totalBonMitra)}
                             </div>
                             {m.isNotaNgunci && (
-                              <div className="text-[10px] font-bold text-rose-700 flex items-center justify-end gap-1 mt-0.5">
+                              <div className="text-[10px] font-bold text-rose-700 dark:text-rose-300 flex items-center justify-end gap-1 mt-0.5">
                                 <Lock className="w-2.5 h-2.5" />
                                 <span>NOTA NGUNCI ({formatRupiah(m.nominalNotaNgunci || m.totalBonMitra)})</span>
                               </div>
                             )}
-                            <div className="text-[9px] text-zinc-500 mt-0.5 flex justify-end gap-1.5">
+                            <div className="text-[9px] text-zinc-500 dark:text-slate-400 mt-0.5 flex justify-end gap-1.5">
                               {m.totalKasbonBarang > 0 && (
                                 <span title="Kasbon Barang Saprotan Toko">
                                   Barang: <strong>{formatRupiah(m.totalKasbonBarang)}</strong>
                                 </span>
                               )}
                               {m.totalKasbonUang > 0 && (
-                                <span title="Kasbon Pinjaman Uang Tunai / Nota Lalu" className="text-rose-600">
+                                <span title="Kasbon Pinjaman Uang Tunai / Nota Lalu" className="text-rose-600 dark:text-rose-400">
                                   Uang/Nota: <strong>{formatRupiah(m.totalKasbonUang)}</strong>
                                 </span>
                               )}
@@ -1319,15 +1319,15 @@ export const MasterMitraView: React.FC<Props> = ({
                           </div>
                         ) : isAnak && saldoRekAnak > 0 ? (
                           <div>
-                            <div className="font-mono font-black text-teal-800 text-sm tabular-nums">
+                            <div className="font-mono font-black text-teal-800 dark:text-teal-300 text-sm tabular-nums">
                               {formatRupiah(saldoRekAnak)}
                             </div>
-                            <div className="text-[10px] text-teal-700">
+                            <div className="text-[10px] text-teal-700 dark:text-teal-300">
                               Dana PT tersimpan di {rekKode}
                             </div>
                           </div>
                         ) : (
-                          <span className="text-emerald-700 font-medium font-mono">Rp 0 (Lunas)</span>
+                          <span className="text-emerald-700 dark:text-emerald-300 font-medium font-mono">Rp 0 (Lunas)</span>
                         )}
                       </td>
 
@@ -1335,11 +1335,11 @@ export const MasterMitraView: React.FC<Props> = ({
                       <td className="py-3 px-4 text-center">
                         {isAnak ? (
                           <div className="space-y-0.5">
-                            <div className="text-[10px] font-bold text-teal-900">
+                            <div className="text-[10px] font-bold text-teal-900 dark:text-teal-200">
                               Saldo {rekKode}:{' '}
                               <span className="font-mono tabular-nums">{formatRupiah(saldoRekAnak)}</span>
                             </div>
-                            <div className="text-[10px] text-zinc-600">
+                            <div className="text-[10px] text-zinc-600 dark:text-slate-300">
                               {posisiTerpadu > 0
                                 ? `PT Berhutang ${formatRupiah(posisiTerpadu)}`
                                 : posisiTerpadu < 0
@@ -1350,29 +1350,29 @@ export const MasterMitraView: React.FC<Props> = ({
                         ) : (
                           <>
                             {m.posisiStatus === 'KITA_BERHUTANG' && (
-                              <div className="inline-block p-1.5 rounded-lg bg-purple-50 border border-purple-200 text-center">
-                                <span className="text-[9px] font-bold text-purple-900 uppercase block">
+                              <div className="inline-block p-1.5 rounded-lg bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800/70 text-center">
+                                <span className="text-[9px] font-bold text-purple-900 dark:text-purple-200 uppercase block">
                                   KITA BERHUTANG
                                 </span>
-                                <span className="font-mono font-bold text-purple-800 text-xs tabular-nums">
+                                <span className="font-mono font-bold text-purple-800 dark:text-purple-300 text-xs tabular-nums">
                                   {formatRupiah(m.saldoBersih)}
                                 </span>
                               </div>
                             )}
 
                             {m.posisiStatus === 'MITRA_BERHUTANG' && (
-                              <div className="inline-block p-1.5 rounded-lg bg-amber-50 border border-amber-200 text-center">
-                                <span className="text-[9px] font-bold text-amber-900 uppercase block">
+                              <div className="inline-block p-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-center">
+                                <span className="text-[9px] font-bold text-amber-900 dark:text-amber-200 uppercase block">
                                   MITRA BERHUTANG
                                 </span>
-                                <span className="font-mono font-bold text-amber-800 text-xs tabular-nums">
+                                <span className="font-mono font-bold text-amber-800 dark:text-amber-300 text-xs tabular-nums">
                                   {formatRupiah(Math.abs(m.saldoBersih))}
                                 </span>
                               </div>
                             )}
 
                             {m.posisiStatus === 'LUNAS_IMPAS' && (
-                              <span className="text-[11px] font-bold text-emerald-800">
+                              <span className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
                                 IMPAS / LUNAS
                               </span>
                             )}
@@ -1391,28 +1391,28 @@ export const MasterMitraView: React.FC<Props> = ({
                           const adaDuaSisi = pTotal > 0 && hPt > 0;
 
                           let labelStatus = 'LUNAS';
-                          let colorClass = 'text-emerald-800';
+                          let colorClass = 'text-emerald-800 dark:text-emerald-300';
                           let subInfo = '';
 
                           if (pBanding > hPt) {
                             labelStatus = 'PIUTANG';
-                            colorClass = 'text-amber-800';
+                            colorClass = 'text-amber-800 dark:text-amber-300';
                             subInfo = adaDuaSisi ? 'Piutang > Hutang' : 'Mitra Berhutang';
                           } else if (hPt > pBanding) {
                             labelStatus = 'HUTANG';
-                            colorClass = 'text-purple-800';
+                            colorClass = 'text-purple-800 dark:text-purple-300';
                             subInfo = adaDuaSisi ? 'Hutang > Piutang' : 'PT Berhutang';
                           } else if (pBanding > 0 && hPt > 0 && pBanding === hPt) {
                             labelStatus = 'SEIMBANG';
-                            colorClass = 'text-sky-800';
+                            colorClass = 'text-sky-800 dark:text-sky-300';
                             subInfo = 'Piutang = Hutang';
                           } else if (m.isNotaNgunci || nKunci > 0) {
                             labelStatus = 'NGUNCI';
-                            colorClass = 'text-rose-800';
+                            colorClass = 'text-rose-800 dark:text-rose-300';
                             subInfo = 'Nota Ngunci';
                           } else if (isAnak && saldoRekAnak !== 0) {
                             labelStatus = saldoRekAnak > 0 ? 'PIUTANG' : 'HUTANG';
-                            colorClass = saldoRekAnak > 0 ? 'text-teal-800' : 'text-purple-800';
+                            colorClass = saldoRekAnak > 0 ? 'text-teal-800 dark:text-teal-300' : 'text-purple-800 dark:text-purple-300';
                             subInfo = saldoRekAnak > 0 ? 'Simpanan PT' : 'Talangan Afiliasi';
                           }
 
@@ -1422,15 +1422,15 @@ export const MasterMitraView: React.FC<Props> = ({
                                 {labelStatus}
                               </div>
                               {subInfo && (
-                                <div className="text-[10px] text-zinc-500">{subInfo}</div>
+                                <div className="text-[10px] text-zinc-500 dark:text-slate-400">{subInfo}</div>
                               )}
                               {adaDuaSisi && (
-                                <div className="text-[10px] font-semibold text-indigo-700">
+                                <div className="text-[10px] font-semibold text-indigo-700 dark:text-indigo-300">
                                   Ada Piutang &amp; Hutang
                                 </div>
                               )}
                               {m.status === 'NONAKTIF' && (
-                                <div className="text-[9px] text-rose-600 uppercase">Nonaktif</div>
+                                <div className="text-[9px] text-rose-600 dark:text-rose-400 uppercase">Nonaktif</div>
                               )}
                             </div>
                           );
@@ -1470,10 +1470,10 @@ export const MasterMitraView: React.FC<Props> = ({
                               setNotaLaluDefaultNgunci(false);
                               setNotaLaluModalOpen(true);
                             }}
-                            className="flex items-center space-x-1 px-2 py-1.5 text-[10px] font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 rounded-lg border border-amber-300 transition-colors shadow-2xs cursor-pointer"
+                            className="flex items-center space-x-1 px-2 py-1.5 text-[10px] font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 rounded-lg border border-amber-300 dark:border-amber-700/80 transition-colors shadow-2xs cursor-pointer"
                             title="Input Nota Lalu (Piutang Bon Barang / Titip Panen Manual)"
                           >
-                            <FileText className="w-3 h-3 text-amber-600" />
+                            <FileText className="w-3 h-3 text-amber-600 dark:text-amber-400" />
                             <span>+ Nota Lalu</span>
                           </button>
 
@@ -1492,8 +1492,8 @@ export const MasterMitraView: React.FC<Props> = ({
                               }}
                               className={`flex items-center space-x-1 px-2 py-1.5 text-[10px] font-bold rounded-lg border transition-colors shadow-2xs cursor-pointer ${
                                 m.isNotaNgunci
-                                  ? 'text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border-emerald-300'
-                                  : 'text-rose-800 bg-rose-50 hover:bg-rose-100 border-rose-300'
+                                  ? 'text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border-emerald-300 dark:border-emerald-700/80'
+                                  : 'text-rose-800 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 border-rose-300 dark:border-rose-700/80'
                               }`}
                               title={
                                 m.isNotaNgunci
@@ -1520,10 +1520,10 @@ export const MasterMitraView: React.FC<Props> = ({
                               setPinjamUangSelectedMitraId(m.id);
                               setPinjamUangModalOpen(true);
                             }}
-                            className="flex items-center space-x-1 px-2 py-1.5 text-[10px] font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-300 transition-colors shadow-2xs cursor-pointer"
+                            className="flex items-center space-x-1 px-2 py-1.5 text-[10px] font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-lg border border-emerald-300 dark:border-emerald-700/80 transition-colors shadow-2xs cursor-pointer"
                             title="Pinjam Uang dari PT ke Mitra Ini (Otomatis Masuk Saldo Titip Mitra)"
                           >
-                            <HandCoins className="w-3 h-3 text-emerald-600" />
+                            <HandCoins className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                             <span>+ Pinjam Uang</span>
                           </button>
 
@@ -1541,10 +1541,10 @@ export const MasterMitraView: React.FC<Props> = ({
 
                           <button
                             onClick={() => onOpenStatement(m.id)}
-                            className="flex items-center space-x-1 px-2.5 py-1.5 text-[11px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg border border-indigo-200 transition-colors shadow-2xs cursor-pointer"
+                            className="flex items-center space-x-1 px-2.5 py-1.5 text-[11px] font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 rounded-lg border border-indigo-200 dark:border-indigo-800/70 transition-colors shadow-2xs cursor-pointer"
                             title="Buka Rekening Koran Lengkap Mitra Ini"
                           >
-                            <FileText className="w-3.5 h-3.5 text-indigo-600" />
+                            <FileText className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                             <span>Rekening Koran</span>
                           </button>
 
@@ -1552,7 +1552,7 @@ export const MasterMitraView: React.FC<Props> = ({
                             type="button"
                             onClick={() => handleDirectPrintThermalMitra(m.id, m.nama)}
                             disabled={printingThermalMitraId === m.id}
-                            className="flex items-center space-x-1 px-2.5 py-1.5 text-[11px] font-extrabold text-zinc-950 bg-amber-400 hover:bg-amber-300 border border-amber-500 disabled:opacity-50 rounded-lg shadow-2xs transition-colors cursor-pointer"
+                            className="flex items-center space-x-1 px-2.5 py-1.5 text-[11px] font-extrabold text-zinc-950 dark:text-slate-50 bg-amber-400 hover:bg-amber-300 border border-amber-500 disabled:opacity-50 rounded-lg shadow-2xs transition-colors cursor-pointer"
                             title={`Cetak Thermal (80mm/58mm) Rincian Piutang & Hutang ${m.nama}`}
                           >
                             <Printer className={`w-3.5 h-3.5 ${printingThermalMitraId === m.id ? 'animate-pulse' : ''}`} />
@@ -1576,16 +1576,16 @@ export const MasterMitraView: React.FC<Props> = ({
                               setActionErrorMsg('');
                               setResetTargetMitra(m);
                             }}
-                            className="flex items-center space-x-1 px-2 py-1.5 text-[10px] font-bold text-amber-900 bg-amber-50 hover:bg-amber-100 rounded-lg border border-amber-300 transition-colors shadow-2xs cursor-pointer"
+                            className="flex items-center space-x-1 px-2 py-1.5 text-[10px] font-bold text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 rounded-lg border border-amber-300 dark:border-amber-700/80 transition-colors shadow-2xs cursor-pointer"
                             title="Kosongkan Saldo, Bon, Piutang & Titipan Mitra Ini ke Rp 0"
                           >
-                            <RotateCcw className="w-3 h-3 text-amber-700" />
+                            <RotateCcw className="w-3 h-3 text-amber-700 dark:text-amber-300" />
                             <span>Kosongkan Saldo</span>
                           </button>
 
                           <button
                             onClick={() => openEdit(m)}
-                            className="p-1.5 text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 rounded-lg transition-colors cursor-pointer"
+                            className="p-1.5 text-zinc-500 dark:text-slate-400 hover:text-zinc-800 dark:hover:text-slate-100 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
                             title="Edit Data Mitra"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
@@ -1597,7 +1597,7 @@ export const MasterMitraView: React.FC<Props> = ({
                               setActionErrorMsg('');
                               setDeleteTargetMitra(m);
                             }}
-                            className="p-1.5 text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded-lg border border-transparent hover:border-rose-200 transition-colors cursor-pointer"
+                            className="p-1.5 text-rose-600 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-lg border border-transparent hover:border-rose-200 dark:hover:border-rose-800/70 transition-colors cursor-pointer"
                             title="Hapus Data Mitra Secara Permanen"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1618,7 +1618,7 @@ export const MasterMitraView: React.FC<Props> = ({
       {/* Modal Add Mitra (Scrollable Up/Down & Left/Right) */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 bg-black/60 p-3 sm:p-4 overflow-y-auto overflow-x-auto flex items-start sm:items-center justify-center">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg my-auto max-h-[92vh] flex flex-col border border-zinc-200">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl w-full max-w-lg my-auto max-h-[92vh] flex flex-col border border-zinc-200 dark:border-slate-700/80">
             <div className="p-4 bg-sky-700 text-white font-bold text-sm flex justify-between items-center rounded-t-2xl shrink-0">
               <span>Tambah Mitra Baru</span>
               <button
@@ -1634,12 +1634,12 @@ export const MasterMitraView: React.FC<Props> = ({
               className="p-5 sm:p-6 space-y-3.5 text-xs flex-1 overflow-y-auto overflow-x-auto overscroll-contain"
             >
               {errorMsg && (
-                <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 font-medium">
+                <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-xl text-rose-800 dark:text-rose-300 font-medium">
                   {errorMsg}
                 </div>
               )}
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Kode Mitra (Opsional, contoh: BUDI02)
                 </label>
                 <input
@@ -1647,12 +1647,12 @@ export const MasterMitraView: React.FC<Props> = ({
                   placeholder="Otomatis jika dikosongkan"
                   value={formKode}
                   onChange={(e) => setFormKode(e.target.value.toUpperCase())}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-1 focus:ring-sky-600 font-mono uppercase"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-sky-600 font-mono uppercase"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Nama Mitra <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -1661,7 +1661,7 @@ export const MasterMitraView: React.FC<Props> = ({
                   placeholder="Nama lengkap petani atau kios dagang"
                   value={formNama}
                   onChange={(e) => setFormNama(e.target.value)}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-1 focus:ring-sky-600"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-sky-600"
                 />
 
                 {/* Advanced Fuzzy Name Suggestion & Anti-Duplicate Warning */}
@@ -1683,13 +1683,13 @@ export const MasterMitraView: React.FC<Props> = ({
               </div>
 
               {/* Foto Profil Mitra (Opsional) */}
-              <div className="flex items-center space-x-3 p-3 bg-zinc-50 rounded-xl border border-zinc-200">
+              <div className="flex items-center space-x-3 p-3 bg-zinc-50 dark:bg-slate-800/60 rounded-xl border border-zinc-200 dark:border-slate-700/80">
                 <KaryawanAvatar nama={formNama || 'MT'} fotoUrl={formFotoUrl} size="md" />
                 <div className="flex-1 min-w-0">
-                  <div className="font-semibold text-zinc-800">Foto Profil Mitra (Opsional)</div>
-                  <div className="text-[10px] text-zinc-500">Tersinkron otomatis jika role Karyawan dan Mitra</div>
+                  <div className="font-semibold text-zinc-800 dark:text-slate-100">Foto Profil Mitra (Opsional)</div>
+                  <div className="text-[10px] text-zinc-500 dark:text-slate-400">Tersinkron otomatis jika role Karyawan dan Mitra</div>
                   <div className="flex items-center gap-2 mt-1.5">
-                    <label className="inline-flex items-center space-x-1 px-2.5 py-1 bg-white hover:bg-zinc-100 text-sky-700 border border-zinc-300 rounded-lg text-[11px] font-semibold cursor-pointer">
+                    <label className="inline-flex items-center space-x-1 px-2.5 py-1 bg-white dark:bg-slate-900 hover:bg-zinc-100 dark:hover:bg-slate-800 text-sky-700 dark:text-sky-300 border border-zinc-300 dark:border-slate-700 rounded-lg text-[11px] font-semibold cursor-pointer">
                       <Camera className="w-3 h-3" />
                       <span>{formFotoUrl ? 'Ganti Foto' : 'Pilih Foto'}</span>
                       <input
@@ -1712,7 +1712,7 @@ export const MasterMitraView: React.FC<Props> = ({
                       <button
                         type="button"
                         onClick={() => setFormFotoUrl('')}
-                        className="px-2 py-1 text-rose-600 hover:bg-rose-50 rounded-lg text-[11px] font-medium cursor-pointer"
+                        className="px-2 py-1 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-lg text-[11px] font-medium cursor-pointer"
                       >
                         Hapus Foto
                       </button>
@@ -1722,13 +1722,13 @@ export const MasterMitraView: React.FC<Props> = ({
               </div>
 
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Role Mitra <span className="text-rose-500">*</span>
                 </label>
                 <select
                   value={formRole}
                   onChange={(e) => setFormRole(e.target.value as RoleMitra)}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-1 focus:ring-sky-600 font-semibold"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-sky-600 font-semibold"
                 >
                   {DAFTAR_ROLE_MITRA.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -1739,7 +1739,7 @@ export const MasterMitraView: React.FC<Props> = ({
               </div>
 
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Nomor Telepon / WhatsApp
                 </label>
                 <input
@@ -1747,12 +1747,12 @@ export const MasterMitraView: React.FC<Props> = ({
                   placeholder="0812xxxxxxxx"
                   value={formTelepon}
                   onChange={(e) => setFormTelepon(e.target.value)}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-1 focus:ring-sky-600 font-mono"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-sky-600 font-mono"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Alamat Domisili / Lahan
                 </label>
                 <textarea
@@ -1760,26 +1760,26 @@ export const MasterMitraView: React.FC<Props> = ({
                   placeholder="Desa, Kecamatan, Kabupaten..."
                   value={formAlamat}
                   onChange={(e) => setFormAlamat(e.target.value)}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-1 focus:ring-sky-600"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-sky-600"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">Catatan Tambahan</label>
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Catatan Tambahan</label>
                 <input
                   type="text"
                   placeholder="Luas lahan atau komoditas utama binaan"
                   value={formCatatan}
                   onChange={(e) => setFormCatatan(e.target.value)}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-1 focus:ring-sky-600"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-sky-600"
                 />
               </div>
 
-              <div className="flex justify-end space-x-2 pt-3 border-t border-zinc-200">
+              <div className="flex justify-end space-x-2 pt-3 border-t border-zinc-200 dark:border-slate-700/80">
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 text-zinc-600 hover:bg-zinc-100 rounded-lg font-semibold transition-colors cursor-pointer"
+                  className="px-4 py-2 text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded-lg font-semibold transition-colors cursor-pointer"
                 >
                   Batal
                 </button>
@@ -1799,7 +1799,7 @@ export const MasterMitraView: React.FC<Props> = ({
       {/* Modal Edit Mitra (Scrollable Up/Down & Left/Right) */}
       {editingMitra && (
         <div className="fixed inset-0 z-50 bg-black/60 p-3 sm:p-4 overflow-y-auto overflow-x-auto flex items-start sm:items-center justify-center">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg my-auto max-h-[92vh] flex flex-col border border-zinc-200">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl w-full max-w-lg my-auto max-h-[92vh] flex flex-col border border-zinc-200 dark:border-slate-700/80">
             <div className="p-4 bg-sky-700 text-white font-bold text-sm flex justify-between items-center rounded-t-2xl shrink-0">
               <span className="truncate pr-2">Edit Mitra: {editingMitra.nama}</span>
               <button
@@ -1815,23 +1815,23 @@ export const MasterMitraView: React.FC<Props> = ({
               className="p-5 sm:p-6 space-y-3.5 text-xs flex-1 overflow-y-auto overflow-x-auto overscroll-contain"
             >
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">Nama Mitra</label>
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Nama Mitra</label>
                 <input
                   type="text"
                   required
                   value={formNama}
                   onChange={(e) => setFormNama(e.target.value)}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-1 focus:ring-sky-600 font-semibold"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-sky-600 font-semibold"
                 />
               </div>
 
               {/* Foto Profil Mitra */}
-              <div className="flex items-center space-x-3 p-3 bg-zinc-50 rounded-xl border border-zinc-200">
+              <div className="flex items-center space-x-3 p-3 bg-zinc-50 dark:bg-slate-800/60 rounded-xl border border-zinc-200 dark:border-slate-700/80">
                 <KaryawanAvatar nama={formNama || 'MT'} fotoUrl={formFotoUrl} size="md" />
                 <div className="flex-1 min-w-0">
-                  <div className="font-semibold text-zinc-800">Foto Profil Mitra</div>
+                  <div className="font-semibold text-zinc-800 dark:text-slate-100">Foto Profil Mitra</div>
                   <div className="flex items-center gap-2 mt-1.5">
-                    <label className="inline-flex items-center space-x-1 px-2.5 py-1 bg-white hover:bg-zinc-100 text-sky-700 border border-zinc-300 rounded-lg text-[11px] font-semibold cursor-pointer">
+                    <label className="inline-flex items-center space-x-1 px-2.5 py-1 bg-white dark:bg-slate-900 hover:bg-zinc-100 dark:hover:bg-slate-800 text-sky-700 dark:text-sky-300 border border-zinc-300 dark:border-slate-700 rounded-lg text-[11px] font-semibold cursor-pointer">
                       <Camera className="w-3 h-3" />
                       <span>{formFotoUrl ? 'Ganti Foto' : 'Pilih Foto'}</span>
                       <input
@@ -1854,7 +1854,7 @@ export const MasterMitraView: React.FC<Props> = ({
                       <button
                         type="button"
                         onClick={() => setFormFotoUrl('')}
-                        className="px-2 py-1 text-rose-600 hover:bg-rose-50 rounded-lg text-[11px] font-medium cursor-pointer"
+                        className="px-2 py-1 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-lg text-[11px] font-medium cursor-pointer"
                       >
                         Hapus Foto
                       </button>
@@ -1864,11 +1864,11 @@ export const MasterMitraView: React.FC<Props> = ({
               </div>
 
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">Role Mitra</label>
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Role Mitra</label>
                 <select
                   value={formRole}
                   onChange={(e) => setFormRole(e.target.value as RoleMitra)}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-1 focus:ring-sky-600 font-semibold"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-sky-600 font-semibold"
                 >
                   {DAFTAR_ROLE_MITRA.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -1879,13 +1879,13 @@ export const MasterMitraView: React.FC<Props> = ({
               </div>
 
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">Status Keaktifan</label>
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Status Keaktifan</label>
                 <select
                   value={editingMitra.status}
                   onChange={(e) =>
                     setEditingMitra({ ...editingMitra, status: e.target.value as any })
                   }
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-1 focus:ring-sky-600 font-semibold"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-sky-600 font-semibold"
                 >
                   <option value="AKTIF">AKTIF</option>
                   <option value="NONAKTIF">NONAKTIF</option>
@@ -1893,40 +1893,40 @@ export const MasterMitraView: React.FC<Props> = ({
               </div>
 
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">Telepon</label>
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Telepon</label>
                 <input
                   type="text"
                   value={formTelepon}
                   onChange={(e) => setFormTelepon(e.target.value)}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-1 focus:ring-sky-600 font-mono"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-sky-600 font-mono"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">Alamat</label>
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Alamat</label>
                 <textarea
                   rows={2}
                   value={formAlamat}
                   onChange={(e) => setFormAlamat(e.target.value)}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-1 focus:ring-sky-600"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-sky-600"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">Catatan</label>
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Catatan</label>
                 <input
                   type="text"
                   value={formCatatan}
                   onChange={(e) => setFormCatatan(e.target.value)}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-1 focus:ring-sky-600"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-sky-600"
                 />
               </div>
 
-              <div className="flex justify-end space-x-2 pt-3 border-t border-zinc-200">
+              <div className="flex justify-end space-x-2 pt-3 border-t border-zinc-200 dark:border-slate-700/80">
                 <button
                   type="button"
                   onClick={() => setEditingMitra(null)}
-                  className="px-4 py-2 text-zinc-600 hover:bg-zinc-100 rounded-lg font-semibold transition-colors cursor-pointer"
+                  className="px-4 py-2 text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded-lg font-semibold transition-colors cursor-pointer"
                 >
                   Batal
                 </button>
@@ -2019,7 +2019,7 @@ export const MasterMitraView: React.FC<Props> = ({
       {/* Modal Konfirmasi Kosongkan Saldo 1 Mitra */}
       {resetTargetMitra && (
         <div className="fixed inset-0 z-50 bg-black/60 p-4 flex items-center justify-center">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md border border-zinc-200 overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl w-full max-w-md border border-zinc-200 dark:border-slate-700/80 overflow-hidden">
             <div className="p-4 bg-amber-700 text-white font-bold text-sm flex items-center justify-between">
               <div className="flex items-center space-x-2">
                 <RotateCcw className="w-4 h-4" />
@@ -2034,49 +2034,49 @@ export const MasterMitraView: React.FC<Props> = ({
                 ✕
               </button>
             </div>
-            <div className="p-5 space-y-3.5 text-xs text-zinc-700">
+            <div className="p-5 space-y-3.5 text-xs text-zinc-700 dark:text-slate-200">
               {actionErrorMsg && (
-                <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 font-semibold">
+                <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-xl text-rose-800 dark:text-rose-300 font-semibold">
                   {actionErrorMsg}
                 </div>
               )}
               <p className="leading-relaxed">
                 Anda akan mengosongkan seluruh nominal saldo berjalan milik mitra{' '}
-                <strong className="text-zinc-900">{resetTargetMitra.nama}</strong> (
+                <strong className="text-zinc-900 dark:text-slate-100">{resetTargetMitra.nama}</strong> (
                 <span className="font-mono">{resetTargetMitra.kode}</span>) menjadi{' '}
-                <strong className="font-mono text-zinc-900">Rp 0</strong>:
+                <strong className="font-mono text-zinc-900 dark:text-slate-100">Rp 0</strong>:
               </p>
-              <div className="p-3 bg-zinc-50 border border-zinc-200 rounded-xl space-y-1.5 font-mono tabular-nums">
+              <div className="p-3 bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 rounded-xl space-y-1.5 font-mono tabular-nums">
                 <div className="flex justify-between">
-                  <span className="font-sans text-zinc-500">Titipan Panen / Dana:</span>
-                  <span className="font-bold text-purple-900">
+                  <span className="font-sans text-zinc-500 dark:text-slate-400">Titipan Panen / Dana:</span>
+                  <span className="font-bold text-purple-900 dark:text-purple-200">
                     {formatRupiah(resetTargetMitra.totalHutangTitipPanen || 0)} → Rp 0
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="font-sans text-zinc-500">Total Bon &amp; Piutang:</span>
-                  <span className="font-bold text-amber-900">
+                  <span className="font-sans text-zinc-500 dark:text-slate-400">Total Bon &amp; Piutang:</span>
+                  <span className="font-bold text-amber-900 dark:text-amber-200">
                     {formatRupiah(resetTargetMitra.totalBonMitra || 0)} → Rp 0
                   </span>
                 </div>
                 {(resetTargetMitra.isAnakPerusahaan || resetTargetMitra.role === 'ANAK_PERUSAHAAN') && (
                   <div className="flex justify-between">
-                    <span className="font-sans text-zinc-500">Saldo Rekening Afiliasi:</span>
-                    <span className="font-bold text-teal-900">
+                    <span className="font-sans text-zinc-500 dark:text-slate-400">Saldo Rekening Afiliasi:</span>
+                    <span className="font-bold text-teal-900 dark:text-teal-200">
                       {formatRupiah(resetTargetMitra.saldoRekeningAnakPerusahaan || 0)} → Rp 0
                     </span>
                   </div>
                 )}
               </div>
-              <p className="text-[11px] text-zinc-500">
+              <p className="text-[11px] text-zinc-500 dark:text-slate-400">
                 Profil identitas mitra tetap tersimpan aman di sistem.
               </p>
-              <div className="flex justify-end space-x-2 pt-2 border-t border-zinc-100">
+              <div className="flex justify-end space-x-2 pt-2 border-t border-zinc-100 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setResetTargetMitra(null)}
                   disabled={actionSubmitting}
-                  className="px-4 py-2 text-zinc-600 hover:bg-zinc-100 rounded-lg font-medium cursor-pointer"
+                  className="px-4 py-2 text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded-lg font-medium cursor-pointer"
                 >
                   Batal
                 </button>
@@ -2097,7 +2097,7 @@ export const MasterMitraView: React.FC<Props> = ({
       {/* Modal Konfirmasi Hapus Mitra Permanen */}
       {deleteTargetMitra && (
         <div className="fixed inset-0 z-50 bg-black/60 p-4 flex items-center justify-center">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md border border-zinc-200 overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl w-full max-w-md border border-zinc-200 dark:border-slate-700/80 overflow-hidden">
             <div className="p-4 bg-rose-700 text-white font-bold text-sm flex items-center justify-between">
               <div className="flex items-center space-x-2">
                 <Trash2 className="w-4 h-4" />
@@ -2112,34 +2112,34 @@ export const MasterMitraView: React.FC<Props> = ({
                 ✕
               </button>
             </div>
-            <div className="p-5 space-y-3.5 text-xs text-zinc-700">
+            <div className="p-5 space-y-3.5 text-xs text-zinc-700 dark:text-slate-200">
               {actionErrorMsg && (
-                <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 font-semibold">
+                <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-xl text-rose-800 dark:text-rose-300 font-semibold">
                   {actionErrorMsg}
                 </div>
               )}
               <p className="leading-relaxed">
                 Yakin ingin menghapus mitra{' '}
-                <strong className="text-zinc-900">{deleteTargetMitra.nama}</strong> (
+                <strong className="text-zinc-900 dark:text-slate-100">{deleteTargetMitra.nama}</strong> (
                 <span className="font-mono">{deleteTargetMitra.kode}</span>) secara permanen dari sistem?
               </p>
               {(deleteTargetMitra.isKaryawan || deleteTargetMitra.role === 'KARYAWAN') && (
-                <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900">
+                <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 rounded-xl text-amber-900 dark:text-amber-200">
                   Mitra ini terhubung sebagai <strong>Karyawan</strong>. Menghapus mitra ini juga akan menghapus profil karyawan terkait agar tidak muncul kembali secara otomatis.
                 </div>
               )}
               {(deleteTargetMitra.isAnakPerusahaan || deleteTargetMitra.role === 'ANAK_PERUSAHAAN') && (
-                <div className="p-3 bg-teal-50 border border-teal-200 rounded-xl text-teal-900">
+                <div className="p-3 bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800/70 rounded-xl text-teal-900 dark:text-teal-200">
                   Mitra ini terhubung ke rekening afiliasi{' '}
                   <strong className="font-mono">{deleteTargetMitra.kodeRekeningTerkait}</strong>. Rekening afiliasi terkait juga akan ikut dihapus.
                 </div>
               )}
-              <div className="flex justify-end space-x-2 pt-2 border-t border-zinc-100">
+              <div className="flex justify-end space-x-2 pt-2 border-t border-zinc-100 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setDeleteTargetMitra(null)}
                   disabled={actionSubmitting}
-                  className="px-4 py-2 text-zinc-600 hover:bg-zinc-100 rounded-lg font-medium cursor-pointer"
+                  className="px-4 py-2 text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded-lg font-medium cursor-pointer"
                 >
                   Batal
                 </button>
@@ -2160,7 +2160,7 @@ export const MasterMitraView: React.FC<Props> = ({
       {/* Modal Kosongkan Seluruh Saldo Sistem / Seluruh Mitra */}
       {showResetGlobalModal && (
         <div className="fixed inset-0 z-50 bg-black/60 p-4 flex items-center justify-center">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg border border-zinc-200 overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl w-full max-w-lg border border-zinc-200 dark:border-slate-700/80 overflow-hidden">
             <div className="p-4 bg-zinc-900 text-white font-bold text-sm flex items-center justify-between">
               <div className="flex items-center space-x-2">
                 <RotateCcw className="w-4 h-4 text-amber-400" />
@@ -2175,9 +2175,9 @@ export const MasterMitraView: React.FC<Props> = ({
                 ✕
               </button>
             </div>
-            <div className="p-5 space-y-4 text-xs text-zinc-700">
+            <div className="p-5 space-y-4 text-xs text-zinc-700 dark:text-slate-200">
               {actionErrorMsg && (
-                <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 font-semibold">
+                <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-xl text-rose-800 dark:text-rose-300 font-semibold">
                   {actionErrorMsg}
                 </div>
               )}
@@ -2190,8 +2190,8 @@ export const MasterMitraView: React.FC<Props> = ({
                 <label
                   className={`flex items-start space-x-3 p-3.5 rounded-xl border cursor-pointer transition-colors ${
                     resetGlobalMode === 'SEMUA_SISTEM'
-                      ? 'bg-amber-50/70 border-amber-400'
-                      : 'bg-white border-zinc-200 hover:bg-zinc-50'
+                      ? 'bg-amber-50/70 dark:bg-amber-950/40 border-amber-400'
+                      : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                   }`}
                 >
                   <input
@@ -2202,10 +2202,10 @@ export const MasterMitraView: React.FC<Props> = ({
                     className="mt-0.5"
                   />
                   <div>
-                    <div className="font-bold text-zinc-900">
+                    <div className="font-bold text-zinc-900 dark:text-slate-100">
                       Kosongkan Seluruh Nominal Saldo Sistem, Rekening, Piutang, Bon &amp; Titipan
                     </div>
-                    <p className="text-[11px] text-zinc-600 mt-0.5 leading-relaxed">
+                    <p className="text-[11px] text-zinc-600 dark:text-slate-300 mt-0.5 leading-relaxed">
                       Mengosongkan seluruh saldo rekening kas/bank, saldo divisi, piutang, bon barang/uang, titipan mitra, serta riwayat transaksi uji coba ke Rp 0 agar siap berjalan bersih.
                     </p>
                   </div>
@@ -2214,8 +2214,8 @@ export const MasterMitraView: React.FC<Props> = ({
                 <label
                   className={`flex items-start space-x-3 p-3.5 rounded-xl border cursor-pointer transition-colors ${
                     resetGlobalMode === 'HANYA_MITRA'
-                      ? 'bg-amber-50/70 border-amber-400'
-                      : 'bg-white border-zinc-200 hover:bg-zinc-50'
+                      ? 'bg-amber-50/70 dark:bg-amber-950/40 border-amber-400'
+                      : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                   }`}
                 >
                   <input
@@ -2226,22 +2226,22 @@ export const MasterMitraView: React.FC<Props> = ({
                     className="mt-0.5"
                   />
                   <div>
-                    <div className="font-bold text-zinc-900">
+                    <div className="font-bold text-zinc-900 dark:text-slate-100">
                       Kosongkan Saldo, Piutang, Bon &amp; Titipan Seluruh Mitra Saja
                     </div>
-                    <p className="text-[11px] text-zinc-600 mt-0.5 leading-relaxed">
+                    <p className="text-[11px] text-zinc-600 dark:text-slate-300 mt-0.5 leading-relaxed">
                       Mengosongkan bon barang, kasbon uang, piutang, dan titipan panen seluruh mitra ke Rp 0 tanpa mengubah saldo kas/bank utama perusahaan.
                     </p>
                   </div>
                 </label>
               </div>
 
-              <div className="flex justify-end space-x-2 pt-2 border-t border-zinc-100">
+              <div className="flex justify-end space-x-2 pt-2 border-t border-zinc-100 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setShowResetGlobalModal(false)}
                   disabled={actionSubmitting}
-                  className="px-4 py-2 text-zinc-600 hover:bg-zinc-100 rounded-lg font-medium cursor-pointer"
+                  className="px-4 py-2 text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded-lg font-medium cursor-pointer"
                 >
                   Batal
                 </button>

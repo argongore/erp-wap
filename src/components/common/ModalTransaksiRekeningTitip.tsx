@@ -179,7 +179,7 @@ export const ModalTransaksiRekeningTitip: React.FC<Props> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-zinc-200 animate-in fade-in">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-zinc-200 dark:border-slate-700/80 animate-in fade-in">
         <div className="p-4 bg-sky-800 text-white flex items-center justify-between">
           <div className="flex items-center space-x-2.5">
             <ShieldCheck className="w-5 h-5 text-sky-200 shrink-0" />
@@ -201,7 +201,7 @@ export const ModalTransaksiRekeningTitip: React.FC<Props> = ({
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4 text-xs">
           {/* Toggle Arah Mutasi */}
-          <div className="grid grid-cols-2 gap-2 p-1 bg-zinc-100 rounded-xl">
+          <div className="grid grid-cols-2 gap-2 p-1 bg-zinc-100 dark:bg-slate-800 rounded-xl">
             <button
               type="button"
               onClick={() => {
@@ -211,7 +211,7 @@ export const ModalTransaksiRekeningTitip: React.FC<Props> = ({
               className={`py-2 px-3 rounded-lg font-bold transition-colors cursor-pointer text-xs ${
                 arahMutasi === 'TITIP'
                   ? 'bg-sky-700 text-white shadow-xs'
-                  : 'text-zinc-600 hover:text-zinc-900'
+                  : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
               }`}
             >
               + Titipkan Dana PT
@@ -225,7 +225,7 @@ export const ModalTransaksiRekeningTitip: React.FC<Props> = ({
               className={`py-2 px-3 rounded-lg font-bold transition-colors cursor-pointer text-xs ${
                 arahMutasi === 'KEMBALIKAN'
                   ? 'bg-amber-700 text-white shadow-xs'
-                  : 'text-zinc-600 hover:text-zinc-900'
+                  : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
               }`}
             >
               ↩ Kembalikan Sisa Dana
@@ -234,12 +234,12 @@ export const ModalTransaksiRekeningTitip: React.FC<Props> = ({
 
           {/* Info Pemegang Rekening Titip */}
           {titipRek && (
-            <div className="p-3.5 bg-sky-50/80 border border-sky-200 rounded-xl flex items-center justify-between gap-3">
+            <div className="p-3.5 bg-sky-50/80 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70 rounded-xl flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-[11px] text-sky-950 font-bold truncate">
+                <div className="text-[11px] text-sky-950 dark:text-sky-200 font-bold truncate">
                   {titipRek.nama} · <span className="font-mono">{titipRek.kode}</span>
                 </div>
-                <div className="flex items-center space-x-1 text-[11px] text-sky-800 mt-0.5">
+                <div className="flex items-center space-x-1 text-[11px] text-sky-800 dark:text-sky-300 mt-0.5">
                   <UserCheck className="w-3.5 h-3.5 shrink-0" />
                   <span className="truncate">
                     Pemegang Amanah: <strong>{namaKaryawan}</strong>
@@ -247,8 +247,8 @@ export const ModalTransaksiRekeningTitip: React.FC<Props> = ({
                 </div>
               </div>
               <div className="text-right shrink-0">
-                <div className="text-[10px] text-zinc-500">Sisa Dana Titip</div>
-                <div className="font-mono text-sm font-black tabular-nums text-sky-900">
+                <div className="text-[10px] text-zinc-500 dark:text-slate-400">Sisa Dana Titip</div>
+                <div className="font-mono text-sm font-black tabular-nums text-sky-900 dark:text-sky-200">
                   {formatRupiah(titipRek.saldoSaatIni)}
                 </div>
               </div>
@@ -256,21 +256,21 @@ export const ModalTransaksiRekeningTitip: React.FC<Props> = ({
           )}
 
           {errorMsg && (
-            <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-rose-800 flex items-center space-x-2">
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-lg text-rose-800 dark:text-rose-300 flex items-center space-x-2">
+              <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {titipAccounts.length > 1 && (
             <div>
-              <label className="block font-semibold text-zinc-700 mb-1">
+              <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                 Pilih Rekening Titip Tujuan/Sumber
               </label>
               <select
                 value={kodeTitip}
                 onChange={(e) => setKodeTitip(e.target.value)}
-                className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-medium bg-white"
+                className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-medium bg-white dark:bg-slate-900"
               >
                 {titipAccounts.map((t) => (
                   <option key={t.kode} value={t.kode}>
@@ -283,7 +283,7 @@ export const ModalTransaksiRekeningTitip: React.FC<Props> = ({
           )}
 
           <div>
-            <label className="block font-semibold text-zinc-700 mb-1">
+            <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
               {arahMutasi === 'TITIP'
                 ? 'Sumber Kas / Bank Perusahaan (Misal: BCA / BNI / KAS01)'
                 : 'Tujuan Setor Balik ke Rekening Perusahaan'}{' '}
@@ -292,7 +292,7 @@ export const ModalTransaksiRekeningTitip: React.FC<Props> = ({
             <select
               value={kodeLawan}
               onChange={(e) => setKodeLawan(e.target.value)}
-              className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-semibold bg-white focus:ring-1 focus:ring-sky-600"
+              className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-semibold bg-white dark:bg-slate-900 focus:ring-1 focus:ring-sky-600"
             >
               {perusahaanAccounts.map((p) => (
                 <option key={p.kode} value={p.kode}>
@@ -304,7 +304,7 @@ export const ModalTransaksiRekeningTitip: React.FC<Props> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block font-semibold text-zinc-700 mb-1">
+              <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                 Nominal (Rp) <span className="text-rose-500">*</span>
               </label>
               <input
@@ -315,28 +315,28 @@ export const ModalTransaksiRekeningTitip: React.FC<Props> = ({
                 placeholder="Misal: 50000000"
                 value={nominalInput}
                 onChange={(e) => setNominalInput(e.target.value)}
-                className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-mono text-sm font-bold tabular-nums focus:ring-1 focus:ring-sky-600"
+                className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono text-sm font-bold tabular-nums focus:ring-1 focus:ring-sky-600"
               />
             </div>
             <div>
-              <label className="block font-semibold text-zinc-700 mb-1">Tanggal Mutasi</label>
+              <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Tanggal Mutasi</label>
               <input
                 type="date"
                 value={tanggalInput}
                 onChange={(e) => setTanggalInput(e.target.value)}
-                className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-medium bg-white"
+                className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-medium bg-white dark:bg-slate-900"
               />
             </div>
           </div>
 
           {nominal > 0 && (
-            <div className="flex items-center justify-between px-3 py-2 bg-zinc-50 border border-zinc-200 rounded-lg text-[11px]">
-              <span className="text-zinc-600">
+            <div className="flex items-center justify-between px-3 py-2 bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 rounded-lg text-[11px]">
+              <span className="text-zinc-600 dark:text-slate-300">
                 Estimasi saldo <strong>{titipRek?.nama}</strong> setelah mutasi:
               </span>
               <span
                 className={`font-mono font-bold tabular-nums ${
-                  estimasiSaldoTitipSetelah >= 0 ? 'text-sky-900' : 'text-rose-700'
+                  estimasiSaldoTitipSetelah >= 0 ? 'text-sky-900 dark:text-sky-200' : 'text-rose-700 dark:text-rose-300'
                 }`}
               >
                 {formatRupiah(estimasiSaldoTitipSetelah)}
@@ -345,7 +345,7 @@ export const ModalTransaksiRekeningTitip: React.FC<Props> = ({
           )}
 
           <div>
-            <label className="block font-semibold text-zinc-700 mb-1">Keterangan / Tujuan Penitipan</label>
+            <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Keterangan / Tujuan Penitipan</label>
             <input
               type="text"
               placeholder={
@@ -355,15 +355,15 @@ export const ModalTransaksiRekeningTitip: React.FC<Props> = ({
               }
               value={keterangan}
               onChange={(e) => setKeterangan(e.target.value)}
-              className="w-full px-3 py-2 border border-zinc-300 rounded-lg"
+              className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg"
             />
           </div>
 
-          <div className="flex justify-end space-x-2 pt-3 border-t border-zinc-200">
+          <div className="flex justify-end space-x-2 pt-3 border-t border-zinc-200 dark:border-slate-700/80">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-zinc-600 hover:bg-zinc-100 rounded-lg font-semibold cursor-pointer"
+              className="px-4 py-2 text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded-lg font-semibold cursor-pointer"
             >
               Batal
             </button>

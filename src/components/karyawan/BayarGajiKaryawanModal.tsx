@@ -524,7 +524,7 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl overflow-hidden my-auto max-h-[94vh] flex flex-col">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700/80 w-full max-w-4xl overflow-hidden my-auto max-h-[94vh] flex flex-col">
         {/* Header */}
         <div className="bg-slate-900 px-6 py-4 flex items-center justify-between text-white shrink-0">
           <div className="flex items-center gap-3">
@@ -554,26 +554,26 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
         </div>
 
         {/* Mode Switch Tabs */}
-        <div className="bg-slate-100 px-5 py-3 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-2 shrink-0">
+        <div className="bg-slate-100 dark:bg-slate-800 px-5 py-3 border-b border-slate-200 dark:border-slate-700/80 grid grid-cols-1 sm:grid-cols-2 gap-2 shrink-0">
           <button
             type="button"
             onClick={() => handleSwitchMode('AKUMULASI_HARIAN')}
             className={`px-3.5 py-2.5 rounded-xl text-left border transition-all flex items-center gap-2.5 cursor-pointer ${
               modePembayaranGaji === 'AKUMULASI_HARIAN'
                 ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
-                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/80'
             }`}
           >
             <FileSpreadsheet
               className={`w-4 h-4 shrink-0 ${
-                modePembayaranGaji === 'AKUMULASI_HARIAN' ? 'text-emerald-400' : 'text-slate-500'
+                modePembayaranGaji === 'AKUMULASI_HARIAN' ? 'text-emerald-400' : 'text-slate-500 dark:text-slate-400'
               }`}
             />
             <div className="min-w-0">
               <div className="text-xs font-bold truncate">1. Cairkan Akumulasi Hari Kerja</div>
               <div
                 className={`text-[10px] truncate ${
-                  modePembayaranGaji === 'AKUMULASI_HARIAN' ? 'text-slate-300' : 'text-slate-500'
+                  modePembayaranGaji === 'AKUMULASI_HARIAN' ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 Dari catatan upah harian yang belum cair ({unpaidAllCount} hari)
@@ -587,12 +587,12 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
             className={`px-3.5 py-2.5 rounded-xl text-left border transition-all flex items-center gap-2.5 cursor-pointer ${
               modePembayaranGaji === 'BULAN_SEBELUMNYA_LANGSUNG'
                 ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
-                : 'bg-amber-50/80 text-amber-950 border-amber-300 hover:bg-amber-100/80'
+                : 'bg-amber-50/80 dark:bg-amber-950/40 text-amber-950 dark:text-amber-200 border-amber-300 dark:border-amber-700/80 hover:bg-amber-100/80 dark:hover:bg-amber-900/60'
             }`}
           >
             <History
               className={`w-4 h-4 shrink-0 ${
-                modePembayaranGaji === 'BULAN_SEBELUMNYA_LANGSUNG' ? 'text-amber-100' : 'text-amber-700'
+                modePembayaranGaji === 'BULAN_SEBELUMNYA_LANGSUNG' ? 'text-amber-100' : 'text-amber-700 dark:text-amber-300'
               }`}
             />
             <div className="min-w-0">
@@ -601,7 +601,7 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
               </div>
               <div
                 className={`text-[10px] truncate ${
-                  modePembayaranGaji === 'BULAN_SEBELUMNYA_LANGSUNG' ? 'text-amber-100' : 'text-amber-800'
+                  modePembayaranGaji === 'BULAN_SEBELUMNYA_LANGSUNG' ? 'text-amber-100' : 'text-amber-800 dark:text-amber-300'
                 }`}
               >
                 Input nominal langsung tanpa absen harian · Cair di Tgl 1 Nov
@@ -612,22 +612,22 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
 
         <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-5 overflow-y-auto flex-1">
           {errorMsg && (
-            <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-2.5 text-rose-700 text-xs font-medium">
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+            <div className="p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-xl flex items-start gap-2.5 text-rose-700 dark:text-rose-300 text-xs font-medium">
+              <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {/* 1. Pilih Karyawan & Periode Bulan Gaji */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 bg-slate-50 dark:bg-slate-800/60 p-4 rounded-xl border border-slate-200 dark:border-slate-700/80">
             <div className="md:col-span-6">
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                <UserCheck className="w-3.5 h-3.5 text-emerald-600" /> Pilih Karyawan Penerima Gaji
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                <UserCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> Pilih Karyawan Penerima Gaji
               </label>
               <select
                 value={selectedKaryawanId}
                 onChange={(e) => setSelectedKaryawanId(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm font-bold border border-slate-300 rounded-xl bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full px-3.5 py-2.5 text-sm font-bold border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
                 {activeEmployees.map((emp) => (
                   <option key={emp.id} value={emp.id}>
@@ -642,13 +642,13 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
             </div>
 
             <div className="md:col-span-3">
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-slate-600" /> Periode Bulan Gaji
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" /> Periode Bulan Gaji
               </label>
               <select
                 value={bulan}
                 onChange={(e) => setBulan(Number(e.target.value))}
-                className="w-full px-3 py-2.5 text-sm font-semibold border border-slate-300 rounded-xl bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full px-3 py-2.5 text-sm font-semibold border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
                 {NAMA_BULAN.map((nb, idx) => (
                   <option key={nb} value={idx + 1}>
@@ -659,13 +659,13 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
             </div>
 
             <div className="md:col-span-3">
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1.5">
                 Tahun Periode
               </label>
               <select
                 value={tahun}
                 onChange={(e) => setTahun(Number(e.target.value))}
-                className="w-full px-3 py-2.5 text-sm font-semibold border border-slate-300 rounded-xl bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full px-3 py-2.5 text-sm font-semibold border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
                 {yearOptions.map((yr) => (
                   <option key={yr} value={yr}>
@@ -678,13 +678,13 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
 
           {/* Info Terpadu Karyawan = Mitra */}
           {selectedKaryawan && (saldoTitipPanenMitra > 0 || (selectedKaryawan.totalGajiSudahDibayar || 0) > 0) && (
-            <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="p-4 rounded-xl bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-1">
-                <div className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
-                  <Wheat className="w-4 h-4 text-amber-700" />
+                <div className="text-xs font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                  <Wheat className="w-4 h-4 text-amber-700 dark:text-amber-300" />
                   Status Akun Terpadu: Karyawan &amp; Mitra ({selectedKaryawan.nama})
                 </div>
-                <p className="text-xs text-amber-800 leading-relaxed">
+                <p className="text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
                   {saldoTitipPanenMitra > 0 ? (
                     <>
                       Memiliki <strong>Saldo Titip Hasil Panen</strong> di Rekening Mitra sebesar{' '}
@@ -705,7 +705,7 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
                     onClose();
                     onNavigateToRekeningMitra(idMitraTerkait);
                   }}
-                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold transition-colors"
+                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700/80 text-xs font-bold transition-colors"
                 >
                   <BookOpen className="w-3.5 h-3.5" />
                   Buka Rekening Mitra
@@ -716,14 +716,14 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
 
           {/* 2. MODE KHUSUS: BAYAR GAJI BULAN SEBELUMNYA (OKTOBER) LANGSUNG */}
           {modePembayaranGaji === 'BULAN_SEBELUMNYA_LANGSUNG' ? (
-            <div className="p-4 sm:p-5 rounded-xl border-2 border-amber-300 bg-amber-50/50 space-y-4">
+            <div className="p-4 sm:p-5 rounded-xl border-2 border-amber-300 dark:border-amber-700/80 bg-amber-50/50 dark:bg-amber-950/40 space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <h4 className="text-sm font-bold text-amber-950 flex items-center gap-2">
-                    <History className="w-4 h-4 text-amber-700" />
+                  <h4 className="text-sm font-bold text-amber-950 dark:text-amber-200 flex items-center gap-2">
+                    <History className="w-4 h-4 text-amber-700 dark:text-amber-300" />
                     <span>Input Nominal Gaji Bulan Sebelumnya ({periodeLabel})</span>
                   </h4>
-                  <p className="text-xs text-amber-900/80 mt-0.5 leading-relaxed">
+                  <p className="text-xs text-amber-900/80 dark:text-amber-200 mt-0.5 leading-relaxed">
                     Gunakan menu ini untuk membayar gaji periode sebelum pemakaian sistem (misal <strong>Gaji Bulan Oktober</strong>) yang uang kasnya baru diambil/dicairkan pada <strong>1 November</strong>. Catatan absen harian bulan November tidak akan ikut terganggu.
                   </p>
                 </div>
@@ -741,8 +741,8 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-800 mb-1.5">
-                    Nominal Gaji Pokok Bulan {periodeLabel} (Rp) <span className="text-rose-600">*</span>
+                  <label className="block text-xs font-bold text-slate-800 dark:text-slate-100 mb-1.5">
+                    Nominal Gaji Pokok Bulan {periodeLabel} (Rp) <span className="text-rose-600 dark:text-rose-400">*</span>
                   </label>
                   <input
                     type="number"
@@ -751,7 +751,7 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
                     value={gajiBulanLaluInput}
                     onChange={(e) => setGajiBulanLaluInput(Math.max(0, Number(e.target.value) || 0))}
                     placeholder="Contoh: 2500000 atau 0"
-                    className="w-full px-3.5 py-2.5 text-base font-mono tabular-nums font-bold border border-amber-400 rounded-xl bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    className="w-full px-3.5 py-2.5 text-base font-mono tabular-nums font-bold border border-amber-400 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
                   <div className="flex flex-wrap gap-1.5 mt-2">
                     {[0, 1500000, 2000000, 2500000, 3000000, 3500000, 4000000].map((preset) => (
@@ -762,7 +762,7 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
                         className={`px-2 py-1 rounded-md text-[11px] font-mono font-bold border transition-colors cursor-pointer ${
                           gajiBulanLaluInput === preset
                             ? 'bg-amber-700 text-white border-amber-700'
-                            : 'bg-white text-slate-700 border-slate-300 hover:bg-amber-100'
+                            : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-amber-100 dark:hover:bg-amber-900/60'
                         }`}
                       >
                         {preset === 0 ? 'Rp 0' : `${(preset / 1000000).toLocaleString('id-ID')} Jt`}
@@ -772,7 +772,7 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-800 mb-1.5">
+                  <label className="block text-xs font-bold text-slate-800 dark:text-slate-100 mb-1.5">
                     Tambahan Bonus / Lembur Bulan {periodeLabel} (Opsional)
                   </label>
                   <input
@@ -782,28 +782,28 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
                     value={bonusInput || ''}
                     onChange={(e) => setBonusInput(Math.max(0, Number(e.target.value) || 0))}
                     placeholder="0"
-                    className="w-full px-3.5 py-2.5 text-base font-mono tabular-nums font-bold border border-slate-300 rounded-xl bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    className="w-full px-3.5 py-2.5 text-base font-mono tabular-nums font-bold border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
-                  <p className="text-[11px] text-slate-600 mt-1.5">
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1.5">
                     Total Gaji Kotor {periodeLabel}:{' '}
-                    <strong className="font-mono text-slate-900">{formatRp(totalGajiKotor)}</strong>
+                    <strong className="font-mono text-slate-900 dark:text-slate-100">{formatRp(totalGajiKotor)}</strong>
                   </p>
                 </div>
               </div>
 
               {unpaidRowsSelectedMonth.length > 0 && (
-                <label className="p-3 rounded-xl bg-white border border-amber-300 flex items-start gap-2.5 cursor-pointer text-xs">
+                <label className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700/80 flex items-start gap-2.5 cursor-pointer text-xs">
                   <input
                     type="checkbox"
                     checked={ikutkanUpahBulanLalu}
                     onChange={(e) => setIkutkanUpahBulanLalu(e.target.checked)}
-                    className="w-4 h-4 mt-0.5 rounded border-slate-300 text-amber-600 focus:ring-amber-500"
+                    className="w-4 h-4 mt-0.5 rounded border-slate-300 dark:border-slate-700 text-amber-600 dark:text-amber-400 focus:ring-amber-500"
                   />
                   <div>
-                    <span className="font-bold text-slate-800">
+                    <span className="font-bold text-slate-800 dark:text-slate-100">
                       Sekalian lunasi {unpaidRowsSelectedMonth.length} catatan upah di bulan {periodeLabel} ({formatRp(totalUpahBulanDipilihBelumCair)})
                     </span>
-                    <span className="block text-slate-600 mt-0.5">
+                    <span className="block text-slate-600 dark:text-slate-300 mt-0.5">
                       Ditemukan catatan upah tanggal {unpaidRowsSelectedMonth.map((u) => u.tanggalKerja).join(', ')} yang masih berstatus Belum Cair. Centang agar otomatis ditandai LUNAS (isi Rp 0 pada kolom Gaji Pokok di atas jika nominal sudah terwakili catatan tersebut).
                     </span>
                   </div>
@@ -813,36 +813,36 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
           ) : (
             /* 2B. MODE REGULER: AKUMULASI HARI KERJA */
             <>
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 flex flex-wrap items-center justify-between gap-3 text-xs">
                 <div>
-                  <div className="font-bold text-slate-800">
+                  <div className="font-bold text-slate-800 dark:text-slate-100">
                     Rekap Kehadiran Periode {periodeLabel}
                   </div>
-                  <p className="text-slate-600 mt-0.5">
+                  <p className="text-slate-600 dark:text-slate-300 mt-0.5">
                     Gaji dihitung per hari kerja karyawan. Untuk bayar gaji bulan lalu tanpa input harian, klik tab <strong>2. Bayar Gaji Bulan Sebelumnya (Oktober)</strong> di atas.
                   </p>
                 </div>
                 <div className="flex items-center gap-4 font-mono tabular-nums">
                   <div>
-                    <span className="text-slate-500 font-sans block text-[10px]">Hari Masuk</span>
-                    <span className="font-bold text-emerald-700 text-sm">{hariMasukBulanTerpilih} Hari</span>
+                    <span className="text-slate-500 dark:text-slate-400 font-sans block text-[10px]">Hari Masuk</span>
+                    <span className="font-bold text-emerald-700 dark:text-emerald-300 text-sm">{hariMasukBulanTerpilih} Hari</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 font-sans block text-[10px]">Tidak Masuk</span>
-                    <span className="font-bold text-slate-700 text-sm">{hariTidakMasukBulanTerpilih} Hari</span>
+                    <span className="text-slate-500 dark:text-slate-400 font-sans block text-[10px]">Tidak Masuk</span>
+                    <span className="font-bold text-slate-700 dark:text-slate-200 text-sm">{hariTidakMasukBulanTerpilih} Hari</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 font-sans block text-[10px]">Belum Cair</span>
-                    <span className="font-bold text-amber-700 text-sm">{unpaidAllCount} Hari</span>
+                    <span className="text-slate-500 dark:text-slate-400 font-sans block text-[10px]">Belum Cair</span>
+                    <span className="font-bold text-amber-700 dark:text-amber-300 text-sm">{unpaidAllCount} Hari</span>
                   </div>
                 </div>
               </div>
 
-              <div className="border border-slate-200 rounded-xl overflow-hidden bg-white">
-                <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div className="border border-slate-200 dark:border-slate-700/80 rounded-xl overflow-hidden bg-white dark:bg-slate-900">
+                <div className="px-4 py-3 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700/80 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-                    <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                    <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wider">
                       Daftar Input Gaji per Hari Kerja Belum Cair
                     </span>
                   </div>
@@ -853,7 +853,7 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
                       className={`px-2.5 py-1 rounded-lg font-semibold transition-colors ${
                         filterScope === 'SEMUA_BELUM_CAIR'
                           ? 'bg-slate-900 text-white'
-                          : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                          : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                       }`}
                     >
                       Semua Belum Cair
@@ -864,7 +864,7 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
                       className={`px-2.5 py-1 rounded-lg font-semibold transition-colors ${
                         filterScope === 'BULAN_INI'
                           ? 'bg-slate-900 text-white'
-                          : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                          : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                       }`}
                     >
                       Hanya {periodeLabel}
@@ -873,14 +873,14 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
                 </div>
 
                 {loadingDetail ? (
-                  <div className="p-6 text-center text-xs text-slate-500">Memuat rincian hari kerja...</div>
+                  <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">Memuat rincian hari kerja...</div>
                 ) : unpaidRowsFiltered.length === 0 ? (
                   <div className="p-6 text-center space-y-2.5">
-                    <p className="text-sm font-semibold text-slate-700">
+                    <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                       Belum ada input gaji per hari kerja yang belum cair{' '}
                       {filterScope === 'BULAN_INI' ? `pada periode ${periodeLabel}` : 'untuk karyawan ini'}.
                     </p>
-                    <p className="text-xs text-slate-500 max-w-xl mx-auto">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xl mx-auto">
                       Ingin membayar <strong>Gaji Bulan Sebelumnya (misal Oktober)</strong> yang dicairkan tanggal 1 November tanpa input absensi harian?
                     </p>
                     <button
@@ -893,32 +893,32 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
                     </button>
                   </div>
                 ) : (
-                  <div className="max-h-52 overflow-y-auto divide-y divide-slate-100">
+                  <div className="max-h-52 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
                     {unpaidRowsFiltered.map((u) => {
                       const checked = selectedUpahIds.includes(u.id);
                       return (
                         <label
                           key={u.id}
-                          className="px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-slate-50 cursor-pointer text-xs"
+                          className="px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/80 cursor-pointer text-xs"
                         >
                           <div className="flex items-center gap-3">
                             <input
                               type="checkbox"
                               checked={checked}
                               onChange={() => toggleRow(u.id)}
-                              className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                              className="w-4 h-4 rounded border-slate-300 dark:border-slate-700 text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500"
                             />
                             <div>
-                              <div className="font-bold text-slate-800">
+                              <div className="font-bold text-slate-800 dark:text-slate-100">
                                 {u.tanggalKerja} · {u.item || u.keterangan || 'Kerja Harian'}
                               </div>
-                              <div className="text-slate-500">
+                              <div className="text-slate-500 dark:text-slate-400">
                                 Divisi {u.divisi}
                                 {u.uangMakanLembur > 0 ? ` · Termasuk Lembur/Makan ${formatRp(u.uangMakanLembur)}` : ''}
                               </div>
                             </div>
                           </div>
-                          <span className="font-mono tabular-nums font-bold text-emerald-700">
+                          <span className="font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-300">
                             {formatRp(u.totalUpahHarian)}
                           </span>
                         </label>
@@ -927,13 +927,13 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
                   </div>
                 )}
 
-                <div className="p-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="text-xs text-slate-600">
+                <div className="p-4 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="text-xs text-slate-600 dark:text-slate-300">
                     Total Upah Hari Kerja Terpilih ({selectedUnpaidRows.length} hari):{' '}
-                    <strong className="font-mono tabular-nums text-slate-900">{formatRp(totalUpahHarianTerpilih)}</strong>
+                    <strong className="font-mono tabular-nums text-slate-900 dark:text-slate-100">{formatRp(totalUpahHarianTerpilih)}</strong>
                   </div>
                   <div className="w-full sm:w-64">
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
                       Bonus / Lembur Tambahan (Opsional)
                     </label>
                     <input
@@ -943,7 +943,7 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
                       value={bonusInput || ''}
                       onChange={(e) => setBonusInput(Number(e.target.value) || 0)}
                       placeholder="0"
-                      className="w-full px-3 py-2 text-sm font-mono tabular-nums font-bold border border-slate-300 rounded-lg bg-white"
+                      className="w-full px-3 py-2 text-sm font-mono tabular-nums font-bold border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900"
                     />
                   </div>
                 </div>
@@ -955,31 +955,31 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
           <div
             className={`p-4 rounded-xl border space-y-3 ${
               totalKasbonAktif > 0
-                ? 'border-rose-300 bg-rose-50/40'
-                : 'border-slate-200 bg-white'
+                ? 'border-rose-300 dark:border-rose-700/80 bg-rose-50/40 dark:bg-rose-950/40'
+                : 'border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900'
             }`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                <h4 className="text-xs font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wider flex items-center gap-1.5">
                   <span>1. Opsi Potongan Piutang / Kasbon Karyawan</span>
                 </h4>
-                <p className="text-xs text-slate-600 mt-0.5">
+                <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
                   Piutang / Bon Uang:{' '}
-                  <span className="font-mono tabular-nums font-semibold text-slate-900">
+                  <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
                     {formatRp(kasbonUang)}
                   </span>{' '}
                   · Bon Barang:{' '}
-                  <span className="font-mono tabular-nums font-semibold text-slate-900">
+                  <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
                     {formatRp(kasbonBarang)}
                   </span>
                 </p>
               </div>
               <div className="text-right">
-                <span className="text-[11px] text-slate-500 block">Total Piutang / Bon Aktif</span>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Total Piutang / Bon Aktif</span>
                 <span
                   className={`text-sm font-mono tabular-nums font-bold ${
-                    totalKasbonAktif > 0 ? 'text-rose-700' : 'text-emerald-700'
+                    totalKasbonAktif > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'
                   }`}
                 >
                   {totalKasbonAktif > 0 ? formatRp(totalKasbonAktif) : 'Bebas Piutang (Rp 0)'}
@@ -989,12 +989,12 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
 
             {totalKasbonAktif > 0 && (
               <div className="space-y-2.5">
-                <div className="px-3 py-2 rounded-lg bg-white border border-rose-200 text-xs text-rose-900 flex flex-wrap items-center justify-between gap-2">
+                <div className="px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800/70 text-xs text-rose-900 dark:text-rose-200 flex flex-wrap items-center justify-between gap-2">
                   <span>
                     Karyawan ini memiliki piutang aktif{' '}
                     <strong className="font-mono tabular-nums">{formatRp(totalKasbonAktif)}</strong>. Pilih apakah ingin memotong piutang langsung dari gaji ini:
                   </span>
-                  <span className="font-mono tabular-nums text-[11px] font-bold text-slate-700">
+                  <span className="font-mono tabular-nums text-[11px] font-bold text-slate-700 dark:text-slate-200">
                     Sisa Piutang Akhir: {formatRp(sisaKasbonSetelahGaji)}
                   </span>
                 </div>
@@ -1014,7 +1014,7 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
                       className={`py-2 px-2.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
                         persentasePotong === opt.val
                           ? 'bg-slate-900 text-white border-slate-900'
-                          : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                          : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
                       }`}
                     >
                       {opt.label}
@@ -1024,7 +1024,7 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
 
                 {persentasePotong === -1 && (
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
                       Masukkan Nominal Potongan Piutang / Bon (Maks {formatRp(Math.min(totalKasbonAktif, totalGajiKotor))})
                     </label>
                     <input
@@ -1035,38 +1035,38 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
                       value={nominalPotongKustom || ''}
                       onChange={(e) => setNominalPotongKustom(Math.max(0, Number(e.target.value) || 0))}
                       placeholder="Contoh: 400000"
-                      className="w-full px-3.5 py-2 text-sm font-mono tabular-nums font-bold border border-slate-300 rounded-lg bg-white"
+                      className="w-full px-3.5 py-2 text-sm font-mono tabular-nums font-bold border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900"
                     />
                   </div>
                 )}
               </div>
             )}
 
-            <div className="pt-2 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="font-semibold text-slate-700">
+            <div className="pt-2 border-t border-slate-200/80 dark:border-slate-700/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-slate-700 dark:text-slate-200">
                 Hak Gaji Bersih Setelah Potong Piutang:
               </span>
-              <span className="font-mono tabular-nums text-sm font-bold text-slate-900">
+              <span className="font-mono tabular-nums text-sm font-bold text-slate-900 dark:text-slate-100">
                 {formatRp(hakGajiSetelahPotongBon)}
               </span>
             </div>
           </div>
 
           {/* 4B. Opsi Pengambilan & Titipan Sisa Gaji */}
-          <div className="p-4 rounded-xl border border-amber-300 bg-amber-50/40 space-y-3.5">
+          <div className="p-4 rounded-xl border border-amber-300 dark:border-amber-700/80 bg-amber-50/40 dark:bg-amber-950/40 space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
-                  <PiggyBank className="w-4 h-4 text-amber-700" />
+                <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider flex items-center gap-1.5">
+                  <PiggyBank className="w-4 h-4 text-amber-700 dark:text-amber-300" />
                   <span>2. Opsi Pengambilan Cash / Transfer &amp; Titipan Sisa Gaji</span>
                 </h4>
-                <p className="text-xs text-slate-600 mt-0.5">
+                <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
                   Karyawan bisa mengambil seluruh gaji, mengambil sebagian cash lalu menitipkan sisanya, atau menitipkan 100% ke Saldo Titipan Rekening Mitra.
                 </p>
               </div>
               <div className="text-right">
-                <span className="text-[11px] text-slate-500 block">Saldo Titipan Saat Ini</span>
-                <span className="text-xs font-mono tabular-nums font-bold text-amber-800">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Saldo Titipan Saat Ini</span>
+                <span className="text-xs font-mono tabular-nums font-bold text-amber-800 dark:text-amber-300">
                   {formatRp(saldoTitipPanenMitra)}
                 </span>
               </div>
@@ -1082,13 +1082,13 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
                 className={`p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
                   modeAlokasiSisaGaji === 'AMBIL_SEMUA'
                     ? 'bg-slate-900 text-white border-slate-900'
-                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                    : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/80'
                 }`}
               >
                 <div className="text-xs font-bold">Ambil Semua (100% Cair)</div>
                 <div
                   className={`text-[11px] font-mono tabular-nums mt-0.5 ${
-                    modeAlokasiSisaGaji === 'AMBIL_SEMUA' ? 'text-emerald-300' : 'text-slate-500'
+                    modeAlokasiSisaGaji === 'AMBIL_SEMUA' ? 'text-emerald-300' : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
                   Cair {formatRp(hakGajiSetelahPotongBon)} · Titip Rp 0
@@ -1110,13 +1110,13 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
                 className={`p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
                   modeAlokasiSisaGaji === 'SEBAGIAN_TITIP'
                     ? 'bg-amber-600 text-white border-amber-700'
-                    : 'bg-white text-slate-700 border-slate-300 hover:bg-amber-50'
+                    : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-amber-50 dark:hover:bg-amber-950/60'
                 }`}
               >
                 <div className="text-xs font-bold">Ambil Sebagian + Titip Sisa</div>
                 <div
                   className={`text-[11px] mt-0.5 ${
-                    modeAlokasiSisaGaji === 'SEBAGIAN_TITIP' ? 'text-amber-100' : 'text-slate-500'
+                    modeAlokasiSisaGaji === 'SEBAGIAN_TITIP' ? 'text-amber-100' : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
                   Misal ambil Rp 100 rb cash, sisa dititip
@@ -1132,13 +1132,13 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
                 className={`p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
                   modeAlokasiSisaGaji === 'TITIP_SEMUA'
                     ? 'bg-amber-700 text-white border-amber-800'
-                    : 'bg-white text-slate-700 border-slate-300 hover:bg-amber-50'
+                    : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-amber-50 dark:hover:bg-amber-950/60'
                 }`}
               >
                 <div className="text-xs font-bold">Titipkan Semua (100% Titip)</div>
                 <div
                   className={`text-[11px] font-mono tabular-nums mt-0.5 ${
-                    modeAlokasiSisaGaji === 'TITIP_SEMUA' ? 'text-amber-100' : 'text-slate-500'
+                    modeAlokasiSisaGaji === 'TITIP_SEMUA' ? 'text-amber-100' : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
                   Cair Rp 0 · Titip {formatRp(hakGajiSetelahPotongBon)}
@@ -1147,10 +1147,10 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
             </div>
 
             {modeAlokasiSisaGaji === 'SEBAGIAN_TITIP' && hakGajiSetelahPotongBon > 0 && (
-              <div className="p-3.5 rounded-xl bg-white border border-amber-300 space-y-3">
+              <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700/80 space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-slate-800 mb-1">
+                    <label className="block text-xs font-bold text-slate-800 dark:text-slate-100 mb-1">
                       Diambil Cash / Transfer Sekarang (Rp)
                     </label>
                     <input
@@ -1167,7 +1167,7 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
                         setNominalDiambilSebagian(val);
                       }}
                       placeholder="Contoh: 100000"
-                      className="w-full px-3 py-2 text-sm font-mono tabular-nums font-bold border border-emerald-400 rounded-lg bg-emerald-50/40 text-emerald-950 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full px-3 py-2 text-sm font-mono tabular-nums font-bold border border-emerald-400 rounded-lg bg-emerald-50/40 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     />
                     <div className="flex flex-wrap gap-1 mt-1.5">
                       {[100000, 200000, 500000, 1000000]
@@ -1180,7 +1180,7 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
                             className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold border cursor-pointer ${
                               gajiBersihDiterima === preset
                                 ? 'bg-emerald-700 text-white border-emerald-700'
-                                : 'bg-white text-slate-700 border-slate-300 hover:bg-emerald-50'
+                                : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/60'
                             }`}
                           >
                             {preset >= 1000000
@@ -1192,7 +1192,7 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-800 mb-1">
+                    <label className="block text-xs font-bold text-slate-800 dark:text-slate-100 mb-1">
                       Sisa Gaji Dititipkan ke Saldo Titipan (Rp)
                     </label>
                     <input
@@ -1209,9 +1209,9 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
                         setNominalDiambilSebagian(Math.max(0, hakGajiSetelahPotongBon - titipVal));
                       }}
                       placeholder="Otomatis terhitung"
-                      className="w-full px-3 py-2 text-sm font-mono tabular-nums font-bold border border-amber-400 rounded-lg bg-amber-50/50 text-amber-950 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      className="w-full px-3 py-2 text-sm font-mono tabular-nums font-bold border border-amber-400 rounded-lg bg-amber-50/50 dark:bg-amber-950/40 text-amber-950 dark:text-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-500"
                     />
-                    <p className="text-[11px] text-amber-900 mt-1.5">
+                    <p className="text-[11px] text-amber-900 dark:text-amber-200 mt-1.5">
                       Saldo Titipan setelah transaksi:{' '}
                       <strong className="font-mono tabular-nums">{formatRp(saldoTitipSetelahGaji)}</strong>
                     </p>
@@ -1221,28 +1221,28 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
             )}
 
             {nominalDititipkan > 0 && (
-              <div className="px-3.5 py-2.5 rounded-lg bg-white border border-amber-200 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              <div className="px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800/70 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                 <div>
-                  <span className="text-[10px] text-slate-500 block">Gaji Kotor</span>
-                  <span className="font-mono tabular-nums font-bold text-slate-900">
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 block">Gaji Kotor</span>
+                  <span className="font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
                     {formatRp(totalGajiKotor)}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-500 block">Potong Piutang</span>
-                  <span className="font-mono tabular-nums font-bold text-rose-700">
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 block">Potong Piutang</span>
+                  <span className="font-mono tabular-nums font-bold text-rose-700 dark:text-rose-300">
                     -{formatRp(nominalPotonganKasbon)}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-500 block">Diambil Cash / TF</span>
-                  <span className="font-mono tabular-nums font-bold text-emerald-700">
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 block">Diambil Cash / TF</span>
+                  <span className="font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-300">
                     {formatRp(gajiBersihDiterima)}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-500 block">Dititipkan (TIT01)</span>
-                  <span className="font-mono tabular-nums font-bold text-amber-700">
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 block">Dititipkan (TIT01)</span>
+                  <span className="font-mono tabular-nums font-bold text-amber-700 dark:text-amber-300">
                     +{formatRp(nominalDititipkan)}
                   </span>
                 </div>
@@ -1253,13 +1253,13 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
           {/* 5. Divisi Beban & Rekening Sumber Dana Riil */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1">
-                <Building2 className="w-3.5 h-3.5 text-slate-500" /> Beban Arus Kas Divisi
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1.5 flex items-center gap-1">
+                <Building2 className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" /> Beban Arus Kas Divisi
               </label>
               <select
                 value={divisi}
                 onChange={(e) => setDivisi(e.target.value)}
-                className="w-full px-3 py-2.5 text-sm font-semibold border border-slate-300 rounded-xl bg-white"
+                className="w-full px-3 py-2.5 text-sm font-semibold border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900"
               >
                 {DIVISI_LIST.map((d) => (
                   <option key={d} value={d}>
@@ -1273,7 +1273,7 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1.5">
                 Metode Bayar
               </label>
               <div className="grid grid-cols-3 gap-1.5">
@@ -1296,7 +1296,7 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
                         ? m === 'SINKRON'
                           ? 'bg-cyan-700 text-white border-cyan-700'
                           : 'bg-emerald-600 text-white border-emerald-600'
-                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                        : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/80'
                     }`}
                   >
                     {m}
@@ -1306,15 +1306,15 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1.5">
                 Rekening Kas / Bank Keluar
               </label>
               {isSinkronMode ? (
-                <div className="w-full px-3 py-2.5 text-xs font-mono font-bold border border-cyan-300 rounded-xl bg-cyan-50 text-cyan-900">
+                <div className="w-full px-3 py-2.5 text-xs font-mono font-bold border border-cyan-300 dark:border-cyan-700/80 rounded-xl bg-cyan-50 dark:bg-cyan-950/40 text-cyan-900 dark:text-cyan-200">
                   SINKRON — Non-Kas (Rp 0 Uang Riil)
                 </div>
               ) : metodePembayaran === 'TUNAI' ? (
-                <div className="w-full px-3 py-2.5 text-xs font-bold border border-emerald-300 rounded-xl bg-emerald-50 text-emerald-950 flex items-center justify-between">
+                <div className="w-full px-3 py-2.5 text-xs font-bold border border-emerald-300 dark:border-emerald-700/80 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-200 flex items-center justify-between">
                   <span>{kasirUtamaRek?.nama || 'Kasir Utama'} (KAS01)</span>
                   <span className="font-mono">{formatRp(kasirUtamaRek?.saldoSaatIni || 0)}</span>
                 </div>
@@ -1322,7 +1322,7 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
                 <select
                   value={effectiveRekeningKode}
                   onChange={(e) => setRekeningSumber(e.target.value)}
-                  className="w-full px-3 py-2.5 text-sm font-semibold border border-slate-300 rounded-xl bg-white"
+                  className="w-full px-3 py-2.5 text-sm font-semibold border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900"
                 >
                   {(bankTransferRekenings.length > 0 ? bankTransferRekenings : realRekenings).map((r) => (
                     <option key={r.kode} value={r.kode}>
@@ -1335,26 +1335,26 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
           </div>
 
           {/* 6. Tanggal Uang Keluar di Arus Kas Harian & Catatan */}
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 bg-emerald-50/50 p-4 rounded-xl border border-emerald-200">
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 bg-emerald-50/50 dark:bg-emerald-950/40 p-4 rounded-xl border border-emerald-200 dark:border-emerald-800/70">
             <div className="sm:col-span-5">
-              <label className="block text-xs font-bold text-slate-800 mb-1 flex items-center gap-1">
-                <Calendar className="w-3.5 h-3.5 text-emerald-600" /> Tanggal Pencairan (Uang Keluar di Arus Kas Harian)
+              <label className="block text-xs font-bold text-slate-800 dark:text-slate-100 mb-1 flex items-center gap-1">
+                <Calendar className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> Tanggal Pencairan (Uang Keluar di Arus Kas Harian)
               </label>
               <input
                 type="date"
                 value={tanggalBayar}
                 onChange={(e) => setTanggalBayar(e.target.value)}
-                className="w-full px-3.5 py-2 text-sm font-mono font-bold border border-emerald-400 rounded-xl bg-white text-slate-900"
+                className="w-full px-3.5 py-2 text-sm font-mono font-bold border border-emerald-400 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
               />
               <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                <span className="text-[10px] text-slate-500">Pilih Cepat:</span>
+                <span className="text-[10px] text-slate-500 dark:text-slate-400">Pilih Cepat:</span>
                 <button
                   type="button"
                   onClick={() => setTanggalBayar(firstOfNovIso)}
                   className={`px-2 py-0.5 rounded text-[10px] font-bold border cursor-pointer ${
                     tanggalBayar === firstOfNovIso
                       ? 'bg-emerald-700 text-white border-emerald-700'
-                      : 'bg-white text-emerald-800 border-emerald-300 hover:bg-emerald-100'
+                      : 'bg-white dark:bg-slate-900 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700/80 hover:bg-emerald-100 dark:hover:bg-emerald-900/60'
                   }`}
                 >
                   Tgl 1 Nov
@@ -1365,7 +1365,7 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
                   className={`px-2 py-0.5 rounded text-[10px] font-bold border cursor-pointer ${
                     tanggalBayar === firstOfCurrentMonthIso
                       ? 'bg-slate-800 text-white border-slate-800'
-                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                      : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
                   Tgl 1 Bulan Ini
@@ -1376,7 +1376,7 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
                   className={`px-2 py-0.5 rounded text-[10px] font-bold border cursor-pointer ${
                     tanggalBayar === dmyToIsoInput()
                       ? 'bg-slate-800 text-white border-slate-800'
-                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                      : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
                   Hari Ini
@@ -1386,7 +1386,7 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
 
             <div className="sm:col-span-7 flex flex-col justify-between">
               <div>
-                <label className="block text-xs font-bold text-slate-800 mb-1">
+                <label className="block text-xs font-bold text-slate-800 dark:text-slate-100 mb-1">
                   Catatan Slip Gaji (Opsional)
                 </label>
                 <input
@@ -1398,10 +1398,10 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
                       ? `Contoh: Pembayaran Gaji Bulan ${periodeLabel} (cair tgl ${formatIsoToDmyDisplay(tanggalBayar)})`
                       : `Contoh: Gaji Hari Kerja ${periodeLabel}`
                   }
-                  className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl bg-white"
+                  className="w-full px-3.5 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900"
                 />
               </div>
-              <p className="text-[11px] text-emerald-900 mt-2 font-medium">
+              <p className="text-[11px] text-emerald-900 dark:text-emerald-200 mt-2 font-medium">
                 {isSinkronMode ? (
                   <>Mode <strong>SINKRON</strong>: tercatat di buku gaji tanpa memotong saldo kas harian.</>
                 ) : nominalDititipkan > 0 && gajiBersihDiterima === 0 ? (
@@ -1413,7 +1413,7 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
                     Uang keluar sebesar <strong className="font-mono">{formatRp(gajiBersihDiterima)}</strong> otomatis masuk ke <strong>Uang Keluar Arus Kas Harian tanggal {formatIsoToDmyDisplay(tanggalBayar)}</strong> ({selectedRekObj?.nama || effectiveRekeningKode})
                     {nominalDititipkan > 0 && (
                       <>
-                        {' '}dan sisa <strong className="font-mono text-amber-800">{formatRp(nominalDititipkan)}</strong> masuk ke <strong>Saldo Titipan (TIT01)</strong>
+                        {' '}dan sisa <strong className="font-mono text-amber-800 dark:text-amber-300">{formatRp(nominalDititipkan)}</strong> masuk ke <strong>Saldo Titipan (TIT01)</strong>
                       </>
                     )}
                     .
@@ -1473,7 +1473,7 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
                 type="button"
                 disabled={!selectedKaryawan || loadingDetail}
                 onClick={handlePreviewThermalDraft}
-                className="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-slate-950 flex items-center gap-1.5 transition-colors shadow-sm cursor-pointer"
+                className="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-slate-950 dark:text-slate-50 flex items-center gap-1.5 transition-colors shadow-sm cursor-pointer"
                 title="Cetak rincian gaji per hari ke printer thermal 80mm / 58mm untuk pengecekan sebelum atau saat pencairan"
               >
                 <Printer className="w-4 h-4" />

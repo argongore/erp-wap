@@ -187,19 +187,19 @@ _Dokumen ini merupakan slip upah/gaji resmi PT Wijaya Agro._`;
         <div className="p-6 overflow-y-auto flex-1 bg-zinc-950/80">
           <div
             id="printable-slip-gaji"
-            className="bg-white text-zinc-900 p-6 rounded-lg shadow-sm border border-zinc-200 text-xs font-sans"
+            className="bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 p-6 rounded-lg shadow-sm border border-zinc-200 dark:border-slate-700/80 text-xs font-sans"
           >
             {/* Kop Surat PT Wijaya Agro */}
             <div className="border-b-2 border-zinc-900 pb-3 mb-4 text-center relative">
-              <h1 className="text-xl font-black tracking-wider text-emerald-900 uppercase">
+              <h1 className="text-xl font-black tracking-wider text-emerald-900 dark:text-emerald-200 uppercase">
                 {profilPerusahaan?.namaPerusahaan || 'PT. WIJAYA AGRO PERKASA'}
               </h1>
-              <p className="text-[11px] text-zinc-600 font-medium">
+              <p className="text-[11px] text-zinc-600 dark:text-slate-300 font-medium">
                 {profilPerusahaan?.catatanHeaderNota ||
                   profilPerusahaan?.badanHukum ||
                   'Pusat Sarana Produksi Pertanian, Saprotan & Perdagangan Komoditas Hasil Bumi'}
               </p>
-              <p className="text-[10px] text-zinc-500">
+              <p className="text-[10px] text-zinc-500 dark:text-slate-400">
                 {profilPerusahaan?.alamat || '-'}
                 {profilPerusahaan?.telepon ? ` | Telp: ${profilPerusahaan.telepon}` : ''}
               </p>
@@ -209,62 +209,62 @@ _Dokumen ini merupakan slip upah/gaji resmi PT Wijaya Agro._`;
             </div>
 
             {/* Nomor & Periode */}
-            <div className="grid grid-cols-2 gap-4 pb-3 border-b border-zinc-200 text-[11px]">
+            <div className="grid grid-cols-2 gap-4 pb-3 border-b border-zinc-200 dark:border-slate-700/80 text-[11px]">
               <div>
-                <p className="text-zinc-500">Nomor Dokumen Slip:</p>
-                <p className="font-mono font-bold text-zinc-900">{slip.slipNomor}</p>
-                <p className="text-zinc-500 mt-1">Tanggal Bayar:</p>
-                <p className="font-semibold text-zinc-800">{slip.tanggal} pk {slip.jam} WIB</p>
+                <p className="text-zinc-500 dark:text-slate-400">Nomor Dokumen Slip:</p>
+                <p className="font-mono font-bold text-zinc-900 dark:text-slate-100">{slip.slipNomor}</p>
+                <p className="text-zinc-500 dark:text-slate-400 mt-1">Tanggal Bayar:</p>
+                <p className="font-semibold text-zinc-800 dark:text-slate-100">{slip.tanggal} pk {slip.jam} WIB</p>
               </div>
               <div className="text-right">
-                <p className="text-zinc-500">Periode Penggajian:</p>
-                <p className="text-emerald-800 font-bold text-sm uppercase">{slip.periodeBulan}</p>
-                <p className="text-zinc-500 mt-1">Metode & Rekening:</p>
-                <p className="font-semibold text-zinc-800">{slip.metodePembayaran} ({slip.rekeningSumber})</p>
+                <p className="text-zinc-500 dark:text-slate-400">Periode Penggajian:</p>
+                <p className="text-emerald-800 dark:text-emerald-300 font-bold text-sm uppercase">{slip.periodeBulan}</p>
+                <p className="text-zinc-500 dark:text-slate-400 mt-1">Metode & Rekening:</p>
+                <p className="font-semibold text-zinc-800 dark:text-slate-100">{slip.metodePembayaran} ({slip.rekeningSumber})</p>
               </div>
             </div>
 
             {/* Biodata Karyawan */}
-            <div className="bg-zinc-50 p-3 rounded border border-zinc-200 my-3 text-[11px] grid grid-cols-2 gap-3">
+            <div className="bg-zinc-50 dark:bg-slate-800/60 p-3 rounded border border-zinc-200 dark:border-slate-700/80 my-3 text-[11px] grid grid-cols-2 gap-3">
               <div>
-                <span className="text-zinc-500 block">NIK / ID Karyawan:</span>
-                <span className="font-mono font-bold text-zinc-900">{slip.nikKaryawan}</span>
-                <span className="text-zinc-500 block mt-1">Nama Lengkap:</span>
-                <span className="font-bold text-zinc-900 text-xs">{slip.namaKaryawan}</span>
+                <span className="text-zinc-500 dark:text-slate-400 block">NIK / ID Karyawan:</span>
+                <span className="font-mono font-bold text-zinc-900 dark:text-slate-100">{slip.nikKaryawan}</span>
+                <span className="text-zinc-500 dark:text-slate-400 block mt-1">Nama Lengkap:</span>
+                <span className="font-bold text-zinc-900 dark:text-slate-100 text-xs">{slip.namaKaryawan}</span>
               </div>
               <div>
-                <span className="text-zinc-500 block">Jabatan / Posisi:</span>
-                <span className="font-semibold text-zinc-800">{slip.jabatan} ({slip.departemen})</span>
-                <span className="text-zinc-500 block mt-1">Divisi Penugasan Hari Ini:</span>
-                <span className="font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 inline-block text-[11px]">
+                <span className="text-zinc-500 dark:text-slate-400 block">Jabatan / Posisi:</span>
+                <span className="font-semibold text-zinc-800 dark:text-slate-100">{slip.jabatan} ({slip.departemen})</span>
+                <span className="text-zinc-500 dark:text-slate-400 block mt-1">Divisi Penugasan Hari Ini:</span>
+                <span className="font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 rounded border border-emerald-200 dark:border-emerald-800/70 inline-block text-[11px]">
                   {slip.divisi || 'Gudang Wijaya Agro'}
                 </span>
-                <span className="ml-2 text-zinc-600 text-[10px]">[{slip.tipeGaji || 'HARIAN'}]</span>
+                <span className="ml-2 text-zinc-600 dark:text-slate-300 text-[10px]">[{slip.tipeGaji || 'HARIAN'}]</span>
               </div>
             </div>
 
             {/* Tabel Rincian Gaji & Potongan */}
             <div className="grid grid-cols-2 gap-4 my-4">
               {/* Kolom Kiri: Penerimaan */}
-              <div className="border border-zinc-200 rounded overflow-hidden">
-                <div className="bg-emerald-50 px-3 py-1.5 font-bold text-emerald-900 text-[11px] border-b border-emerald-100 flex justify-between">
+              <div className="border border-zinc-200 dark:border-slate-700/80 rounded overflow-hidden">
+                <div className="bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1.5 font-bold text-emerald-900 dark:text-emerald-200 text-[11px] border-b border-emerald-100 dark:border-emerald-900/60 flex justify-between">
                   <span>1. PENGHASILAN</span>
                   <span>JUMLAH</span>
                 </div>
                 <div className="p-3 space-y-2 text-[11px]">
                   <div className="flex justify-between">
-                    <span className="text-zinc-600">Upah Pokok / Harian:</span>
+                    <span className="text-zinc-600 dark:text-slate-300">Upah Pokok / Harian:</span>
                     <span className="font-mono font-semibold">{formatRupiah(slip.gajiPokok)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-zinc-600">Tunjangan Tetap:</span>
+                    <span className="text-zinc-600 dark:text-slate-300">Tunjangan Tetap:</span>
                     <span className="font-mono font-semibold">{formatRupiah(slip.tunjangan)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-zinc-600">Bonus / Lembur:</span>
+                    <span className="text-zinc-600 dark:text-slate-300">Bonus / Lembur:</span>
                     <span className="font-mono font-semibold">{formatRupiah(slip.bonus)}</span>
                   </div>
-                  <div className="pt-2 border-t border-zinc-200 flex justify-between font-bold text-emerald-950">
+                  <div className="pt-2 border-t border-zinc-200 dark:border-slate-700/80 flex justify-between font-bold text-emerald-950 dark:text-emerald-200">
                     <span>Total Penghasilan Kotor:</span>
                     <span className="font-mono">{formatRupiah(slip.totalGajiKotor)}</span>
                   </div>
@@ -272,25 +272,25 @@ _Dokumen ini merupakan slip upah/gaji resmi PT Wijaya Agro._`;
               </div>
 
               {/* Kolom Kanan: Potongan Kasbon */}
-              <div className="border border-zinc-200 rounded overflow-hidden">
-                <div className="bg-rose-50 px-3 py-1.5 font-bold text-rose-900 text-[11px] border-b border-rose-100 flex justify-between">
+              <div className="border border-zinc-200 dark:border-slate-700/80 rounded overflow-hidden">
+                <div className="bg-rose-50 dark:bg-rose-950/40 px-3 py-1.5 font-bold text-rose-900 dark:text-rose-200 text-[11px] border-b border-rose-100 dark:border-rose-900/60 flex justify-between">
                   <span>2. POTONGAN KASBON</span>
                   <span>JUMLAH</span>
                 </div>
                 <div className="p-3 space-y-2 text-[11px]">
-                  <div className="flex justify-between text-zinc-500">
+                  <div className="flex justify-between text-zinc-500 dark:text-slate-400">
                     <span>Total Bon Awal:</span>
                     <span className="font-mono">{formatRupiah(slip.totalKasbonAwal)}</span>
                   </div>
-                  <div className="flex justify-between text-rose-700 font-semibold">
+                  <div className="flex justify-between text-rose-700 dark:text-rose-300 font-semibold">
                     <span>Potong Bon ({slip.persentasePotongKasbon}%):</span>
                     <span className="font-mono font-bold">-{formatRupiah(slip.potonganKasbon)}</span>
                   </div>
-                  <div className="flex justify-between text-zinc-500">
+                  <div className="flex justify-between text-zinc-500 dark:text-slate-400">
                     <span>Sisa Bon Berikutnya:</span>
                     <span className="font-mono">{formatRupiah(slip.sisaKasbonAkhir)}</span>
                   </div>
-                  <div className="pt-2 border-t border-zinc-200 flex justify-between font-bold text-rose-950">
+                  <div className="pt-2 border-t border-zinc-200 dark:border-slate-700/80 flex justify-between font-bold text-rose-950 dark:text-rose-200">
                     <span>Total Potongan:</span>
                     <span className="font-mono">-{formatRupiah(slip.potonganKasbon)}</span>
                   </div>
@@ -300,35 +300,35 @@ _Dokumen ini merupakan slip upah/gaji resmi PT Wijaya Agro._`;
 
             {/* 3. Rincian Kerja Harian */}
             {rincianKerja.length > 0 && (
-              <div className="border border-zinc-200 rounded-lg overflow-hidden mb-4">
-                <div className="bg-zinc-100 px-3 py-1.5 font-bold text-zinc-800 text-[11px] flex justify-between">
+              <div className="border border-zinc-200 dark:border-slate-700/80 rounded-lg overflow-hidden mb-4">
+                <div className="bg-zinc-100 dark:bg-slate-800 px-3 py-1.5 font-bold text-zinc-800 dark:text-slate-100 text-[11px] flex justify-between">
                   <span>3. RINCIAN KERJA HARIAN ({rincianKerja.length} Hari)</span>
                   <span>UPAH</span>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-[11px] text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-zinc-200 bg-zinc-50 text-zinc-500">
+                      <tr className="border-b border-zinc-200 dark:border-slate-700/80 bg-zinc-50 dark:bg-slate-800/60 text-zinc-500 dark:text-slate-400">
                         <th className="py-1.5 px-2.5">Tanggal &amp; Hari</th>
                         <th className="py-1.5 px-2.5">Jenis Kerjaan</th>
                         <th className="py-1.5 px-2.5">Detail / Keterangan</th>
                         <th className="py-1.5 px-2.5 text-right">Gaji</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-zinc-100">
+                    <tbody className="divide-y divide-zinc-100 dark:divide-slate-800">
                       {rincianKerja.map((u) => (
                         <tr key={u.id}>
                           <td className="py-1.5 px-2.5 font-mono whitespace-nowrap">
                             {u.tanggalKerja} ({getNamaHariIndo(u.tanggalKerja)})
                             {(u as any).jam ? ` · ${(u as any).jam}` : ''}
                           </td>
-                          <td className="py-1.5 px-2.5 font-semibold text-zinc-800">
+                          <td className="py-1.5 px-2.5 font-semibold text-zinc-800 dark:text-slate-100">
                             {(u as any).pekerjaan || u.divisi}
                           </td>
-                          <td className="py-1.5 px-2.5 text-zinc-600">
+                          <td className="py-1.5 px-2.5 text-zinc-600 dark:text-slate-300">
                             {u.keterangan || '-'}
                           </td>
-                          <td className="py-1.5 px-2.5 text-right font-mono font-bold text-emerald-800">
+                          <td className="py-1.5 px-2.5 text-right font-mono font-bold text-emerald-800 dark:text-emerald-300">
                             {formatRupiah(u.totalUpahHarian)}
                           </td>
                         </tr>
@@ -341,7 +341,7 @@ _Dokumen ini merupakan slip upah/gaji resmi PT Wijaya Agro._`;
 
             {/* Alokasi Titipan Sisa Gaji (jika ada) */}
             {(Number(slip.nominalDititipkan) || 0) > 0 && (
-              <div className="bg-amber-50 border border-amber-300 text-amber-950 p-3 rounded-lg mb-3 text-[11px] space-y-1">
+              <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/80 text-amber-950 dark:text-amber-200 p-3 rounded-lg mb-3 text-[11px] space-y-1">
                 <div className="flex justify-between font-semibold">
                   <span>Hak Gaji Bersih (Setelah Potong Piutang/Bon):</span>
                   <span className="font-mono">
@@ -352,7 +352,7 @@ _Dokumen ini merupakan slip upah/gaji resmi PT Wijaya Agro._`;
                     )}
                   </span>
                 </div>
-                <div className="flex justify-between font-bold text-amber-900">
+                <div className="flex justify-between font-bold text-amber-900 dark:text-amber-200">
                   <span>Dititipkan ke Saldo Titipan Karyawan/Mitra ({slip.idTitipanGajiTerkait || 'TIT01'}):</span>
                   <span className="font-mono">{formatRupiah(Number(slip.nominalDititipkan) || 0)}</span>
                 </div>
@@ -390,16 +390,16 @@ _Dokumen ini merupakan slip upah/gaji resmi PT Wijaya Agro._`;
             </div>
 
             {/* Kolom Tanda Tangan */}
-            <div className="grid grid-cols-2 gap-8 text-center pt-3 border-t border-zinc-200 text-[11px]">
+            <div className="grid grid-cols-2 gap-8 text-center pt-3 border-t border-zinc-200 dark:border-slate-700/80 text-[11px]">
               <div>
-                <p className="text-zinc-500 mb-12">Kasir / Keuangan PT Wijaya Agro</p>
-                <div className="border-t border-zinc-400 inline-block px-8 pt-1 font-bold text-zinc-800">
+                <p className="text-zinc-500 dark:text-slate-400 mb-12">Kasir / Keuangan PT Wijaya Agro</p>
+                <div className="border-t border-zinc-400 inline-block px-8 pt-1 font-bold text-zinc-800 dark:text-slate-100">
                   ( Bagian Keuangan / Kasir )
                 </div>
               </div>
               <div>
-                <p className="text-zinc-500 mb-12">Penerima Gaji (Karyawan)</p>
-                <div className="border-t border-zinc-400 inline-block px-8 pt-1 font-bold text-zinc-800">
+                <p className="text-zinc-500 dark:text-slate-400 mb-12">Penerima Gaji (Karyawan)</p>
+                <div className="border-t border-zinc-400 inline-block px-8 pt-1 font-bold text-zinc-800 dark:text-slate-100">
                   ( {slip.namaKaryawan} )
                 </div>
               </div>

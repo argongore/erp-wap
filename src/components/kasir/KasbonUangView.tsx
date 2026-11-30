@@ -337,18 +337,18 @@ export const KasbonUangView: React.FC<Props> = ({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <div className="flex items-center space-x-2">
-            <h1 className="text-xl font-bold text-zinc-900 tracking-tight">Kasir Kasbon Uang &amp; Saldo Nota Lalu</h1>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-rose-100 text-rose-800">
+            <h1 className="text-xl font-bold text-zinc-900 dark:text-slate-100 tracking-tight">Kasir Kasbon Uang &amp; Saldo Nota Lalu</h1>
+            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-300">
               MODUL KEUANGAN
             </span>
           </div>
-          <p className="text-xs text-zinc-500 mt-0.5">
+          <p className="text-xs text-zinc-500 dark:text-slate-400 mt-0.5">
             Pengeluaran kasbon operasional berjalan dan pencatatan bon barang manual masa lalu (Nota Lalu) dengan bukti capture foto fisik
           </p>
         </div>
 
         {/* Form Mode Tabs Switcher */}
-        <div className="flex items-center bg-zinc-100 p-1 rounded-xl border border-zinc-200">
+        <div className="flex items-center bg-zinc-100 dark:bg-slate-800 p-1 rounded-xl border border-zinc-200 dark:border-slate-700/80">
           <button
             type="button"
             onClick={() => {
@@ -358,7 +358,7 @@ export const KasbonUangView: React.FC<Props> = ({
             className={`flex items-center space-x-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               activeFormMode === 'KASBON_BARU'
                 ? 'bg-rose-700 text-white shadow-xs'
-                : 'text-zinc-600 hover:text-zinc-900'
+                : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
             }`}
           >
             <HandCoins className="w-4 h-4" />
@@ -374,12 +374,12 @@ export const KasbonUangView: React.FC<Props> = ({
             className={`flex items-center space-x-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               activeFormMode === 'NOTA_LALU'
                 ? 'bg-amber-700 text-white shadow-xs'
-                : 'text-zinc-600 hover:text-zinc-900'
+                : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
             }`}
           >
             <FileText className="w-4 h-4" />
             <span>Input Saldo Nota Lalu</span>
-            <span className="ml-1 px-1.5 py-0.2 bg-amber-400 text-amber-950 rounded text-[10px]">
+            <span className="ml-1 px-1.5 py-0.2 bg-amber-400 text-amber-950 dark:text-amber-200 rounded text-[10px]">
               Fisik Manual
             </span>
           </button>
@@ -387,10 +387,10 @@ export const KasbonUangView: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => setModalBersihkanNotaOpen(true)}
-            className="flex items-center space-x-1.5 px-3 py-2 rounded-lg text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-300 transition-colors cursor-pointer"
+            className="flex items-center space-x-1.5 px-3 py-2 rounded-lg text-xs font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-300 dark:border-rose-700/80 transition-colors cursor-pointer"
             title="Bersihkan catatan bukti fisik nota lalu berdasarkan nama atau waktu"
           >
-            <Trash2 className="w-4 h-4 text-rose-600" />
+            <Trash2 className="w-4 h-4 text-rose-600 dark:text-rose-400" />
             <span>Bersihkan Bukti Nota</span>
           </button>
         </div>
@@ -398,9 +398,9 @@ export const KasbonUangView: React.FC<Props> = ({
 
       {/* Info Rules Box */}
       {activeFormMode === 'KASBON_BARU' ? (
-        <div className="p-4 bg-rose-50/70 border border-rose-200 rounded-xl text-xs text-rose-950 space-y-1">
-          <div className="flex items-center space-x-2 font-bold text-rose-900">
-            <Info className="w-4 h-4 text-rose-600" />
+        <div className="p-4 bg-rose-50/70 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-xl text-xs text-rose-950 dark:text-rose-200 space-y-1">
+          <div className="flex items-center space-x-2 font-bold text-rose-900 dark:text-rose-200">
+            <Info className="w-4 h-4 text-rose-600 dark:text-rose-400" />
             <span>Prinsip Keuangan Kasbon Uang Berjalan:</span>
           </div>
           <p className="text-[11px] leading-relaxed">
@@ -410,9 +410,9 @@ export const KasbonUangView: React.FC<Props> = ({
           </p>
         </div>
       ) : (
-        <div className="p-4 bg-amber-50/70 border border-amber-300 rounded-xl text-xs text-amber-950 space-y-1">
-          <div className="flex items-center space-x-2 font-bold text-amber-900">
-            <Sparkles className="w-4 h-4 text-amber-600" />
+        <div className="p-4 bg-amber-50/70 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/80 rounded-xl text-xs text-amber-950 dark:text-amber-200 space-y-1">
+          <div className="flex items-center space-x-2 font-bold text-amber-900 dark:text-amber-200">
+            <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400" />
             <span>Pondasi Nota Lalu (Mitra Sekalian Customer / Anak Buah):</span>
           </div>
           <p className="text-[11px] leading-relaxed">
@@ -425,8 +425,8 @@ export const KasbonUangView: React.FC<Props> = ({
       )}
 
       {errorMsg && (
-        <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 flex items-center space-x-2">
-          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+        <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-xl text-xs text-rose-800 dark:text-rose-300 flex items-center space-x-2">
+          <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
@@ -439,19 +439,19 @@ export const KasbonUangView: React.FC<Props> = ({
             /* ============================================================ */
             /* MODE 1: KASBON UANG BARU (OPERASIONAL BERJALAN)               */
             /* ============================================================ */
-            <div className="bg-white rounded-xl border border-zinc-200 shadow-2xs p-5 space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-zinc-100">
-                <h2 className="text-xs font-bold text-zinc-900 uppercase tracking-wider flex items-center space-x-2">
-                  <HandCoins className="w-4 h-4 text-rose-600" />
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 shadow-2xs p-5 space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-slate-800">
+                <h2 className="text-xs font-bold text-zinc-900 dark:text-slate-100 uppercase tracking-wider flex items-center space-x-2">
+                  <HandCoins className="w-4 h-4 text-rose-600 dark:text-rose-400" />
                   <span>Formulir Pengeluaran Kasbon Uang Baru</span>
                 </h2>
-                <span className="text-[10px] font-semibold text-zinc-500">Operasional Berjalan</span>
+                <span className="text-[10px] font-semibold text-zinc-500 dark:text-slate-400">Operasional Berjalan</span>
               </div>
 
               {/* Select Mitra */}
               <div className="space-y-2">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
-                  <label className="block text-[11px] font-semibold text-zinc-700">
+                  <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200">
                     Pilih Mitra / Anak Buah / Karyawan <span className="text-rose-500">*</span>
                   </label>
                   <div className="flex items-center space-x-1 text-[10px]">
@@ -461,7 +461,7 @@ export const KasbonUangView: React.FC<Props> = ({
                       className={`px-2 py-0.5 rounded font-semibold transition-colors cursor-pointer ${
                         mitraCategoryFilter === 'ALL'
                           ? 'bg-zinc-800 text-white'
-                          : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+                          : 'bg-zinc-100 dark:bg-slate-800 text-zinc-600 dark:text-slate-300 hover:bg-zinc-200 dark:hover:bg-slate-700'
                       }`}
                     >
                       Semua ({activeMitras.length})
@@ -472,7 +472,7 @@ export const KasbonUangView: React.FC<Props> = ({
                       className={`px-2 py-0.5 rounded font-semibold transition-colors cursor-pointer ${
                         mitraCategoryFilter === 'MITRA'
                           ? 'bg-rose-700 text-white'
-                          : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+                          : 'bg-zinc-100 dark:bg-slate-800 text-zinc-600 dark:text-slate-300 hover:bg-zinc-200 dark:hover:bg-slate-700'
                       }`}
                     >
                       Mitra Tani ({activeMitras.filter((m) => m.role !== 'KARYAWAN').length})
@@ -483,7 +483,7 @@ export const KasbonUangView: React.FC<Props> = ({
                       className={`px-2 py-0.5 rounded font-semibold transition-colors cursor-pointer ${
                         mitraCategoryFilter === 'KARYAWAN'
                           ? 'bg-amber-600 text-white'
-                          : 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100'
+                          : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70 hover:bg-amber-100 dark:hover:bg-amber-900/60'
                       }`}
                     >
                       Karyawan ({activeMitras.filter((m) => m.role === 'KARYAWAN').length})
@@ -509,7 +509,7 @@ export const KasbonUangView: React.FC<Props> = ({
               {/* Nominal & Tanggal Kasbon */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2">
-                  <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                  <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Nominal Uang Diberikan (Rp) <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -520,26 +520,26 @@ export const KasbonUangView: React.FC<Props> = ({
                     placeholder="Masukkan nominal rupiah..."
                     value={nominalInput}
                     onChange={(e) => setNominalInput(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-zinc-300 rounded-lg text-sm font-mono font-bold focus:ring-1 focus:ring-rose-600"
+                    className="w-full px-3 py-2.5 border border-zinc-300 dark:border-slate-700 rounded-lg text-sm font-mono font-bold focus:ring-1 focus:ring-rose-600"
                   />
-                  <div className="text-xs font-semibold text-rose-700 mt-1">{formatRupiah(nominal)}</div>
+                  <div className="text-xs font-semibold text-rose-700 dark:text-rose-300 mt-1">{formatRupiah(nominal)}</div>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                  <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Tanggal Kasbon (Fleksibel)
                   </label>
                   <input
                     type="date"
                     value={tanggalKasbon}
                     onChange={(e) => setTanggalKasbon(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-zinc-300 rounded-lg text-xs font-mono font-semibold focus:ring-1 focus:ring-rose-600"
+                    className="w-full px-3 py-2.5 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-mono font-semibold focus:ring-1 focus:ring-rose-600"
                   />
                 </div>
               </div>
 
               {/* Metode */}
               <div>
-                <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Metode Penyerahan Uang <span className="text-rose-500">*</span>
                 </label>
                 <div className="grid grid-cols-3 gap-2">
@@ -549,7 +549,7 @@ export const KasbonUangView: React.FC<Props> = ({
                     className={`py-2 px-3 text-center rounded-lg font-semibold text-xs border transition-all cursor-pointer ${
                       metode === 'TUNAI'
                         ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
-                        : 'bg-zinc-50 text-zinc-700 border-zinc-300 hover:bg-zinc-100'
+                        : 'bg-zinc-50 dark:bg-slate-800/60 text-zinc-700 dark:text-slate-200 border-zinc-300 dark:border-slate-700 hover:bg-zinc-100 dark:hover:bg-slate-800'
                     }`}
                   >
                     Tunai (KAS01)
@@ -560,7 +560,7 @@ export const KasbonUangView: React.FC<Props> = ({
                     className={`py-2 px-3 text-center rounded-lg font-semibold text-xs border transition-all cursor-pointer ${
                       metode === 'TRANSFER'
                         ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
-                        : 'bg-zinc-50 text-zinc-700 border-zinc-300 hover:bg-zinc-100'
+                        : 'bg-zinc-50 dark:bg-slate-800/60 text-zinc-700 dark:text-slate-200 border-zinc-300 dark:border-slate-700 hover:bg-zinc-100 dark:hover:bg-slate-800'
                     }`}
                   >
                     Transfer Bank
@@ -571,7 +571,7 @@ export const KasbonUangView: React.FC<Props> = ({
                     className={`py-2 px-3 text-center rounded-lg font-semibold text-xs border transition-all cursor-pointer ${
                       metode === 'SINKRON'
                         ? 'bg-cyan-700 text-white border-cyan-700 shadow-xs'
-                        : 'bg-cyan-50 text-cyan-900 border-cyan-300 hover:bg-cyan-100'
+                        : 'bg-cyan-50 dark:bg-cyan-950/40 text-cyan-900 dark:text-cyan-200 border-cyan-300 dark:border-cyan-700/80 hover:bg-cyan-100 dark:hover:bg-cyan-900/60'
                     }`}
                   >
                     Sinkron (Non-Kas)
@@ -581,44 +581,44 @@ export const KasbonUangView: React.FC<Props> = ({
 
               {/* Account Details based on Method */}
               {metode === 'SINKRON' ? (
-                <div className="p-3 bg-cyan-50/80 rounded-lg border border-cyan-200 text-xs space-y-1">
+                <div className="p-3 bg-cyan-50/80 dark:bg-cyan-950/40 rounded-lg border border-cyan-200 dark:border-cyan-800/70 text-xs space-y-1">
                   <div className="flex justify-between">
-                    <span className="text-cyan-900">Rekening Kliring Sistem:</span>
-                    <span className="font-mono font-bold text-cyan-950">SINKRON (Non-Kas)</span>
+                    <span className="text-cyan-900 dark:text-cyan-200">Rekening Kliring Sistem:</span>
+                    <span className="font-mono font-bold text-cyan-950 dark:text-cyan-200">SINKRON (Non-Kas)</span>
                   </div>
-                  <div className="text-[11px] text-cyan-800">
+                  <div className="text-[11px] text-cyan-800 dark:text-cyan-300">
                     Kasbon dicatat sebagai piutang aktif (BON01) tanpa mengurangi saldo kas/bank fisik perusahaan.
                   </div>
                 </div>
               ) : metode === 'TUNAI' ? (
-                <div className="p-3 bg-zinc-50 rounded-lg border border-zinc-200 text-xs space-y-1.5">
+                <div className="p-3 bg-zinc-50 dark:bg-slate-800/60 rounded-lg border border-zinc-200 dark:border-slate-700/80 text-xs space-y-1.5">
                   <div className="flex justify-between">
-                    <span className="text-zinc-600">Rekening Sumber Otomatis:</span>
-                    <span className="font-mono font-bold text-zinc-900">
+                    <span className="text-zinc-600 dark:text-slate-300">Rekening Sumber Otomatis:</span>
+                    <span className="font-mono font-bold text-zinc-900 dark:text-slate-100">
                       {kas01?.nama} ({kas01?.kode})
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-zinc-600">Saldo Kas Tunai Saat Ini:</span>
-                    <span className={`font-mono font-bold ${isBalanceSufficient ? 'text-emerald-700' : 'text-rose-600'}`}>
+                    <span className="text-zinc-600 dark:text-slate-300">Saldo Kas Tunai Saat Ini:</span>
+                    <span className={`font-mono font-bold ${isBalanceSufficient ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-600 dark:text-rose-400'}`}>
                       {formatRupiah(kas01?.saldoSaatIni || 0)}
                     </span>
                   </div>
                   {!isBalanceSufficient && (
-                    <div className="text-[11px] text-rose-600 font-semibold pt-1">
+                    <div className="text-[11px] text-rose-600 dark:text-rose-400 font-semibold pt-1">
                       ⚠️ Saldo Kas Tunai tidak mencukupi untuk nominal kasbon ini!
                     </div>
                   )}
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <label className="block text-[11px] font-semibold text-zinc-700">
+                  <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200">
                     Pilih Rekening Bank Pengirim <span className="text-rose-500">*</span>
                   </label>
                   <select
                     value={rekeningSumber}
                     onChange={(e) => setRekeningSumber(e.target.value)}
-                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-xs font-semibold focus:ring-1 focus:ring-rose-600 bg-white"
+                    className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-semibold focus:ring-1 focus:ring-rose-600 bg-white dark:bg-slate-900"
                   >
                     {availableBanks.map((b) => (
                       <option key={b.kode} value={b.kode}>
@@ -635,7 +635,7 @@ export const KasbonUangView: React.FC<Props> = ({
 
               {/* Keterangan */}
               <div>
-                <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Keterangan Kasbon Uang
                 </label>
                 <input
@@ -643,12 +643,12 @@ export const KasbonUangView: React.FC<Props> = ({
                   value={keterangan}
                   onChange={(e) => setKeterangan(e.target.value)}
                   placeholder="Misal: Kasbon uang operasional tanam kopi"
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-xs focus:ring-1 focus:ring-rose-600"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs focus:ring-1 focus:ring-rose-600"
                 />
               </div>
 
               {/* Capture Foto Kuitansi / Bukti Serah Terima Kasbon */}
-              <div className="pt-2 border-t border-zinc-200">
+              <div className="pt-2 border-t border-zinc-200 dark:border-slate-700/80">
                 <ImageUploadZone
                   label="Sisipkan / Foto Kuitansi Tanda Terima Kasbon"
                   sublabel="Lampirkan foto kuitansi bermaterai, slip penarikan, atau slip serah terima fisik uang kasbon"
@@ -671,22 +671,22 @@ export const KasbonUangView: React.FC<Props> = ({
             /* ============================================================ */
             /* MODE 2: INPUT SALDO NOTA LALU (MANUAL FISIK BERTAHUN-TAHUN)  */
             /* ============================================================ */
-            <div className="bg-white rounded-xl border border-amber-200 shadow-2xs p-5 space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-amber-100">
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-amber-200 dark:border-amber-800/70 shadow-2xs p-5 space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-amber-100 dark:border-amber-900/60">
                 <div className="flex items-center space-x-2">
-                  <FileText className="w-4 h-4 text-amber-600" />
-                  <h2 className="text-xs font-bold text-zinc-900 uppercase tracking-wider">
+                  <FileText className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                  <h2 className="text-xs font-bold text-zinc-900 dark:text-slate-100 uppercase tracking-wider">
                     Formulir Input Saldo Nota Lalu (Manual)
                   </h2>
                 </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300">
                   Saldo Awal Mitra
                 </span>
               </div>
 
               {/* Sub-Type Toggle */}
               <div>
-                <label className="block text-[11px] font-bold text-zinc-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-[11px] font-bold text-zinc-700 dark:text-slate-200 uppercase tracking-wider mb-1.5">
                   Kategori Nota Lalu: <span className="text-rose-500">*</span>
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -695,15 +695,15 @@ export const KasbonUangView: React.FC<Props> = ({
                     onClick={() => setSubTipeNotaLalu('PIUTANG_BARANG_NOTA_LALU')}
                     className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                       subTipeNotaLalu === 'PIUTANG_BARANG_NOTA_LALU'
-                        ? 'border-rose-500 bg-rose-50 text-rose-950 ring-1 ring-rose-500 shadow-xs'
-                        : 'border-zinc-200 bg-zinc-50/60 hover:bg-zinc-100 text-zinc-700'
+                        ? 'border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-950 dark:text-rose-200 ring-1 ring-rose-500 shadow-xs'
+                        : 'border-zinc-200 dark:border-slate-700/80 bg-zinc-50/60 dark:bg-slate-800/60 hover:bg-zinc-100 dark:hover:bg-slate-800 text-zinc-700 dark:text-slate-200'
                     }`}
                   >
                     <div className="flex items-center space-x-2">
-                      <ShoppingBag className="w-4 h-4 text-rose-600 shrink-0" />
+                      <ShoppingBag className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                       <div>
                         <div className="font-bold text-xs">Piutang Bon Barang</div>
-                        <div className="text-[10px] text-zinc-500">Masuk Kasbon (BON01)</div>
+                        <div className="text-[10px] text-zinc-500 dark:text-slate-400">Masuk Kasbon (BON01)</div>
                       </div>
                     </div>
                   </button>
@@ -713,15 +713,15 @@ export const KasbonUangView: React.FC<Props> = ({
                     onClick={() => setSubTipeNotaLalu('TITIP_UANG_NOTA_LALU')}
                     className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                       subTipeNotaLalu === 'TITIP_UANG_NOTA_LALU'
-                        ? 'border-purple-500 bg-purple-50 text-purple-950 ring-1 ring-purple-500 shadow-xs'
-                        : 'border-zinc-200 bg-zinc-50/60 hover:bg-zinc-100 text-zinc-700'
+                        ? 'border-purple-500 bg-purple-50 dark:bg-purple-950/40 text-purple-950 dark:text-purple-200 ring-1 ring-purple-500 shadow-xs'
+                        : 'border-zinc-200 dark:border-slate-700/80 bg-zinc-50/60 dark:bg-slate-800/60 hover:bg-zinc-100 dark:hover:bg-slate-800 text-zinc-700 dark:text-slate-200'
                     }`}
                   >
                     <div className="flex items-center space-x-2">
-                      <Wheat className="w-4 h-4 text-purple-600 shrink-0" />
+                      <Wheat className="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0" />
                       <div>
                         <div className="font-bold text-xs">Titip Uang / Panen</div>
-                        <div className="text-[10px] text-zinc-500">Masuk Titipan (TIT01)</div>
+                        <div className="text-[10px] text-zinc-500 dark:text-slate-400">Masuk Titipan (TIT01)</div>
                       </div>
                     </div>
                   </button>
@@ -730,7 +730,7 @@ export const KasbonUangView: React.FC<Props> = ({
 
               {/* Mitra Selector */}
               <div>
-                <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Mitra / Customer / Pasukan / Anak Buah <span className="text-rose-500">*</span>
                 </label>
                 <SearchableMitraSelect
@@ -747,7 +747,7 @@ export const KasbonUangView: React.FC<Props> = ({
               {/* Nominal, Tanggal, No Nota */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-1">
-                  <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                  <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Nominal Nota (Rp) <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -758,13 +758,13 @@ export const KasbonUangView: React.FC<Props> = ({
                     placeholder="Masukkan nominal..."
                     value={nominalNotaLaluInput}
                     onChange={(e) => setNominalNotaLaluInput(e.target.value)}
-                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-xs font-mono font-bold focus:ring-1 focus:ring-amber-600"
+                    className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-mono font-bold focus:ring-1 focus:ring-amber-600"
                   />
-                  <div className="text-[11px] font-bold text-amber-800 mt-1">{formatRupiah(nominalNotaLalu)}</div>
+                  <div className="text-[11px] font-bold text-amber-800 dark:text-amber-300 mt-1">{formatRupiah(nominalNotaLalu)}</div>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                  <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     No. Faktur / Nota Manual
                   </label>
                   <input
@@ -772,26 +772,26 @@ export const KasbonUangView: React.FC<Props> = ({
                     placeholder="Contoh: NL-2023-018"
                     value={noNotaLalu}
                     onChange={(e) => setNoNotaLalu(e.target.value)}
-                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-xs font-mono font-semibold focus:ring-1 focus:ring-amber-600"
+                    className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-mono font-semibold focus:ring-1 focus:ring-amber-600"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                  <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Tanggal Nota (Fleksibel / Bisa Mundur)
                   </label>
                   <input
                     type="date"
                     value={tanggalNotaLalu}
                     onChange={(e) => setTanggalNotaLalu(e.target.value)}
-                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-xs font-mono focus:ring-1 focus:ring-amber-600"
+                    className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-mono focus:ring-1 focus:ring-amber-600"
                   />
                 </div>
               </div>
 
               {/* Rincian Barang yang Di-bon */}
               <div>
-                <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   {subTipeNotaLalu === 'PIUTANG_BARANG_NOTA_LALU'
                     ? 'Rincian Bon Barang di Nota Fisik'
                     : 'Rincian Komoditas / Titipan Panen di Slip'}
@@ -805,13 +805,13 @@ export const KasbonUangView: React.FC<Props> = ({
                   }
                   value={rincianBarangNotaLalu}
                   onChange={(e) => setRincianBarangNotaLalu(e.target.value)}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-xs focus:ring-1 focus:ring-amber-600"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs focus:ring-1 focus:ring-amber-600"
                 />
               </div>
 
               {/* Keterangan */}
               <div>
-                <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Keterangan Transaksi
                 </label>
                 <input
@@ -819,14 +819,14 @@ export const KasbonUangView: React.FC<Props> = ({
                   placeholder="Keterangan pengingat atau asal nota manual..."
                   value={keteranganNotaLalu}
                   onChange={(e) => setKeteranganNotaLalu(e.target.value)}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-xs focus:ring-1 focus:ring-amber-600"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs focus:ring-1 focus:ring-amber-600"
                 />
               </div>
 
               {/* Status Nota Ngunci (khusus Piutang Barang Nota Lalu) */}
               {subTipeNotaLalu === 'PIUTANG_BARANG_NOTA_LALU' && (
-                <div className="p-3 rounded-xl border border-zinc-200 bg-zinc-50/70 space-y-2.5">
-                  <label className="block text-[11px] font-bold text-zinc-800 uppercase tracking-wider">
+                <div className="p-3 rounded-xl border border-zinc-200 dark:border-slate-700/80 bg-zinc-50/70 dark:bg-slate-800/60 space-y-2.5">
+                  <label className="block text-[11px] font-bold text-zinc-800 dark:text-slate-100 uppercase tracking-wider">
                     Status Penagihan Nota Lalu:
                   </label>
                   <div className="grid grid-cols-2 gap-2">
@@ -835,29 +835,29 @@ export const KasbonUangView: React.FC<Props> = ({
                       onClick={() => setIsNotaNgunci(false)}
                       className={`p-2 rounded-lg border text-left text-xs font-bold transition-colors cursor-pointer ${
                         !isNotaNgunci
-                          ? 'bg-emerald-50 border-emerald-500 text-emerald-900'
-                          : 'bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-100'
+                          ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 text-emerald-900 dark:text-emerald-200'
+                          : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800'
                       }`}
                     >
                       <div>Nota Aktif (Normal)</div>
-                      <div className="text-[10px] font-normal text-zinc-500">Masih ada respon bayar</div>
+                      <div className="text-[10px] font-normal text-zinc-500 dark:text-slate-400">Masih ada respon bayar</div>
                     </button>
                     <button
                       type="button"
                       onClick={() => setIsNotaNgunci(true)}
                       className={`p-2 rounded-lg border text-left text-xs font-bold transition-colors cursor-pointer ${
                         isNotaNgunci
-                          ? 'bg-rose-50 border-rose-500 text-rose-900'
-                          : 'bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-100'
+                          ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 text-rose-900 dark:text-rose-200'
+                          : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800'
                       }`}
                     >
                       <div>Status NOTA NGUNCI</div>
-                      <div className="text-[10px] font-normal text-zinc-500">Tak ada respon / macet</div>
+                      <div className="text-[10px] font-normal text-zinc-500 dark:text-slate-400">Tak ada respon / macet</div>
                     </button>
                   </div>
                   {isNotaNgunci && (
                     <div>
-                      <label className="block text-[11px] font-semibold text-rose-800 mb-1">
+                      <label className="block text-[11px] font-semibold text-rose-800 dark:text-rose-300 mb-1">
                         Catatan / Kronologi Nota Ngunci (Opsional)
                       </label>
                       <input
@@ -865,7 +865,7 @@ export const KasbonUangView: React.FC<Props> = ({
                         placeholder="Misal: Sudah ditagih sejak 2023 tidak ada respon / pindah alamat..."
                         value={catatanNgunci}
                         onChange={(e) => setCatatanNgunci(e.target.value)}
-                        className="w-full px-3 py-2 border border-rose-300 bg-white rounded-lg text-xs focus:ring-1 focus:ring-rose-600"
+                        className="w-full px-3 py-2 border border-rose-300 dark:border-rose-700/80 bg-white dark:bg-slate-900 rounded-lg text-xs focus:ring-1 focus:ring-rose-600"
                       />
                     </div>
                   )}
@@ -873,13 +873,13 @@ export const KasbonUangView: React.FC<Props> = ({
               )}
 
               {/* Dasar Penguat: Capture Foto Fisik Nota Manual */}
-              <div className="pt-2 border-t border-zinc-200">
-                <div className="bg-amber-50/50 p-3 rounded-xl border border-amber-200 space-y-2">
-                  <div className="flex items-center space-x-2 text-xs font-bold text-amber-950">
-                    <Camera className="w-4 h-4 text-amber-600" />
+              <div className="pt-2 border-t border-zinc-200 dark:border-slate-700/80">
+                <div className="bg-amber-50/50 dark:bg-amber-950/40 p-3 rounded-xl border border-amber-200 dark:border-amber-800/70 space-y-2">
+                  <div className="flex items-center space-x-2 text-xs font-bold text-amber-950 dark:text-amber-200">
+                    <Camera className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                     <span>Dasar Penguat: Capture Foto Detail Nota Lalu (Fisik Manual)</span>
                   </div>
-                  <p className="text-[11px] text-zinc-600">
+                  <p className="text-[11px] text-zinc-600 dark:text-slate-300">
                     Ambil foto langsung nota manual fisik kertas melalui kamera atau upload file gambar sebagai bukti dasar penguat yang sah.
                   </p>
                   <ImageUploadZone
@@ -916,11 +916,11 @@ export const KasbonUangView: React.FC<Props> = ({
 
         {/* Right Column: Transaction History */}
         <div className="lg:col-span-6 space-y-4">
-          <div className="bg-white rounded-xl border border-zinc-200 shadow-2xs p-5 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-zinc-100">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 shadow-2xs p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-zinc-100 dark:border-slate-800">
               <div className="flex items-center space-x-2">
-                <History className="w-4 h-4 text-zinc-500" />
-                <h2 className="text-xs font-bold text-zinc-900 uppercase tracking-wider">
+                <History className="w-4 h-4 text-zinc-500 dark:text-slate-400" />
+                <h2 className="text-xs font-bold text-zinc-900 dark:text-slate-100 uppercase tracking-wider">
                   Riwayat Kasbon Uang &amp; Nota Lalu ({filteredHistory.length})
                 </h2>
               </div>
@@ -933,7 +933,7 @@ export const KasbonUangView: React.FC<Props> = ({
                   className={`px-2 py-0.5 rounded font-semibold cursor-pointer ${
                     historyFilter === 'ALL'
                       ? 'bg-zinc-800 text-white'
-                      : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+                      : 'bg-zinc-100 dark:bg-slate-800 text-zinc-600 dark:text-slate-300 hover:bg-zinc-200 dark:hover:bg-slate-700'
                   }`}
                 >
                   Semua ({kasbonUangList.length})
@@ -944,7 +944,7 @@ export const KasbonUangView: React.FC<Props> = ({
                   className={`px-2 py-0.5 rounded font-semibold cursor-pointer ${
                     historyFilter === 'NOTA_LALU'
                       ? 'bg-amber-700 text-white'
-                      : 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100'
+                      : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70 hover:bg-amber-100 dark:hover:bg-amber-900/60'
                   }`}
                 >
                   Nota Lalu ({kasbonUangList.filter((k) => k.isNotaLalu).length})
@@ -955,7 +955,7 @@ export const KasbonUangView: React.FC<Props> = ({
                   className={`px-2 py-0.5 rounded font-semibold cursor-pointer ${
                     historyFilter === 'KASBON_BARU'
                       ? 'bg-rose-700 text-white'
-                      : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+                      : 'bg-zinc-100 dark:bg-slate-800 text-zinc-600 dark:text-slate-300 hover:bg-zinc-200 dark:hover:bg-slate-700'
                   }`}
                 >
                   Kasbon Baru ({kasbonUangList.filter((k) => !k.isNotaLalu).length})
@@ -970,7 +970,7 @@ export const KasbonUangView: React.FC<Props> = ({
                 placeholder="Cari nama mitra, nomor bukti, nota lalu..."
                 value={historySearch}
                 onChange={(e) => setHistorySearch(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 border border-zinc-200 rounded-lg text-xs focus:ring-1 focus:ring-rose-600"
+                className="w-full pl-8 pr-3 py-1.5 border border-zinc-200 dark:border-slate-700/80 rounded-lg text-xs focus:ring-1 focus:ring-rose-600"
               />
               <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-2.5" />
             </div>
@@ -987,38 +987,38 @@ export const KasbonUangView: React.FC<Props> = ({
                     key={k.idTransaksi}
                     className={`p-3.5 rounded-xl border text-xs space-y-2 transition-all ${
                       k.isNotaLalu
-                        ? 'bg-amber-50/40 border-amber-200 hover:border-amber-300'
-                        : 'bg-zinc-50/60 border-zinc-200 hover:border-zinc-300'
+                        ? 'bg-amber-50/40 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/70 hover:border-amber-300 dark:hover:border-amber-700/80'
+                        : 'bg-zinc-50/60 dark:bg-slate-800/60 border-zinc-200 dark:border-slate-700/80 hover:border-zinc-300 dark:hover:border-slate-700'
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-2">
-                        <span className="font-mono font-bold text-zinc-900 text-[11px]">{k.idTransaksi}</span>
+                        <span className="font-mono font-bold text-zinc-900 dark:text-slate-100 text-[11px]">{k.idTransaksi}</span>
                         {k.isNotaLalu ? (
-                          <span className="px-1.5 py-0.5 text-[9px] font-bold rounded bg-amber-200 text-amber-900 border border-amber-300">
+                          <span className="px-1.5 py-0.5 text-[9px] font-bold rounded bg-amber-200 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700/80">
                             📑 NOTA LALU {k.noNotaLalu ? `(${k.noNotaLalu})` : ''}
                           </span>
                         ) : (
-                          <span className="px-1.5 py-0.5 text-[9px] font-semibold rounded bg-zinc-200 text-zinc-800">
+                          <span className="px-1.5 py-0.5 text-[9px] font-semibold rounded bg-zinc-200 dark:bg-slate-700/80 text-zinc-800 dark:text-slate-100">
                             {k.metode}
                           </span>
                         )}
                         <span
                           className={`px-1.5 py-0.5 text-[9px] font-semibold rounded ${
                             k.status === 'LUNAS'
-                              ? 'bg-emerald-100 text-emerald-800'
+                              ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300'
                               : k.status === 'SEBAGIAN'
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-rose-100 text-rose-800'
+                              ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300'
+                              : 'bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-300'
                           }`}
                         >
                           {k.status}
                         </span>
                       </div>
-                      <span className="font-bold text-rose-700 font-mono">{formatRupiah(k.nominal)}</span>
+                      <span className="font-bold text-rose-700 dark:text-rose-300 font-mono">{formatRupiah(k.nominal)}</span>
                     </div>
 
-                    <div className="flex justify-between text-[11px] text-zinc-600">
+                    <div className="flex justify-between text-[11px] text-zinc-600 dark:text-slate-300">
                       <span>
                         Penerima: <strong>{k.namaMitra}</strong>
                       </span>
@@ -1027,18 +1027,18 @@ export const KasbonUangView: React.FC<Props> = ({
                       </span>
                     </div>
 
-                    <div className="text-[11px] text-zinc-600">
+                    <div className="text-[11px] text-zinc-600 dark:text-slate-300">
                       {k.keterangan || (k.isNotaLalu ? 'Piutang Bon Barang Nota Lalu' : '-')}
                     </div>
 
                     {k.rincianBarangNotaLalu && (
-                      <div className="p-2 bg-white/80 rounded border border-amber-200 text-[10px] text-zinc-700 font-mono">
-                        <span className="font-bold text-amber-900">Rincian Barang: </span>
+                      <div className="p-2 bg-white/80 dark:bg-slate-900/80 rounded border border-amber-200 dark:border-amber-800/70 text-[10px] text-zinc-700 dark:text-slate-200 font-mono">
+                        <span className="font-bold text-amber-900 dark:text-amber-200">Rincian Barang: </span>
                         {k.rincianBarangNotaLalu}
                       </div>
                     )}
 
-                    <div className="flex items-center justify-between text-[10px] text-zinc-400 pt-1 border-t border-zinc-200/60">
+                    <div className="flex items-center justify-between text-[10px] text-zinc-400 pt-1 border-t border-zinc-200/60 dark:border-slate-700/80">
                       <span>
                         {k.tanggalNotaLalu ? `Tgl Nota: ${k.tanggalNotaLalu}` : `${k.tanggal} · ${k.jam}`}
                       </span>
@@ -1061,17 +1061,17 @@ export const KasbonUangView: React.FC<Props> = ({
                                   keterangan: k.keterangan,
                                 })
                               }
-                              className="p-1 pr-2 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg text-[10px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs group"
+                              className="p-1 pr-2 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700/80 rounded-lg text-[10px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs group"
                               title="Klik untuk melihat foto fisik nota penuh"
                             >
                               <img
                                 src={firstThumb}
                                 alt="Capture Nota"
-                                className="w-6 h-6 rounded object-cover border border-amber-300 shrink-0 bg-black group-hover:scale-105 transition-transform"
+                                className="w-6 h-6 rounded object-cover border border-amber-300 dark:border-amber-700/80 shrink-0 bg-black group-hover:scale-105 transition-transform"
                                 loading="lazy"
                               />
                               <span className="flex items-center gap-1">
-                                <Camera className="w-3 h-3 text-amber-700" />
+                                <Camera className="w-3 h-3 text-amber-700 dark:text-amber-300" />
                                 <span>Lihat Fisik</span>
                               </span>
                             </button>
@@ -1081,7 +1081,7 @@ export const KasbonUangView: React.FC<Props> = ({
                         <button
                           type="button"
                           onClick={() => setEditTxId(k.idTransaksi)}
-                          className="px-2 py-0.5 bg-zinc-100 hover:bg-zinc-900 text-zinc-700 hover:text-white border border-zinc-200 font-semibold rounded text-[10px] flex items-center space-x-1 transition-colors cursor-pointer"
+                          className="px-2 py-0.5 bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-900 text-zinc-700 dark:text-slate-200 hover:text-white border border-zinc-200 dark:border-slate-700/80 font-semibold rounded text-[10px] flex items-center space-x-1 transition-colors cursor-pointer"
                           title="Edit nominal kasbon, rekening, atau keterangan"
                         >
                           <Pencil className="w-3 h-3" />
@@ -1118,7 +1118,7 @@ export const KasbonUangView: React.FC<Props> = ({
                             };
                             onSuccess(receipt);
                           }}
-                          className="px-2 py-0.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 font-semibold rounded text-[10px] flex items-center space-x-1 cursor-pointer"
+                          className="px-2 py-0.5 bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-200 dark:hover:bg-slate-700 text-zinc-700 dark:text-slate-200 font-semibold rounded text-[10px] flex items-center space-x-1 cursor-pointer"
                         >
                           <Printer className="w-3 h-3" />
                           <span>Cetak Slip</span>
@@ -1136,7 +1136,7 @@ export const KasbonUangView: React.FC<Props> = ({
       {/* Confirmation Modal for Standard Kasbon Baru */}
       {showConfirmModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden border border-zinc-200 animate-in fade-in">
+          <div className="bg-white dark:bg-slate-900 rounded-xl shadow-2xl w-full max-w-md overflow-hidden border border-zinc-200 dark:border-slate-700/80 animate-in fade-in">
             <div className="p-4 bg-rose-800 text-white font-bold text-sm flex justify-between items-center">
               <span>Konfirmasi Pengeluaran Kasbon Uang Baru</span>
               <button onClick={() => setShowConfirmModal(false)} className="text-rose-200 hover:text-white cursor-pointer">
@@ -1144,21 +1144,21 @@ export const KasbonUangView: React.FC<Props> = ({
               </button>
             </div>
 
-            <div className="p-5 space-y-3.5 text-xs text-zinc-700">
-              <div className="p-3 bg-zinc-50 rounded-lg border border-zinc-200 space-y-1.5">
+            <div className="p-5 space-y-3.5 text-xs text-zinc-700 dark:text-slate-200">
+              <div className="p-3 bg-zinc-50 dark:bg-slate-800/60 rounded-lg border border-zinc-200 dark:border-slate-700/80 space-y-1.5">
                 <div className="flex justify-between">
-                  <span className="text-zinc-500">Tanggal Kasbon:</span>
-                  <span className="font-mono font-bold text-zinc-900">
+                  <span className="text-zinc-500 dark:text-slate-400">Tanggal Kasbon:</span>
+                  <span className="font-mono font-bold text-zinc-900 dark:text-slate-100">
                     {normalizeDateToDmy(tanggalKasbon)}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-zinc-500">Mitra Penerima:</span>
-                  <span className="font-bold text-zinc-900">{selectedMitra?.nama}</span>
+                  <span className="text-zinc-500 dark:text-slate-400">Mitra Penerima:</span>
+                  <span className="font-bold text-zinc-900 dark:text-slate-100">{selectedMitra?.nama}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-zinc-500">Rekening Sumber Kas:</span>
-                  <span className="font-mono font-bold text-zinc-900">
+                  <span className="text-zinc-500 dark:text-slate-400">Rekening Sumber Kas:</span>
+                  <span className="font-mono font-bold text-zinc-900 dark:text-slate-100">
                     {metode === 'SINKRON'
                       ? 'SINKRON (Non-Kas / Rp 0 Uang Keluar)'
                       : `${activeSourceAccount?.nama} (${activeSourceAccount?.kode})`}
@@ -1166,18 +1166,18 @@ export const KasbonUangView: React.FC<Props> = ({
                 </div>
                 {metode !== 'SINKRON' && (
                   <div className="flex justify-between">
-                    <span className="text-zinc-500">Saldo Sumber Saat Ini:</span>
-                    <span className="font-semibold text-zinc-700">
+                    <span className="text-zinc-500 dark:text-slate-400">Saldo Sumber Saat Ini:</span>
+                    <span className="font-semibold text-zinc-700 dark:text-slate-200">
                       {formatRupiah(activeSourceAccount?.saldoSaatIni || 0)}
                     </span>
                   </div>
                 )}
-                <div className="flex justify-between pt-1 border-t border-zinc-200">
-                  <span className="text-zinc-500 font-bold">Nominal Kasbon:</span>
-                  <span className="font-bold text-sm text-rose-700">{formatRupiah(nominal)}</span>
+                <div className="flex justify-between pt-1 border-t border-zinc-200 dark:border-slate-700/80">
+                  <span className="text-zinc-500 dark:text-slate-400 font-bold">Nominal Kasbon:</span>
+                  <span className="font-bold text-sm text-rose-700 dark:text-rose-300">{formatRupiah(nominal)}</span>
                 </div>
                 {metode !== 'SINKRON' && (
-                  <div className="flex justify-between text-[11px] text-zinc-500">
+                  <div className="flex justify-between text-[11px] text-zinc-500 dark:text-slate-400">
                     <span>Estimasi Saldo Sumber Setelahnya:</span>
                     <span className="font-mono font-semibold">
                       {formatRupiah((activeSourceAccount?.saldoSaatIni || 0) - nominal)}
@@ -1185,17 +1185,17 @@ export const KasbonUangView: React.FC<Props> = ({
                   </div>
                 )}
                 {fotoKasbonBaru && (
-                  <div className="text-[11px] text-emerald-700 font-semibold pt-1 border-t border-zinc-200">
+                  <div className="text-[11px] text-emerald-700 dark:text-emerald-300 font-semibold pt-1 border-t border-zinc-200 dark:border-slate-700/80">
                     ✅ Lampiran foto fisik kuitansi kasbon siap disimpan
                   </div>
                 )}
               </div>
 
-              <div className="flex justify-end space-x-2 pt-2 border-t border-zinc-200">
+              <div className="flex justify-end space-x-2 pt-2 border-t border-zinc-200 dark:border-slate-700/80">
                 <button
                   type="button"
                   onClick={() => setShowConfirmModal(false)}
-                  className="px-3 py-1.5 text-zinc-600 hover:bg-zinc-100 rounded-md font-medium cursor-pointer"
+                  className="px-3 py-1.5 text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded-md font-medium cursor-pointer"
                 >
                   Batal / Cek Lagi
                 </button>

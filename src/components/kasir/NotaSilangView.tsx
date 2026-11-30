@@ -689,16 +689,16 @@ export const NotaSilangView: React.FC<Props> = ({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-white rounded-2xl border border-indigo-200 p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-indigo-200 dark:border-indigo-800/70 p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div className="flex items-start gap-3">
           <div className="p-2.5 rounded-xl bg-indigo-700 text-white shrink-0">
             <ArrowLeftRight className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-xl font-black text-zinc-900 tracking-tight">
+            <h1 className="text-xl font-black text-zinc-900 dark:text-slate-100 tracking-tight">
               Pembukuan Nota Silang, Titipan Lunas &amp; Proyek Bersama
             </h1>
-            <p className="text-xs text-zinc-600 mt-1 leading-relaxed">
+            <p className="text-xs text-zinc-600 dark:text-slate-300 mt-1 leading-relaxed">
               Kelola pengambilan barang di toko Anak Perusahaan (<strong>DP Parabot</strong>) untuk{' '}
               <strong>Bon / Piutang Mitra</strong>,{' '}
               <strong>Bayar Lunas masuk Kas/Bank PT</strong>,{' '}
@@ -710,15 +710,15 @@ export const NotaSilangView: React.FC<Props> = ({
       </div>
 
       {errorMsg && (
-        <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+        <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-xl text-xs text-rose-800 dark:text-rose-300 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
 
       {successMsg && (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+        <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 rounded-xl text-xs text-emerald-900 dark:text-emerald-200 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
           <span>{successMsg}</span>
         </div>
       )}
@@ -726,10 +726,10 @@ export const NotaSilangView: React.FC<Props> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Pilih Jenis Nota Silang, Pihak Terkait & Input Keranjang */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="bg-white rounded-xl border border-zinc-200 p-5 space-y-4 text-xs">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 p-5 space-y-4 text-xs">
             {/* Mode Switcher: 4 Mode Transaksi (2x2 Grid) */}
             <div className="space-y-2">
-              <div className="font-bold text-zinc-800 uppercase tracking-wider text-[11px]">
+              <div className="font-bold text-zinc-800 dark:text-slate-100 uppercase tracking-wider text-[11px]">
                 Pilih Jenis Pembukuan Nota Silang
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -739,7 +739,7 @@ export const NotaSilangView: React.FC<Props> = ({
                   className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer ${
                     modeNotaSilang === 'ANAK_PERUSAHAAN'
                       ? 'bg-indigo-700 text-white border-indigo-800'
-                      : 'bg-indigo-50/50 hover:bg-indigo-50 text-indigo-950 border-indigo-200'
+                      : 'bg-indigo-50/50 dark:bg-indigo-950/40 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-indigo-950 dark:text-indigo-200 border-indigo-200 dark:border-indigo-800/70'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -750,7 +750,7 @@ export const NotaSilangView: React.FC<Props> = ({
                     className={`text-[11px] mt-1 leading-snug ${
                       modeNotaSilang === 'ANAK_PERUSAHAAN'
                         ? 'text-indigo-100'
-                        : 'text-indigo-800/80'
+                        : 'text-indigo-800/80 dark:text-indigo-300'
                     }`}
                   >
                     Mitra ambil barang bon di DP Parabot (+Bon Mitra, +Hutang PT ke DP)
@@ -763,7 +763,7 @@ export const NotaSilangView: React.FC<Props> = ({
                   className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer ${
                     modeNotaSilang === 'BAYAR_LUNAS_KAS_PT'
                       ? 'bg-emerald-700 text-white border-emerald-800'
-                      : 'bg-emerald-50/60 hover:bg-emerald-50 text-emerald-950 border-emerald-200'
+                      : 'bg-emerald-50/60 dark:bg-emerald-950/40 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-emerald-950 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800/70'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -774,7 +774,7 @@ export const NotaSilangView: React.FC<Props> = ({
                     className={`text-[11px] mt-1 leading-snug ${
                       modeNotaSilang === 'BAYAR_LUNAS_KAS_PT'
                         ? 'text-emerald-100'
-                        : 'text-emerald-800/80'
+                        : 'text-emerald-800/80 dark:text-emerald-300'
                     }`}
                   >
                     Ambil barang di DP Parabot bayar lunas, uang masuk Kas/Bank PT → Hutang PT ke DP
@@ -787,7 +787,7 @@ export const NotaSilangView: React.FC<Props> = ({
                   className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer ${
                     modeNotaSilang === 'PROYEK_BERSAMA'
                       ? 'bg-violet-700 text-white border-violet-800'
-                      : 'bg-violet-50/60 hover:bg-violet-50 text-violet-950 border-violet-200'
+                      : 'bg-violet-50/60 dark:bg-violet-950/40 hover:bg-violet-50 dark:hover:bg-violet-950/60 text-violet-950 dark:text-violet-200 border-violet-200 dark:border-violet-800/70'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -798,7 +798,7 @@ export const NotaSilangView: React.FC<Props> = ({
                     className={`text-[11px] mt-1 leading-snug ${
                       modeNotaSilang === 'PROYEK_BERSAMA'
                         ? 'text-violet-100'
-                        : 'text-violet-900/80'
+                        : 'text-violet-900/80 dark:text-violet-200'
                     }`}
                   >
                     Material proyek (cth: Bangunan RM WAP) ambil di DP: DP otomatis Lunas Sinkron (Rp 0 hutang), tercatat per item di buku proyek
@@ -811,7 +811,7 @@ export const NotaSilangView: React.FC<Props> = ({
                   className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer ${
                     modeNotaSilang === 'SESAMA_MITRA'
                       ? 'bg-teal-700 text-white border-teal-800'
-                      : 'bg-zinc-50 hover:bg-teal-50/50 text-zinc-900 border-zinc-200'
+                      : 'bg-zinc-50 dark:bg-slate-800/60 hover:bg-teal-50/50 dark:hover:bg-teal-950/60 text-zinc-900 dark:text-slate-100 border-zinc-200 dark:border-slate-700/80'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -820,7 +820,7 @@ export const NotaSilangView: React.FC<Props> = ({
                   </div>
                   <p
                     className={`text-[11px] mt-1 leading-snug ${
-                      modeNotaSilang === 'SESAMA_MITRA' ? 'text-teal-100' : 'text-zinc-500'
+                      modeNotaSilang === 'SESAMA_MITRA' ? 'text-teal-100' : 'text-zinc-500 dark:text-slate-400'
                     }`}
                   >
                     Opsi tambahan: Silang piutang barang dari Mitra A ke Mitra B via PT
@@ -829,23 +829,23 @@ export const NotaSilangView: React.FC<Props> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2 border-t border-zinc-100">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2 border-t border-zinc-100 dark:border-slate-800">
               {/* Pembeli / Pengambil Barang */}
               <div className="space-y-1.5">
                 {isModeBayarLunasKasPt ? (
                   <>
                     <div className="flex items-center justify-between gap-2">
-                      <label className="font-bold text-zinc-700">
+                      <label className="font-bold text-zinc-700 dark:text-slate-200">
                         Pembeli Barang (Lunas / Tanpa Bon)
                       </label>
-                      <div className="inline-flex rounded-md border border-emerald-200 bg-emerald-50 p-0.5 text-[10px]">
+                      <div className="inline-flex rounded-md border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/40 p-0.5 text-[10px]">
                         <button
                           type="button"
                           onClick={() => setTipePembeliLunas('UMUM')}
                           className={`px-2 py-0.5 rounded font-bold cursor-pointer ${
                             tipePembeliLunas === 'UMUM'
                               ? 'bg-emerald-700 text-white'
-                              : 'text-emerald-900 hover:bg-emerald-100'
+                              : 'text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900/60'
                           }`}
                         >
                           Customer Umum
@@ -856,7 +856,7 @@ export const NotaSilangView: React.FC<Props> = ({
                           className={`px-2 py-0.5 rounded font-bold cursor-pointer ${
                             tipePembeliLunas === 'MITRA'
                               ? 'bg-emerald-700 text-white'
-                              : 'text-emerald-900 hover:bg-emerald-100'
+                              : 'text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900/60'
                           }`}
                         >
                           Mitra Terdaftar
@@ -866,15 +866,15 @@ export const NotaSilangView: React.FC<Props> = ({
 
                     {tipePembeliLunas === 'UMUM' ? (
                       <div className="relative">
-                        <User className="w-3.5 h-3.5 text-emerald-700 absolute left-3 top-2.5" />
+                        <User className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300 absolute left-3 top-2.5" />
                         <input
                           type="text"
                           value={namaPembeliUmum}
                           onChange={(e) => setNamaPembeliUmum(e.target.value)}
                           placeholder="Nama Customer Umum (cth: Bapak Budi / Pembeli Cash)"
-                          className="w-full pl-8 pr-3 py-2 border border-emerald-300 bg-emerald-50/30 rounded-lg font-semibold text-zinc-900 focus:bg-white focus:border-emerald-600 focus:outline-none"
+                          className="w-full pl-8 pr-3 py-2 border border-emerald-300 dark:border-emerald-700/80 bg-emerald-50/30 dark:bg-emerald-950/40 rounded-lg font-semibold text-zinc-900 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-900 focus:border-emerald-600 focus:outline-none"
                         />
-                        <p className="text-[10px] text-zinc-500 mt-1">
+                        <p className="text-[10px] text-zinc-500 dark:text-slate-400 mt-1">
                           Boleh dikosongkan jika ingin dicatat sebagai <strong>Customer Umum</strong>.
                         </p>
                       </div>
@@ -891,14 +891,14 @@ export const NotaSilangView: React.FC<Props> = ({
                   </>
                 ) : (
                   <>
-                    <label className="block font-bold text-zinc-700 flex items-center justify-between">
+                    <label className="block font-bold text-zinc-700 dark:text-slate-200 flex items-center justify-between">
                       <span>
                         {isModeProyekBersama
                           ? 'Akun Proyek / Bangunan (Pencatatan Biaya)'
                           : 'Mitra Pengambil Barang (+Bon ke PT)'}{' '}
                         <span className="text-rose-500">*</span>
                       </span>
-                      <span className="text-[10px] font-semibold text-indigo-700">
+                      <span className="text-[10px] font-semibold text-indigo-700 dark:text-indigo-300">
                         Cari Nama / Kode
                       </span>
                     </label>
@@ -924,7 +924,7 @@ export const NotaSilangView: React.FC<Props> = ({
 
               {/* Pihak Kedua: Anak Perusahaan (DP Parabot) ATAU Mitra Penyedia */}
               <div className="space-y-1.5">
-                <label className="block font-bold text-zinc-700 flex items-center justify-between">
+                <label className="block font-bold text-zinc-700 dark:text-slate-200 flex items-center justify-between">
                   <span>
                     {isModeSesamaMitra
                       ? 'Mitra Penyedia Barang (+JML UANG di Buku Mitra)'
@@ -938,12 +938,12 @@ export const NotaSilangView: React.FC<Props> = ({
                   <span
                     className={`text-[10px] font-semibold ${
                       isModeSesamaMitra
-                        ? 'text-teal-700'
+                        ? 'text-teal-700 dark:text-teal-300'
                         : isModeProyekBersama
-                        ? 'text-violet-700'
+                        ? 'text-violet-700 dark:text-violet-300'
                         : isModeBayarLunasKasPt
-                        ? 'text-emerald-700'
-                        : 'text-amber-700'
+                        ? 'text-emerald-700 dark:text-emerald-300'
+                        : 'text-amber-700 dark:text-amber-300'
                     }`}
                   >
                     Cari Nama / Kode
@@ -967,7 +967,7 @@ export const NotaSilangView: React.FC<Props> = ({
                   accent={isModeSesamaMitra ? 'teal' : isModeBayarLunasKasPt ? 'emerald' : 'amber'}
                 />
 
-                <p className="text-[10px] text-zinc-500 leading-snug">
+                <p className="text-[10px] text-zinc-500 dark:text-slate-400 leading-snug">
                   {isModeProyekBersama ? (
                     <>
                       Rekening Koran{' '}
@@ -992,10 +992,10 @@ export const NotaSilangView: React.FC<Props> = ({
 
             {/* Pengaturan Status Pencatatan di Buku Proyek (Khusus Mode PROYEK_BERSAMA) */}
             {isModeProyekBersama && (
-              <div className="p-3.5 rounded-xl border border-violet-200 bg-violet-50/70 space-y-2.5">
+              <div className="p-3.5 rounded-xl border border-violet-200 dark:border-violet-800/70 bg-violet-50/70 dark:bg-violet-950/40 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="font-bold text-violet-950 flex items-center gap-1.5">
-                    <HardHat className="w-4 h-4 text-violet-700" />
+                  <div className="font-bold text-violet-950 dark:text-violet-200 flex items-center gap-1.5">
+                    <HardHat className="w-4 h-4 text-violet-700 dark:text-violet-300" />
                     <span>Cara Pencatatan di Buku {selectedMitraObj?.nama || 'Proyek / Bangunan'}</span>
                   </div>
                 </div>
@@ -1006,7 +1006,7 @@ export const NotaSilangView: React.FC<Props> = ({
                     className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
                       statusProyek === 'BON_PROYEK'
                         ? 'bg-violet-700 text-white border-violet-800'
-                        : 'bg-white text-violet-950 border-violet-200 hover:bg-violet-50'
+                        : 'bg-white dark:bg-slate-900 text-violet-950 dark:text-violet-200 border-violet-200 dark:border-violet-800/70 hover:bg-violet-50 dark:hover:bg-violet-950/60'
                     }`}
                   >
                     <div className="font-bold text-[11px]">
@@ -1014,7 +1014,7 @@ export const NotaSilangView: React.FC<Props> = ({
                     </div>
                     <p
                       className={`text-[10px] mt-0.5 leading-snug ${
-                        statusProyek === 'BON_PROYEK' ? 'text-violet-100' : 'text-zinc-600'
+                        statusProyek === 'BON_PROYEK' ? 'text-violet-100' : 'text-zinc-600 dark:text-slate-300'
                       }`}
                     >
                       Digabung langsung dengan material Toko WAP di Saldo Berjalan agar total belanja bangunan langsung terlihat; dapat di-lunas SINKRON kapan saja.
@@ -1026,7 +1026,7 @@ export const NotaSilangView: React.FC<Props> = ({
                     className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
                       statusProyek === 'LUNAS_SINKRON'
                         ? 'bg-violet-700 text-white border-violet-800'
-                        : 'bg-white text-violet-950 border-violet-200 hover:bg-violet-50'
+                        : 'bg-white dark:bg-slate-900 text-violet-950 dark:text-violet-200 border-violet-200 dark:border-violet-800/70 hover:bg-violet-50 dark:hover:bg-violet-950/60'
                     }`}
                   >
                     <div className="font-bold text-[11px]">
@@ -1034,7 +1034,7 @@ export const NotaSilangView: React.FC<Props> = ({
                     </div>
                     <p
                       className={`text-[10px] mt-0.5 leading-snug ${
-                        statusProyek === 'LUNAS_SINKRON' ? 'text-violet-100' : 'text-zinc-600'
+                        statusProyek === 'LUNAS_SINKRON' ? 'text-violet-100' : 'text-zinc-600 dark:text-slate-300'
                       }`}
                     >
                       Tidak menambah angka Piutang/Bon PT; langsung tercatat per item di History &amp; Rekap Total Biaya Bangunan.
@@ -1046,20 +1046,20 @@ export const NotaSilangView: React.FC<Props> = ({
 
             {/* Pembayaran Masuk ke Kas / Bank PT (Khusus Mode BAYAR_LUNAS_KAS_PT) */}
             {isModeBayarLunasKasPt && (
-              <div className="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/60 space-y-3">
+              <div className="p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/60 dark:bg-emerald-950/40 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="font-bold text-emerald-950 flex items-center gap-1.5">
-                    <Landmark className="w-4 h-4 text-emerald-700" />
+                  <div className="font-bold text-emerald-950 dark:text-emerald-200 flex items-center gap-1.5">
+                    <Landmark className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
                     <span>Rekening Penerimaan Uang Lunas (Masuk Kas / Bank PT)</span>
                   </div>
-                  <div className="inline-flex rounded-lg border border-emerald-300 bg-white p-0.5 text-[11px]">
+                  <div className="inline-flex rounded-lg border border-emerald-300 dark:border-emerald-700/80 bg-white dark:bg-slate-900 p-0.5 text-[11px]">
                     <button
                       type="button"
                       onClick={() => setMetodeBayarKasPt('TUNAI')}
                       className={`px-3 py-1 rounded-md font-bold cursor-pointer ${
                         metodeBayarKasPt === 'TUNAI'
                           ? 'bg-emerald-700 text-white'
-                          : 'text-emerald-900 hover:bg-emerald-50'
+                          : 'text-emerald-900 dark:text-emerald-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/60'
                       }`}
                     >
                       Tunai / Cash Kasir
@@ -1070,7 +1070,7 @@ export const NotaSilangView: React.FC<Props> = ({
                       className={`px-3 py-1 rounded-md font-bold cursor-pointer ${
                         metodeBayarKasPt === 'TRANSFER'
                           ? 'bg-emerald-700 text-white'
-                          : 'text-emerald-900 hover:bg-emerald-50'
+                          : 'text-emerald-900 dark:text-emerald-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/60'
                       }`}
                     >
                       Transfer Bank PT
@@ -1079,7 +1079,7 @@ export const NotaSilangView: React.FC<Props> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-emerald-950 mb-1">
+                  <label className="block font-semibold text-emerald-950 dark:text-emerald-200 mb-1">
                     Pilih Rekening Kas / Bank PT Penerima Uang <span className="text-rose-500">*</span>
                   </label>
                   <select
@@ -1093,7 +1093,7 @@ export const NotaSilangView: React.FC<Props> = ({
                         setMetodeBayarKasPt('TRANSFER');
                       }
                     }}
-                    className="w-full px-3 py-2 border border-emerald-300 rounded-lg bg-white font-bold text-zinc-900"
+                    className="w-full px-3 py-2 border border-emerald-300 dark:border-emerald-700/80 rounded-lg bg-white dark:bg-slate-900 font-bold text-zinc-900 dark:text-slate-100"
                   >
                     {rekeningKasPtOptions.map((rk) => (
                       <option key={rk.kode} value={rk.kode}>
@@ -1105,19 +1105,19 @@ export const NotaSilangView: React.FC<Props> = ({
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-zinc-100">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-zinc-100 dark:border-slate-800">
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">Tanggal Nota</label>
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Tanggal Nota</label>
                 <input
                   type="text"
                   value={tanggalInput}
                   onChange={(e) => setTanggalInput(e.target.value)}
                   placeholder="DD/MM/YYYY"
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-mono tabular-nums"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums"
                 />
               </div>
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   {isModeSesamaMitra ? 'No. Nota / Ref (Opsional)' : 'No. Nota Toko (Opsional)'}
                 </label>
                 <input
@@ -1125,11 +1125,11 @@ export const NotaSilangView: React.FC<Props> = ({
                   value={noNotaToko}
                   onChange={(e) => setNoNotaToko(e.target.value)}
                   placeholder="Contoh: #16581"
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-mono"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono"
                 />
               </div>
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Ringkasan Keterangan
                 </label>
                 <input
@@ -1137,25 +1137,25 @@ export const NotaSilangView: React.FC<Props> = ({
                   value={keterangan}
                   onChange={(e) => setKeterangan(e.target.value)}
                   placeholder="Cth: TV dan Parabola Satu Set"
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg"
                 />
               </div>
             </div>
           </div>
 
           {/* Step 2: Form Tambah Barang ke Keranjang Nota Silang */}
-          <div className="bg-white rounded-xl border border-zinc-200 p-5 space-y-4 text-xs">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 p-5 space-y-4 text-xs">
             <div className="flex items-center justify-between">
-              <div className="font-bold text-zinc-800 uppercase tracking-wider text-[11px] flex items-center gap-2">
-                <ShoppingCart className="w-4 h-4 text-emerald-600" />
+              <div className="font-bold text-zinc-800 dark:text-slate-100 uppercase tracking-wider text-[11px] flex items-center gap-2">
+                <ShoppingCart className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 <span>Input Barang ke Keranjang Nota Silang (Nama Barang, Qty, Harga)</span>
               </div>
-              <span className="text-[11px] text-zinc-500">Bisa banyak barang sekaligus</span>
+              <span className="text-[11px] text-zinc-500 dark:text-slate-400">Bisa banyak barang sekaligus</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
               <div className="sm:col-span-5">
-                <label className="block font-bold text-zinc-700 mb-1">
+                <label className="block font-bold text-zinc-700 dark:text-slate-200 mb-1">
                   Nama Barang <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -1169,28 +1169,28 @@ export const NotaSilangView: React.FC<Props> = ({
                     }
                   }}
                   placeholder='Cth: TV Politron 24" Set / Parabola'
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-semibold text-zinc-900"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-semibold text-zinc-900 dark:text-slate-100"
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block font-bold text-zinc-700 mb-1">Qty</label>
+                <label className="block font-bold text-zinc-700 dark:text-slate-200 mb-1">Qty</label>
                 <input
                   type="number"
                   min="0.01"
                   step="any"
                   value={qtyInput}
                   onChange={(e) => setQtyInput(e.target.value)}
-                  className="w-full px-2.5 py-2 border border-zinc-300 rounded-lg font-mono tabular-nums font-bold text-center"
+                  className="w-full px-2.5 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums font-bold text-center"
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block font-bold text-zinc-700 mb-1">Satuan</label>
+                <label className="block font-bold text-zinc-700 dark:text-slate-200 mb-1">Satuan</label>
                 <select
                   value={satuanInput}
                   onChange={(e) => setSatuanInput(e.target.value)}
-                  className="w-full px-2 py-2 border border-zinc-300 rounded-lg font-semibold"
+                  className="w-full px-2 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-semibold"
                 >
                   <option value="PCS">PCS</option>
                   <option value="SET">SET</option>
@@ -1203,7 +1203,7 @@ export const NotaSilangView: React.FC<Props> = ({
               </div>
 
               <div className="sm:col-span-3">
-                <label className="block font-bold text-zinc-700 mb-1">
+                <label className="block font-bold text-zinc-700 dark:text-slate-200 mb-1">
                   Harga Satuan (Rp) <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -1219,15 +1219,15 @@ export const NotaSilangView: React.FC<Props> = ({
                     }
                   }}
                   placeholder="2800000"
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-mono tabular-nums font-bold text-zinc-900"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums font-bold text-zinc-900 dark:text-slate-100"
                 />
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-2 border-t border-zinc-100">
-              <div className="text-xs text-zinc-600">
+            <div className="flex items-center justify-between pt-2 border-t border-zinc-100 dark:border-slate-800">
+              <div className="text-xs text-zinc-600 dark:text-slate-300">
                 Subtotal baris ini:{' '}
-                <strong className="font-mono tabular-nums text-zinc-900">
+                <strong className="font-mono tabular-nums text-zinc-900 dark:text-slate-100">
                   {formatRupiah((Number(qtyInput) || 0) * (Number(hargaInput) || 0))}
                 </strong>
               </div>
@@ -1241,7 +1241,7 @@ export const NotaSilangView: React.FC<Props> = ({
               </button>
             </div>
 
-            <div className="pt-2 border-t border-zinc-100">
+            <div className="pt-2 border-t border-zinc-100 dark:border-slate-800">
               <ImageUploadZone
                 label="Upload Foto Struk / Nota Referensi (Opsional)"
                 sublabel={
@@ -1259,12 +1259,12 @@ export const NotaSilangView: React.FC<Props> = ({
         {/* Right Column: Keranjang Nota Silang + Simulasi Pembukuan Silang */}
         <div className="lg:col-span-5 space-y-4">
           <div
-            className={`bg-white rounded-xl border overflow-hidden ${
+            className={`bg-white dark:bg-slate-900 rounded-xl border overflow-hidden ${
               isModeProyekBersama
-                ? 'border-violet-200'
+                ? 'border-violet-200 dark:border-violet-800/70'
                 : isModeBayarLunasKasPt
-                ? 'border-emerald-200'
-                : 'border-indigo-200'
+                ? 'border-emerald-200 dark:border-emerald-800/70'
+                : 'border-indigo-200 dark:border-indigo-800/70'
             }`}
           >
             <div
@@ -1299,7 +1299,7 @@ export const NotaSilangView: React.FC<Props> = ({
               )}
             </div>
 
-            <div className="p-3.5 divide-y divide-zinc-100 max-h-72 overflow-y-auto text-xs">
+            <div className="p-3.5 divide-y divide-zinc-100 dark:divide-slate-800 max-h-72 overflow-y-auto text-xs">
               {cart.length === 0 ? (
                 <div className="py-8 text-center text-zinc-400">
                   Belum ada barang di keranjang Nota Silang. Input{' '}
@@ -1316,18 +1316,18 @@ export const NotaSilangView: React.FC<Props> = ({
                         onChange={(e) =>
                           handleUpdateCartRow(row.id, { namaBarang: e.target.value })
                         }
-                        className="flex-1 px-2 py-1 border border-transparent hover:border-zinc-300 focus:border-indigo-500 rounded font-bold text-zinc-900 bg-transparent focus:bg-white"
+                        className="flex-1 px-2 py-1 border border-transparent hover:border-zinc-300 dark:hover:border-slate-700 focus:border-indigo-500 rounded font-bold text-zinc-900 dark:text-slate-100 bg-transparent focus:bg-white dark:focus:bg-slate-900"
                       />
                       <span className="text-[10px] font-mono text-zinc-400">#{idx + 1}</span>
                       <button
                         type="button"
                         onClick={() => handleRemoveCartRow(row.id)}
-                        className="p-1 text-zinc-400 hover:text-rose-600 rounded cursor-pointer"
+                        className="p-1 text-zinc-400 hover:text-rose-600 dark:hover:text-rose-300 rounded cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
-                    <div className="flex items-center justify-between gap-2 bg-zinc-50 p-2 rounded-lg font-mono tabular-nums text-[11px]">
+                    <div className="flex items-center justify-between gap-2 bg-zinc-50 dark:bg-slate-800/60 p-2 rounded-lg font-mono tabular-nums text-[11px]">
                       <div className="flex items-center gap-1.5">
                         <input
                           type="number"
@@ -1337,9 +1337,9 @@ export const NotaSilangView: React.FC<Props> = ({
                           onChange={(e) =>
                             handleUpdateCartRow(row.id, { qty: Number(e.target.value) || 1 })
                           }
-                          className="w-14 px-1.5 py-0.5 border border-zinc-300 rounded bg-white text-center font-bold"
+                          className="w-14 px-1.5 py-0.5 border border-zinc-300 dark:border-slate-700 rounded bg-white dark:bg-slate-900 text-center font-bold"
                         />
-                        <span className="text-zinc-500">{row.satuan} ×</span>
+                        <span className="text-zinc-500 dark:text-slate-400">{row.satuan} ×</span>
                         <input
                           type="number"
                           min="0"
@@ -1348,14 +1348,14 @@ export const NotaSilangView: React.FC<Props> = ({
                           onChange={(e) =>
                             handleUpdateCartRow(row.id, { harga: Number(e.target.value) || 0 })
                           }
-                          className="w-24 px-1.5 py-0.5 border border-zinc-300 rounded bg-white text-right font-bold"
+                          className="w-24 px-1.5 py-0.5 border border-zinc-300 dark:border-slate-700 rounded bg-white dark:bg-slate-900 text-right font-bold"
                         />
                       </div>
-                      <span className="font-bold text-indigo-800">{formatRupiah(row.subtotal)}</span>
+                      <span className="font-bold text-indigo-800 dark:text-indigo-300">{formatRupiah(row.subtotal)}</span>
                     </div>
                     {pakaiHargaMusiman && (
-                      <div className="flex items-center justify-between gap-2 bg-amber-50/80 px-2 py-1.5 rounded-lg border border-amber-200 text-[11px]">
-                        <span className="text-amber-900 font-semibold">
+                      <div className="flex items-center justify-between gap-2 bg-amber-50/80 dark:bg-amber-950/40 px-2 py-1.5 rounded-lg border border-amber-200 dark:border-amber-800/70 text-[11px]">
+                        <span className="text-amber-900 dark:text-amber-200 font-semibold">
                           +Markup Musiman / {row.satuan || 'PCS'}:
                         </span>
                         <div className="flex items-center gap-1.5">
@@ -1369,9 +1369,9 @@ export const NotaSilangView: React.FC<Props> = ({
                               })
                             }
                             placeholder="0"
-                            className="w-24 px-2 py-0.5 rounded border border-amber-300 bg-white font-mono text-right text-amber-900 font-bold"
+                            className="w-24 px-2 py-0.5 rounded border border-amber-300 dark:border-amber-700/80 bg-white dark:bg-slate-900 font-mono text-right text-amber-900 dark:text-amber-200 font-bold"
                           />
-                          <span className="font-mono text-amber-800">
+                          <span className="font-mono text-amber-800 dark:text-amber-300">
                             (+{formatRupiah(Math.round(row.qty * Number((row as any).markupPerSatuan || 0)))})
                           </span>
                         </div>
@@ -1382,18 +1382,18 @@ export const NotaSilangView: React.FC<Props> = ({
               )}
             </div>
 
-            <div className="p-4 bg-zinc-50 border-t border-zinc-200 space-y-3 text-xs">
-              <div className="flex items-center justify-between text-base font-black text-zinc-900">
+            <div className="p-4 bg-zinc-50 dark:bg-slate-800/60 border-t border-zinc-200 dark:border-slate-700/80 space-y-3 text-xs">
+              <div className="flex items-center justify-between text-base font-black text-zinc-900 dark:text-slate-100">
                 <span>Total Nota Silang:</span>
-                <span className="font-mono tabular-nums text-indigo-800">
+                <span className="font-mono tabular-nums text-indigo-800 dark:text-indigo-300">
                   {formatRupiah(grandTotal)}
                 </span>
               </div>
 
               {/* Opsi Harga Musiman (Piutang Mitra Per Item) - tidak perlu pada Proyek Bersama */}
               {!isModeProyekBersama && (
-                <div className="p-3 rounded-xl border border-amber-200 bg-amber-50/60 space-y-1.5">
-                  <label className="flex items-center gap-2 text-xs font-bold text-amber-900 cursor-pointer">
+                <div className="p-3 rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50/60 dark:bg-amber-950/40 space-y-1.5">
+                  <label className="flex items-center gap-2 text-xs font-bold text-amber-900 dark:text-amber-200 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={pakaiHargaMusiman}
@@ -1402,7 +1402,7 @@ export const NotaSilangView: React.FC<Props> = ({
                     />
                     <span>Gunakan Harga Musiman (Markup Per Item di Keranjang)</span>
                   </label>
-                  <p className="text-[11px] text-amber-800">
+                  <p className="text-[11px] text-amber-800 dark:text-amber-300">
                     Piutang ke <strong>DP Parabot</strong> tetap sesuai{' '}
                     <strong>Harga Struk ({formatRupiah(grandTotal)})</strong>. Jika dicentang, isi{' '}
                     <strong>+Markup Musiman</strong> pada masing-masing barang di keranjang di atas
@@ -1415,12 +1415,12 @@ export const NotaSilangView: React.FC<Props> = ({
               <div
                 className={`p-3 rounded-xl border space-y-1.5 text-[11px] ${
                   isModeProyekBersama
-                    ? 'bg-violet-50/80 border-violet-200 text-violet-950'
+                    ? 'bg-violet-50/80 dark:bg-violet-950/40 border-violet-200 dark:border-violet-800/70 text-violet-950 dark:text-violet-200'
                     : isModeBayarLunasKasPt
-                    ? 'bg-emerald-50/80 border-emerald-200 text-emerald-950'
+                    ? 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/70 text-emerald-950 dark:text-emerald-200'
                     : isModeSesamaMitra
-                    ? 'bg-teal-50/80 border-teal-200 text-teal-950'
-                    : 'bg-indigo-50/80 border-indigo-200 text-indigo-950'
+                    ? 'bg-teal-50/80 dark:bg-teal-950/40 border-teal-200 dark:border-teal-800/70 text-teal-950 dark:text-teal-200'
+                    : 'bg-indigo-50/80 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-800/70 text-indigo-950 dark:text-indigo-200'
                 }`}
               >
                 <div className="font-bold uppercase tracking-wider text-[10px]">
@@ -1438,7 +1438,7 @@ export const NotaSilangView: React.FC<Props> = ({
                   <>
                     <div className="flex justify-between gap-2">
                       <span>1. Buku {selectedMitraObj?.nama || 'Proyek / Bangunan'}:</span>
-                      <strong className="font-mono tabular-nums text-violet-900">
+                      <strong className="font-mono tabular-nums text-violet-900 dark:text-violet-200">
                         {statusProyek === 'LUNAS_SINKRON'
                           ? `Lunas SINKRON ${formatRupiah(grandTotal)}`
                           : `+Biaya Proyek ${formatRupiah(grandTotal)}`}
@@ -1446,11 +1446,11 @@ export const NotaSilangView: React.FC<Props> = ({
                     </div>
                     <div className="flex justify-between gap-2">
                       <span>2. Buku {selectedCounterpartyObj?.nama || 'DP Parabot'}:</span>
-                      <strong className="font-mono tabular-nums text-emerald-700">
+                      <strong className="font-mono tabular-nums text-emerald-700 dark:text-emerald-300">
                         OTOMATIS LUNAS (Rp 0 Hutang)
                       </strong>
                     </div>
-                    <div className="text-[10px] pt-1 border-t border-violet-300/60 leading-snug opacity-95">
+                    <div className="text-[10px] pt-1 border-t border-violet-300/60 dark:border-violet-700/80 leading-snug opacity-95">
                       3. Kas/Bank PT <strong>tetap Rp 0 berubah (Non-Kas / Sinkron)</strong>. Setiap
                       material tercatat rinci per item di Rekening Koran{' '}
                       <strong>{selectedMitraObj?.nama || 'Bangunan'}</strong> dan otomatis masuk ke
@@ -1465,7 +1465,7 @@ export const NotaSilangView: React.FC<Props> = ({
                         1. {selectedRekeningKasPtObj?.nama || rekeningTujuanKasPt} (
                         {rekeningTujuanKasPt}):
                       </span>
-                      <strong className="font-mono tabular-nums text-emerald-800">
+                      <strong className="font-mono tabular-nums text-emerald-800 dark:text-emerald-300">
                         +Uang Masuk {formatRupiah(totalPiutangMitra)}
                       </strong>
                     </div>
@@ -1473,11 +1473,11 @@ export const NotaSilangView: React.FC<Props> = ({
                       <span>
                         2. Buku {selectedCounterpartyObj?.nama || 'DP Parabot'} (Hutang PT):
                       </span>
-                      <strong className="font-mono tabular-nums text-sky-800">
+                      <strong className="font-mono tabular-nums text-sky-800 dark:text-sky-300">
                         +JML UANG {formatRupiah(grandTotal)}
                       </strong>
                     </div>
-                    <div className="text-[10px] pt-1 border-t border-emerald-300/60 leading-snug opacity-95">
+                    <div className="text-[10px] pt-1 border-t border-emerald-300/60 dark:border-emerald-700/80 leading-snug opacity-95">
                       3. Pembeli <strong>{displayNamaPembeli}</strong> berstatus{' '}
                       <strong>LUNAS ({metodeBayarKasPt})</strong> — tidak dicatat sebagai bon /
                       piutang (Rp 0). Pembayaran dari PT ke{' '}
@@ -1489,7 +1489,7 @@ export const NotaSilangView: React.FC<Props> = ({
                   <>
                     <div className="flex justify-between gap-2">
                       <span>1. Buku {selectedMitraObj?.nama || 'Mitra Pengambil'}:</span>
-                      <strong className="font-mono tabular-nums text-amber-800">
+                      <strong className="font-mono tabular-nums text-amber-800 dark:text-amber-300">
                         +Bon ke PT {formatRupiah(totalPiutangMitra)}
                       </strong>
                     </div>
@@ -1500,11 +1500,11 @@ export const NotaSilangView: React.FC<Props> = ({
                           (isModeSesamaMitra ? 'Mitra Penyedia' : 'DP Parabot')}
                         :
                       </span>
-                      <strong className="font-mono tabular-nums text-sky-800">
+                      <strong className="font-mono tabular-nums text-sky-800 dark:text-sky-300">
                         +JML UANG {formatRupiah(grandTotal)}
                       </strong>
                     </div>
-                    <div className="text-[10px] pt-1 border-t border-zinc-300/60 leading-snug opacity-90">
+                    <div className="text-[10px] pt-1 border-t border-zinc-300/60 dark:border-slate-700 leading-snug opacity-90">
                       3. Kas/Bank PT saat ini <strong>tetap Rp 0 berubah</strong>. Saat{' '}
                       {selectedMitraObj?.nama || 'Mitra'} membayar bon ke PT nanti, uang masuk ke PT
                       dan hanya melunasi bon {selectedMitraObj?.nama || 'Mitra'} ke PT.
@@ -1547,29 +1547,29 @@ export const NotaSilangView: React.FC<Props> = ({
       </div>
 
       {/* History Table Nota Silang */}
-      <div className="bg-white rounded-2xl border border-zinc-200 overflow-hidden">
-        <div className="p-4 border-b border-zinc-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-zinc-50/70">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-zinc-200 dark:border-slate-700/80 overflow-hidden">
+        <div className="p-4 border-b border-zinc-200 dark:border-slate-700/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-zinc-50/70 dark:bg-slate-800/60">
           <div className="flex items-center gap-2">
-            <History className="w-4 h-4 text-indigo-700" />
+            <History className="w-4 h-4 text-indigo-700 dark:text-indigo-300" />
             <div>
-              <h2 className="text-sm font-bold text-zinc-900">
+              <h2 className="text-sm font-bold text-zinc-900 dark:text-slate-100">
                 Daftar Rekapan Nota Silang Tercatat ({filteredHistory.length})
               </h2>
-              <p className="text-[11px] text-zinc-500">
+              <p className="text-[11px] text-zinc-500 dark:text-slate-400">
                 Klik tombol Edit untuk mengubah nama mitra, nama barang, qty, atau harga satuan kapan saja.
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-lg border border-zinc-200 bg-zinc-100 p-0.5 text-xs">
+            <div className="inline-flex rounded-lg border border-zinc-200 dark:border-slate-700/80 bg-zinc-100 dark:bg-slate-800 p-0.5 text-xs">
               <button
                 type="button"
                 onClick={() => setFilterModeHistory('ALL')}
                 className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${
                   filterModeHistory === 'ALL'
-                    ? 'bg-white text-zinc-900 shadow-2xs'
-                    : 'text-zinc-600 hover:text-zinc-900'
+                    ? 'bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 shadow-2xs'
+                    : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
                 }`}
               >
                 Semua
@@ -1580,7 +1580,7 @@ export const NotaSilangView: React.FC<Props> = ({
                 className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${
                   filterModeHistory === 'ANAK_PERUSAHAAN'
                     ? 'bg-indigo-700 text-white'
-                    : 'text-zinc-600 hover:text-zinc-900'
+                    : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
                 }`}
               >
                 Bon DP
@@ -1591,7 +1591,7 @@ export const NotaSilangView: React.FC<Props> = ({
                 className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${
                   filterModeHistory === 'BAYAR_LUNAS_KAS_PT'
                     ? 'bg-emerald-700 text-white'
-                    : 'text-zinc-600 hover:text-zinc-900'
+                    : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
                 }`}
               >
                 Lunas → Kas PT
@@ -1602,7 +1602,7 @@ export const NotaSilangView: React.FC<Props> = ({
                 className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${
                   filterModeHistory === 'PROYEK_BERSAMA'
                     ? 'bg-violet-700 text-white'
-                    : 'text-zinc-600 hover:text-zinc-900'
+                    : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
                 }`}
               >
                 Proyek Bersama
@@ -1613,7 +1613,7 @@ export const NotaSilangView: React.FC<Props> = ({
                 className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${
                   filterModeHistory === 'SESAMA_MITRA'
                     ? 'bg-teal-700 text-white'
-                    : 'text-zinc-600 hover:text-zinc-900'
+                    : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
                 }`}
               >
                 Sesama Mitra
@@ -1627,7 +1627,7 @@ export const NotaSilangView: React.FC<Props> = ({
                 value={searchHistory}
                 onChange={(e) => setSearchHistory(e.target.value)}
                 placeholder="Cari mitra, barang, no nota..."
-                className="w-full pl-8 pr-3 py-1.5 text-xs border border-zinc-300 rounded-lg bg-white"
+                className="w-full pl-8 pr-3 py-1.5 text-xs border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900"
               />
             </div>
           </div>
@@ -1635,7 +1635,7 @@ export const NotaSilangView: React.FC<Props> = ({
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-zinc-100 border-b border-zinc-200 text-[10px] font-bold uppercase text-zinc-600">
+            <thead className="bg-zinc-100 dark:bg-slate-800 border-b border-zinc-200 dark:border-slate-700/80 text-[10px] font-bold uppercase text-zinc-600 dark:text-slate-300">
               <tr>
                 <th className="py-2.5 px-3.5">No. Nota Silang</th>
                 <th className="py-2.5 px-3.5">Tanggal</th>
@@ -1646,7 +1646,7 @@ export const NotaSilangView: React.FC<Props> = ({
                 <th className="py-2.5 px-3.5 text-center">Edit, Buku &amp; Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100">
+            <tbody className="divide-y divide-zinc-100 dark:divide-slate-800">
               {loadingHistory ? (
                 <tr>
                   <td colSpan={7} className="py-8 text-center text-zinc-400">
@@ -1666,18 +1666,18 @@ export const NotaSilangView: React.FC<Props> = ({
                   const isLunasKasPt = rowMode === 'BAYAR_LUNAS_KAS_PT';
                   const isProyek = rowMode === 'PROYEK_BERSAMA';
                   return (
-                    <tr key={ns.noNotaSilang} className="hover:bg-zinc-50/80">
+                    <tr key={ns.noNotaSilang} className="hover:bg-zinc-50/80 dark:hover:bg-slate-800/80">
                       <td
                         className={`py-3 px-3.5 font-mono font-bold whitespace-nowrap ${
                           isProyek
-                            ? 'text-violet-800'
+                            ? 'text-violet-800 dark:text-violet-300'
                             : isLunasKasPt
-                            ? 'text-emerald-800'
-                            : 'text-indigo-800'
+                            ? 'text-emerald-800 dark:text-emerald-300'
+                            : 'text-indigo-800 dark:text-indigo-300'
                         }`}
                       >
                         <div>{ns.noNotaSilang}</div>
-                        <div className="text-[10px] font-sans font-normal text-zinc-500">
+                        <div className="text-[10px] font-sans font-normal text-zinc-500 dark:text-slate-400">
                           {isProyek
                             ? 'Proyek Bersama · Sinkron DP'
                             : isLunasKasPt
@@ -1688,7 +1688,7 @@ export const NotaSilangView: React.FC<Props> = ({
                           {ns.noNotaToko ? ` · Ref: ${ns.noNotaToko}` : ''}
                         </div>
                         {isLunasKasPt && (
-                          <div className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-sans font-bold">
+                          <div className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-300 text-[10px] font-sans font-bold">
                             <span>
                               LUNAS · {ns.metodeBayarKasPt || 'TUNAI'} →{' '}
                               {ns.rekeningTujuanKasPt || 'KAS01'}
@@ -1696,7 +1696,7 @@ export const NotaSilangView: React.FC<Props> = ({
                           </div>
                         )}
                         {isProyek && (
-                          <div className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-violet-50 border border-violet-200 text-violet-800 text-[10px] font-sans font-bold">
+                          <div className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-violet-50 dark:bg-violet-950/40 border border-violet-200 dark:border-violet-800/70 text-violet-800 dark:text-violet-300 text-[10px] font-sans font-bold">
                             <span>
                               DP LUNAS SINKRON ·{' '}
                               {ns.statusProyek === 'LUNAS_SINKRON'
@@ -1706,18 +1706,18 @@ export const NotaSilangView: React.FC<Props> = ({
                           </div>
                         )}
                       </td>
-                      <td className="py-3 px-3.5 font-mono tabular-nums text-zinc-600 whitespace-nowrap">
+                      <td className="py-3 px-3.5 font-mono tabular-nums text-zinc-600 dark:text-slate-300 whitespace-nowrap">
                         {ns.tanggal}
                       </td>
                       <td className="py-3 px-3.5">
-                        <div className="font-bold text-zinc-900">{ns.namaMitra}</div>
+                        <div className="font-bold text-zinc-900 dark:text-slate-100">{ns.namaMitra}</div>
                         {isLunasKasPt && (
-                          <div className="text-[10px] text-emerald-700 font-semibold">
+                          <div className="text-[10px] text-emerald-700 dark:text-emerald-300 font-semibold">
                             {ns.idMitra === 'UMUM' ? 'Customer Umum · Lunas' : 'Mitra · Lunas'}
                           </div>
                         )}
                         {isProyek && (
-                          <div className="text-[10px] text-violet-700 font-semibold">
+                          <div className="text-[10px] text-violet-700 dark:text-violet-300 font-semibold">
                             Akun Proyek Bersama
                           </div>
                         )}
@@ -1726,17 +1726,17 @@ export const NotaSilangView: React.FC<Props> = ({
                         <div
                           className={`font-bold ${
                             isProyek
-                              ? 'text-violet-900'
+                              ? 'text-violet-900 dark:text-violet-200'
                               : isSesama
-                              ? 'text-teal-800'
+                              ? 'text-teal-800 dark:text-teal-300'
                               : isLunasKasPt
-                              ? 'text-emerald-900'
-                              : 'text-amber-900'
+                              ? 'text-emerald-900 dark:text-emerald-200'
+                              : 'text-amber-900 dark:text-amber-200'
                           }`}
                         >
                           {ns.namaAnakPerusahaan}
                         </div>
-                        <div className="text-[10px] text-zinc-500">
+                        <div className="text-[10px] text-zinc-500 dark:text-slate-400">
                           {isProyek
                             ? 'Otomatis Lunas Sinkron (Rp 0 Hutang)'
                             : isSesama
@@ -1746,10 +1746,10 @@ export const NotaSilangView: React.FC<Props> = ({
                             : 'Anak Perusahaan PT'}
                         </div>
                       </td>
-                      <td className="py-3 px-3.5 text-zinc-700 min-w-[280px]">
-                        <div className="border border-zinc-200 rounded-lg overflow-hidden bg-white">
+                      <td className="py-3 px-3.5 text-zinc-700 dark:text-slate-200 min-w-[280px]">
+                        <div className="border border-zinc-200 dark:border-slate-700/80 rounded-lg overflow-hidden bg-white dark:bg-slate-900">
                           <table className="w-full text-[11px] border-collapse">
-                            <thead className="bg-zinc-50 border-b border-zinc-200 text-[9px] font-bold uppercase text-zinc-500">
+                            <thead className="bg-zinc-50 dark:bg-slate-800/60 border-b border-zinc-200 dark:border-slate-700/80 text-[9px] font-bold uppercase text-zinc-500 dark:text-slate-400">
                               <tr>
                                 <th className="py-1 px-2 text-left">Item Barang</th>
                                 <th className="py-1 px-2 text-center">Qty</th>
@@ -1757,19 +1757,19 @@ export const NotaSilangView: React.FC<Props> = ({
                                 <th className="py-1 px-2 text-right">Subtotal</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-zinc-100">
+                            <tbody className="divide-y divide-zinc-100 dark:divide-slate-800">
                               {ns.items.map((it, i) => (
                                 <tr key={i}>
-                                  <td className="py-1 px-2 font-semibold text-zinc-900">
+                                  <td className="py-1 px-2 font-semibold text-zinc-900 dark:text-slate-100">
                                     {i + 1}. {it.namaBarang}
                                   </td>
-                                  <td className="py-1 px-2 text-center font-mono tabular-nums text-zinc-700 whitespace-nowrap">
+                                  <td className="py-1 px-2 text-center font-mono tabular-nums text-zinc-700 dark:text-slate-200 whitespace-nowrap">
                                     {it.qty} {it.satuan || 'PCS'}
                                   </td>
-                                  <td className="py-1 px-2 text-right font-mono tabular-nums text-zinc-600 whitespace-nowrap">
+                                  <td className="py-1 px-2 text-right font-mono tabular-nums text-zinc-600 dark:text-slate-300 whitespace-nowrap">
                                     {formatRupiah(it.harga)}
                                   </td>
-                                  <td className="py-1 px-2 text-right font-mono tabular-nums font-semibold text-zinc-900 whitespace-nowrap">
+                                  <td className="py-1 px-2 text-right font-mono tabular-nums font-semibold text-zinc-900 dark:text-slate-100 whitespace-nowrap">
                                     {formatRupiah(it.subtotal || it.qty * it.harga)}
                                   </td>
                                 </tr>
@@ -1778,14 +1778,14 @@ export const NotaSilangView: React.FC<Props> = ({
                           </table>
                         </div>
                         {ns.keterangan && (
-                          <div className="mt-1 text-[10px] text-amber-900 bg-amber-50 border border-amber-200 rounded px-2 py-0.5">
+                          <div className="mt-1 text-[10px] text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 rounded px-2 py-0.5">
                             <strong>Ket:</strong> {ns.keterangan}
                           </div>
                         )}
                       </td>
-                      <td className="py-3 px-3.5 text-right font-mono tabular-nums font-bold text-indigo-900 whitespace-nowrap align-top">
+                      <td className="py-3 px-3.5 text-right font-mono tabular-nums font-bold text-indigo-900 dark:text-indigo-200 whitespace-nowrap align-top">
                         <div>{formatRupiah(ns.totalNominal)}</div>
-                        <div className="text-[10px] font-sans font-normal text-zinc-500">
+                        <div className="text-[10px] font-sans font-normal text-zinc-500 dark:text-slate-400">
                           {ns.items.length} item digabung
                         </div>
                       </td>
@@ -1794,7 +1794,7 @@ export const NotaSilangView: React.FC<Props> = ({
                           <button
                             type="button"
                             onClick={() => setEditTxId(ns.noNotaSilang)}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-zinc-100 hover:bg-zinc-900 text-zinc-800 hover:text-white border border-zinc-200 text-[10px] font-semibold cursor-pointer transition-colors"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-900 text-zinc-800 dark:text-slate-100 hover:text-white border border-zinc-200 dark:border-slate-700/80 text-[10px] font-semibold cursor-pointer transition-colors"
                             title="Edit nama mitra, nama barang, qty, harga, atau tanggal Nota Silang"
                           >
                             <Pencil className="w-3 h-3" />
@@ -1807,7 +1807,7 @@ export const NotaSilangView: React.FC<Props> = ({
                                 <button
                                   type="button"
                                   onClick={() => onOpenRekeningKoranMitra(ns.idMitra)}
-                                  className="inline-flex items-center gap-1 px-2 py-1 rounded bg-amber-50 hover:bg-amber-600 text-amber-900 hover:text-white border border-amber-300 text-[10px] font-bold cursor-pointer transition-colors"
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-600 text-amber-900 dark:text-amber-200 hover:text-white border border-amber-300 dark:border-amber-700/80 text-[10px] font-bold cursor-pointer transition-colors"
                                   title={`Buka Rekening Koran ${ns.namaMitra}`}
                                 >
                                   <span>{isProyek ? 'Buku Proyek' : 'Buku Mitra'}</span>
@@ -1817,7 +1817,7 @@ export const NotaSilangView: React.FC<Props> = ({
                               <button
                                 type="button"
                                 onClick={() => onOpenRekeningKoranMitra(ns.idMitraAnakPerusahaan)}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded bg-sky-50 hover:bg-sky-700 text-sky-900 hover:text-white border border-sky-300 text-[10px] font-bold cursor-pointer transition-colors"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-700 text-sky-900 dark:text-sky-200 hover:text-white border border-sky-300 dark:border-sky-700/80 text-[10px] font-bold cursor-pointer transition-colors"
                                 title={`Buka Rekening Koran ${ns.namaAnakPerusahaan}`}
                               >
                                 <span>
@@ -1830,7 +1830,7 @@ export const NotaSilangView: React.FC<Props> = ({
                           <button
                             type="button"
                             onClick={() => setDeleteTarget(ns)}
-                            className="p-1 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 rounded cursor-pointer"
+                            className="p-1 text-zinc-400 hover:text-rose-600 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded cursor-pointer"
                             title="Batalkan Nota Silang"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1861,11 +1861,11 @@ export const NotaSilangView: React.FC<Props> = ({
       {/* Modal Konfirmasi Hapus Nota Silang */}
       {deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="bg-white rounded-xl max-w-md w-full p-5 space-y-4 border border-zinc-200 shadow-2xl text-xs">
-            <div className="font-bold text-sm text-rose-800">
+          <div className="bg-white dark:bg-slate-900 rounded-xl max-w-md w-full p-5 space-y-4 border border-zinc-200 dark:border-slate-700/80 shadow-2xl text-xs">
+            <div className="font-bold text-sm text-rose-800 dark:text-rose-300">
               Batalkan Nota Silang {deleteTarget.noNotaSilang}?
             </div>
-            <p className="text-zinc-600 leading-relaxed">
+            <p className="text-zinc-600 dark:text-slate-300 leading-relaxed">
               {resolveHistoryRowMode(deleteTarget) === 'PROYEK_BERSAMA' ? (
                 <>
                   Membatalkan Nota Proyek Bersama ini hanya akan menghapus catatan biaya material
@@ -1894,11 +1894,11 @@ export const NotaSilangView: React.FC<Props> = ({
                 </>
               )}
             </p>
-            <div className="flex justify-end gap-2 pt-2 border-t border-zinc-100">
+            <div className="flex justify-end gap-2 pt-2 border-t border-zinc-100 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => setDeleteTarget(null)}
-                className="px-3.5 py-1.5 rounded-lg text-zinc-600 hover:bg-zinc-100 font-semibold cursor-pointer"
+                className="px-3.5 py-1.5 rounded-lg text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 font-semibold cursor-pointer"
               >
                 Batal
               </button>

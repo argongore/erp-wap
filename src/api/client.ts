@@ -56,6 +56,8 @@ import {
   AuditStokResponse,
   AuditStokOpnameLog,
   RekapCtrContract,
+  TagihanPiutangMitraItem,
+  TagihanPiutangMitraSummary,
 } from '../server/types.ts';
 import type { BillboardRekapEksekutifData } from '../server/services/billboardRekapService.ts';
 import type {
@@ -2613,6 +2615,97 @@ export const api = {
     );
     if (!data.success) throw new Error(data.message || 'Gagal menyinkronkan saldo rekening');
     return { ...data.data, message: data.message };
+  },
+
+  // Tagihan Piutang Mitra (Jadwal Rutin Senin)
+  getTagihanPiutangMitra: async (): Promise<TagihanPiutangMitraSummary> => {
+    const data = await requestJson('/api/tagihan-piutang-mitra');
+    if (!data.success) throw new Error(data.message || 'Gagal memuat daftar tagihan piutang mitra');
+    return data.data;
+  },
+
+  addTagihanPiutangMitra: async (payload: {
+    items: Array<{
+      idMitra?: string;
+      namaMitra?: string;
+      hariTagihan?: string;
+      catatan?: string;
+      nominalTargetMingguan?: number;
+    }>;
+    createMissingMitra?: boolean;
+    addedBy?: string;
+  }): Promise<{
+    added: TagihanPiutangMitraItem[];
+    alreadyExists: string[];
+    notFound: string[];
+    createdMitraCount: number;
+    summary: TagihanPiutangMitraSummary;
+  }> => {
+    const data = await requestJson('/api/tagihan-piutang-mitra', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!data.success) throw new Error(data.message || 'Gagal menambahkan mitra ke daftar tagihan');
+    return data.data;
+  },
+
+  updateTagihanPiutangMitra: async (
+    id: string,
+    payload: {
+      hariTagihan?: string;
+      catatan?: string;
+      nominalTargetMingguan?: number;
+    }
+  ): Promise<TagihanPiutangMitraSummary> => {
+    const data = await requestJson(`/api/tagihan-piutang-mitra/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!data.success) throw new Error(data.message || 'Gagal memperbarui catatan tagihan mitra');
+    return data.data;
+  },
+
+  setTagihanPiutangDitagihkan: async (
+    id: string,
+    payload: {
+      ditagihkan: boolean;
+      format?: 'PDF' | 'JPG' | 'PNG' | 'MANUAL';
+    }
+  ): Promise<TagihanPiutangMitraSummary> => {
+    const data = await requestJson(
+      `/api/tagihan-piutang-mitra/${encodeURIComponent(id)}/ditagihkan`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }
+    );
+    if (!data.success) throw new Error(data.message || 'Gagal memperbarui status penagihan mitra');
+    return data.data;
+  },
+
+  removeTagihanPiutangMitra: async (
+    id: string
+  ): Promise<{ removedCount: number; summary: TagihanPiutangMitraSummary }> => {
+    const data = await requestJson(`/api/tagihan-piutang-mitra/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+    if (!data.success) throw new Error(data.message || 'Gagal mengeluarkan mitra dari daftar tagihan');
+    return data.data;
+  },
+
+  removeTagihanPiutangMitraBulk: async (
+    ids: string[]
+  ): Promise<{ removedCount: number; summary: TagihanPiutangMitraSummary }> => {
+    const data = await requestJson('/api/tagihan-piutang-mitra/remove-bulk', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids }),
+    });
+    if (!data.success) throw new Error(data.message || 'Gagal mengeluarkan mitra terpilih dari daftar tagihan');
+    return data.data;
   },
 };
 

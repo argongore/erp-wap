@@ -168,23 +168,23 @@ export const LabaRugiProdukView: React.FC<Props> = ({
   const isNetAllPositive = netAllDivisi >= 0;
 
   return (
-    <div className="space-y-5 text-slate-900">
+    <div className="space-y-5 text-slate-900 dark:text-slate-100">
       {/* Top Header & Quick Actions */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <TrendingUp className="w-5 h-5 text-emerald-700 shrink-0" />
-            <h2 className="text-base sm:text-lg font-bold tracking-tight text-slate-900">
+            <TrendingUp className="w-5 h-5 text-emerald-700 dark:text-emerald-300 shrink-0" />
+            <h2 className="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">
               Laporan Laba &amp; Rugi Per Divisi Usaha
             </h2>
-            <span className="text-xs font-mono font-semibold text-slate-500">
+            <span className="text-xs font-mono font-semibold text-slate-500 dark:text-slate-400">
               · {perDivisi?.periode || data?.periode || 'Akumulasi Berjalan'}
             </span>
           </div>
-          <p className="text-xs text-slate-500 leading-relaxed max-w-3xl">
+          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed max-w-3xl">
             Perhitungan laba &amp; rugi dihitung sederhana dari{' '}
-            <strong className="text-emerald-800">Uang Masuk (+)</strong> dikurangi{' '}
-            <strong className="text-rose-800">Uang Keluar (−)</strong> pada masing-masing divisi operasional.
+            <strong className="text-emerald-800 dark:text-emerald-300">Uang Masuk (+)</strong> dikurangi{' '}
+            <strong className="text-rose-800 dark:text-rose-300">Uang Keluar (−)</strong> pada masing-masing divisi operasional.
           </p>
         </div>
 
@@ -204,9 +204,9 @@ export const LabaRugiProdukView: React.FC<Props> = ({
             <button
               type="button"
               onClick={onNavigateToKulakan}
-              className="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              className="flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
             >
-              <PackagePlus className="w-3.5 h-3.5 text-slate-500" />
+              <PackagePlus className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
               <span>Pembelian</span>
             </button>
           )}
@@ -215,9 +215,9 @@ export const LabaRugiProdukView: React.FC<Props> = ({
             <button
               type="button"
               onClick={onNavigateToPengeluaran}
-              className="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              className="flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Receipt className="w-3.5 h-3.5 text-slate-500" />
+              <Receipt className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
               <span>Pengeluaran</span>
             </button>
           )}
@@ -226,9 +226,9 @@ export const LabaRugiProdukView: React.FC<Props> = ({
             <button
               type="button"
               onClick={onNavigateToDivisi}
-              className="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              className="flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Building2 className="w-3.5 h-3.5 text-slate-500" />
+              <Building2 className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
               <span>Buku Kas Divisi</span>
             </button>
           )}
@@ -236,27 +236,27 @@ export const LabaRugiProdukView: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => void loadData(false)}
-            className="p-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 hover:text-slate-900 rounded-xl text-xs transition-colors cursor-pointer"
+            className="p-2 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 rounded-xl text-xs transition-colors cursor-pointer"
             title="Segarkan laporan laba & rugi"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-emerald-700' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-emerald-700 dark:text-emerald-300' : ''}`} />
           </button>
         </div>
       </div>
 
       {/* Segmented Mode Switcher */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="inline-flex items-center p-1 bg-slate-200/70 rounded-xl self-start">
+        <div className="inline-flex items-center p-1 bg-slate-200/70 dark:bg-slate-700/80 rounded-xl self-start">
           <button
             type="button"
             onClick={() => setViewMode('DIVISI')}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
               viewMode === 'DIVISI'
-                ? 'bg-white text-slate-900 shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
             }`}
           >
-            <Building2 className="w-3.5 h-3.5 text-emerald-700" />
+            <Building2 className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300" />
             <span>Utama: Laba &amp; Rugi Per Divisi ({divisiItems.length})</span>
           </button>
           <button
@@ -264,19 +264,19 @@ export const LabaRugiProdukView: React.FC<Props> = ({
             onClick={() => setViewMode('PRODUK')}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
               viewMode === 'PRODUK'
-                ? 'bg-white text-slate-900 shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
             }`}
           >
-            <Package className="w-3.5 h-3.5 text-slate-500" />
+            <Package className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
             <span>Referensi Margin Item Produk ({productItems.length})</span>
           </button>
         </div>
 
         {viewMode === 'DIVISI' && perDivisi?.divisiTeruntung && perDivisi.divisiTeruntung !== '-' && (
-          <div className="text-xs text-slate-600">
+          <div className="text-xs text-slate-600 dark:text-slate-300">
             Divisi Laba Tertinggi:{' '}
-            <strong className="text-emerald-800">{perDivisi.divisiTeruntung}</strong>
+            <strong className="text-emerald-800 dark:text-emerald-300">{perDivisi.divisiTeruntung}</strong>
           </div>
         )}
       </div>
@@ -287,16 +287,16 @@ export const LabaRugiProdukView: React.FC<Props> = ({
       {viewMode === 'DIVISI' && (
         <div className="space-y-5">
           {/* Clean 3-Metric Executive Summary: Uang Masuk, Uang Keluar, Laba/Rugi */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-5">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 dark:divide-slate-800">
               {/* 1. Total Uang Masuk */}
               <div className="pt-2 sm:pt-0 sm:pr-5 first:pt-0">
-                <div className="text-xs text-slate-500 flex items-center justify-between">
-                  <span className="font-semibold text-slate-600">Total Uang Masuk (+)</span>
-                  <ArrowDownLeft className="w-4 h-4 text-emerald-700 shrink-0" />
+                <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between">
+                  <span className="font-semibold text-slate-600 dark:text-slate-300">Total Uang Masuk (+)</span>
+                  <ArrowDownLeft className="w-4 h-4 text-emerald-700 dark:text-emerald-300 shrink-0" />
                 </div>
                 <div
-                  className="font-mono text-xl sm:text-2xl font-bold text-emerald-700 tabular-nums mt-1.5 truncate"
+                  className="font-mono text-xl sm:text-2xl font-bold text-emerald-700 dark:text-emerald-300 tabular-nums mt-1.5 truncate"
                   title={formatRupiah(totalMasukAll)}
                 >
                   +{formatRupiah(totalMasukAll)}
@@ -308,12 +308,12 @@ export const LabaRugiProdukView: React.FC<Props> = ({
 
               {/* 2. Total Uang Keluar */}
               <div className="pt-4 sm:pt-0 sm:px-5">
-                <div className="text-xs text-slate-500 flex items-center justify-between">
-                  <span className="font-semibold text-slate-600">Total Uang Keluar (−)</span>
-                  <ArrowUpRight className="w-4 h-4 text-rose-700 shrink-0" />
+                <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between">
+                  <span className="font-semibold text-slate-600 dark:text-slate-300">Total Uang Keluar (−)</span>
+                  <ArrowUpRight className="w-4 h-4 text-rose-700 dark:text-rose-300 shrink-0" />
                 </div>
                 <div
-                  className="font-mono text-xl sm:text-2xl font-bold text-rose-700 tabular-nums mt-1.5 truncate"
+                  className="font-mono text-xl sm:text-2xl font-bold text-rose-700 dark:text-rose-300 tabular-nums mt-1.5 truncate"
                   title={formatRupiah(totalKeluarAll)}
                 >
                   −{formatRupiah(totalKeluarAll)}
@@ -325,24 +325,24 @@ export const LabaRugiProdukView: React.FC<Props> = ({
 
               {/* 3. Laba / Rugi Divisi */}
               <div className="pt-4 sm:pt-0 sm:pl-5">
-                <div className="text-xs text-slate-500 flex items-center justify-between">
-                  <span className="font-semibold text-slate-600">Laba / Rugi Seluruh Divisi</span>
+                <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between">
+                  <span className="font-semibold text-slate-600 dark:text-slate-300">Laba / Rugi Seluruh Divisi</span>
                   {isNetAllPositive ? (
-                    <TrendingUp className="w-4 h-4 text-emerald-700 shrink-0" />
+                    <TrendingUp className="w-4 h-4 text-emerald-700 dark:text-emerald-300 shrink-0" />
                   ) : (
-                    <TrendingDown className="w-4 h-4 text-rose-700 shrink-0" />
+                    <TrendingDown className="w-4 h-4 text-rose-700 dark:text-rose-300 shrink-0" />
                   )}
                 </div>
                 <div
                   className={`font-mono text-xl sm:text-2xl font-bold tabular-nums mt-1.5 truncate ${
-                    isNetAllPositive ? 'text-emerald-700' : 'text-rose-700'
+                    isNetAllPositive ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'
                   }`}
                   title={formatRupiah(netAllDivisi)}
                 >
                   {isNetAllPositive ? '+' : ''}
                   {formatRupiah(netAllDivisi)}
                 </div>
-                <div className="text-[11px] text-slate-500 font-mono tabular-nums mt-1">
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-1">
                   Selisih Uang Masuk − Uang Keluar ({perDivisi?.marginBersihRataRata ?? 0}%)
                 </div>
               </div>
@@ -350,9 +350,9 @@ export const LabaRugiProdukView: React.FC<Props> = ({
           </div>
 
           {/* Division Table Container */}
-          <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl overflow-hidden">
             {/* Search & Status Filter Bar */}
-            <div className="p-4 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div className="relative flex-1 max-w-md">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                 <input
@@ -360,11 +360,11 @@ export const LabaRugiProdukView: React.FC<Props> = ({
                   value={divisiSearch}
                   onChange={(e) => setDivisiSearch(e.target.value)}
                   placeholder="Cari nama divisi, kode rekening, atau penanggung jawab..."
-                  className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-emerald-600"
+                  className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:border-emerald-600"
                 />
               </div>
 
-              <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-xl self-start md:self-auto">
+              <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl self-start md:self-auto">
                 {(
                   [
                     { id: 'ALL', label: `Semua (${divisiItems.length})` },
@@ -379,8 +379,8 @@ export const LabaRugiProdukView: React.FC<Props> = ({
                     onClick={() => setDivisiStatusFilter(tab.id)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                       divisiStatusFilter === tab.id
-                        ? 'bg-white text-slate-900 shadow-2xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xs'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                     }`}
                   >
                     {tab.label}
@@ -393,7 +393,7 @@ export const LabaRugiProdukView: React.FC<Props> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold text-slate-500">
+                  <tr className="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700/80 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                     <th className="py-3 px-4">Divisi Usaha</th>
                     <th className="py-3 px-4 text-right">Uang Masuk (+)</th>
                     <th className="py-3 px-4 text-right">Uang Keluar (−)</th>
@@ -402,16 +402,16 @@ export const LabaRugiProdukView: React.FC<Props> = ({
                     <th className="py-3 px-3 text-center">Rincian</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {loading && filteredDivisiItems.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-10 text-center text-slate-500">
+                      <td colSpan={6} className="py-10 text-center text-slate-500 dark:text-slate-400">
                         Memuat perhitungan laba &amp; rugi seluruh divisi...
                       </td>
                     </tr>
                   ) : filteredDivisiItems.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-10 text-center text-slate-500">
+                      <td colSpan={6} className="py-10 text-center text-slate-500 dark:text-slate-400">
                         Tidak ada divisi yang cocok dengan pencarian atau filter saat ini.
                       </td>
                     </tr>
@@ -452,8 +452,8 @@ export const LabaRugiProdukView: React.FC<Props> = ({
                               setExpandedDivisiId(isExpanded ? null : div.idDivisi);
                               setRincianArusFilter('ALL');
                             }}
-                            className={`hover:bg-slate-50/80 transition-colors cursor-pointer ${
-                              isExpanded ? 'bg-emerald-50/30' : ''
+                            className={`hover:bg-slate-50/80 dark:hover:bg-slate-800/80 transition-colors cursor-pointer ${
+                              isExpanded ? 'bg-emerald-50/30 dark:bg-emerald-950/40' : ''
                             }`}
                           >
                             {/* Divisi Identity */}
@@ -466,10 +466,10 @@ export const LabaRugiProdukView: React.FC<Props> = ({
                                   theme="light"
                                 />
                                 <div className="min-w-0">
-                                  <div className="font-bold text-slate-900 truncate">
+                                  <div className="font-bold text-slate-900 dark:text-slate-100 truncate">
                                     {div.divisi}
                                   </div>
-                                  <div className="text-[11px] text-slate-500 font-mono truncate">
+                                  <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono truncate">
                                     {div.kodeRekening}
                                     {div.penanggungJawab ? ` · ${div.penanggungJawab}` : ''}
                                   </div>
@@ -479,20 +479,20 @@ export const LabaRugiProdukView: React.FC<Props> = ({
 
                             {/* Uang Masuk (+) */}
                             <td className="py-3.5 px-4 text-right font-mono tabular-nums whitespace-nowrap">
-                              <div className="font-bold text-emerald-700 text-sm">
+                              <div className="font-bold text-emerald-700 dark:text-emerald-300 text-sm">
                                 {uangMasuk > 0 ? `+${formatRupiah(uangMasuk)}` : 'Rp 0'}
                               </div>
-                              <div className="text-[10px] text-slate-500">
+                              <div className="text-[10px] text-slate-500 dark:text-slate-400">
                                 {div.jumlahTransaksiMasuk ?? div.jumlahNotaPenjualan ?? 0} transaksi masuk
                               </div>
                             </td>
 
                             {/* Uang Keluar (-) */}
                             <td className="py-3.5 px-4 text-right font-mono tabular-nums whitespace-nowrap">
-                              <div className="font-bold text-rose-700 text-sm">
+                              <div className="font-bold text-rose-700 dark:text-rose-300 text-sm">
                                 {uangKeluar > 0 ? `−${formatRupiah(uangKeluar)}` : 'Rp 0'}
                               </div>
-                              <div className="text-[10px] text-slate-500">
+                              <div className="text-[10px] text-slate-500 dark:text-slate-400">
                                 {div.jumlahTransaksiKeluar ??
                                   (div.jumlahNotaPembelian || 0) +
                                     (div.jumlahTransaksiPengeluaran || 0)}{' '}
@@ -505,16 +505,16 @@ export const LabaRugiProdukView: React.FC<Props> = ({
                               <div
                                 className={`font-bold text-sm ${
                                   labaRugi > 0
-                                    ? 'text-emerald-700'
+                                    ? 'text-emerald-700 dark:text-emerald-300'
                                     : labaRugi < 0
-                                    ? 'text-rose-700'
-                                    : 'text-slate-600'
+                                    ? 'text-rose-700 dark:text-rose-300'
+                                    : 'text-slate-600 dark:text-slate-300'
                                 }`}
                               >
                                 {labaRugi > 0 ? '+' : ''}
                                 {formatRupiah(labaRugi)}
                               </div>
-                              <div className="text-[10px] text-slate-500">
+                              <div className="text-[10px] text-slate-500 dark:text-slate-400">
                                 Uang Masuk − Uang Keluar
                               </div>
                             </td>
@@ -522,19 +522,19 @@ export const LabaRugiProdukView: React.FC<Props> = ({
                             {/* Status */}
                             <td className="py-3.5 px-4 text-center whitespace-nowrap">
                               {!hasActivity ? (
-                                <span className="inline-block px-2.5 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-500">
+                                <span className="inline-block px-2.5 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
                                   BELUM ADA ARUS
                                 </span>
                               ) : isImpas ? (
-                                <span className="inline-block px-2.5 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-700">
+                                <span className="inline-block px-2.5 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
                                   IMPAS
                                 </span>
                               ) : isUntung ? (
-                                <span className="inline-block px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                <span className="inline-block px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70">
                                   UNTUNG ({div.marginBersihPersen}%)
                                 </span>
                               ) : (
-                                <span className="inline-block px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 text-rose-800 border border-rose-200">
+                                <span className="inline-block px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800/70">
                                   RUGI
                                 </span>
                               )}
@@ -542,7 +542,7 @@ export const LabaRugiProdukView: React.FC<Props> = ({
 
                             {/* Expand Toggle */}
                             <td className="py-3.5 px-3 text-center">
-                              <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-100 text-slate-600">
+                              <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                                 {isExpanded ? (
                                   <ChevronUp className="w-4 h-4" />
                                 ) : (
@@ -555,15 +555,15 @@ export const LabaRugiProdukView: React.FC<Props> = ({
                           {/* Expanded Per-Division Drill-Down: Strictly Uang Masuk vs Uang Keluar */}
                           {isExpanded && (
                             <tr>
-                              <td colSpan={6} className="bg-slate-50/80 px-4 sm:px-6 py-4 border-b border-slate-200">
+                              <td colSpan={6} className="bg-slate-50/80 dark:bg-slate-800/60 px-4 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-700/80">
                                 <div className="space-y-4">
                                   {/* 3-Box Formula Summary */}
-                                  <div className="bg-white border border-slate-200 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                                  <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                                     <div>
-                                      <div className="text-slate-500 font-medium">
+                                      <div className="text-slate-500 dark:text-slate-400 font-medium">
                                         Uang Masuk — {div.divisi}
                                       </div>
-                                      <div className="font-mono text-base font-bold text-emerald-700 tabular-nums mt-0.5">
+                                      <div className="font-mono text-base font-bold text-emerald-700 dark:text-emerald-300 tabular-nums mt-0.5">
                                         +{formatRupiah(uangMasuk)}
                                       </div>
                                       <div className="text-[11px] text-slate-400 mt-0.5">
@@ -572,10 +572,10 @@ export const LabaRugiProdukView: React.FC<Props> = ({
                                     </div>
 
                                     <div className="sm:border-l sm:border-slate-100 sm:pl-4">
-                                      <div className="text-slate-500 font-medium">
+                                      <div className="text-slate-500 dark:text-slate-400 font-medium">
                                         Uang Keluar — {div.divisi}
                                       </div>
-                                      <div className="font-mono text-base font-bold text-rose-700 tabular-nums mt-0.5">
+                                      <div className="font-mono text-base font-bold text-rose-700 dark:text-rose-300 tabular-nums mt-0.5">
                                         −{formatRupiah(uangKeluar)}
                                       </div>
                                       <div className="text-[11px] text-slate-400 mt-0.5">
@@ -584,27 +584,27 @@ export const LabaRugiProdukView: React.FC<Props> = ({
                                     </div>
 
                                     <div className="sm:border-l sm:border-slate-100 sm:pl-4">
-                                      <div className="text-slate-600 font-semibold">
+                                      <div className="text-slate-600 dark:text-slate-300 font-semibold">
                                         Laba / Rugi ({div.kodeRekening})
                                       </div>
                                       <div
                                         className={`font-mono text-base font-bold tabular-nums mt-0.5 ${
-                                          labaRugi >= 0 ? 'text-emerald-700' : 'text-rose-700'
+                                          labaRugi >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'
                                         }`}
                                       >
                                         {labaRugi > 0 ? '+' : ''}
                                         {formatRupiah(labaRugi)}
                                       </div>
-                                      <div className="text-[11px] text-slate-500 font-mono tabular-nums mt-0.5">
+                                      <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5">
                                         Uang Masuk − Uang Keluar
                                       </div>
                                     </div>
                                   </div>
 
                                   {/* Filterable Cash-In / Cash-Out Ledger for This Division */}
-                                  <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-                                    <div className="px-4 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                      <div className="font-bold text-xs text-slate-900">
+                                  <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl overflow-hidden">
+                                    <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                      <div className="font-bold text-xs text-slate-900 dark:text-slate-100">
                                         Rincian Uang Masuk &amp; Uang Keluar — {div.divisi}
                                       </div>
                                       <div className="flex flex-wrap items-center gap-1">
@@ -625,7 +625,7 @@ export const LabaRugiProdukView: React.FC<Props> = ({
                                             className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
                                               rincianArusFilter === f.id
                                                 ? 'bg-slate-900 text-white'
-                                                : 'bg-slate-100 text-slate-600 hover:text-slate-900'
+                                                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                                             }`}
                                           >
                                             {f.label}
@@ -635,14 +635,14 @@ export const LabaRugiProdukView: React.FC<Props> = ({
                                     </div>
 
                                     {filteredTx.length === 0 ? (
-                                      <div className="p-6 text-center text-xs text-slate-500">
+                                      <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
                                         Belum ada rincian transaksi uang masuk / keluar pada filter ini untuk divisi{' '}
                                         <strong>{div.divisi}</strong>.
                                       </div>
                                     ) : (
                                       <div className="overflow-x-auto max-h-80">
                                         <table className="w-full text-left border-collapse text-xs">
-                                          <thead className="bg-slate-50 sticky top-0 border-b border-slate-100 text-[11px] text-slate-500">
+                                          <thead className="bg-slate-50 dark:bg-slate-800/60 sticky top-0 border-b border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
                                             <tr>
                                               <th className="py-2 px-3 font-semibold">Tanggal</th>
                                               <th className="py-2 px-3 font-semibold">Arus Uang</th>
@@ -652,7 +652,7 @@ export const LabaRugiProdukView: React.FC<Props> = ({
                                               <th className="py-2 px-3 font-semibold text-right">Uang Keluar (−)</th>
                                             </tr>
                                           </thead>
-                                          <tbody className="divide-y divide-slate-100">
+                                          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                                             {filteredTx.map((tx) => {
                                               const isMasuk =
                                                 (tx.arus ||
@@ -661,35 +661,35 @@ export const LabaRugiProdukView: React.FC<Props> = ({
                                                     ? 'MASUK'
                                                     : 'KELUAR')) === 'MASUK';
                                               return (
-                                                <tr key={`${tx.kategori}-${tx.id}`} className="hover:bg-slate-50/70">
-                                                  <td className="py-2 px-3 font-mono tabular-nums text-slate-600 whitespace-nowrap">
+                                                <tr key={`${tx.kategori}-${tx.id}`} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/80">
+                                                  <td className="py-2 px-3 font-mono tabular-nums text-slate-600 dark:text-slate-300 whitespace-nowrap">
                                                     {tx.tanggal}{' '}
                                                     <span className="text-[10px] text-slate-400">{tx.jam}</span>
                                                   </td>
                                                   <td className="py-2 px-3 whitespace-nowrap">
                                                     {isMasuk ? (
-                                                      <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                                      <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70">
                                                         UANG MASUK
                                                       </span>
                                                     ) : (
-                                                      <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-800 border border-rose-200">
+                                                      <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800/70">
                                                         UANG KELUAR
                                                       </span>
                                                     )}
                                                   </td>
                                                   <td
-                                                    className="py-2 px-3 text-slate-800 max-w-xs truncate"
+                                                    className="py-2 px-3 text-slate-800 dark:text-slate-100 max-w-xs truncate"
                                                     title={tx.keterangan}
                                                   >
                                                     {tx.keterangan}
                                                   </td>
-                                                  <td className="py-2 px-3 text-slate-600 whitespace-nowrap">
+                                                  <td className="py-2 px-3 text-slate-600 dark:text-slate-300 whitespace-nowrap">
                                                     {tx.pihakTerkait || '-'}
                                                   </td>
-                                                  <td className="py-2 px-3 text-right font-mono font-bold tabular-nums text-emerald-700 whitespace-nowrap">
+                                                  <td className="py-2 px-3 text-right font-mono font-bold tabular-nums text-emerald-700 dark:text-emerald-300 whitespace-nowrap">
                                                     {isMasuk ? `+${formatRupiah(tx.nominal)}` : '-'}
                                                   </td>
-                                                  <td className="py-2 px-3 text-right font-mono font-bold tabular-nums text-rose-700 whitespace-nowrap">
+                                                  <td className="py-2 px-3 text-right font-mono font-bold tabular-nums text-rose-700 dark:text-rose-300 whitespace-nowrap">
                                                     {!isMasuk ? `−${formatRupiah(tx.nominal)}` : '-'}
                                                   </td>
                                                 </tr>
@@ -719,27 +719,27 @@ export const LabaRugiProdukView: React.FC<Props> = ({
       {/* VIEW 2 (SECONDARY): REFERENSI MARGIN KOTOR PER ITEM PRODUK           */}
       {/* ==================================================================== */}
       {viewMode === 'PRODUK' && (
-        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-          <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl overflow-hidden">
+          <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-bold text-slate-900">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                 Referensi Margin Katalog Produk &amp; Jasa Sewa
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Tabel bantu untuk mengecek harga jual vs HPP katalog (perhitungan resmi Laba &amp; Rugi tetap mengacu pada tab <strong>Per Divisi</strong>).
               </p>
             </div>
             <button
               type="button"
               onClick={() => setViewMode('DIVISI')}
-              className="flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-900 cursor-pointer shrink-0"
+              className="flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 dark:hover:text-emerald-300 cursor-pointer shrink-0"
             >
               <span>Kembali ke Laba &amp; Rugi Per Divisi</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="relative flex-1 max-w-md">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
               <input
@@ -747,17 +747,17 @@ export const LabaRugiProdukView: React.FC<Props> = ({
                 value={productSearch}
                 onChange={(e) => setProductSearch(e.target.value)}
                 placeholder="Cari produk atau sewa alat berdasarkan nama, kode, atau kategori..."
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-emerald-600"
+                className="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:border-emerald-600"
               />
             </div>
 
             <div className="flex items-center gap-2">
               <Filter className="w-4 h-4 text-slate-400" />
-              <span className="text-xs text-slate-500">Kategori:</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400">Kategori:</span>
               <select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
-                className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-emerald-600"
+                className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
               >
                 <option value="ALL">Semua Kategori</option>
                 {categories.map((c) => (
@@ -772,7 +772,7 @@ export const LabaRugiProdukView: React.FC<Props> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold text-slate-500">
+                <tr className="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700/80 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                   <th className="py-3 px-4">Kode &amp; Produk</th>
                   <th className="py-3 px-3">Kategori</th>
                   <th className="py-3 px-3 text-right">Terjual</th>
@@ -783,10 +783,10 @@ export const LabaRugiProdukView: React.FC<Props> = ({
                   <th className="py-3 px-4 text-right">Stok Sisa &amp; Harga</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {filteredProductItems.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-8 text-center text-slate-500">
+                    <td colSpan={8} className="py-8 text-center text-slate-500 dark:text-slate-400">
                       {loading ? 'Memuat referensi produk...' : 'Tidak ada produk yang cocok.'}
                     </td>
                   </tr>
@@ -795,39 +795,39 @@ export const LabaRugiProdukView: React.FC<Props> = ({
                     const isUntung = prod.totalLabaKotor >= 0;
                     const isAlatNonStok = isKategoriAlatNonStok(prod.kategori);
                     return (
-                      <tr key={prod.kodeProduk} className="hover:bg-slate-50/70">
+                      <tr key={prod.kodeProduk} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/80">
                         <td className="py-3 px-4">
-                          <div className="font-semibold text-slate-900">{prod.namaProduk}</div>
+                          <div className="font-semibold text-slate-900 dark:text-slate-100">{prod.namaProduk}</div>
                           <div className="text-[11px] text-slate-400 font-mono">{prod.kodeProduk}</div>
                         </td>
-                        <td className="py-3 px-3 text-slate-600 font-medium">{prod.kategori}</td>
-                        <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-800 whitespace-nowrap">
+                        <td className="py-3 px-3 text-slate-600 dark:text-slate-300 font-medium">{prod.kategori}</td>
+                        <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-800 dark:text-slate-100 whitespace-nowrap">
                           {prod.totalQtyTerjual} {prod.satuan}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-900 whitespace-nowrap">
+                        <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-900 dark:text-slate-100 whitespace-nowrap">
                           {formatRupiah(prod.totalOmzet)}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-600 whitespace-nowrap">
+                        <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-600 dark:text-slate-300 whitespace-nowrap">
                           {formatRupiah(prod.totalHppModal)}
                         </td>
                         <td className="py-3 px-3 text-right font-mono font-bold tabular-nums whitespace-nowrap">
-                          <span className={isUntung ? 'text-emerald-700' : 'text-rose-700'}>
+                          <span className={isUntung ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}>
                             {isUntung ? '+' : ''}
                             {formatRupiah(prod.totalLabaKotor)}
                           </span>
                         </td>
-                        <td className="py-3 px-3 text-right font-mono font-semibold tabular-nums text-slate-700">
+                        <td className="py-3 px-3 text-right font-mono font-semibold tabular-nums text-slate-700 dark:text-slate-200">
                           {prod.persentaseMargin}%
                         </td>
                         <td className="py-3 px-4 text-right font-mono tabular-nums text-[11px] whitespace-nowrap">
                           {isAlatNonStok ? (
-                            <div className="font-semibold text-sky-700">Tanpa Stok (Sewa Jasa)</div>
+                            <div className="font-semibold text-sky-700 dark:text-sky-300">Tanpa Stok (Sewa Jasa)</div>
                           ) : (
-                            <div className="font-semibold text-slate-800">
+                            <div className="font-semibold text-slate-800 dark:text-slate-100">
                               Stok: {prod.stokSaatIni} {prod.satuan}
                             </div>
                           )}
-                          <div className="text-slate-500">
+                          <div className="text-slate-500 dark:text-slate-400">
                             HPP {formatRupiahSingkat(prod.hargaBeliSaatIni)} · Jual{' '}
                             {formatRupiahSingkat(prod.hargaJualSugesti)}
                           </div>

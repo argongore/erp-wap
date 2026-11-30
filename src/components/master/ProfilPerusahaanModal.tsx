@@ -109,7 +109,7 @@ export const ProfilPerusahaanModal: React.FC<ProfilPerusahaanModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden border border-zinc-200 animate-in fade-in my-8">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden border border-zinc-200 dark:border-slate-700/80 animate-in fade-in my-8">
         {/* Header */}
         <div className="p-4 sm:p-5 bg-slate-950 text-white flex items-center justify-between">
           <div className="flex items-center space-x-3">
@@ -139,30 +139,30 @@ export const ProfilPerusahaanModal: React.FC<ProfilPerusahaanModalProps> = ({
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4 text-xs">
           {successMsg && (
-            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 flex items-center space-x-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 rounded-lg text-xs text-emerald-800 dark:text-emerald-300 flex items-center space-x-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span>{successMsg}</span>
             </div>
           )}
 
           {errorMsg && (
-            <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-800 flex items-center space-x-2">
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-lg text-xs text-rose-800 dark:text-rose-300 flex items-center space-x-2">
+              <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {/* Logo Perusahaan Induk */}
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <img
                 src={profile.logoUrl || DEFAULT_PT_LOGO_URL}
                 alt={profile.namaPerusahaan}
-                className="w-14 h-14 rounded-xl bg-black object-contain border border-slate-300 shrink-0"
+                className="w-14 h-14 rounded-xl bg-black object-contain border border-slate-300 dark:border-slate-700 shrink-0"
               />
               <div>
-                <div className="font-bold text-zinc-900">Logo Utama PT Induk</div>
-                <p className="text-[11px] text-zinc-500 mt-0.5">
+                <div className="font-bold text-zinc-900 dark:text-slate-100">Logo Utama PT Induk</div>
+                <p className="text-[11px] text-zinc-500 dark:text-slate-400 mt-0.5">
                   Tampil pada layar sandi awal, header Admin, dan Portal Eksekutif Bos.
                 </p>
               </div>
@@ -192,7 +192,7 @@ export const ProfilPerusahaanModal: React.FC<ProfilPerusahaanModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setProfile({ ...profile, logoUrl: DEFAULT_PT_LOGO_URL })}
-                  className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold cursor-pointer"
                   title="Kembalikan ke logo resmi PT. Wijaya Agro Perkasa"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
@@ -204,7 +204,7 @@ export const ProfilPerusahaanModal: React.FC<ProfilPerusahaanModalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block font-semibold text-zinc-700 mb-1">
+              <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                 Nama Perusahaan <span className="text-rose-500">*</span>
               </label>
               <input
@@ -212,64 +212,64 @@ export const ProfilPerusahaanModal: React.FC<ProfilPerusahaanModalProps> = ({
                 required
                 value={profile.namaPerusahaan}
                 onChange={(e) => setProfile({ ...profile, namaPerusahaan: e.target.value })}
-                className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-emerald-500 font-bold text-zinc-900"
+                className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 font-bold text-zinc-900 dark:text-slate-100"
                 placeholder="PT. WIJAYA AGRO PERKASA"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-zinc-700 mb-1">
+              <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                 Bentuk Badan Usaha
               </label>
               <input
                 type="text"
                 value={profile.badanHukum}
                 onChange={(e) => setProfile({ ...profile, badanHukum: e.target.value })}
-                className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-zinc-800"
+                className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 text-zinc-800 dark:text-slate-100"
                 placeholder="PT / CV / Firma"
               />
             </div>
           </div>
 
           <div>
-            <label className="block font-semibold text-zinc-700 mb-1 flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-zinc-500" />
+            <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1 flex items-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5 text-zinc-500 dark:text-slate-400" />
               <span>Alamat Kantor &amp; Gudang Operasional</span>
             </label>
             <textarea
               rows={2}
               value={profile.alamat}
               onChange={(e) => setProfile({ ...profile, alamat: e.target.value })}
-              className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-zinc-800"
+              className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 text-zinc-800 dark:text-slate-100"
               placeholder="Alamat lengkap lokasi kantor / gudang"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block font-semibold text-zinc-700 mb-1 flex items-center gap-1.5">
-                <Phone className="w-3.5 h-3.5 text-zinc-500" />
+              <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1 flex items-center gap-1.5">
+                <Phone className="w-3.5 h-3.5 text-zinc-500 dark:text-slate-400" />
                 <span>No. Telepon / WhatsApp</span>
               </label>
               <input
                 type="text"
                 value={profile.telepon}
                 onChange={(e) => setProfile({ ...profile, telepon: e.target.value })}
-                className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-zinc-800"
+                className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 text-zinc-800 dark:text-slate-100"
                 placeholder="0812-XXXX-XXXX"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-zinc-700 mb-1 flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5 text-zinc-500" />
+              <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1 flex items-center gap-1.5">
+                <Mail className="w-3.5 h-3.5 text-zinc-500 dark:text-slate-400" />
                 <span>Email Perusahaan</span>
               </label>
               <input
                 type="email"
                 value={profile.email}
                 onChange={(e) => setProfile({ ...profile, email: e.target.value })}
-                className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-zinc-800"
+                className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 text-zinc-800 dark:text-slate-100"
                 placeholder="kontak@wijayaagro.com"
               />
             </div>
@@ -277,28 +277,28 @@ export const ProfilPerusahaanModal: React.FC<ProfilPerusahaanModalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block font-semibold text-zinc-700 mb-1 flex items-center gap-1.5">
-                <UserCheck className="w-3.5 h-3.5 text-zinc-500" />
+              <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1 flex items-center gap-1.5">
+                <UserCheck className="w-3.5 h-3.5 text-zinc-500 dark:text-slate-400" />
                 <span>Penanggung Jawab / Pimpinan</span>
               </label>
               <input
                 type="text"
                 value={profile.penanggungJawab}
                 onChange={(e) => setProfile({ ...profile, penanggungJawab: e.target.value })}
-                className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-zinc-800"
+                className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 text-zinc-800 dark:text-slate-100"
                 placeholder="Nama Pimpinan"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-zinc-700 mb-1 flex items-center gap-1.5">
-                <CreditCard className="w-3.5 h-3.5 text-zinc-500" />
+              <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1 flex items-center gap-1.5">
+                <CreditCard className="w-3.5 h-3.5 text-zinc-500 dark:text-slate-400" />
                 <span>Rekening Kas / Bank Utama</span>
               </label>
               <select
                 value={profile.rekeningUtama}
                 onChange={(e) => setProfile({ ...profile, rekeningUtama: e.target.value })}
-                className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-zinc-800"
+                className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 text-zinc-800 dark:text-slate-100"
               >
                 {rekeningList.length > 0 ? (
                   rekeningList
@@ -316,24 +316,24 @@ export const ProfilPerusahaanModal: React.FC<ProfilPerusahaanModalProps> = ({
           </div>
 
           <div>
-            <label className="block font-semibold text-zinc-700 mb-1 flex items-center gap-1.5">
-              <FileText className="w-3.5 h-3.5 text-zinc-500" />
+            <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1 flex items-center gap-1.5">
+              <FileText className="w-3.5 h-3.5 text-zinc-500 dark:text-slate-400" />
               <span>Catatan Bawah / Kop Surat pada Nota &amp; Struk</span>
             </label>
             <input
               type="text"
               value={profile.catatanHeaderNota}
               onChange={(e) => setProfile({ ...profile, catatanHeaderNota: e.target.value })}
-              className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-zinc-800"
+              className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 text-zinc-800 dark:text-slate-100"
               placeholder="Pesan penutup nota atau instruksi pembayaran"
             />
           </div>
 
-          <div className="flex justify-end space-x-2 pt-4 border-t border-zinc-200">
+          <div className="flex justify-end space-x-2 pt-4 border-t border-zinc-200 dark:border-slate-700/80">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-zinc-600 hover:bg-zinc-100 rounded-lg font-semibold transition-colors cursor-pointer"
+              className="px-4 py-2 text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded-lg font-semibold transition-colors cursor-pointer"
             >
               Batal
             </button>

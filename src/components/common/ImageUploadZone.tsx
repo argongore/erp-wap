@@ -246,12 +246,12 @@ export const ImageUploadZone: React.FC<ImageUploadZoneProps> = ({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
-        <label className="block text-xs font-semibold text-zinc-800">
+        <label className="block text-xs font-semibold text-zinc-800 dark:text-slate-100">
           {label} {required && <span className="text-rose-500">*</span>}
         </label>
         {currentImages.length > 0 && (
-          <span className="text-[10px] text-emerald-700 font-bold flex items-center space-x-1">
-            <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+          <span className="text-[10px] text-emerald-700 dark:text-emerald-300 font-bold flex items-center space-x-1">
+            <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
             <span>
               {currentImages.length} Lembar Capture Siap {multiple ? 'Disimpan (Terurut)' : ''}
             </span>
@@ -278,22 +278,22 @@ export const ImageUploadZone: React.FC<ImageUploadZoneProps> = ({
       />
 
       {uploadError && (
-        <div className="p-2 bg-rose-50 border border-rose-200 rounded-lg text-rose-800 text-[11px] flex items-center space-x-1.5">
-          <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+        <div className="p-2 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-lg text-rose-800 dark:text-rose-300 text-[11px] flex items-center space-x-1.5">
+          <AlertCircle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0" />
           <span>{uploadError}</span>
         </div>
       )}
 
       {cloudSuccessMsg && (
-        <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-900 text-[11px] font-medium flex items-start space-x-2 leading-relaxed">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+        <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 rounded-lg text-emerald-900 dark:text-emerald-200 text-[11px] font-medium flex items-start space-x-2 leading-relaxed">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
           <span>{cloudSuccessMsg}</span>
         </div>
       )}
 
       {cloudWarning && (
-        <div className="p-2.5 bg-amber-50 border border-amber-300 rounded-lg text-amber-900 text-[11px] font-medium flex items-start space-x-2 leading-relaxed">
-          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+        <div className="p-2.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/80 rounded-lg text-amber-900 dark:text-amber-200 text-[11px] font-medium flex items-start space-x-2 leading-relaxed">
+          <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
           <span>{cloudWarning}</span>
         </div>
       )}
@@ -309,26 +309,26 @@ export const ImageUploadZone: React.FC<ImageUploadZoneProps> = ({
           onDrop={handleDrop}
           className={`border-2 border-dashed rounded-xl p-3.5 text-center transition-all ${
             isDragging
-              ? 'border-amber-500 bg-amber-50/80'
-              : 'border-zinc-300 bg-zinc-50 hover:bg-zinc-100 hover:border-zinc-400'
+              ? 'border-amber-500 bg-amber-50/80 dark:bg-amber-950/40'
+              : 'border-zinc-300 dark:border-slate-700 bg-zinc-50 dark:bg-slate-800/60 hover:bg-zinc-100 dark:hover:bg-slate-800 hover:border-zinc-400'
           }`}
         >
           {processing ? (
-            <div className="py-2.5 text-xs text-amber-800 font-semibold flex items-center justify-center space-x-2">
-              <RefreshCw className="w-4 h-4 animate-spin text-amber-600" />
+            <div className="py-2.5 text-xs text-amber-800 dark:text-amber-300 font-semibold flex items-center justify-center space-x-2">
+              <RefreshCw className="w-4 h-4 animate-spin text-amber-600 dark:text-amber-400" />
               <span>Memproses &amp; mengompresi gambar bukti...</span>
             </div>
           ) : (
             <div className="space-y-2">
-              <div className="flex items-center justify-center space-x-2 text-zinc-500">
-                <Camera className="w-5 h-5 text-amber-600" />
-                <UploadCloud className="w-5 h-5 text-sky-600" />
+              <div className="flex items-center justify-center space-x-2 text-zinc-500 dark:text-slate-400">
+                <Camera className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+                <UploadCloud className="w-5 h-5 text-sky-600 dark:text-sky-400" />
               </div>
               <div>
-                <p className="text-xs font-bold text-zinc-800">
+                <p className="text-xs font-bold text-zinc-800 dark:text-slate-100">
                   Ambil Foto Nota Fisik {multiple ? '(Bisa Multi-Capture: Lembar 1 s/d 8+)' : ''}
                 </p>
-                <p className="text-[11px] text-zinc-500 mt-0.5">{sublabel}</p>
+                <p className="text-[11px] text-zinc-500 dark:text-slate-400 mt-0.5">{sublabel}</p>
               </div>
 
               <div className="flex items-center justify-center gap-2 pt-1">
@@ -343,9 +343,9 @@ export const ImageUploadZone: React.FC<ImageUploadZoneProps> = ({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex items-center space-x-1.5 px-3 py-1.5 bg-zinc-200 hover:bg-zinc-300 text-zinc-800 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                  className="flex items-center space-x-1.5 px-3 py-1.5 bg-zinc-200 dark:bg-slate-700/80 hover:bg-zinc-300 dark:hover:bg-slate-700 text-zinc-800 dark:text-slate-100 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
                 >
-                  <UploadCloud className="w-3.5 h-3.5 text-zinc-600" />
+                  <UploadCloud className="w-3.5 h-3.5 text-zinc-600 dark:text-slate-300" />
                   <span>Pilih File Galeri</span>
                 </button>
               </div>
@@ -356,12 +356,12 @@ export const ImageUploadZone: React.FC<ImageUploadZoneProps> = ({
         /* Attached Images View (Multi or Single with Sorting Controls) */
         <div className="space-y-2">
           {multiple && (
-            <div className="flex items-center justify-between bg-amber-50/80 px-2.5 py-1.5 rounded-lg border border-amber-200 text-[11px] text-amber-950">
+            <div className="flex items-center justify-between bg-amber-50/80 dark:bg-amber-950/40 px-2.5 py-1.5 rounded-lg border border-amber-200 dark:border-amber-800/70 text-[11px] text-amber-950 dark:text-amber-200">
               <span className="font-semibold flex items-center gap-1">
-                <ArrowUpDown className="w-3.5 h-3.5 text-amber-700" />
+                <ArrowUpDown className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300" />
                 Urutan Lembar: Gunakan panah ◄ ► pada setiap foto untuk menyusun halaman 1, 2, dst.
               </span>
-              <span className="font-bold font-mono bg-amber-200/80 px-1.5 py-0.5 rounded text-[10px]">
+              <span className="font-bold font-mono bg-amber-200/80 dark:bg-amber-900/60 px-1.5 py-0.5 rounded text-[10px]">
                 {currentImages.length} Lembar
               </span>
             </div>
@@ -371,18 +371,18 @@ export const ImageUploadZone: React.FC<ImageUploadZoneProps> = ({
             {currentImages.map((img, idx) => (
               <div
                 key={idx}
-                className="relative rounded-xl border border-zinc-200 bg-white p-1.5 shadow-2xs group flex flex-col items-center"
+                className="relative rounded-xl border border-zinc-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-1.5 shadow-2xs group flex flex-col items-center"
               >
                 <div
                   onClick={() => !brokenIndices[idx] && setPreviewModalImg(img)}
-                  className={`relative w-full h-24 rounded-lg overflow-hidden border border-zinc-200 ${
-                    brokenIndices[idx] ? 'bg-rose-50 flex flex-col items-center justify-center p-2 text-center' : 'cursor-pointer bg-zinc-950'
+                  className={`relative w-full h-24 rounded-lg overflow-hidden border border-zinc-200 dark:border-slate-700/80 ${
+                    brokenIndices[idx] ? 'bg-rose-50 dark:bg-rose-950/40 flex flex-col items-center justify-center p-2 text-center' : 'cursor-pointer bg-zinc-950'
                   }`}
                 >
                   {brokenIndices[idx] ? (
                     <>
                       <ImageIcon className="w-5 h-5 text-rose-400 mb-1" />
-                      <span className="text-[9px] font-bold text-rose-800 leading-tight">
+                      <span className="text-[9px] font-bold text-rose-800 dark:text-rose-300 leading-tight">
                         Foto lama hilang · Klik × &amp; upload ulang
                       </span>
                     </>
@@ -404,7 +404,7 @@ export const ImageUploadZone: React.FC<ImageUploadZoneProps> = ({
                   </span>
                 </div>
 
-                <div className="w-full flex items-center justify-between pt-1.5 px-0.5 text-[10px] text-zinc-600">
+                <div className="w-full flex items-center justify-between pt-1.5 px-0.5 text-[10px] text-zinc-600 dark:text-slate-300">
                   <div className="flex items-center space-x-0.5">
                     {multiple && currentImages.length > 1 && (
                       <>
@@ -412,7 +412,7 @@ export const ImageUploadZone: React.FC<ImageUploadZoneProps> = ({
                           type="button"
                           onClick={() => handleMove(idx, 'LEFT')}
                           disabled={idx === 0}
-                          className="p-1 rounded bg-zinc-100 hover:bg-zinc-200 text-zinc-700 disabled:opacity-20 cursor-pointer disabled:cursor-not-allowed"
+                          className="p-1 rounded bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-200 dark:hover:bg-slate-700 text-zinc-700 dark:text-slate-200 disabled:opacity-20 cursor-pointer disabled:cursor-not-allowed"
                           title="Geser halaman ke kiri"
                         >
                           <ChevronLeft className="w-3 h-3" />
@@ -421,21 +421,21 @@ export const ImageUploadZone: React.FC<ImageUploadZoneProps> = ({
                           type="button"
                           onClick={() => handleMove(idx, 'RIGHT')}
                           disabled={idx === currentImages.length - 1}
-                          className="p-1 rounded bg-zinc-100 hover:bg-zinc-200 text-zinc-700 disabled:opacity-20 cursor-pointer disabled:cursor-not-allowed"
+                          className="p-1 rounded bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-200 dark:hover:bg-slate-700 text-zinc-700 dark:text-slate-200 disabled:opacity-20 cursor-pointer disabled:cursor-not-allowed"
                           title="Geser halaman ke kanan"
                         >
                           <ChevronRight className="w-3 h-3" />
                         </button>
                       </>
                     )}
-                    <span className="font-bold text-zinc-800 text-[10px] ml-1">
+                    <span className="font-bold text-zinc-800 dark:text-slate-100 text-[10px] ml-1">
                       Lembar {idx + 1}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleRemoveSingle(idx)}
-                    className="text-zinc-400 hover:text-rose-600 p-1 rounded hover:bg-rose-50 cursor-pointer"
+                    className="text-zinc-400 hover:text-rose-600 dark:hover:text-rose-300 p-1 rounded hover:bg-rose-50 dark:hover:bg-rose-950/60 cursor-pointer"
                     title="Hapus foto lembar ini"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -446,11 +446,11 @@ export const ImageUploadZone: React.FC<ImageUploadZoneProps> = ({
 
             {/* Add More Button if multiple */}
             {multiple && (
-              <div className="rounded-xl border-2 border-dashed border-amber-300 bg-amber-50/50 hover:bg-amber-100/70 flex flex-col items-center justify-center p-3 text-center gap-1.5 transition-colors min-h-[120px]">
-                <span className="text-[11px] font-black text-amber-900">
+              <div className="rounded-xl border-2 border-dashed border-amber-300 dark:border-amber-700/80 bg-amber-50/50 dark:bg-amber-950/40 hover:bg-amber-100/70 dark:hover:bg-amber-900/60 flex flex-col items-center justify-center p-3 text-center gap-1.5 transition-colors min-h-[120px]">
+                <span className="text-[11px] font-black text-amber-900 dark:text-amber-200">
                   + Capture Lembar {currentImages.length + 1}
                 </span>
-                <span className="text-[9px] text-zinc-500">Ambil lembar selanjutnya</span>
+                <span className="text-[9px] text-zinc-500 dark:text-slate-400">Ambil lembar selanjutnya</span>
                 <div className="flex gap-1.5 mt-1">
                   <button
                     type="button"
@@ -464,7 +464,7 @@ export const ImageUploadZone: React.FC<ImageUploadZoneProps> = ({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="px-2 py-1 bg-zinc-200 hover:bg-zinc-300 text-zinc-800 rounded-md text-[10px] font-bold flex items-center gap-1 cursor-pointer"
+                    className="px-2 py-1 bg-zinc-200 dark:bg-slate-700/80 hover:bg-zinc-300 dark:hover:bg-slate-700 text-zinc-800 dark:text-slate-100 rounded-md text-[10px] font-bold flex items-center gap-1 cursor-pointer"
                     title="Pilih file dari galeri"
                   >
                     <UploadCloud className="w-3 h-3" />
@@ -475,7 +475,7 @@ export const ImageUploadZone: React.FC<ImageUploadZoneProps> = ({
             )}
           </div>
 
-          <div className="flex justify-between items-center text-[10px] text-zinc-500 px-0.5 pt-1">
+          <div className="flex justify-between items-center text-[10px] text-zinc-500 dark:text-slate-400 px-0.5 pt-1">
             <span>
               {currentImages.length} lembar bukti nota tersusun rapi.{' '}
               {multiple ? 'Klik thumbnail untuk pratinjau zoom.' : ''}
@@ -483,7 +483,7 @@ export const ImageUploadZone: React.FC<ImageUploadZoneProps> = ({
             <button
               type="button"
               onClick={handleClearAll}
-              className="text-rose-600 hover:text-rose-800 font-semibold cursor-pointer"
+              className="text-rose-600 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-300 font-semibold cursor-pointer"
             >
               Hapus Semua Foto
             </button>

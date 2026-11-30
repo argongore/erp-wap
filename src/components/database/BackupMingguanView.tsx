@@ -352,20 +352,20 @@ export const BackupMingguanView: React.FC<BackupMingguanViewProps> = ({
   const getTriggerBadge = (mode: WeeklyBackupRecord['triggerMode']) => {
     if (mode === 'AUTO_WEEKLY') {
       return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70">
           Otomatis Mingguan
         </span>
       );
     }
     if (mode === 'PRE_RESTORE_SAFETY') {
       return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70">
           Pengaman Pra-Restore
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
+      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800/70">
         Snapshot Manual
       </span>
     );
@@ -374,16 +374,16 @@ export const BackupMingguanView: React.FC<BackupMingguanViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xs p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-start gap-3.5 min-w-0">
-          <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200/80 flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/70 flex items-center justify-center shrink-0">
             <ShieldCheck className="w-6 h-6" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
               Backup Mingguan (Database Cadangan)
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
               Arsip snapshot mingguan terpisah dari Supabase utama — seluruh transaksi harian berjalan normal tanpa terpengaruh.
             </p>
           </div>
@@ -392,15 +392,15 @@ export const BackupMingguanView: React.FC<BackupMingguanViewProps> = ({
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           {googleUser ? (
             <>
-              <div className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 font-medium flex items-center gap-2">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              <div className="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 text-xs text-slate-700 dark:text-slate-200 font-medium flex items-center gap-2">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <span className="truncate max-w-[200px]">{googleUser.email}</span>
               </div>
               <button
                 type="button"
                 disabled={loading || runningBackup}
                 onClick={() => void loadBackupVault(googleUser)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
                 <span>Segarkan</span>
@@ -409,7 +409,7 @@ export const BackupMingguanView: React.FC<BackupMingguanViewProps> = ({
                 type="button"
                 disabled={runningBackup || restoring}
                 onClick={() => void handleSignOut()}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-slate-600 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 hover:bg-rose-50 dark:hover:bg-rose-950/60 hover:text-rose-700 dark:hover:text-rose-300 hover:border-rose-200 dark:hover:border-rose-800/70 text-slate-600 dark:text-slate-300 text-xs font-semibold cursor-pointer disabled:opacity-50"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Keluar Google</span>
@@ -434,19 +434,19 @@ export const BackupMingguanView: React.FC<BackupMingguanViewProps> = ({
         <div
           className={`p-3.5 rounded-xl border text-xs flex items-start justify-between gap-3 ${
             notice.type === 'success'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/70 text-emerald-900 dark:text-emerald-200'
               : notice.type === 'error'
-              ? 'bg-rose-50 border-rose-200 text-rose-900'
-              : 'bg-sky-50 border-sky-200 text-sky-900'
+              ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/70 text-rose-900 dark:text-rose-200'
+              : 'bg-sky-50 dark:bg-sky-950/40 border-sky-200 dark:border-sky-800/70 text-sky-900 dark:text-sky-200'
           }`}
         >
           <div className="flex items-start gap-2">
             {notice.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
             ) : notice.type === 'error' ? (
-              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
             ) : (
-              <Clock className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
+              <Clock className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" />
             )}
             <span className="leading-relaxed font-medium">{notice.text}</span>
           </div>
@@ -491,46 +491,46 @@ export const BackupMingguanView: React.FC<BackupMingguanViewProps> = ({
 
       {/* Auth Gate when Not Signed In */}
       {!googleUser ? (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs p-6 sm:p-8 max-w-3xl mx-auto space-y-6">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xs p-6 sm:p-8 max-w-3xl mx-auto space-y-6">
           <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70 flex items-center justify-center shrink-0">
               <HardDriveDownload className="w-6 h-6" />
             </div>
             <div className="space-y-1.5">
-              <h2 className="text-base font-bold text-slate-900">
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
                 Aktifkan Brankas Backup Mingguan Terpisah
               </h2>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                 Masuk dengan akun Google resmi perusahaan untuk mengaktifkan penyimpanan cadangan mingguan terenkripsi. Seluruh operasional harian tetap menggunakan <strong>Supabase Utama</strong> tanpa perubahan.
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
-              <div className="font-bold text-slate-900">1. Nol Gangguan Kasir</div>
-              <p className="text-slate-600 leading-relaxed">
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-1">
+              <div className="font-bold text-slate-900 dark:text-slate-100">1. Nol Gangguan Kasir</div>
+              <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
                 Salinan diambil secara read-only di latar belakang sehingga tidak memperlambat atau mengubah data Supabase utama.
               </p>
             </div>
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
-              <div className="font-bold text-slate-900">2. Jadwal Mingguan Otomatis</div>
-              <p className="text-slate-600 leading-relaxed">
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-1">
+              <div className="font-bold text-slate-900 dark:text-slate-100">2. Jadwal Mingguan Otomatis</div>
+              <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
                 Otomatis menyimpan arsip tiap 7 hari (bisa diatur) dan menyimpan riwayat hingga 12 minggu ke belakang.
               </p>
             </div>
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
-              <div className="font-bold text-slate-900">3. Restore Aman + Pengaman</div>
-              <p className="text-slate-600 leading-relaxed">
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-1">
+              <div className="font-bold text-slate-900 dark:text-slate-100">3. Restore Aman + Pengaman</div>
+              <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
                 Bisa unduh JSON per minggu atau pulihkan langsung dengan snapshot pengaman otomatis sebelum restore.
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
-            <span className="text-xs text-slate-500">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <span className="text-xs text-slate-500 dark:text-slate-400">
               Status Database Utama:{' '}
-              <strong className={supabaseConfigured ? 'text-emerald-700' : 'text-amber-700'}>
+              <strong className={supabaseConfigured ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}>
                 {supabaseConfigured ? 'Cloud Supabase Aktif' : 'Penyimpanan Server Aktif'}
               </strong>
             </span>
@@ -549,43 +549,43 @@ export const BackupMingguanView: React.FC<BackupMingguanViewProps> = ({
         <>
           {/* KPI Summary Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-1">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-4 shadow-2xs space-y-1">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Total Arsip Mingguan
               </div>
-              <div className="text-2xl font-bold font-mono tabular-nums text-slate-900">
+              <div className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
                 {completedBackups.length}{' '}
-                <span className="text-xs font-normal text-slate-500">
+                <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
                   / {settings?.retentionWeeks || 12} maks
                 </span>
               </div>
-              <div className="text-[11px] text-slate-500">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">
                 Snapshot utuh tersimpan aman
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-1">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-4 shadow-2xs space-y-1">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Backup Terakhir
               </div>
-              <div className="text-base font-bold text-slate-900 truncate">
+              <div className="text-base font-bold text-slate-900 dark:text-slate-100 truncate">
                 {latestBackup ? `${latestBackup.tanggalWib} · ${latestBackup.jamWib.slice(0, 5)} WIB` : 'Belum ada'}
               </div>
-              <div className="text-[11px] text-emerald-700 font-medium truncate">
+              <div className="text-[11px] text-emerald-700 dark:text-emerald-300 font-medium truncate">
                 {latestBackup
                   ? `${latestBackup.weekKey} · ${latestBackup.totalTransactions.toLocaleString('id-ID')} transaksi`
                   : 'Klik Backup Sekarang untuk arsip pertama'}
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-1">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-4 shadow-2xs space-y-1">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Jadwal Otomatis Berikutnya
               </div>
-              <div className="text-base font-bold text-slate-900 truncate">
+              <div className="text-base font-bold text-slate-900 dark:text-slate-100 truncate">
                 {scheduleInfo?.nextBackupDateLabel || 'Memuat...'}
               </div>
-              <div className="text-[11px] text-slate-500 truncate">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                 {settings?.autoWeeklyEnabled
                   ? `Setiap ${settings.intervalDays} hari (Target: ${
                       HARI_OPTIONS.find((h) => h.value === settings.preferredDayOfWeek)?.label || 'Minggu'
@@ -594,15 +594,15 @@ export const BackupMingguanView: React.FC<BackupMingguanViewProps> = ({
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-1">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-4 shadow-2xs space-y-1">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Database Operasional Utama
               </div>
-              <div className="text-base font-bold text-emerald-700 flex items-center gap-1.5">
+              <div className="text-base font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
                 <Database className="w-4 h-4 shrink-0" />
                 <span>{supabaseConfigured ? 'Supabase Aktif' : 'Server Aktif'}</span>
               </div>
-              <div className="text-[11px] text-slate-500">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">
                 Transaksi harian terisolasi &amp; aman
               </div>
             </div>
@@ -611,22 +611,22 @@ export const BackupMingguanView: React.FC<BackupMingguanViewProps> = ({
           {/* Two-Column Action & Schedule Panel */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             {/* Manual Snapshot Card */}
-            <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-2xs p-5 flex flex-col justify-between gap-4">
+            <div className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xs p-5 flex flex-col justify-between gap-4">
               <div className="space-y-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70 flex items-center justify-center shrink-0">
                     <HardDriveDownload className="w-4 h-4" />
                   </div>
                   <div>
-                    <h2 className="text-sm font-bold text-slate-900">Buat Snapshot Backup Sekarang</h2>
-                    <p className="text-[11px] text-slate-500">
+                    <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Buat Snapshot Backup Sekarang</h2>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
                       Salin seluruh data master &amp; transaksi saat ini ke database cadangan.
                     </p>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
                     Catatan Snapshot (Opsional)
                   </label>
                   <input
@@ -635,7 +635,7 @@ export const BackupMingguanView: React.FC<BackupMingguanViewProps> = ({
                     value={manualNote}
                     onChange={(e) => setManualNote(e.target.value)}
                     placeholder="Contoh: Sebelum tutup buku bulan November 2026..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                 </div>
               </div>
@@ -654,16 +654,16 @@ export const BackupMingguanView: React.FC<BackupMingguanViewProps> = ({
             {/* Weekly Schedule Settings Card */}
             <form
               onSubmit={handleSaveSettings}
-              className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-2xs p-5 space-y-4"
+              className="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xs p-5 space-y-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 border border-sky-200 flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800/70 flex items-center justify-center shrink-0">
                     <CalendarClock className="w-4 h-4" />
                   </div>
                   <div>
-                    <h2 className="text-sm font-bold text-slate-900">Pengaturan Jadwal Backup Mingguan</h2>
-                    <p className="text-[11px] text-slate-500">
+                    <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Pengaturan Jadwal Backup Mingguan</h2>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
                       Jalan otomatis di latar belakang saat aplikasi dibuka ketika jadwal jatuh tempo.
                     </p>
                   </div>
@@ -676,7 +676,7 @@ export const BackupMingguanView: React.FC<BackupMingguanViewProps> = ({
                     onChange={(e) => setAutoWeeklyEnabled(e.target.checked)}
                     className="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
                   />
-                  <span className="text-xs font-bold text-slate-800">
+                  <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
                     {autoWeeklyEnabled ? 'Otomatis Aktif' : 'Otomatis Nonaktif'}
                   </span>
                 </label>
@@ -684,11 +684,11 @@ export const BackupMingguanView: React.FC<BackupMingguanViewProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Interval Backup</label>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Interval Backup</label>
                   <select
                     value={intervalDays}
                     onChange={(e) => setIntervalDays(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold"
                   >
                     <option value={7}>Setiap 7 Hari (Mingguan)</option>
                     <option value={3}>Setiap 3 Hari</option>
@@ -698,11 +698,11 @@ export const BackupMingguanView: React.FC<BackupMingguanViewProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Hari Target Mingguan</label>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Hari Target Mingguan</label>
                   <select
                     value={preferredDayOfWeek}
                     onChange={(e) => setPreferredDayOfWeek(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold"
                   >
                     {HARI_OPTIONS.map((h) => (
                       <option key={h.value} value={h.value}>
@@ -713,11 +713,11 @@ export const BackupMingguanView: React.FC<BackupMingguanViewProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Simpan Riwayat Maks.</label>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Simpan Riwayat Maks.</label>
                   <select
                     value={retentionWeeks}
                     onChange={(e) => setRetentionWeeks(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold"
                   >
                     <option value={4}>4 Snapshot (~1 Bulan)</option>
                     <option value={8}>8 Snapshot (~2 Bulan)</option>
@@ -728,8 +728,8 @@ export const BackupMingguanView: React.FC<BackupMingguanViewProps> = ({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
-                <span className="text-[11px] text-slate-500">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
                   {scheduleInfo?.reason || 'Arsip terlama di atas batas simpan akan dibersihkan otomatis.'}
                 </span>
                 <button
@@ -745,34 +745,34 @@ export const BackupMingguanView: React.FC<BackupMingguanViewProps> = ({
           </div>
 
           {/* Snapshot History Table */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xs overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-bold text-slate-900">
+                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                   Riwayat Arsip Snapshot Mingguan ({backups.length})
                 </h2>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   Setiap baris menyimpan salinan utuh transaksi, mitra, karyawan, stok, rekening, dan rekap CTR.
                 </p>
               </div>
             </div>
 
             {loading ? (
-              <div className="p-10 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
-                <RefreshCw className="w-4 h-4 animate-spin text-emerald-600" />
+              <div className="p-10 text-center text-xs text-slate-500 dark:text-slate-400 flex items-center justify-center gap-2">
+                <RefreshCw className="w-4 h-4 animate-spin text-emerald-600 dark:text-emerald-400" />
                 <span>Memuat daftar arsip dari database cadangan...</span>
               </div>
             ) : backups.length === 0 ? (
               <div className="p-10 text-center space-y-2">
-                <div className="text-sm font-bold text-slate-800">Belum Ada Arsip Backup Mingguan</div>
-                <p className="text-xs text-slate-500 max-w-md mx-auto">
+                <div className="text-sm font-bold text-slate-800 dark:text-slate-100">Belum Ada Arsip Backup Mingguan</div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
                   Klik tombol <strong>Backup Sekarang ke DB Cadangan</strong> di atas untuk membuat arsip pertama Anda hari ini.
                 </p>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
-                  <thead className="bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider border-b border-slate-200">
+                  <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-200 dark:border-slate-700/80">
                     <tr>
                       <th className="py-3 px-4">Waktu &amp; Minggu</th>
                       <th className="py-3 px-4">Label &amp; Catatan</th>
@@ -782,30 +782,30 @@ export const BackupMingguanView: React.FC<BackupMingguanViewProps> = ({
                       <th className="py-3 px-4 text-right">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {backups.map((b) => {
                       const isIncomplete = b.status !== 'COMPLETED';
                       const isDeletingThis = deletingId === b.id;
                       const isDownloadingThis = downloadingId === b.id;
                       return (
-                        <tr key={b.id} className="hover:bg-slate-50/80 transition-colors">
+                        <tr key={b.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/80 transition-colors">
                           <td className="py-3 px-4 whitespace-nowrap">
-                            <div className="font-bold text-slate-900 font-mono">
+                            <div className="font-bold text-slate-900 dark:text-slate-100 font-mono">
                               {b.tanggalWib || '-'}
                             </div>
-                            <div className="text-[11px] text-slate-500 font-mono">
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                               {b.jamWib ? `${b.jamWib.slice(0, 5)} WIB` : ''} · {b.weekKey}
                             </div>
                           </td>
                           <td className="py-3 px-4 max-w-xs">
-                            <div className="font-semibold text-slate-900">{b.label}</div>
+                            <div className="font-semibold text-slate-900 dark:text-slate-100">{b.label}</div>
                             {b.note && (
-                              <div className="text-[11px] text-slate-500 mt-0.5 line-clamp-2">
+                              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">
                                 {b.note}
                               </div>
                             )}
                             {isIncomplete && (
-                              <div className="text-[10px] text-amber-700 font-semibold mt-0.5">
+                              <div className="text-[10px] text-amber-700 dark:text-amber-300 font-semibold mt-0.5">
                                 Upload terhenti (tidak lengkap)
                               </div>
                             )}
@@ -814,25 +814,25 @@ export const BackupMingguanView: React.FC<BackupMingguanViewProps> = ({
                             {getTriggerBadge(b.triggerMode)}
                           </td>
                           <td className="py-3 px-4">
-                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-600 font-mono">
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-600 dark:text-slate-300 font-mono">
                               <span>
-                                <strong className="text-slate-900">{b.totalTransactions.toLocaleString('id-ID')}</strong> Tx
+                                <strong className="text-slate-900 dark:text-slate-100">{b.totalTransactions.toLocaleString('id-ID')}</strong> Tx
                               </span>
                               <span>
-                                <strong className="text-slate-900">{b.totalMitra}</strong> Mitra
+                                <strong className="text-slate-900 dark:text-slate-100">{b.totalMitra}</strong> Mitra
                               </span>
                               <span>
-                                <strong className="text-slate-900">{b.totalKaryawan}</strong> Kry
+                                <strong className="text-slate-900 dark:text-slate-100">{b.totalKaryawan}</strong> Kry
                               </span>
                               <span>
-                                <strong className="text-slate-900">{b.totalProduk}</strong> Prd
+                                <strong className="text-slate-900 dark:text-slate-100">{b.totalProduk}</strong> Prd
                               </span>
                               <span>
-                                <strong className="text-slate-900">{b.totalRekening}</strong> Rek
+                                <strong className="text-slate-900 dark:text-slate-100">{b.totalRekening}</strong> Rek
                               </span>
                             </div>
                           </td>
-                          <td className="py-3 px-4 text-right font-mono text-slate-700 whitespace-nowrap">
+                          <td className="py-3 px-4 text-right font-mono text-slate-700 dark:text-slate-200 whitespace-nowrap">
                             <div>{formatBytes(b.estimatedBytes)}</div>
                             <div className="text-[10px] text-slate-400">{b.totalParts} blok</div>
                           </td>
@@ -851,7 +851,7 @@ export const BackupMingguanView: React.FC<BackupMingguanViewProps> = ({
                                   type="button"
                                   disabled={isDeletingThis}
                                   onClick={() => setConfirmDeleteId(null)}
-                                  className="px-2 py-1 rounded-lg border border-slate-300 bg-white text-slate-600 text-[11px] font-semibold cursor-pointer"
+                                  className="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 text-[11px] font-semibold cursor-pointer"
                                 >
                                   Batal
                                 </button>
@@ -864,7 +864,7 @@ export const BackupMingguanView: React.FC<BackupMingguanViewProps> = ({
                                       type="button"
                                       disabled={Boolean(downloadingId) || runningBackup || restoring}
                                       onClick={() => void handleDownloadJson(b)}
-                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-semibold cursor-pointer disabled:opacity-50"
                                       title="Unduh salinan JSON dari arsip ini"
                                     >
                                       <Download className="w-3.5 h-3.5" />
@@ -877,7 +877,7 @@ export const BackupMingguanView: React.FC<BackupMingguanViewProps> = ({
                                         setRestoreTarget(b);
                                         setRestoreConfirmText('');
                                       }}
-                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-600 text-amber-800 hover:text-white text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50"
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-600 text-amber-800 dark:text-amber-300 hover:text-white text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50"
                                       title="Pulihkan database utama ke kondisi arsip minggu ini"
                                     >
                                       <RotateCcw className="w-3.5 h-3.5" />
@@ -889,7 +889,7 @@ export const BackupMingguanView: React.FC<BackupMingguanViewProps> = ({
                                   type="button"
                                   disabled={runningBackup || restoring}
                                   onClick={() => setConfirmDeleteId(b.id)}
-                                  className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-slate-500 cursor-pointer disabled:opacity-50"
+                                  className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 hover:bg-rose-50 dark:hover:bg-rose-950/60 hover:text-rose-700 dark:hover:text-rose-300 hover:border-rose-200 dark:hover:border-rose-800/70 text-slate-500 dark:text-slate-400 cursor-pointer disabled:opacity-50"
                                   title="Hapus arsip ini"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -911,11 +911,11 @@ export const BackupMingguanView: React.FC<BackupMingguanViewProps> = ({
       {/* Restore Confirmation Modal */}
       {restoreTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden">
-            <div className="px-5 py-4 bg-amber-50 border-b border-amber-200 flex items-center justify-between gap-3">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xl w-full max-w-lg overflow-hidden">
+            <div className="px-5 py-4 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-800/70 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
-                <h3 className="text-sm font-bold text-amber-950">
+                <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+                <h3 className="text-sm font-bold text-amber-950 dark:text-amber-200">
                   Konfirmasi Pemulihan (Restore) Database Utama
                 </h3>
               </div>
@@ -923,47 +923,47 @@ export const BackupMingguanView: React.FC<BackupMingguanViewProps> = ({
                 type="button"
                 disabled={restoring}
                 onClick={() => setRestoreTarget(null)}
-                className="p-1 text-amber-700 hover:text-amber-950 rounded-lg cursor-pointer"
+                className="p-1 text-amber-700 dark:text-amber-300 hover:text-amber-950 dark:hover:text-amber-300 rounded-lg cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-5 space-y-4 text-xs text-slate-700">
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                <div className="font-bold text-slate-900">{restoreTarget.label}</div>
-                <div className="font-mono text-[11px] text-slate-600">
+            <div className="p-5 space-y-4 text-xs text-slate-700 dark:text-slate-200">
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 space-y-1">
+                <div className="font-bold text-slate-900 dark:text-slate-100">{restoreTarget.label}</div>
+                <div className="font-mono text-[11px] text-slate-600 dark:text-slate-300">
                   Tanggal: {restoreTarget.tanggalWib} {restoreTarget.jamWib.slice(0, 5)} WIB · {restoreTarget.weekKey}
                 </div>
-                <div className="font-mono text-[11px] text-slate-600">
+                <div className="font-mono text-[11px] text-slate-600 dark:text-slate-300">
                   Isi: {restoreTarget.totalTransactions.toLocaleString('id-ID')} transaksi, {restoreTarget.totalMitra} mitra, {restoreTarget.totalKaryawan} karyawan, {restoreTarget.totalRekening} rekening
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 leading-relaxed">
+              <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 text-emerald-900 dark:text-emerald-200 leading-relaxed">
                 <strong>Pengaman Otomatis Aktif:</strong> Sebelum data utama diganti, sistem akan <strong>otomatis membackup kondisi data berjalan saat ini</strong> terlebih dahulu sebagai <em>Snapshot Pengaman Pra-Restore</em> agar Anda selalu bisa mengembalikannya kapan saja.
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-800 mb-1.5">
-                  Ketik <span className="font-mono font-bold text-rose-700">PULIHKAN</span> untuk melanjutkan:
+                <label className="block font-semibold text-slate-800 dark:text-slate-100 mb-1.5">
+                  Ketik <span className="font-mono font-bold text-rose-700 dark:text-rose-300">PULIHKAN</span> untuk melanjutkan:
                 </label>
                 <input
                   type="text"
                   value={restoreConfirmText}
                   onChange={(e) => setRestoreConfirmText(e.target.value)}
                   placeholder="Ketik PULIHKAN"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono font-bold text-sm uppercase focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-mono font-bold text-sm uppercase focus:outline-none focus:ring-2 focus:ring-amber-500"
                 />
               </div>
             </div>
 
-            <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+            <div className="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-700/80 flex items-center justify-end gap-2">
               <button
                 type="button"
                 disabled={restoring}
                 onClick={() => setRestoreTarget(null)}
-                className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer"
               >
                 Batal
               </button>

@@ -2230,6 +2230,74 @@ apiRouter.post('/rekap-ctr/sync', async (_req, res) => {
   }
 });
 
+// ==========================================
+// TAGIHAN PIUTANG MITRA (JADWAL RUTIN SENIN)
+// ==========================================
+apiRouter.get('/tagihan-piutang-mitra', (_req, res) => {
+  try {
+    const summary = TransactionService.getTagihanPiutangMitraSummary();
+    res.json({ success: true, data: summary });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.post('/tagihan-piutang-mitra', async (req, res) => {
+  try {
+    const result = await TransactionService.addTagihanPiutangMitra(req.body || {});
+    res.json({ success: true, data: result });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.put('/tagihan-piutang-mitra/:id', async (req, res) => {
+  try {
+    const id = decodeURIComponent(String(req.params.id || ''));
+    const summary = await TransactionService.updateTagihanPiutangMitra(id, req.body || {});
+    res.json({ success: true, data: summary });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.post('/tagihan-piutang-mitra/:id/ditagihkan', async (req, res) => {
+  try {
+    const id = decodeURIComponent(String(req.params.id || ''));
+    const ditagihkan = req.body?.ditagihkan !== false;
+    const rawFmt = String(req.body?.format || 'MANUAL').toUpperCase();
+    const format = (['PDF', 'JPG', 'PNG', 'MANUAL'].includes(rawFmt) ? rawFmt : 'MANUAL') as
+      | 'PDF'
+      | 'JPG'
+      | 'PNG'
+      | 'MANUAL';
+    const summary = await TransactionService.setTagihanPiutangDitagihkan(id, { ditagihkan, format });
+    res.json({ success: true, data: summary });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.delete('/tagihan-piutang-mitra/:id', async (req, res) => {
+  try {
+    const id = decodeURIComponent(String(req.params.id || ''));
+    const result = await TransactionService.removeTagihanPiutangMitra([id]);
+    res.json({ success: true, data: result });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.post('/tagihan-piutang-mitra/remove-bulk', async (req, res) => {
+  try {
+    const ids = Array.isArray(req.body?.ids) ? req.body.ids : [];
+    const result = await TransactionService.removeTagihanPiutangMitra(ids);
+    res.json({ success: true, data: result });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
 // Penjualan / Pengiriman Hasil Bumi Keluar Gudang & Ringkasan Bulanan
 apiRouter.get('/transaksi/penjualan-hasil-bumi', (_req, res) => {
   try {

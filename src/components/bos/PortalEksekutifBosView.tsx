@@ -20,7 +20,10 @@ import {
   ArrowRight,
   FileSpreadsheet,
   Calendar,
+  Sun,
+  Moon,
 } from 'lucide-react';
+import { useAppTheme } from '../../utils/theme.ts';
 import { api, KaryawanWithBon } from '../../api/client.ts';
 import {
   CanonicalRoleMitra,
@@ -137,6 +140,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
   canSwitchToKasir = false,
   onSwitchToKasir,
 }) => {
+  const { isDark, toggleTheme } = useAppTheme();
   const [activeTab, setActiveTab] = useState<BosTab>('kas');
   const [refreshing, setRefreshing] = useState(false);
   const [showBackupModal, setShowBackupModal] = useState(false);
@@ -664,27 +668,27 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
   );
 
   return (
-    <div className="bos-scroll-root h-dvh w-full overflow-y-auto overflow-x-hidden overscroll-y-contain bg-slate-50 text-slate-900 font-sans flex flex-col">
+    <div className="bos-scroll-root h-dvh w-full overflow-y-auto overflow-x-hidden overscroll-y-contain bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans flex flex-col">
       {/* Sticky Executive Top Header (Solid crisp surface for 60fps scrolling) */}
-      <header className="sticky top-0 z-30 bg-white border-b border-slate-200 shrink-0">
+      <header className="sticky top-0 z-30 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700/80 shrink-0">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center space-x-3 min-w-0">
             <img
               src={profilPerusahaan?.logoUrl || DEFAULT_PT_LOGO_URL}
               alt={profilPerusahaan?.namaPerusahaan || 'PT. WIJAYA AGRO PERKASA'}
-              className="w-9 h-9 rounded-xl bg-black object-contain border border-slate-200 shrink-0"
+              className="w-9 h-9 rounded-xl bg-black object-contain border border-slate-200 dark:border-slate-700/80 shrink-0"
             />
             <div className="min-w-0">
               <div className="flex items-center gap-2 min-w-0">
-                <h1 className="font-bold text-sm sm:text-base tracking-tight text-slate-900 truncate">
+                <h1 className="font-bold text-sm sm:text-base tracking-tight text-slate-900 dark:text-slate-100 truncate">
                   {profilPerusahaan?.namaPerusahaan || 'PT. WIJAYA AGRO PERKASA'}
                 </h1>
                 <span className="hidden md:inline text-slate-300">·</span>
-                <span className="hidden md:inline text-xs font-medium text-emerald-800 whitespace-nowrap">
+                <span className="hidden md:inline text-xs font-medium text-emerald-800 dark:text-emerald-300 whitespace-nowrap">
                   Portal Pantauan Pimpinan (Mode Baca Aman)
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 truncate">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                 <ExecutiveClock /> · Data tersinkron otomatis dari kasir
               </p>
             </div>
@@ -701,7 +705,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
               <button
                 type="button"
                 onClick={onSwitchToKasir}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold transition-colors cursor-pointer"
                 title="Kembali ke tampilan operasional kasir"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
@@ -712,27 +716,41 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
             <button
               type="button"
               onClick={() => setShowBackupModal(true)}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-semibold transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-300 text-xs font-semibold transition-colors cursor-pointer"
               title="Backup Full Keseluruhan Data & Larikan ke Google Spreadsheet / Excel (.xlsx)"
             >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300 shrink-0" />
               <span className="hidden sm:inline">Backup Spreadsheet</span>
             </button>
 
             <button
               type="button"
+              onClick={toggleTheme}
+              className="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              title={isDark ? 'Ganti ke Tema Terang (Light)' : 'Ganti ke Tema Gelap (Dark)'}
+            >
+              {isDark ? (
+                <Sun className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              ) : (
+                <Moon className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300 shrink-0" />
+              )}
+              <span className="hidden sm:inline">{isDark ? 'Terang' : 'Gelap'}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => void handleManualRefresh()}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
               title="Segarkan data terbaru"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-emerald-700' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-emerald-700 dark:text-emerald-300' : ''}`} />
               <span className="hidden sm:inline">Segarkan</span>
             </button>
 
             <button
               type="button"
               onClick={onLockScreen}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 border border-rose-200 hover:border-rose-600 text-rose-700 hover:text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-600 border border-rose-200 dark:border-rose-800/70 hover:border-rose-600 text-rose-700 dark:text-rose-300 hover:text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
               title="Keluar dari aplikasi dan kembali ke layar sandi PIN"
             >
               <LogOut className="w-3.5 h-3.5 shrink-0" />
@@ -742,7 +760,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
         </div>
 
         {/* Clean Segmented Navigation Bar (Scrollable horizontally on mobile) */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 border-t border-slate-100 overflow-x-auto">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 border-t border-slate-100 dark:border-slate-800 overflow-x-auto">
           <nav className="flex items-center gap-1 py-2 min-w-max" aria-label="Menu Pantauan Pimpinan">
             {navTabs.map((t) => {
               const Icon = t.icon;
@@ -755,7 +773,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                   className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                     isActive
                       ? 'bg-emerald-700 text-white shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
@@ -773,82 +791,82 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
         {activeTab === 'kas' && (
           <div className="space-y-6">
             {/* Primary Financial Anchor */}
-            <section className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
-              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-slate-100">
+            <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-5 sm:p-6">
+              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-slate-100 dark:border-slate-800">
                 <div>
-                  <p className="text-xs font-medium text-slate-500">
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                     Total Kas &amp; Saldo PT (Kasir + Berangkas + Bank PT + Piutang Bon + Stok Barang + Modal HB - Titipan HB)
                   </p>
-                  <div className="mt-1 font-mono text-2xl sm:text-4xl font-bold tracking-tight text-slate-900 tabular-nums">
+                  <div className="mt-1 font-mono text-2xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
                     {formatRupiah(totalKasDanSaldoPt)}
                   </div>
                 </div>
-                <div className="text-xs text-slate-500">
+                <div className="text-xs text-slate-500 dark:text-slate-400">
                   Diperbarui otomatis setiap kasir menyimpan transaksi
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-4 pt-5">
                 <div className="space-y-1">
-                  <div className="text-xs text-slate-500">+ Kas Utama Kasir (KAS01)</div>
-                  <div className="font-mono text-base sm:text-lg font-bold text-emerald-700 tabular-nums">
+                  <div className="text-xs text-slate-500 dark:text-slate-400">+ Kas Utama Kasir (KAS01)</div>
+                  <div className="font-mono text-base sm:text-lg font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">
                     {formatRupiah(totalKasTunai)}
                   </div>
                   <div className="text-[11px] text-slate-400">Uang tunai berjalan di kasir</div>
                 </div>
 
                 <div className="space-y-1 sm:border-l sm:border-slate-100 sm:pl-4">
-                  <div className="text-xs text-slate-500">
+                  <div className="text-xs text-slate-500 dark:text-slate-400">
                     + Saldo {berangkasRek?.nama || 'BERANGKAS'} ({berangkasRek?.kode || 'BRK01'})
                   </div>
-                  <div className="font-mono text-base sm:text-lg font-bold text-amber-800 tabular-nums">
+                  <div className="font-mono text-base sm:text-lg font-bold text-amber-800 dark:text-amber-300 tabular-nums">
                     {formatRupiah(totalBerangkas)}
                   </div>
                   <div className="text-[11px] text-slate-400">Simpanan tunai berangkas</div>
                 </div>
 
                 <div className="space-y-1 lg:border-l lg:border-slate-100 lg:pl-4">
-                  <div className="text-xs text-slate-500">+ Total Rekening Bank PT</div>
-                  <div className="font-mono text-base sm:text-lg font-bold text-slate-900 tabular-nums">
+                  <div className="text-xs text-slate-500 dark:text-slate-400">+ Total Rekening Bank PT</div>
+                  <div className="font-mono text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                     {formatRupiah(totalBankPerusahaan)}
                   </div>
                   <div className="text-[11px] text-slate-400">
                     {bankPerusahaanList.length} rekening bank aktif
                   </div>
                   {rekeningTitipList.length > 0 && (
-                    <div className="text-[11px] text-sky-700 font-semibold pt-0.5">
+                    <div className="text-[11px] text-sky-700 dark:text-sky-300 font-semibold pt-0.5">
                       + Titip Uang Karyawan: {formatRupiah(totalRekeningTitip)}
                     </div>
                   )}
                 </div>
 
                 <div className="space-y-1 sm:border-l sm:border-slate-100 sm:pl-4">
-                  <div className="text-xs text-slate-500">+ Piutang Bon Mitra (BON01)</div>
-                  <div className="font-mono text-base sm:text-lg font-bold text-amber-700 tabular-nums">
+                  <div className="text-xs text-slate-500 dark:text-slate-400">+ Piutang Bon Mitra (BON01)</div>
+                  <div className="font-mono text-base sm:text-lg font-bold text-amber-700 dark:text-amber-300 tabular-nums">
                     {formatRupiah(totalPiutangBon)}
                   </div>
                   <div className="text-[11px] text-slate-400">Uang PT di luar</div>
                 </div>
 
                 <div className="space-y-1 xl:border-l xl:border-slate-100 xl:pl-4">
-                  <div className="text-xs text-slate-500">+ Nilai Stok Barang Penjualan</div>
-                  <div className="font-mono text-base sm:text-lg font-bold text-sky-700 tabular-nums">
+                  <div className="text-xs text-slate-500 dark:text-slate-400">+ Nilai Stok Barang Penjualan</div>
+                  <div className="font-mono text-base sm:text-lg font-bold text-sky-700 dark:text-sky-300 tabular-nums">
                     {formatRupiah(totalNilaiStokBarang)}
                   </div>
                   <div className="text-[11px] text-slate-400">Modal stok barang ready</div>
                 </div>
 
                 <div className="space-y-1 sm:border-l sm:border-slate-100 sm:pl-4">
-                  <div className="text-xs text-slate-500">+ Nilai Modal Hasil Bumi</div>
-                  <div className="font-mono text-base sm:text-lg font-bold text-indigo-700 tabular-nums">
+                  <div className="text-xs text-slate-500 dark:text-slate-400">+ Nilai Modal Hasil Bumi</div>
+                  <div className="font-mono text-base sm:text-lg font-bold text-indigo-700 dark:text-indigo-300 tabular-nums">
                     {formatRupiah(totalNilaiModalHb)}
                   </div>
                   <div className="text-[11px] text-slate-400">Modal pembelian HB ready</div>
                 </div>
 
                 <div className="space-y-1 lg:border-l lg:border-slate-100 lg:pl-4">
-                  <div className="text-xs text-slate-500">- Hutang / Titipan HB (TIT01)</div>
-                  <div className="font-mono text-base sm:text-lg font-bold text-rose-700 tabular-nums">
+                  <div className="text-xs text-slate-500 dark:text-slate-400">- Hutang / Titipan HB (TIT01)</div>
+                  <div className="font-mono text-base sm:text-lg font-bold text-rose-700 dark:text-rose-300 tabular-nums">
                     {formatRupiah(totalTitipanMitra)}
                   </div>
                   <div className="text-[11px] text-slate-400">Kewajiban belum dicairkan</div>
@@ -857,13 +875,13 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
             </section>
 
             {/* Detailed Bank & Cash Account Table */}
-            <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-              <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl overflow-hidden">
+              <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
                 <div>
-                  <h2 className="text-sm sm:text-base font-bold text-slate-900">
+                  <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
                     Rincian Posisi Saldo Tiap Rekening Kas, Berangkas &amp; Bank
                   </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     Saldo riil masing-masing rekening perusahaan dan afiliasi
                   </p>
                 </div>
@@ -873,80 +891,80 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs sm:text-sm">
                   <thead>
-                    <tr className="border-b border-slate-100 bg-slate-50/70 text-slate-500 text-xs">
+                    <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 text-xs">
                       <th className="py-3 px-5 font-semibold">Kode</th>
                       <th className="py-3 px-4 font-semibold">Nama Rekening</th>
                       <th className="py-3 px-4 font-semibold hidden md:table-cell">Atas Nama / No. Rek</th>
                       <th className="py-3 px-5 font-semibold text-right">Saldo Saat Ini</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {kas01 && (
-                      <tr className="hover:bg-slate-50/60">
-                        <td className="py-3.5 px-5 font-mono font-bold text-emerald-800">{kas01.kode}</td>
-                        <td className="py-3.5 px-4 font-semibold text-slate-900">{kas01.nama}</td>
-                        <td className="py-3.5 px-4 text-slate-500 hidden md:table-cell">
+                      <tr className="hover:bg-slate-50/60 dark:hover:bg-slate-800/80">
+                        <td className="py-3.5 px-5 font-mono font-bold text-emerald-800 dark:text-emerald-300">{kas01.kode}</td>
+                        <td className="py-3.5 px-4 font-semibold text-slate-900 dark:text-slate-100">{kas01.nama}</td>
+                        <td className="py-3.5 px-4 text-slate-500 dark:text-slate-400 hidden md:table-cell">
                           {kas01.atasNama} · {kas01.nomorRekening}
                         </td>
-                        <td className="py-3.5 px-5 text-right font-mono font-bold text-emerald-700 tabular-nums">
+                        <td className="py-3.5 px-5 text-right font-mono font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">
                           {formatRupiah(kas01.saldoSaatIni)}
                         </td>
                       </tr>
                     )}
                     {berangkasRek && (
-                      <tr className="bg-amber-50/40 hover:bg-amber-50/70">
-                        <td className="py-3.5 px-5 font-mono font-bold text-amber-900">{berangkasRek.kode}</td>
-                        <td className="py-3.5 px-4 font-bold text-slate-900">
+                      <tr className="bg-amber-50/40 dark:bg-amber-950/40 hover:bg-amber-50/70 dark:hover:bg-amber-950/60">
+                        <td className="py-3.5 px-5 font-mono font-bold text-amber-900 dark:text-amber-200">{berangkasRek.kode}</td>
+                        <td className="py-3.5 px-4 font-bold text-slate-900 dark:text-slate-100">
                           {berangkasRek.nama}{' '}
-                          <span className="text-xs font-medium text-amber-800">· Tempat Setor Kasir</span>
+                          <span className="text-xs font-medium text-amber-800 dark:text-amber-300">· Tempat Setor Kasir</span>
                         </td>
-                        <td className="py-3.5 px-4 text-slate-500 hidden md:table-cell">
+                        <td className="py-3.5 px-4 text-slate-500 dark:text-slate-400 hidden md:table-cell">
                           {berangkasRek.atasNama} · {berangkasRek.nomorRekening}
                         </td>
-                        <td className="py-3.5 px-5 text-right font-mono font-bold text-amber-800 tabular-nums">
+                        <td className="py-3.5 px-5 text-right font-mono font-bold text-amber-800 dark:text-amber-300 tabular-nums">
                           {formatRupiah(berangkasRek.saldoSaatIni)}
                         </td>
                       </tr>
                     )}
                     {bankPerusahaanList.map((rek) => (
-                      <tr key={rek.kode} className="hover:bg-slate-50/60">
-                        <td className="py-3.5 px-5 font-mono font-semibold text-slate-700">{rek.kode}</td>
-                        <td className="py-3.5 px-4 font-medium text-slate-900">{rek.nama}</td>
-                        <td className="py-3.5 px-4 text-slate-500 hidden md:table-cell">
+                      <tr key={rek.kode} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/80">
+                        <td className="py-3.5 px-5 font-mono font-semibold text-slate-700 dark:text-slate-200">{rek.kode}</td>
+                        <td className="py-3.5 px-4 font-medium text-slate-900 dark:text-slate-100">{rek.nama}</td>
+                        <td className="py-3.5 px-4 text-slate-500 dark:text-slate-400 hidden md:table-cell">
                           {rek.atasNama} · {rek.nomorRekening}
                         </td>
-                        <td className="py-3.5 px-5 text-right font-mono font-bold text-slate-900 tabular-nums">
+                        <td className="py-3.5 px-5 text-right font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                           {formatRupiah(rek.saldoSaatIni)}
                         </td>
                       </tr>
                     ))}
                     {rekeningTitipList.map((rek) => (
-                      <tr key={rek.kode} className="bg-sky-50/50 hover:bg-sky-50">
-                        <td className="py-3.5 px-5 font-mono font-semibold text-sky-800">{rek.kode}</td>
-                        <td className="py-3.5 px-4 font-medium text-slate-900">
+                      <tr key={rek.kode} className="bg-sky-50/50 dark:bg-sky-950/40 hover:bg-sky-50 dark:hover:bg-sky-950/60">
+                        <td className="py-3.5 px-5 font-mono font-semibold text-sky-800 dark:text-sky-300">{rek.kode}</td>
+                        <td className="py-3.5 px-4 font-medium text-slate-900 dark:text-slate-100">
                           {rek.nama}{' '}
-                          <span className="text-xs font-semibold text-sky-700">
+                          <span className="text-xs font-semibold text-sky-700 dark:text-sky-300">
                             · Rekening Titip Uang (Pemegang: {rek.namaKaryawanTerkait || rek.atasNama || '-'})
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 text-slate-500 hidden md:table-cell">
+                        <td className="py-3.5 px-4 text-slate-500 dark:text-slate-400 hidden md:table-cell">
                           {rek.atasNama} · {rek.nomorRekening}
                         </td>
-                        <td className="py-3.5 px-5 text-right font-mono font-bold text-sky-900 tabular-nums">
+                        <td className="py-3.5 px-5 text-right font-mono font-bold text-sky-900 dark:text-sky-200 tabular-nums">
                           {formatRupiah(rek.saldoSaatIni)}
                         </td>
                       </tr>
                     ))}
                     {anakPerusahaanList.map((rek) => (
-                      <tr key={rek.kode} className="bg-slate-50/40 hover:bg-slate-50">
-                        <td className="py-3.5 px-5 font-mono font-semibold text-sky-800">{rek.kode}</td>
-                        <td className="py-3.5 px-4 font-medium text-slate-900">
-                          {rek.nama} <span className="text-xs text-slate-500">· Anak Perusahaan</span>
+                      <tr key={rek.kode} className="bg-slate-50/40 dark:bg-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800/80">
+                        <td className="py-3.5 px-5 font-mono font-semibold text-sky-800 dark:text-sky-300">{rek.kode}</td>
+                        <td className="py-3.5 px-4 font-medium text-slate-900 dark:text-slate-100">
+                          {rek.nama} <span className="text-xs text-slate-500 dark:text-slate-400">· Anak Perusahaan</span>
                         </td>
-                        <td className="py-3.5 px-4 text-slate-500 hidden md:table-cell">
+                        <td className="py-3.5 px-4 text-slate-500 dark:text-slate-400 hidden md:table-cell">
                           {rek.atasNama}
                         </td>
-                        <td className="py-3.5 px-5 text-right font-mono font-bold text-sky-800 tabular-nums">
+                        <td className="py-3.5 px-5 text-right font-mono font-bold text-sky-800 dark:text-sky-300 tabular-nums">
                           {formatRupiah(rek.saldoSaatIni)}
                         </td>
                       </tr>
@@ -979,54 +997,54 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
         {activeTab === 'karyawan' && (
           <div className="space-y-5">
             {/* Executive KPI Summary: Nominal Gaji & Piutang Karyawan */}
-            <section className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 pb-5 border-b border-slate-100">
+            <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-5 sm:p-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 pb-5 border-b border-slate-100 dark:border-slate-800">
                 <div>
-                  <div className="text-xs text-slate-500">
+                  <div className="text-xs text-slate-500 dark:text-slate-400">
                     Nominal Gaji ({rekapPayroll?.periodeBulan || 'Bulan Ini'})
                   </div>
-                  <div className="font-mono text-xl font-bold text-slate-900 tabular-nums mt-0.5">
+                  <div className="font-mono text-xl font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5">
                     {formatRupiah(rekapPayroll?.totalGajiKotor || 0)}
                   </div>
-                  <div className="text-[11px] text-slate-500 font-mono tabular-nums">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                     {rekapPayroll?.totalHariKerja || 0} hari kerja ·{' '}
                     {rekapKaryawan?.totalKaryawan ?? rekapPayroll?.totalPekerja ?? 0} karyawan
                   </div>
                 </div>
 
                 <div className="sm:border-l sm:border-slate-100 sm:pl-4">
-                  <div className="text-xs text-slate-500">Gaji Sudah Dibayar (Cair)</div>
-                  <div className="font-mono text-xl font-bold text-slate-900 tabular-nums mt-0.5">
+                  <div className="text-xs text-slate-500 dark:text-slate-400">Gaji Sudah Dibayar (Cair)</div>
+                  <div className="font-mono text-xl font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5">
                     {formatRupiah(
                       karyawanSubView === 'SALDO_TOTAL'
                         ? karyawanGlobalGajiPiutangStats.totalAkumulasiGajiDibayar
                         : rekapPayroll?.totalGajiBersihDibayar || 0
                     )}
                   </div>
-                  <div className="text-[11px] text-slate-500 font-mono tabular-nums">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                     Total slip cair semua waktu:{' '}
                     {formatRupiahSingkat(karyawanGlobalGajiPiutangStats.totalAkumulasiGajiDibayar)}
                   </div>
                 </div>
 
                 <div className="lg:border-l lg:border-slate-100 lg:pl-4">
-                  <div className="text-xs text-slate-500">Gaji / Upah Belum Cair</div>
-                  <div className="font-mono text-xl font-bold text-emerald-700 tabular-nums mt-0.5">
+                  <div className="text-xs text-slate-500 dark:text-slate-400">Gaji / Upah Belum Cair</div>
+                  <div className="font-mono text-xl font-bold text-emerald-700 dark:text-emerald-300 tabular-nums mt-0.5">
                     {formatRupiah(karyawanGlobalGajiPiutangStats.totalBelumCair)}
                   </div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
                     {rekapKaryawan?.karyawanDenganUpahPendingCount || 0} karyawan punya hak gaji berjalan
                   </div>
                 </div>
 
                 <div className="sm:border-l sm:border-slate-100 sm:pl-4">
-                  <div className="text-xs font-semibold text-amber-800">
+                  <div className="text-xs font-semibold text-amber-800 dark:text-amber-300">
                     Total Piutang / Kasbon Karyawan
                   </div>
-                  <div className="font-mono text-xl font-bold text-amber-700 tabular-nums mt-0.5">
+                  <div className="font-mono text-xl font-bold text-amber-700 dark:text-amber-300 tabular-nums mt-0.5">
                     {formatRupiah(karyawanGlobalGajiPiutangStats.totalPiutang)}
                   </div>
-                  <div className="text-[11px] text-slate-500 font-mono tabular-nums">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                     {rekapKaryawan?.karyawanDenganBonCount || 0} orang · Uang{' '}
                     {formatRupiahSingkat(karyawanGlobalGajiPiutangStats.totalPiutangKasbonUang)} · Brg{' '}
                     {formatRupiahSingkat(karyawanGlobalGajiPiutangStats.totalPiutangKasbonBarang)}
@@ -1034,19 +1052,19 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                 </div>
 
                 <div className="lg:border-l lg:border-slate-100 lg:pl-4">
-                  <div className="text-xs text-slate-500">Selisih (Gaji Belum Cair − Piutang)</div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">Selisih (Gaji Belum Cair − Piutang)</div>
                   <div
                     className={`font-mono text-xl font-bold tabular-nums mt-0.5 ${
                       karyawanGlobalGajiPiutangStats.selisihBersih >= 0
-                        ? 'text-emerald-700'
-                        : 'text-amber-700'
+                        ? 'text-emerald-700 dark:text-emerald-300'
+                        : 'text-amber-700 dark:text-amber-300'
                     }`}
                   >
                     {karyawanGlobalGajiPiutangStats.selisihBersih < 0
                       ? `−${formatRupiah(Math.abs(karyawanGlobalGajiPiutangStats.selisihBersih))}`
                       : formatRupiah(karyawanGlobalGajiPiutangStats.selisihBersih)}
                   </div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
                     {karyawanGlobalGajiPiutangStats.selisihBersih >= 0
                       ? 'Posisi bersih hak karyawan'
                       : 'Posisi bersih piutang karyawan ke PT'}
@@ -1057,14 +1075,14 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
               {/* Sub-view Segmented Control + Period & Search Filters */}
               <div className="pt-4 space-y-3">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                  <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl self-start overflow-x-auto max-w-full">
+                  <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl self-start overflow-x-auto max-w-full">
                     <button
                       type="button"
                       onClick={() => setKaryawanSubView('BULANAN')}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                         karyawanSubView === 'BULANAN'
-                          ? 'bg-white text-slate-900 shadow-2xs'
-                          : 'text-slate-600 hover:text-slate-900'
+                          ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xs'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                       }`}
                     >
                       Gaji &amp; Piutang Bulanan
@@ -1074,8 +1092,8 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                       onClick={() => setKaryawanSubView('SALDO_TOTAL')}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                         karyawanSubView === 'SALDO_TOTAL'
-                          ? 'bg-white text-slate-900 shadow-2xs'
-                          : 'text-slate-600 hover:text-slate-900'
+                          ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xs'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                       }`}
                     >
                       Saldo Gaji &amp; Piutang Kumulatif ({rekapKaryawan?.items.length || 0})
@@ -1085,8 +1103,8 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                       onClick={() => setKaryawanSubView('SLIP_GAJI')}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                         karyawanSubView === 'SLIP_GAJI'
-                          ? 'bg-white text-slate-900 shadow-2xs'
-                          : 'text-slate-600 hover:text-slate-900'
+                          ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xs'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                       }`}
                     >
                       Riwayat Slip Gaji ({penggajianList.length})
@@ -1101,7 +1119,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                           value={selectedBulan}
                           onChange={(e) => setSelectedBulan(Number(e.target.value))}
                           aria-label="Pilih Bulan"
-                          className="px-3 py-2 border border-slate-200 rounded-xl bg-white text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                          className="px-3 py-2 border border-slate-200 dark:border-slate-700/80 rounded-xl bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-600"
                         >
                           {BULAN_OPTIONS.map((b) => (
                             <option key={b.value} value={b.value}>
@@ -1114,7 +1132,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                           value={selectedTahun}
                           onChange={(e) => setSelectedTahun(Number(e.target.value))}
                           aria-label="Pilih Tahun"
-                          className="px-3 py-2 border border-slate-200 rounded-xl bg-white text-slate-800 font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                          className="px-3 py-2 border border-slate-200 dark:border-slate-700/80 rounded-xl bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-600"
                         >
                           {availableYears.map((yr) => (
                             <option key={yr} value={yr}>
@@ -1129,7 +1147,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                       value={selectedDivisiKaryawan}
                       onChange={(e) => setSelectedDivisiKaryawan(e.target.value)}
                       aria-label="Filter Divisi"
-                      className="px-3 py-2 border border-slate-200 rounded-xl bg-white text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                      className="px-3 py-2 border border-slate-200 dark:border-slate-700/80 rounded-xl bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-600"
                     >
                       <option value="ALL">Semua Divisi</option>
                       {(divisiMasterList.length > 0 ? divisiMasterList : DAFTAR_DIVISI).map((d) => (
@@ -1145,14 +1163,14 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2 flex-1">
                     {karyawanSubView !== 'SLIP_GAJI' && (
-                      <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl">
+                      <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
                         <button
                           type="button"
                           onClick={() => setKaryawanQuickFilter('ALL')}
                           className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                             karyawanQuickFilter === 'ALL'
-                              ? 'bg-white text-slate-900 shadow-2xs'
-                              : 'text-slate-600 hover:text-slate-900'
+                              ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xs'
+                              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                           }`}
                         >
                           Semua
@@ -1162,8 +1180,8 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                           onClick={() => setKaryawanQuickFilter('ADA_GAJI')}
                           className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                             karyawanQuickFilter === 'ADA_GAJI'
-                              ? 'bg-white text-emerald-800 shadow-2xs'
-                              : 'text-slate-600 hover:text-slate-900'
+                              ? 'bg-white dark:bg-slate-900 text-emerald-800 dark:text-emerald-300 shadow-2xs'
+                              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                           }`}
                         >
                           Ada Nominal Gaji ({karyawanGlobalGajiPiutangStats.adaGajiCount})
@@ -1173,8 +1191,8 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                           onClick={() => setKaryawanQuickFilter('ADA_PIUTANG')}
                           className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                             karyawanQuickFilter === 'ADA_PIUTANG'
-                              ? 'bg-white text-amber-800 shadow-2xs'
-                              : 'text-slate-600 hover:text-slate-900'
+                              ? 'bg-white dark:bg-slate-900 text-amber-800 dark:text-amber-300 shadow-2xs'
+                              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                           }`}
                         >
                           Ada Piutang / Kasbon ({karyawanGlobalGajiPiutangStats.adaPiutangCount})
@@ -1189,7 +1207,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                         value={karyawanSearch}
                         onChange={(e) => setKaryawanSearch(e.target.value)}
                         placeholder="Cari nama karyawan, NIK, jabatan, atau divisi..."
-                        className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                        className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600"
                       />
                     </div>
                   </div>
@@ -1216,33 +1234,33 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
 
             {/* SUB-VIEW 1: REKAP BULANAN NOMINAL GAJI & PIUTANG KARYAWAN */}
             {karyawanSubView === 'BULANAN' && (
-              <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-                <div className="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl overflow-hidden">
+                <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <h2 className="text-sm sm:text-base font-bold text-slate-900">
+                    <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
                       Rekapitulasi Nominal Gaji &amp; Piutang (Kasbon) Karyawan —{' '}
                       {rekapPayroll?.periodeBulan ||
                         `${BULAN_OPTIONS[selectedBulan - 1]?.label} ${selectedTahun}`}
                     </h2>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                       Menampilkan langsung nominal gaji periode ini, hak gaji belum cair, dan nominal piutang kasbon setiap karyawan
                     </p>
                   </div>
                 </div>
 
                 {loadingKaryawan && !rekapPayroll ? (
-                  <div className="p-8 text-center text-xs text-slate-500">
+                  <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
                     Memuat rekapitulasi gaji &amp; piutang karyawan...
                   </div>
                 ) : filteredPayrollItems.length === 0 ? (
-                  <div className="p-8 text-center text-xs text-slate-500">
+                  <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
                     Tidak ada data karyawan yang sesuai untuk periode atau filter ini.
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse text-xs sm:text-sm">
                       <thead>
-                        <tr className="border-b border-slate-100 bg-slate-50/70 text-slate-500 text-xs">
+                        <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 text-xs">
                           <th className="py-3 px-5 font-semibold">Profil Karyawan &amp; Divisi</th>
                           <th className="py-3 px-3 font-semibold text-right">Kehadiran</th>
                           <th className="py-3 px-4 font-semibold text-right">
@@ -1251,7 +1269,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                           <th className="py-3 px-4 font-semibold text-right">
                             Gaji Belum Cair
                           </th>
-                          <th className="py-3 px-4 font-bold text-right text-amber-800 bg-amber-50/40">
+                          <th className="py-3 px-4 font-bold text-right text-amber-800 dark:text-amber-300 bg-amber-50/40 dark:bg-amber-950/40">
                             Nominal Piutang (Kasbon)
                           </th>
                           <th className="py-3 px-4 font-semibold text-right">
@@ -1260,7 +1278,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                           <th className="py-3 px-5 font-semibold text-right">Aksi</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                         {filteredPayrollItems.map((item) => {
                           const isExpanded = expandedKaryawanId === item.idKaryawan;
                           const mitraId =
@@ -1293,7 +1311,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                                 onClick={() =>
                                   setExpandedKaryawanId(isExpanded ? null : item.idKaryawan)
                                 }
-                                className="hover:bg-slate-50/80 transition-colors cursor-pointer"
+                                className="hover:bg-slate-50/80 dark:hover:bg-slate-800/80 transition-colors cursor-pointer"
                               >
                                 <td className="py-3.5 px-5">
                                   <div className="flex items-center gap-3">
@@ -1322,7 +1340,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                                     />
                                     <div className="min-w-0">
                                       <div className="flex items-center gap-2">
-                                        <span className="font-semibold text-slate-900">
+                                        <span className="font-semibold text-slate-900 dark:text-slate-100">
                                           {item.nama}
                                         </span>
                                         {isExpanded ? (
@@ -1331,13 +1349,13 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                                           <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                                         )}
                                       </div>
-                                      <div className="text-xs text-slate-500">
+                                      <div className="text-xs text-slate-500 dark:text-slate-400">
                                         {item.nik} · {item.jabatan} ·{' '}
-                                        <strong className="font-semibold text-slate-700">
+                                        <strong className="font-semibold text-slate-700 dark:text-slate-200">
                                           {item.divisiUtama}
                                         </strong>
                                         {(item.saldoTitipHasilPanenMitra || 0) > 0 && (
-                                          <span className="text-purple-800 font-semibold font-mono tabular-nums">
+                                          <span className="text-purple-800 dark:text-purple-300 font-semibold font-mono tabular-nums">
                                             {' '}
                                             · Titip Panen:{' '}
                                             {formatRupiah(item.saldoTitipHasilPanenMitra || 0)}
@@ -1345,13 +1363,13 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                                         )}
                                       </div>
                                       {hasUpgradedDivisi ? (
-                                        <div className="text-[11px] text-emerald-700 font-medium mt-0.5">
+                                        <div className="text-[11px] text-emerald-700 dark:text-emerald-300 font-medium mt-0.5">
                                           Unit aktif saat ini: <strong>{divisiAktif}</strong>
                                         </div>
                                       ) : latestUpgrade?.divisiSebelumnya &&
                                         latestUpgrade.divisiSebelumnya !==
                                           latestUpgrade.divisiBaru ? (
-                                        <div className="text-[11px] text-emerald-700 font-medium mt-0.5">
+                                        <div className="text-[11px] text-emerald-700 dark:text-emerald-300 font-medium mt-0.5">
                                           Upgrade divisi: {latestUpgrade.divisiSebelumnya} →{' '}
                                           <strong>{latestUpgrade.divisiBaru}</strong>
                                           {latestUpgrade.periodeBulan
@@ -1364,7 +1382,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                                 </td>
 
                                 <td className="py-3.5 px-3 text-right font-mono tabular-nums whitespace-nowrap">
-                                  <div className="font-semibold text-slate-800">
+                                  <div className="font-semibold text-slate-800 dark:text-slate-100">
                                     {item.totalHariKerja} Hari
                                   </div>
                                   <div className="text-[11px] text-slate-400">
@@ -1382,10 +1400,10 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                                 <td className="py-3.5 px-4 text-right font-mono tabular-nums whitespace-nowrap">
                                   {item.totalGajiKotor > 0 ? (
                                     <>
-                                      <div className="font-bold text-slate-900">
+                                      <div className="font-bold text-slate-900 dark:text-slate-100">
                                         {formatRupiah(item.totalGajiKotor)}
                                       </div>
-                                      <div className="text-[11px] text-slate-500">
+                                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
                                         {item.totalGajiBersihDibayar > 0
                                           ? `Sudah cair ${formatRupiahSingkat(
                                               item.totalGajiBersihDibayar
@@ -1395,7 +1413,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                                     </>
                                   ) : (masterRekap?.totalGajiSudahDibayar || 0) > 0 ? (
                                     <>
-                                      <div className="font-semibold text-slate-600">Rp 0</div>
+                                      <div className="font-semibold text-slate-600 dark:text-slate-300">Rp 0</div>
                                       <div className="text-[11px] text-slate-400">
                                         Total cair lalu{' '}
                                         {formatRupiahSingkat(
@@ -1412,11 +1430,11 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                                 <td className="py-3.5 px-4 text-right font-mono tabular-nums whitespace-nowrap">
                                   {upahBelumCairTotal > 0 ? (
                                     <>
-                                      <div className="font-bold text-emerald-700">
+                                      <div className="font-bold text-emerald-700 dark:text-emerald-300">
                                         {formatRupiah(upahBelumCairTotal)}
                                       </div>
                                       {item.totalHakUpahPending !== upahBelumCairTotal && (
-                                        <div className="text-[11px] text-slate-500">
+                                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
                                           Bulan ini: {formatRupiahSingkat(item.totalHakUpahPending)}
                                         </div>
                                       )}
@@ -1427,13 +1445,13 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                                 </td>
 
                                 {/* Nominal Piutang / Kasbon */}
-                                <td className="py-3.5 px-4 text-right font-mono tabular-nums whitespace-nowrap bg-amber-50/30">
+                                <td className="py-3.5 px-4 text-right font-mono tabular-nums whitespace-nowrap bg-amber-50/30 dark:bg-amber-950/40">
                                   {piutangTotal > 0 ? (
                                     <>
-                                      <div className="font-bold text-amber-800">
+                                      <div className="font-bold text-amber-800 dark:text-amber-300">
                                         {formatRupiah(piutangTotal)}
                                       </div>
-                                      <div className="text-[11px] text-amber-700/80">
+                                      <div className="text-[11px] text-amber-700/80 dark:text-amber-300">
                                         {bonUang > 0 ? `Uang ${formatRupiahSingkat(bonUang)}` : ''}
                                         {bonUang > 0 && bonBrg > 0 ? ' · ' : ''}
                                         {bonBrg > 0 ? `Brg ${formatRupiahSingkat(bonBrg)}` : ''}
@@ -1452,14 +1470,14 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                                     <>
                                       <div
                                         className={`font-bold ${
-                                          selisih > 0 ? 'text-emerald-700' : 'text-rose-700'
+                                          selisih > 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'
                                         }`}
                                       >
                                         {selisih > 0
                                           ? `+${formatRupiah(selisih)}`
                                           : `−${formatRupiah(Math.abs(selisih))}`}
                                       </div>
-                                      <div className="text-[11px] text-slate-500 font-sans">
+                                      <div className="text-[11px] text-slate-500 dark:text-slate-400 font-sans">
                                         {selisih > 0 ? 'Hak Gaji' : 'Sisa Piutang'}
                                       </div>
                                     </>
@@ -1480,7 +1498,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                                           divisi: divisiAktif as NamaDivisi,
                                         })
                                       }
-                                      className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-700 text-emerald-800 hover:text-white border border-emerald-200 text-xs font-semibold transition-colors cursor-pointer"
+                                      className="px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-700 text-emerald-800 dark:text-emerald-300 hover:text-white border border-emerald-200 dark:border-emerald-800/70 text-xs font-semibold transition-colors cursor-pointer"
                                       title="Input Gaji Harian Karyawan Ini"
                                     >
                                       + Gaji
@@ -1490,7 +1508,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                                         type="button"
                                         disabled={isOpeningStmt}
                                         onClick={() => void handleOpenStatement(mitraId)}
-                                        className="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-700 text-amber-900 hover:text-white border border-amber-200 text-xs font-semibold transition-colors cursor-pointer"
+                                        className="px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-700 text-amber-900 dark:text-amber-200 hover:text-white border border-amber-200 dark:border-amber-800/70 text-xs font-semibold transition-colors cursor-pointer"
                                         title="Buka Rekening Koran Piutang / Kasbon Karyawan"
                                       >
                                         {isOpeningStmt ? '...' : 'Buku Bon'}
@@ -1499,7 +1517,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                                     <button
                                       type="button"
                                       onClick={() => openProfilKaryawanModalById(item.idKaryawan)}
-                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-900 text-slate-800 hover:text-white text-xs font-semibold transition-colors cursor-pointer"
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-900 text-slate-800 dark:text-slate-100 hover:text-white text-xs font-semibold transition-colors cursor-pointer"
                                       title="Update Profil, Foto & Upgrade Unit Divisi Karyawan"
                                     >
                                       <UserCog className="w-3.5 h-3.5" />
@@ -1510,10 +1528,10 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                               </tr>
 
                               {isExpanded && (
-                                <tr className="bg-slate-50/70">
+                                <tr className="bg-slate-50/70 dark:bg-slate-800/60">
                                   <td colSpan={7} className="px-5 py-4 space-y-4">
                                     {/* Breakdown Summary Strip + Profile Card */}
-                                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl p-3.5 text-xs">
+                                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl p-3.5 text-xs">
                                       <div className="flex items-center gap-3 min-w-0">
                                         <KaryawanAvatar
                                           nama={item.nama}
@@ -1533,12 +1551,12 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                                           }}
                                         />
                                         <div className="min-w-0">
-                                          <div className="font-bold text-slate-900 text-sm">
+                                          <div className="font-bold text-slate-900 dark:text-slate-100 text-sm">
                                             {item.nama}
                                           </div>
-                                          <div className="text-slate-600">
+                                          <div className="text-slate-600 dark:text-slate-300">
                                             {item.nik} · {item.jabatan} · Unit Aktif:{' '}
-                                            <strong className="text-emerald-800">
+                                            <strong className="text-emerald-800 dark:text-emerald-300">
                                               {divisiAktif}
                                             </strong>
                                           </div>
@@ -1547,32 +1565,32 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
 
                                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 flex-1">
                                         <div>
-                                          <span className="text-slate-500">Upah Pokok</span>
-                                          <div className="font-mono font-bold text-slate-900 tabular-nums mt-0.5">
+                                          <span className="text-slate-500 dark:text-slate-400">Upah Pokok</span>
+                                          <div className="font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5">
                                             {formatRupiah(item.totalUpahPokok)}
                                           </div>
                                         </div>
                                         <div>
-                                          <span className="text-slate-500">Makan &amp; Lembur</span>
-                                          <div className="font-mono font-bold text-slate-900 tabular-nums mt-0.5">
+                                          <span className="text-slate-500 dark:text-slate-400">Makan &amp; Lembur</span>
+                                          <div className="font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5">
                                             {formatRupiah(item.totalUangMakanLembur)}
                                           </div>
                                         </div>
                                         <div>
-                                          <span className="text-slate-500">
+                                          <span className="text-slate-500 dark:text-slate-400">
                                             Piutang Uang / Barang
                                           </span>
-                                          <div className="font-mono font-bold text-amber-700 tabular-nums mt-0.5">
+                                          <div className="font-mono font-bold text-amber-700 dark:text-amber-300 tabular-nums mt-0.5">
                                             {formatRupiah(bonUang)} / {formatRupiah(bonBrg)}
                                           </div>
                                         </div>
                                         <div>
-                                          <span className="text-slate-500">
+                                          <span className="text-slate-500 dark:text-slate-400">
                                             Selisih Bersih (Gaji − Piutang)
                                           </span>
                                           <div
                                             className={`font-mono font-bold tabular-nums mt-0.5 ${
-                                              selisih >= 0 ? 'text-emerald-700' : 'text-rose-700'
+                                              selisih >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'
                                             }`}
                                           >
                                             {formatRupiah(selisih)}
@@ -1616,45 +1634,45 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
 
                                     {/* Riwayat Upgrade / Mutasi Divisi Karyawan */}
                                     {riwayatDivisi.length > 0 && (
-                                      <div className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2 text-xs">
-                                        <div className="font-bold text-slate-800">
+                                      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl p-3.5 space-y-2 text-xs">
+                                        <div className="font-bold text-slate-800 dark:text-slate-100">
                                           Riwayat Penempatan &amp; Upgrade Divisi Lintas Bulan
                                         </div>
-                                        <div className="divide-y divide-slate-100">
+                                        <div className="divide-y divide-slate-100 dark:divide-slate-800">
                                           {[...riwayatDivisi].reverse().map((rw) => (
                                             <div
                                               key={rw.id}
                                               className="py-1.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1"
                                             >
-                                              <div className="flex flex-wrap items-center gap-1.5 text-slate-800 font-medium">
+                                              <div className="flex flex-wrap items-center gap-1.5 text-slate-800 dark:text-slate-100 font-medium">
                                                 {rw.divisiSebelumnya &&
                                                 rw.divisiSebelumnya !== rw.divisiBaru ? (
                                                   <>
-                                                    <span className="text-slate-500">
+                                                    <span className="text-slate-500 dark:text-slate-400">
                                                       {rw.divisiSebelumnya}
                                                     </span>
-                                                    <ArrowRight className="w-3 h-3 text-emerald-600" />
-                                                    <span className="font-bold text-emerald-800">
+                                                    <ArrowRight className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                                                    <span className="font-bold text-emerald-800 dark:text-emerald-300">
                                                       {rw.divisiBaru}
                                                     </span>
                                                   </>
                                                 ) : (
-                                                  <span className="font-semibold text-slate-900">
+                                                  <span className="font-semibold text-slate-900 dark:text-slate-100">
                                                     {rw.divisiBaru}
                                                   </span>
                                                 )}
                                                 {rw.jabatanBaru && (
-                                                  <span className="text-slate-500">
+                                                  <span className="text-slate-500 dark:text-slate-400">
                                                     · {rw.jabatanBaru}
                                                   </span>
                                                 )}
                                                 {rw.catatan && (
-                                                  <span className="text-slate-500">
+                                                  <span className="text-slate-500 dark:text-slate-400">
                                                     ({rw.catatan})
                                                   </span>
                                                 )}
                                               </div>
-                                              <div className="font-mono text-[11px] text-slate-500">
+                                              <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
                                                 {rw.periodeBulan ? `${rw.periodeBulan} · ` : ''}
                                                 {rw.tanggal}
                                               </div>
@@ -1666,19 +1684,19 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
 
                                     {/* Rincian Hari Kerja & Tugas Harian */}
                                     <div className="space-y-1.5">
-                                      <div className="text-xs font-bold text-slate-800">
+                                      <div className="text-xs font-bold text-slate-800 dark:text-slate-100">
                                         Catatan Kerja &amp; Upah Harian ({item.rincianHarian.length}{' '}
                                         Catatan)
                                       </div>
                                       {item.rincianHarian.length === 0 ? (
-                                        <div className="text-xs text-slate-500 bg-white border border-slate-200 rounded-xl p-3">
+                                        <div className="text-xs text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl p-3">
                                           Belum ada catatan kerja harian pada periode bulan ini.
                                         </div>
                                       ) : (
-                                        <div className="overflow-x-auto bg-white border border-slate-200 rounded-xl">
+                                        <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl">
                                           <table className="w-full text-left text-xs border-collapse">
                                             <thead>
-                                              <tr className="border-b border-slate-100 bg-slate-50/70 text-slate-500">
+                                              <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400">
                                                 <th className="py-2 px-3 font-semibold">Tanggal</th>
                                                 <th className="py-2 px-3 font-semibold">Divisi</th>
                                                 <th className="py-2 px-3 font-semibold">
@@ -1698,36 +1716,36 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                                                 </th>
                                               </tr>
                                             </thead>
-                                            <tbody className="divide-y divide-slate-100">
+                                            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                                               {item.rincianHarian.map((rh) => (
                                                 <tr key={rh.id}>
-                                                  <td className="py-2 px-3 font-mono text-slate-700 whitespace-nowrap">
+                                                  <td className="py-2 px-3 font-mono text-slate-700 dark:text-slate-200 whitespace-nowrap">
                                                     {rh.hariTanggal || rh.tanggal}
                                                   </td>
-                                                  <td className="py-2 px-3 text-slate-700 whitespace-nowrap">
+                                                  <td className="py-2 px-3 text-slate-700 dark:text-slate-200 whitespace-nowrap">
                                                     {rh.divisi}
                                                   </td>
-                                                  <td className="py-2 px-3 text-slate-800">
+                                                  <td className="py-2 px-3 text-slate-800 dark:text-slate-100">
                                                     {rh.item ? `${rh.item} — ` : ''}
                                                     {rh.tugas}
                                                     {rh.catatan ? ` (${rh.catatan})` : ''}
                                                   </td>
-                                                  <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700 whitespace-nowrap">
+                                                  <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700 dark:text-slate-200 whitespace-nowrap">
                                                     {formatRupiah(rh.upahHarian)}
                                                   </td>
-                                                  <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-600 whitespace-nowrap">
+                                                  <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-600 dark:text-slate-300 whitespace-nowrap">
                                                     {rh.uangMakanLembur > 0
                                                       ? formatRupiah(rh.uangMakanLembur)
                                                       : '-'}
                                                   </td>
-                                                  <td className="py-2 px-3 text-right font-mono font-bold tabular-nums text-slate-900 whitespace-nowrap">
+                                                  <td className="py-2 px-3 text-right font-mono font-bold tabular-nums text-slate-900 dark:text-slate-100 whitespace-nowrap">
                                                     {formatRupiah(rh.totalUpah)}
                                                   </td>
                                                   <td
                                                     className={`py-2 px-3 text-right font-semibold whitespace-nowrap ${
                                                       rh.status === 'SUDAH_DIBAYAR'
-                                                        ? 'text-slate-500'
-                                                        : 'text-emerald-700'
+                                                        ? 'text-slate-500 dark:text-slate-400'
+                                                        : 'text-emerald-700 dark:text-emerald-300'
                                                     }`}
                                                   >
                                                     {rh.status === 'SUDAH_DIBAYAR'
@@ -1747,13 +1765,13 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                                       (item.rincianBonBarang &&
                                         item.rincianBonBarang.length > 0)) && (
                                       <div className="space-y-1.5">
-                                        <div className="text-xs font-bold text-slate-800">
+                                        <div className="text-xs font-bold text-slate-800 dark:text-slate-100">
                                           Rincian Piutang / Kasbon Aktif Karyawan
                                         </div>
-                                        <div className="overflow-x-auto bg-white border border-slate-200 rounded-xl">
+                                        <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl">
                                           <table className="w-full text-left text-xs border-collapse">
                                             <thead>
-                                              <tr className="border-b border-slate-100 bg-slate-50/70 text-slate-500">
+                                              <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400">
                                                 <th className="py-2 px-3 font-semibold">Tanggal</th>
                                                 <th className="py-2 px-3 font-semibold">
                                                   Jenis Piutang / Bon
@@ -1766,32 +1784,32 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                                                 </th>
                                               </tr>
                                             </thead>
-                                            <tbody className="divide-y divide-slate-100">
+                                            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                                               {(item.rincianBonUang || []).map((bu) => (
                                                 <tr key={bu.idTransaksi}>
-                                                  <td className="py-2 px-3 font-mono text-slate-600 whitespace-nowrap">
+                                                  <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap">
                                                     {bu.tanggal}
                                                   </td>
-                                                  <td className="py-2 px-3 font-semibold text-amber-800 whitespace-nowrap">
+                                                  <td className="py-2 px-3 font-semibold text-amber-800 dark:text-amber-300 whitespace-nowrap">
                                                     Kasbon Uang ({bu.rekeningSumber})
                                                   </td>
-                                                  <td className="py-2 px-3 text-slate-700">
+                                                  <td className="py-2 px-3 text-slate-700 dark:text-slate-200">
                                                     {bu.keterangan || bu.idTransaksi}
                                                   </td>
-                                                  <td className="py-2 px-3 text-right font-mono font-bold text-amber-700 tabular-nums whitespace-nowrap">
+                                                  <td className="py-2 px-3 text-right font-mono font-bold text-amber-700 dark:text-amber-300 tabular-nums whitespace-nowrap">
                                                     {formatRupiah(bu.sisaKasbon)}
                                                   </td>
                                                 </tr>
                                               ))}
                                               {(item.rincianBonBarang || []).map((bb) => (
                                                 <tr key={bb.noPenjualan}>
-                                                  <td className="py-2 px-3 font-mono text-slate-600 whitespace-nowrap">
+                                                  <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap">
                                                     {bb.tanggal}
                                                   </td>
-                                                  <td className="py-2 px-3 font-semibold text-slate-800 whitespace-nowrap">
+                                                  <td className="py-2 px-3 font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap">
                                                     Kasbon Barang Toko
                                                   </td>
-                                                  <td className="py-2 px-3 text-slate-700">
+                                                  <td className="py-2 px-3 text-slate-700 dark:text-slate-200">
                                                     {bb.items
                                                       ?.map(
                                                         (it) =>
@@ -1799,7 +1817,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                                                       )
                                                       .join(', ') || bb.keterangan}
                                                   </td>
-                                                  <td className="py-2 px-3 text-right font-mono font-bold text-amber-700 tabular-nums whitespace-nowrap">
+                                                  <td className="py-2 px-3 text-right font-mono font-bold text-amber-700 dark:text-amber-300 tabular-nums whitespace-nowrap">
                                                     {formatRupiah(bb.sisaPiutang)}
                                                   </td>
                                                 </tr>
@@ -1824,29 +1842,29 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
 
             {/* SUB-VIEW 2: SALDO KUMULATIF GAJI & PIUTANG SELURUH KARYAWAN (LINTAS BULAN) */}
             {karyawanSubView === 'SALDO_TOTAL' && (
-              <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-                <div className="px-5 py-4 border-b border-slate-100">
-                  <h2 className="text-sm sm:text-base font-bold text-slate-900">
+              <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl overflow-hidden">
+                <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+                  <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
                     Posisi Kumulatif Nominal Gaji &amp; Piutang Seluruh Karyawan (Lintas Periode)
                   </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     Menampilkan akumulasi gaji yang sudah dibayar, gaji belum cair, dan total piutang kasbon aktif setiap karyawan
                   </p>
                 </div>
 
                 {loadingKaryawan && !rekapKaryawan ? (
-                  <div className="p-8 text-center text-xs text-slate-500">
+                  <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
                     Memuat saldo kumulatif gaji &amp; piutang karyawan...
                   </div>
                 ) : filteredSaldoKaryawanItems.length === 0 ? (
-                  <div className="p-8 text-center text-xs text-slate-500">
+                  <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
                     Tidak ada karyawan yang sesuai dengan filter.
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse text-xs sm:text-sm">
                       <thead>
-                        <tr className="border-b border-slate-100 bg-slate-50/70 text-slate-500 text-xs">
+                        <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 text-xs">
                           <th className="py-3 px-5 font-semibold">Profil Karyawan</th>
                           <th className="py-3 px-3 font-semibold text-right">Total Kerja</th>
                           <th className="py-3 px-4 font-semibold text-right">
@@ -1855,7 +1873,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                           <th className="py-3 px-4 font-semibold text-right">
                             Gaji Belum Cair
                           </th>
-                          <th className="py-3 px-4 font-bold text-right text-amber-800 bg-amber-50/40">
+                          <th className="py-3 px-4 font-bold text-right text-amber-800 dark:text-amber-300 bg-amber-50/40 dark:bg-amber-950/40">
                             Nominal Piutang (Kasbon)
                           </th>
                           <th className="py-3 px-4 font-semibold text-right">Posisi Bersih</th>
@@ -1864,7 +1882,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                           </th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                         {filteredSaldoKaryawanItems.map((k) => {
                           const isLoadingStmt = loadingStatementId === k.idMitraTerkait;
                           const rw = k.riwayatDivisi || [];
@@ -1876,7 +1894,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                               : gajiCair + (k.totalUpahBelumDibayar || 0);
 
                           return (
-                            <tr key={k.id} className="hover:bg-slate-50/70">
+                            <tr key={k.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/80">
                               <td className="py-3.5 px-5">
                                 <div className="flex items-center gap-3">
                                   <KaryawanAvatar
@@ -1897,22 +1915,22 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                                     }}
                                   />
                                   <div>
-                                    <div className="font-semibold text-slate-900">{k.nama}</div>
-                                    <div className="text-xs text-slate-500">
+                                    <div className="font-semibold text-slate-900 dark:text-slate-100">{k.nama}</div>
+                                    <div className="text-xs text-slate-500 dark:text-slate-400">
                                       {k.nik} · {k.jabatan} ·{' '}
-                                      <strong className="font-semibold text-slate-700">
+                                      <strong className="font-semibold text-slate-700 dark:text-slate-200">
                                         {k.divisi || k.divisiTerakhir}
                                       </strong>
                                     </div>
                                     {latestRw?.divisiSebelumnya &&
                                       latestRw.divisiSebelumnya !== latestRw.divisiBaru && (
-                                        <div className="text-[11px] text-emerald-700 font-medium mt-0.5">
+                                        <div className="text-[11px] text-emerald-700 dark:text-emerald-300 font-medium mt-0.5">
                                           Upgrade divisi: {latestRw.divisiSebelumnya} →{' '}
                                           <strong>{latestRw.divisiBaru}</strong>
                                         </div>
                                       )}
                                     {(k.totalTitipHasilPanen || 0) > 0 && (
-                                      <div className="text-[11px] text-purple-800 font-mono tabular-nums mt-0.5">
+                                      <div className="text-[11px] text-purple-800 dark:text-purple-300 font-mono tabular-nums mt-0.5">
                                         Titip Panen Mitra: {formatRupiah(k.totalTitipHasilPanen || 0)}
                                       </div>
                                     )}
@@ -1927,16 +1945,16 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                                   </div>
                                 </div>
                               </td>
-                              <td className="py-3.5 px-3 text-right font-mono text-slate-700 tabular-nums whitespace-nowrap">
+                              <td className="py-3.5 px-3 text-right font-mono text-slate-700 dark:text-slate-200 tabular-nums whitespace-nowrap">
                                 {k.totalHariKerja} Hari
                               </td>
                               <td className="py-3.5 px-4 text-right font-mono tabular-nums whitespace-nowrap">
                                 {totalGajiKumulatif > 0 ? (
                                   <>
-                                    <div className="font-bold text-slate-900">
+                                    <div className="font-bold text-slate-900 dark:text-slate-100">
                                       {formatRupiah(totalGajiKumulatif)}
                                     </div>
-                                    <div className="text-[11px] text-slate-500">
+                                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
                                       Sudah cair: {formatRupiahSingkat(gajiCair)}
                                     </div>
                                   </>
@@ -1944,18 +1962,18 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                                   <span className="text-slate-400">Rp 0</span>
                                 )}
                               </td>
-                              <td className="py-3.5 px-4 text-right font-mono font-bold text-emerald-700 tabular-nums whitespace-nowrap">
+                              <td className="py-3.5 px-4 text-right font-mono font-bold text-emerald-700 dark:text-emerald-300 tabular-nums whitespace-nowrap">
                                 {k.totalUpahBelumDibayar > 0
                                   ? formatRupiah(k.totalUpahBelumDibayar)
                                   : 'Rp 0'}
                               </td>
-                              <td className="py-3.5 px-4 text-right font-mono tabular-nums whitespace-nowrap bg-amber-50/30">
+                              <td className="py-3.5 px-4 text-right font-mono tabular-nums whitespace-nowrap bg-amber-50/30 dark:bg-amber-950/40">
                                 {k.totalBonKaryawan > 0 ? (
                                   <>
-                                    <div className="font-bold text-amber-800">
+                                    <div className="font-bold text-amber-800 dark:text-amber-300">
                                       {formatRupiah(k.totalBonKaryawan)}
                                     </div>
-                                    <div className="text-[11px] text-amber-700/80">
+                                    <div className="text-[11px] text-amber-700/80 dark:text-amber-300">
                                       {k.totalKasbonUang > 0
                                         ? `Uang ${formatRupiahSingkat(k.totalKasbonUang)}`
                                         : ''}
@@ -1975,9 +1993,9 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                                 <div
                                   className={`font-mono font-bold tabular-nums ${
                                     k.saldoBersih > 0
-                                      ? 'text-emerald-700'
+                                      ? 'text-emerald-700 dark:text-emerald-300'
                                       : k.saldoBersih < 0
-                                      ? 'text-amber-700'
+                                      ? 'text-amber-700 dark:text-amber-300'
                                       : 'text-slate-400'
                                   }`}
                                 >
@@ -1985,7 +2003,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                                     ? 'Impas'
                                     : formatRupiah(Math.abs(k.saldoBersih))}
                                 </div>
-                                <div className="text-[11px] text-slate-500">
+                                <div className="text-[11px] text-slate-500 dark:text-slate-400">
                                   {k.posisiStatus === 'PERUSAHAAN_BERHUTANG_UPAH'
                                     ? 'Hak Gaji Karyawan'
                                     : k.posisiStatus === 'KARYAWAN_BERHUTANG_BON'
@@ -1998,7 +2016,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => openProfilKaryawanModalById(k.id)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-900 hover:text-white text-slate-800 text-xs font-semibold transition-colors cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-900 hover:text-white text-slate-800 dark:text-slate-100 text-xs font-semibold transition-colors cursor-pointer"
                                   >
                                     <UserCog className="w-3.5 h-3.5" />
                                     <span>Profil</span>
@@ -2008,7 +2026,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                                       type="button"
                                       disabled={isLoadingStmt}
                                       onClick={() => void handleOpenStatement(k.idMitraTerkait)}
-                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-700 hover:text-white text-slate-800 text-xs font-semibold transition-colors cursor-pointer"
+                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-emerald-700 hover:text-white text-slate-800 dark:text-slate-100 text-xs font-semibold transition-colors cursor-pointer"
                                     >
                                       <span>{isLoadingStmt ? 'Memuat...' : 'Buku Piutang'}</span>
                                       <ArrowUpRight className="w-3.5 h-3.5" />
@@ -2028,29 +2046,29 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
 
             {/* SUB-VIEW 3: RIWAYAT SLIP GAJI & PENCAIRAN UPAH */}
             {karyawanSubView === 'SLIP_GAJI' && (
-              <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-                <div className="px-5 py-4 border-b border-slate-100">
-                  <h2 className="text-sm sm:text-base font-bold text-slate-900">
+              <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl overflow-hidden">
+                <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+                  <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
                     Riwayat Pembayaran Gaji &amp; Bukti Potong Kasbon ({filteredSlipGajiItems.length} Slip)
                   </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     Daftar pencairan upah/gaji karyawan yang telah dibayarkan oleh kasir beserta rincian pemotongan bon
                   </p>
                 </div>
 
                 {loadingKaryawan && penggajianList.length === 0 ? (
-                  <div className="p-8 text-center text-xs text-slate-500">
+                  <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
                     Memuat riwayat pembayaran gaji...
                   </div>
                 ) : filteredSlipGajiItems.length === 0 ? (
-                  <div className="p-8 text-center text-xs text-slate-500">
+                  <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
                     Belum ada riwayat slip gaji yang sesuai filter.
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse text-xs sm:text-sm">
                       <thead>
-                        <tr className="border-b border-slate-100 bg-slate-50/70 text-slate-500 text-xs">
+                        <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 text-xs">
                           <th className="py-3 px-5 font-semibold">Tanggal &amp; No. Slip</th>
                           <th className="py-3 px-4 font-semibold">Karyawan &amp; Periode</th>
                           <th className="py-3 px-4 font-semibold text-right">Gaji Kotor</th>
@@ -2059,35 +2077,35 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                           <th className="py-3 px-5 font-semibold text-right">Slip Resmi</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                         {filteredSlipGajiItems.slice(0, 100).map((slip) => (
-                          <tr key={slip.id} className="hover:bg-slate-50/70">
+                          <tr key={slip.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/80">
                             <td className="py-3.5 px-5 whitespace-nowrap">
-                              <div className="font-mono font-semibold text-slate-900">{slip.tanggal}</div>
+                              <div className="font-mono font-semibold text-slate-900 dark:text-slate-100">{slip.tanggal}</div>
                               <div className="font-mono text-xs text-slate-400">
                                 {slip.slipNomor} · {slip.rekeningSumber}
                               </div>
                             </td>
                             <td className="py-3.5 px-4">
-                              <div className="font-semibold text-slate-900">{slip.namaKaryawan}</div>
-                              <div className="text-xs text-slate-500">
+                              <div className="font-semibold text-slate-900 dark:text-slate-100">{slip.namaKaryawan}</div>
+                              <div className="text-xs text-slate-500 dark:text-slate-400">
                                 {slip.divisi} · {slip.periodeBulan}
                               </div>
                             </td>
-                            <td className="py-3.5 px-4 text-right font-mono text-slate-800 tabular-nums whitespace-nowrap">
+                            <td className="py-3.5 px-4 text-right font-mono text-slate-800 dark:text-slate-100 tabular-nums whitespace-nowrap">
                               {formatRupiah(slip.totalGajiKotor)}
                             </td>
-                            <td className="py-3.5 px-4 text-right font-mono text-rose-700 tabular-nums whitespace-nowrap">
+                            <td className="py-3.5 px-4 text-right font-mono text-rose-700 dark:text-rose-300 tabular-nums whitespace-nowrap">
                               {slip.potonganKasbon > 0 ? `−${formatRupiah(slip.potonganKasbon)}` : '-'}
                             </td>
-                            <td className="py-3.5 px-4 text-right font-mono font-bold text-emerald-700 tabular-nums whitespace-nowrap">
+                            <td className="py-3.5 px-4 text-right font-mono font-bold text-emerald-700 dark:text-emerald-300 tabular-nums whitespace-nowrap">
                               {formatRupiah(slip.gajiBersihDibayar)}
                             </td>
                             <td className="py-3.5 px-5 text-right whitespace-nowrap">
                               <button
                                 type="button"
                                 onClick={() => setActiveSlip(slip)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-700 hover:text-white text-slate-800 text-xs font-semibold transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-emerald-700 hover:text-white text-slate-800 dark:text-slate-100 text-xs font-semibold transition-colors cursor-pointer"
                               >
                                 <Printer className="w-3.5 h-3.5" />
                                 <span>Lihat Slip</span>
@@ -2107,11 +2125,11 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
         {/* TAB 4: REKENING KORAN MITRA (READ-ONLY + DOWNLOAD PDF) */}
         {activeTab === 'mitra' && (
           <div className="space-y-5">
-            <section className="bg-white border border-slate-200 rounded-2xl p-5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pb-5 border-b border-slate-100">
+            <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pb-5 border-b border-slate-100 dark:border-slate-800">
                 <div>
-                  <div className="text-xs text-slate-500">1. Piutang (Mitra Berhutang)</div>
-                  <div className="font-mono text-xl font-bold text-amber-700 tabular-nums mt-0.5">
+                  <div className="text-xs text-slate-500 dark:text-slate-400">1. Piutang (Mitra Berhutang)</div>
+                  <div className="font-mono text-xl font-bold text-amber-700 dark:text-amber-300 tabular-nums mt-0.5">
                     {formatRupiah(
                       rekapMitra?.totalPiutangAktifGlobal ??
                         rekapMitra?.totalPiutangAktifMitra ??
@@ -2127,8 +2145,8 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                   </div>
                 </div>
                 <div className="sm:border-l sm:border-slate-100 sm:pl-4">
-                  <div className="text-xs text-slate-500">2. Hutang (PT Berhutang)</div>
-                  <div className="font-mono text-xl font-bold text-purple-800 tabular-nums mt-0.5">
+                  <div className="text-xs text-slate-500 dark:text-slate-400">2. Hutang (PT Berhutang)</div>
+                  <div className="font-mono text-xl font-bold text-purple-800 dark:text-purple-300 tabular-nums mt-0.5">
                     {formatRupiah(
                       rekapMitra?.totalNotaSupplierRekeningMitra ??
                         rekapMitra?.totalHutangPerusahaanKeMitra ??
@@ -2140,7 +2158,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                   </div>
                 </div>
                 <div className="lg:border-l lg:border-slate-100 lg:pl-4">
-                  <div className="text-xs text-slate-500">Total Rekening Mitra / Nota Supplier</div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">Total Rekening Mitra / Nota Supplier</div>
                   {(() => {
                     const totalPiutangAktif =
                       rekapMitra?.totalPiutangAktifGlobal ??
@@ -2161,7 +2179,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                       <>
                         <div
                           className={`font-mono text-xl font-bold tabular-nums mt-0.5 ${
-                            totalRekeningMitra >= 0 ? 'text-emerald-700' : 'text-purple-800'
+                            totalRekeningMitra >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-purple-800 dark:text-purple-300'
                           }`}
                         >
                           {totalRekeningMitra < 0
@@ -2176,10 +2194,10 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                   })()}
                 </div>
                 <div className="sm:border-l sm:border-slate-100 sm:pl-4">
-                  <div className="text-xs text-rose-700 font-semibold">
+                  <div className="text-xs text-rose-700 dark:text-rose-300 font-semibold">
                     3. Ngunci (Uang Tak Kembali)
                   </div>
-                  <div className="font-mono text-xl font-bold text-rose-700 tabular-nums mt-0.5">
+                  <div className="font-mono text-xl font-bold text-rose-700 dark:text-rose-300 tabular-nums mt-0.5">
                     {formatRupiah(rekapMitra?.totalNominalNotaNgunci || 0)}
                   </div>
                   <div className="text-[11px] text-slate-400">
@@ -2199,18 +2217,18 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                       value={mitraSearch}
                       onChange={(e) => setMitraSearch(e.target.value)}
                       placeholder="Cari nama mitra, role, nomor HP, kode, atau alamat..."
-                      className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                      className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600"
                     />
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-xl self-start sm:self-auto">
+                  <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl self-start sm:self-auto">
                     <button
                       type="button"
                       onClick={() => setMitraFilter('ALL')}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                         mitraFilter === 'ALL'
-                          ? 'bg-white text-slate-900 shadow-2xs'
-                          : 'text-slate-600 hover:text-slate-900'
+                          ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xs'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                       }`}
                     >
                       Semua ({rekapMitra?.items.length || 0})
@@ -2220,8 +2238,8 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                       onClick={() => setMitraFilter('BON')}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                         mitraFilter === 'BON'
-                          ? 'bg-white text-amber-800 shadow-2xs'
-                          : 'text-slate-600 hover:text-slate-900'
+                          ? 'bg-white dark:bg-slate-900 text-amber-800 dark:text-amber-300 shadow-2xs'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                       }`}
                     >
                       1. Piutang ({rekapMitra?.mitraPiutangAktifCount ?? rekapMitra?.mitraDenganBonCount ?? 0})
@@ -2231,8 +2249,8 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                       onClick={() => setMitraFilter('TITIP')}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                         mitraFilter === 'TITIP'
-                          ? 'bg-white text-purple-800 shadow-2xs'
-                          : 'text-slate-600 hover:text-slate-900'
+                          ? 'bg-white dark:bg-slate-900 text-purple-800 dark:text-purple-300 shadow-2xs'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                       }`}
                     >
                       2. Hutang / Titip ({rekapMitra?.mitraDenganHutangTitipCount || 0})
@@ -2243,7 +2261,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                         mitraFilter === 'NGUNCI'
                           ? 'bg-rose-700 text-white shadow-2xs'
-                          : 'text-rose-700 hover:text-rose-900'
+                          : 'text-rose-700 dark:text-rose-300 hover:text-rose-900 dark:hover:text-rose-300'
                       }`}
                     >
                       3. Ngunci ({rekapMitra?.mitraNotaNgunciCount || 0})
@@ -2254,44 +2272,44 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                 {/* Ringkasan Cepat Piutang Aktif vs Nominal Nota Ngunci vs Saldo Titip */}
                 {rekapMitra && (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-                    <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                    <div className="rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50/70 dark:bg-amber-950/40 px-3.5 py-2.5 flex items-center justify-between gap-2">
                       <div>
-                        <div className="text-[11px] font-semibold text-amber-800">
+                        <div className="text-[11px] font-semibold text-amber-800 dark:text-amber-300">
                           Sisa Bon Aktif ke PT
                         </div>
-                        <div className="text-[10px] text-amber-700/80">
+                        <div className="text-[10px] text-amber-700/80 dark:text-amber-300">
                           {rekapMitra.mitraPiutangAktifCount ?? rekapMitra.mitraDenganBonCount ?? 0} mitra piutang aktif
                         </div>
                       </div>
-                      <div className="font-mono font-bold text-sm text-amber-900 tabular-nums">
+                      <div className="font-mono font-bold text-sm text-amber-900 dark:text-amber-200 tabular-nums">
                         {formatRupiah(rekapMitra.totalPiutangAktifMitra ?? rekapMitra.totalBonMitra ?? 0)}
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-rose-200 bg-rose-50/80 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                    <div className="rounded-xl border border-rose-200 dark:border-rose-800/70 bg-rose-50/80 dark:bg-rose-950/40 px-3.5 py-2.5 flex items-center justify-between gap-2">
                       <div>
-                        <div className="text-[11px] font-bold text-rose-800">
+                        <div className="text-[11px] font-bold text-rose-800 dark:text-rose-300">
                           Total Nominal Nota Ngunci
                         </div>
-                        <div className="text-[10px] text-rose-700/80">
+                        <div className="text-[10px] text-rose-700/80 dark:text-rose-300">
                           {rekapMitra.mitraNotaNgunciCount || 0} mitra dengan nota ngunci
                         </div>
                       </div>
-                      <div className="font-mono font-bold text-sm text-rose-800 tabular-nums">
+                      <div className="font-mono font-bold text-sm text-rose-800 dark:text-rose-300 tabular-nums">
                         {formatRupiah(rekapMitra.totalNominalNotaNgunci || 0)}
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-purple-200 bg-purple-50/70 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                    <div className="rounded-xl border border-purple-200 dark:border-purple-800/70 bg-purple-50/70 dark:bg-purple-950/40 px-3.5 py-2.5 flex items-center justify-between gap-2">
                       <div>
-                        <div className="text-[11px] font-semibold text-purple-800">
+                        <div className="text-[11px] font-semibold text-purple-800 dark:text-purple-300">
                           Total Saldo Titip di PT
                         </div>
-                        <div className="text-[10px] text-purple-700/80">
+                        <div className="text-[10px] text-purple-700/80 dark:text-purple-300">
                           {rekapMitra.mitraDenganHutangTitipCount || 0} mitra titip/hutang PT
                         </div>
                       </div>
-                      <div className="font-mono font-bold text-sm text-purple-900 tabular-nums">
+                      <div className="font-mono font-bold text-sm text-purple-900 dark:text-purple-200 tabular-nums">
                         {formatRupiah(rekapMitra.totalHutangPerusahaanKeMitra || 0)}
                       </div>
                     </div>
@@ -2306,7 +2324,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                     className={`px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${
                       mitraRoleFilter === 'ALL'
                         ? 'bg-slate-900 text-white'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                     }`}
                   >
                     Semua Role ({rekapMitra?.items.length || 0})
@@ -2319,7 +2337,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                       className={`px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${
                         mitraRoleFilter === r.value
                           ? 'bg-emerald-700 text-white'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                       }`}
                     >
                       {r.label} ({mitraRoleCounts[r.value] || 0})
@@ -2329,13 +2347,13 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
               </div>
             </section>
 
-            <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+            <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl overflow-hidden">
               {loadingMitra && !rekapMitra ? (
-                <div className="p-8 text-center text-xs text-slate-500">
+                <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
                   Memuat buku besar mitra...
                 </div>
               ) : filteredMitraItems.length === 0 ? (
-                <div className="p-8 text-center text-xs text-slate-500">
+                <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
                   Tidak ada mitra yang sesuai dengan pencarian atau filter role.
                 </div>
               ) : (
@@ -2343,17 +2361,17 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse text-xs sm:text-sm">
                       <thead>
-                        <tr className="border-b border-slate-100 bg-slate-50/70 text-slate-500 text-xs">
+                        <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 text-xs">
                           <th className="py-3 px-5 font-semibold">Nama &amp; Role Mitra</th>
                           <th className="py-3 px-4 font-semibold text-right">Sisa Bon ke PT</th>
-                          <th className="py-3 px-4 font-bold text-right text-rose-700 bg-rose-50/50">
+                          <th className="py-3 px-4 font-bold text-right text-rose-700 dark:text-rose-300 bg-rose-50/50 dark:bg-rose-950/40">
                             Nominal Nota Ngunci
                           </th>
                           <th className="py-3 px-4 font-semibold text-right">Saldo Titip di PT</th>
                           <th className="py-3 px-5 font-semibold text-right">Rekening Koran</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                         {displayedMitraItems.map((m) => {
                           const bonBersih = m.sisaBonBersih ?? m.totalBonMitra;
                           const titipBersih = m.sisaTitipanBersih ?? m.totalHutangTitipPanen;
@@ -2363,7 +2381,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                             isKaryawan: m.isKaryawan,
                           });
                           return (
-                            <tr key={m.id} className="hover:bg-slate-50/70">
+                            <tr key={m.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/80">
                               <td className="py-3.5 px-5">
                                 <div className="flex items-center gap-3">
                                   <KaryawanAvatar
@@ -2384,27 +2402,27 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                                   />
                                   <div>
                                     <div className="flex items-center flex-wrap gap-1.5">
-                                      <span className="font-semibold text-slate-900">{m.nama}</span>
+                                      <span className="font-semibold text-slate-900 dark:text-slate-100">{m.nama}</span>
                                       {(m.isNotaNgunci || (m.nominalNotaNgunci || 0) > 0) && (
-                                        <span className="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded">
+                                        <span className="text-[10px] font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 px-1.5 py-0.5 rounded">
                                           NOTA NGUNCI
                                         </span>
                                       )}
                                     </div>
-                                    <div className="text-xs text-slate-500">
+                                    <div className="text-xs text-slate-500 dark:text-slate-400">
                                       {m.kode} ·{' '}
-                                      <strong className="font-semibold text-slate-700">{roleLabel}</strong>
+                                      <strong className="font-semibold text-slate-700 dark:text-slate-200">{roleLabel}</strong>
                                       {m.divisiKaryawan ? ` · ${m.divisiKaryawan}` : ''}
                                       {m.telepon && m.telepon !== '-' ? ` · HP: ${m.telepon}` : ''}
                                       {m.alamat && m.alamat !== '-' ? ` · ${m.alamat}` : ''}
                                     </div>
                                     {m.catatanNgunci && (m.isNotaNgunci || (m.nominalNotaNgunci || 0) > 0) && (
-                                      <div className="text-[11px] text-rose-700 mt-0.5">
+                                      <div className="text-[11px] text-rose-700 dark:text-rose-300 mt-0.5">
                                         Kronologi Ngunci: {m.catatanNgunci}
                                       </div>
                                     )}
                                     {((m.totalGajiSudahDibayar || 0) > 0 || (m.totalUpahBelumDibayar || 0) > 0) && (
-                                      <div className="text-[11px] text-emerald-700 font-mono tabular-nums mt-0.5">
+                                      <div className="text-[11px] text-emerald-700 dark:text-emerald-300 font-mono tabular-nums mt-0.5">
                                         {(m.totalUpahBelumDibayar || 0) > 0
                                           ? `Upah Belum Cair: ${formatRupiah(m.totalUpahBelumDibayar || 0)}`
                                           : ''}
@@ -2419,37 +2437,37 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                                   </div>
                                 </div>
                               </td>
-                              <td className="py-3.5 px-4 text-right font-mono font-bold tabular-nums text-amber-700 whitespace-nowrap">
+                              <td className="py-3.5 px-4 text-right font-mono font-bold tabular-nums text-amber-700 dark:text-amber-300 whitespace-nowrap">
                                 {bonBersih > 0 ? (
-                                  <div className="text-amber-700">{formatRupiah(bonBersih)}</div>
+                                  <div className="text-amber-700 dark:text-amber-300">{formatRupiah(bonBersih)}</div>
                                 ) : (
                                   '-'
                                 )}
                               </td>
-                              <td className="py-3.5 px-4 text-right font-mono font-bold tabular-nums whitespace-nowrap bg-rose-50/30">
+                              <td className="py-3.5 px-4 text-right font-mono font-bold tabular-nums whitespace-nowrap bg-rose-50/30 dark:bg-rose-950/40">
                                 {(m.nominalNotaNgunci || 0) > 0 ? (
                                   <div>
-                                    <div className="text-rose-700">
+                                    <div className="text-rose-700 dark:text-rose-300">
                                       {formatRupiah(m.nominalNotaNgunci || 0)}
                                     </div>
-                                    <div className="text-[10px] font-semibold text-rose-600">
+                                    <div className="text-[10px] font-semibold text-rose-600 dark:text-rose-400">
                                       {m.jumlahNotaNgunci || 1} nota ngunci
                                     </div>
                                   </div>
                                 ) : m.isNotaNgunci ? (
-                                  <span className="text-[11px] font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded">
+                                  <span className="text-[11px] font-bold text-rose-700 dark:text-rose-300 bg-rose-100 dark:bg-rose-900/40 px-2 py-0.5 rounded">
                                     Status Ngunci
                                   </span>
                                 ) : (
                                   <span className="text-slate-300">-</span>
                                 )}
                               </td>
-                              <td className="py-3.5 px-4 text-right font-mono font-bold tabular-nums text-purple-800 whitespace-nowrap">
+                              <td className="py-3.5 px-4 text-right font-mono font-bold tabular-nums text-purple-800 dark:text-purple-300 whitespace-nowrap">
                                 {titipBersih > 0 ? (
                                   <div>
                                     <div>{formatRupiah(titipBersih)}</div>
                                     {(m.totalTitipPanenMurni || 0) > 0 && (m.totalUpahBelumDibayar || 0) > 0 && (
-                                      <div className="text-[10px] font-normal text-slate-500">
+                                      <div className="text-[10px] font-normal text-slate-500 dark:text-slate-400">
                                         Panen {formatRupiah(m.totalTitipPanenMurni || 0)} + Upah {formatRupiah(m.totalUpahBelumDibayar || 0)}
                                       </div>
                                     )}
@@ -2463,7 +2481,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                                   type="button"
                                   disabled={isLoadingThis}
                                   onClick={() => void handleOpenStatement(m.id)}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-700 hover:text-white text-slate-800 text-xs font-semibold transition-colors cursor-pointer"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-emerald-700 hover:text-white text-slate-800 dark:text-slate-100 text-xs font-semibold transition-colors cursor-pointer"
                                 >
                                   <span>{isLoadingThis ? 'Memuat...' : 'Buka & PDF'}</span>
                                   <ArrowUpRight className="w-3.5 h-3.5" />
@@ -2477,7 +2495,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                   </div>
 
                   {filteredMitraItems.length > mitraVisibleLimit && (
-                    <div className="px-5 py-3.5 bg-slate-50/70 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                    <div className="px-5 py-3.5 bg-slate-50/70 dark:bg-slate-800/60 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
                       <span>
                         Menampilkan <strong>{displayedMitraItems.length}</strong> dari{' '}
                         <strong>{filteredMitraItems.length}</strong> mitra
@@ -2486,7 +2504,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                         <button
                           type="button"
                           onClick={() => setMitraVisibleLimit((prev) => prev + 60)}
-                          className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 font-semibold text-slate-800 cursor-pointer"
+                          className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 font-semibold text-slate-800 dark:text-slate-100 cursor-pointer"
                         >
                           Tampilkan +60 Mitra
                         </button>

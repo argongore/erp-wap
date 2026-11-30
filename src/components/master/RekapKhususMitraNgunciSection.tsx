@@ -150,13 +150,13 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
   return (
     <div className="space-y-5">
       {/* Header & Filter Bar */}
-      <div className="bg-white border border-zinc-200 rounded-xl p-4 sm:p-5 space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-zinc-100">
+      <div className="bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-700/80 rounded-xl p-4 sm:p-5 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-zinc-100 dark:border-slate-800">
           <div>
-            <h2 className="text-base font-bold text-zinc-900 tracking-tight">
+            <h2 className="text-base font-bold text-zinc-900 dark:text-slate-100 tracking-tight">
               2. Rekap Mitra &amp; Total Rekening Mitra / Nota Supplier
             </h2>
-            <p className="text-xs text-zinc-500 mt-0.5 leading-relaxed">
+            <p className="text-xs text-zinc-500 dark:text-slate-400 mt-0.5 leading-relaxed">
               <strong>Nota Aktif</strong> adalah nota yang masih berjalan baik <strong>1. Piutang (Mitra Berhutang)</strong> maupun <strong>2. Hutang (PT Berhutang: Uang Titip &amp; HB Titip)</strong>. Rumus Total Rekening Mitra / Nota Supplier hanya mengurangkan Jumlah Piutang dengan Jumlah Hutang <strong>tanpa melibatkan 3. Ngunci</strong>.
             </p>
           </div>
@@ -189,10 +189,10 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
                   onPrintThermalList(filteredRows, label, mode);
                 }}
                 disabled={filteredRows.length === 0}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-amber-950 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-lg transition-colors cursor-pointer disabled:opacity-45"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-amber-950 dark:text-amber-200 bg-amber-100 dark:bg-amber-900/40 hover:bg-amber-200 dark:hover:bg-amber-800/60 border border-amber-300 dark:border-amber-700/80 rounded-lg transition-colors cursor-pointer disabled:opacity-45"
                 title="Cetak daftar Piutang / Hutang Mitra sesuai filter ke printer thermal 80mm / 58mm"
               >
-                <Printer className="w-3.5 h-3.5 text-amber-800" />
+                <Printer className="w-3.5 h-3.5 text-amber-800 dark:text-amber-300" />
                 <span>Cetak Thermal</span>
               </button>
             )}
@@ -214,10 +214,10 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
                       : 'ALL_ACTIVE';
                   onOpenCetakList(preset);
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-zinc-900 bg-zinc-100 hover:bg-zinc-200 border border-zinc-300 rounded-lg transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-zinc-900 dark:text-slate-100 bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-200 dark:hover:bg-slate-700 border border-zinc-300 dark:border-slate-700 rounded-lg transition-colors cursor-pointer"
                 title="Cetak atau Download PDF List Mitra sesuai filter Hutang / Piutang / Ngunci"
               >
-                <Printer className="w-3.5 h-3.5 text-sky-700" />
+                <Printer className="w-3.5 h-3.5 text-sky-700 dark:text-sky-300" />
                 <span>Cetak / PDF List Mitra</span>
               </button>
             )}
@@ -274,7 +274,7 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
                       : tab.id === 'NOTA_AKTIF'
                       ? 'bg-emerald-800 text-white'
                       : 'bg-zinc-900 text-white'
-                    : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+                    : 'bg-zinc-100 dark:bg-slate-800 text-zinc-600 dark:text-slate-300 hover:bg-zinc-200 dark:hover:bg-slate-700'
                 }`}
               >
                 {tab.label}
@@ -289,17 +289,17 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
               placeholder="Cari nama, alamat, nomor HP, kode..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-zinc-300 rounded-lg focus:ring-1 focus:ring-zinc-900 text-zinc-800"
+              className="w-full pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-zinc-900 text-zinc-800 dark:text-slate-100"
             />
           </div>
         </div>
       </div>
 
       {/* Main Rekap Mitra Table */}
-      <div className="bg-white rounded-xl border border-zinc-200 overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left border-collapse">
-            <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-600 font-semibold uppercase tracking-wider text-[10px]">
+            <thead className="bg-zinc-50 dark:bg-slate-800/60 border-b border-zinc-200 dark:border-slate-700/80 text-zinc-600 dark:text-slate-300 font-semibold uppercase tracking-wider text-[10px]">
               <tr>
                 <th className="py-3 px-3 w-10 text-center">NO</th>
                 <th className="py-3 px-3">STATUS NOTA</th>
@@ -308,29 +308,29 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
                 <th className="py-3 px-3">NOMOR HP</th>
                 <th className="py-3 px-4 text-right">
                   1. PIUTANG (MITRA BERHUTANG)
-                  <div className="text-[9px] font-normal text-amber-700 normal-case">
+                  <div className="text-[9px] font-normal text-amber-700 dark:text-amber-300 normal-case">
                     (Piutang Aktif Berjalan)
                   </div>
                 </th>
                 <th className="py-3 px-4 text-right">
                   2. HUTANG (PT BERHUTANG)
-                  <div className="text-[9px] font-normal text-purple-700 normal-case">
+                  <div className="text-[9px] font-normal text-purple-700 dark:text-purple-300 normal-case">
                     (Uang Titip + HB Titip + Supplier)
                   </div>
                 </th>
                 <th className="py-3 px-4 text-right">
                   REKENING MITRA / NOTA SUPPLIER
-                  <div className="text-[9px] font-normal text-emerald-700 normal-case">
+                  <div className="text-[9px] font-normal text-emerald-700 dark:text-emerald-300 normal-case">
                     (Piutang − Hutang, Tanpa Ngunci)
                   </div>
                 </th>
                 <th className="py-3 px-3 text-center">AKSI NOTA</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100 text-zinc-800">
+            <tbody className="divide-y divide-zinc-100 dark:divide-slate-800 text-zinc-800 dark:text-slate-100">
               {filteredRows.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-10 text-center text-zinc-500">
+                  <td colSpan={9} className="py-10 text-center text-zinc-500 dark:text-slate-400">
                     Tidak ada data mitra yang sesuai dengan filter atau pencarian.
                   </td>
                 </tr>
@@ -351,8 +351,8 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
                   return (
                     <tr
                       key={m.id}
-                      className={`hover:bg-zinc-50/80 transition-colors ${
-                        isNgunci && !isNotaAktif ? 'bg-rose-50/30' : ''
+                      className={`hover:bg-zinc-50/80 dark:hover:bg-slate-800/80 transition-colors ${
+                        isNgunci && !isNotaAktif ? 'bg-rose-50/30 dark:bg-rose-950/40' : ''
                       }`}
                     >
                       <td className="py-3 px-3 text-center font-mono text-zinc-400 tabular-nums">
@@ -372,43 +372,43 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
                           return (
                             <div className="space-y-0.5">
                               {pBanding > hutangSupplier ? (
-                                <div className="text-xs font-extrabold uppercase tracking-wide text-amber-800">
+                                <div className="text-xs font-extrabold uppercase tracking-wide text-amber-800 dark:text-amber-300">
                                   PIUTANG
-                                  <span className="block text-[10px] font-normal text-zinc-500 normal-case">
+                                  <span className="block text-[10px] font-normal text-zinc-500 dark:text-slate-400 normal-case">
                                     {adaDuaSisi ? 'Piutang > Hutang' : '1. Mitra Berhutang'}
                                   </span>
                                 </div>
                               ) : hutangSupplier > pBanding ? (
-                                <div className="text-xs font-extrabold uppercase tracking-wide text-purple-800">
+                                <div className="text-xs font-extrabold uppercase tracking-wide text-purple-800 dark:text-purple-300">
                                   HUTANG
-                                  <span className="block text-[10px] font-normal text-zinc-500 normal-case">
+                                  <span className="block text-[10px] font-normal text-zinc-500 dark:text-slate-400 normal-case">
                                     {adaDuaSisi ? 'Hutang > Piutang' : '2. PT Berhutang (Titip)'}
                                   </span>
                                 </div>
                               ) : pBanding > 0 && hutangSupplier > 0 ? (
-                                <div className="text-xs font-extrabold uppercase tracking-wide text-sky-800">
+                                <div className="text-xs font-extrabold uppercase tracking-wide text-sky-800 dark:text-sky-300">
                                   SEIMBANG
-                                  <span className="block text-[10px] font-normal text-zinc-500 normal-case">
+                                  <span className="block text-[10px] font-normal text-zinc-500 dark:text-slate-400 normal-case">
                                     Piutang = Hutang
                                   </span>
                                 </div>
                               ) : isNgunci ? (
-                                <div className="text-xs font-extrabold uppercase tracking-wide text-rose-800 flex items-center gap-1">
-                                  <Lock className="w-3 h-3 text-rose-700 shrink-0" />
+                                <div className="text-xs font-extrabold uppercase tracking-wide text-rose-800 dark:text-rose-300 flex items-center gap-1">
+                                  <Lock className="w-3 h-3 text-rose-700 dark:text-rose-300 shrink-0" />
                                   <span>NGUNCI</span>
                                 </div>
                               ) : (
-                                <span className="text-xs font-bold uppercase tracking-wide text-emerald-800">
+                                <span className="text-xs font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">
                                   LUNAS
                                 </span>
                               )}
                               {adaDuaSisi && (
-                                <div className="text-[10px] font-semibold text-indigo-700">
+                                <div className="text-[10px] font-semibold text-indigo-700 dark:text-indigo-300">
                                   Ada Piutang &amp; Hutang
                                 </div>
                               )}
                               {isNgunci && isNotaAktif && (
-                                <div className="text-[10px] text-rose-700 font-mono tabular-nums">
+                                <div className="text-[10px] text-rose-700 dark:text-rose-300 font-mono tabular-nums">
                                   + Ngunci: {formatRupiah(nominalNgunci)}
                                 </div>
                               )}
@@ -436,14 +436,14 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
                             }
                           />
                           <div>
-                            <div className="font-bold text-zinc-900 text-xs sm:text-sm">
+                            <div className="font-bold text-zinc-900 dark:text-slate-100 text-xs sm:text-sm">
                               {m.nama}
                             </div>
-                            <div className="text-[10px] text-zinc-500">
+                            <div className="text-[10px] text-zinc-500 dark:text-slate-400">
                               <span className="font-mono">{m.kode}</span> · {roleLabel}
                             </div>
                             {isNgunci && m.catatanNgunci && (
-                              <div className="text-[10px] text-rose-700 mt-0.5 max-w-xs truncate" title={m.catatanNgunci}>
+                              <div className="text-[10px] text-rose-700 dark:text-rose-300 mt-0.5 max-w-xs truncate" title={m.catatanNgunci}>
                                 Ket: {m.catatanNgunci}
                               </div>
                             )}
@@ -452,14 +452,14 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
                       </td>
 
                       {/* Alamat */}
-                      <td className="py-3 px-4 text-zinc-700 max-w-xs">
+                      <td className="py-3 px-4 text-zinc-700 dark:text-slate-200 max-w-xs">
                         <div className="line-clamp-2 text-xs">
                           {m.alamat && m.alamat !== '-' ? m.alamat : '-'}
                         </div>
                       </td>
 
                       {/* Nomor HP */}
-                      <td className="py-3 px-3 font-mono text-zinc-700 whitespace-nowrap">
+                      <td className="py-3 px-3 font-mono text-zinc-700 dark:text-slate-200 whitespace-nowrap">
                         {m.telepon && m.telepon !== '-' ? m.telepon : '-'}
                       </td>
 
@@ -467,16 +467,16 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
                       <td className="py-3 px-4 text-right whitespace-nowrap">
                         {nominalAktif > 0 ? (
                           <div>
-                            <div className="font-mono font-bold text-sm text-amber-800 tabular-nums">
+                            <div className="font-mono font-bold text-sm text-amber-800 dark:text-amber-300 tabular-nums">
                               {formatRupiah(nominalAktif)}
                             </div>
-                            <div className="text-[10px] text-zinc-500">1. Piutang berjalan</div>
+                            <div className="text-[10px] text-zinc-500 dark:text-slate-400">1. Piutang berjalan</div>
                           </div>
                         ) : (
                           <span className="font-mono text-zinc-400">Rp 0</span>
                         )}
                         {nominalNgunci > 0 && (
-                          <div className="text-[10px] font-mono tabular-nums text-rose-700 mt-0.5">
+                          <div className="text-[10px] font-mono tabular-nums text-rose-700 dark:text-rose-300 mt-0.5">
                             3. Ngunci: {formatRupiah(nominalNgunci)}
                           </div>
                         )}
@@ -486,10 +486,10 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
                       <td className="py-3 px-4 text-right whitespace-nowrap">
                         {hutangSupplier > 0 ? (
                           <div>
-                            <div className="font-mono font-bold text-sm text-purple-800 tabular-nums">
+                            <div className="font-mono font-bold text-sm text-purple-800 dark:text-purple-300 tabular-nums">
                               {formatRupiah(hutangSupplier)}
                             </div>
-                            <div className="text-[10px] text-zinc-500">
+                            <div className="text-[10px] text-zinc-500 dark:text-slate-400">
                               {(m.totalTitipPanenMurni || 0) > 0 && (m.totalUpahBelumDibayar || 0) > 0
                                 ? `Titip/HB ${formatRupiah(m.totalTitipPanenMurni || 0)} · Upah ${formatRupiah(
                                     m.totalUpahBelumDibayar || 0
@@ -510,14 +510,14 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
                           <div>
                             <div
                               className={`font-mono font-bold text-sm tabular-nums ${
-                                rekeningIndividu > 0 ? 'text-emerald-800' : 'text-purple-800'
+                                rekeningIndividu > 0 ? 'text-emerald-800 dark:text-emerald-300' : 'text-purple-800 dark:text-purple-300'
                               }`}
                             >
                               {rekeningIndividu < 0
                                 ? `-${formatRupiah(Math.abs(rekeningIndividu))}`
                                 : formatRupiah(rekeningIndividu)}
                             </div>
-                            <div className="text-[10px] text-zinc-500">
+                            <div className="text-[10px] text-zinc-500 dark:text-slate-400">
                               {rekeningIndividu > 0
                                 ? 'Selisih piutang aktif'
                                 : 'Selisih hutang PT'}
@@ -557,8 +557,8 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
                               }
                               className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer ${
                                 isNgunci
-                                  ? 'bg-white hover:bg-emerald-50 text-emerald-800 border-emerald-300'
-                                  : 'bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-200'
+                                  ? 'bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700/80'
+                                  : 'bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800/70'
                               }`}
                               title={
                                 isNgunci
@@ -585,7 +585,7 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
                               type="button"
                               disabled={printingThermalMitraId === m.id}
                               onClick={() => onPrintThermalMitra(m.id, m.nama)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-amber-950 bg-amber-100 hover:bg-amber-200 border border-amber-300 transition-colors cursor-pointer disabled:opacity-50"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-amber-950 dark:text-amber-200 bg-amber-100 dark:bg-amber-900/40 hover:bg-amber-200 dark:hover:bg-amber-800/60 border border-amber-300 dark:border-amber-700/80 transition-colors cursor-pointer disabled:opacity-50"
                               title="Cetak rincian Piutang & Hutang mitra ini ke printer thermal 80mm / 58mm"
                             >
                               <Printer className="w-3 h-3" />
@@ -596,7 +596,7 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
                           <button
                             type="button"
                             onClick={() => onOpenStatement(m.id)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-zinc-800 bg-zinc-100 hover:bg-zinc-900 hover:text-white transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-zinc-800 dark:text-slate-100 bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-900 hover:text-white transition-colors cursor-pointer"
                           >
                             <FileText className="w-3 h-3" />
                             <span>Buku Nota</span>
@@ -609,18 +609,18 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
               )}
             </tbody>
             {filteredRows.length > 0 && (
-              <tfoot className="bg-zinc-50 border-t-2 border-zinc-300 text-xs font-bold">
+              <tfoot className="bg-zinc-50 dark:bg-slate-800/60 border-t-2 border-zinc-300 dark:border-slate-700 text-xs font-bold">
                 <tr>
-                  <td colSpan={5} className="py-3.5 px-4 text-right text-zinc-700 uppercase tracking-wider text-[11px]">
+                  <td colSpan={5} className="py-3.5 px-4 text-right text-zinc-700 dark:text-slate-200 uppercase tracking-wider text-[11px]">
                     Subtotal Baris Ditampilkan ({filteredRows.length} Mitra):
                   </td>
-                  <td className="py-3.5 px-4 text-right font-mono text-sm text-amber-900 tabular-nums whitespace-nowrap">
+                  <td className="py-3.5 px-4 text-right font-mono text-sm text-amber-900 dark:text-amber-200 tabular-nums whitespace-nowrap">
                     {formatRupiah(filteredSumPiutangAktif)}
                   </td>
-                  <td className="py-3.5 px-4 text-right font-mono text-sm text-purple-900 tabular-nums whitespace-nowrap">
+                  <td className="py-3.5 px-4 text-right font-mono text-sm text-purple-900 dark:text-purple-200 tabular-nums whitespace-nowrap">
                     {formatRupiah(filteredSumHutangPt)}
                   </td>
-                  <td className="py-3.5 px-4 text-right font-mono text-sm text-emerald-900 tabular-nums whitespace-nowrap">
+                  <td className="py-3.5 px-4 text-right font-mono text-sm text-emerald-900 dark:text-emerald-200 tabular-nums whitespace-nowrap">
                     {filteredSumSelisihRekening < 0
                       ? `-${formatRupiah(Math.abs(filteredSumSelisihRekening))}`
                       : formatRupiah(filteredSumSelisihRekening)}
@@ -779,17 +779,17 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
   return (
     <div className="space-y-5">
       {/* Executive Summary Banner: Nominal Uang Tidak Bisa Kembali */}
-      <div className="bg-white border border-rose-200 rounded-2xl p-5 sm:p-6 space-y-5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-zinc-100">
+      <div className="bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800/70 rounded-2xl p-5 sm:p-6 space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-zinc-100 dark:border-slate-800">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-800 uppercase tracking-wider">
-              <Lock className="w-3.5 h-3.5 text-rose-700" />
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-800 dark:text-rose-300 uppercase tracking-wider">
+              <Lock className="w-3.5 h-3.5 text-rose-700 dark:text-rose-300" />
               <span>Rekap Khusus Status Nota Kunci / Ngunci (Piutang Macet)</span>
             </div>
-            <h2 className="text-base sm:text-lg font-bold text-zinc-900 tracking-tight">
+            <h2 className="text-base sm:text-lg font-bold text-zinc-900 dark:text-slate-100 tracking-tight">
               Daftar Mitra &amp; Nota Kunci yang Uangnya Tidak Bisa Kembali
             </h2>
-            <p className="text-xs text-zinc-500 max-w-2xl">
+            <p className="text-xs text-zinc-500 dark:text-slate-400 max-w-2xl">
               Menampilkan mitra berstatus Nota Kunci (tidak ada respon/kepastian membayar). Apabila mitra melakukan cicilan atau pelunasan di Rekening Mitra maupun Pelunasan Bon, nominal uang tidak bisa kembali di bawah otomatis langsung berkurang.
             </p>
           </div>
@@ -802,10 +802,10 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
                 onClick={() =>
                   onPrintThermalList(mitraNgunciList, 'Daftar Nota Ngunci Mitra', 'NGUNCI')
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-amber-950 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-lg transition-colors cursor-pointer disabled:opacity-45"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-amber-950 dark:text-amber-200 bg-amber-100 dark:bg-amber-900/40 hover:bg-amber-200 dark:hover:bg-amber-800/60 border border-amber-300 dark:border-amber-700/80 rounded-lg transition-colors cursor-pointer disabled:opacity-45"
                 title="Cetak Daftar Mitra Nota Ngunci ke printer thermal 80mm / 58mm"
               >
-                <Printer className="w-3.5 h-3.5 text-amber-800" />
+                <Printer className="w-3.5 h-3.5 text-amber-800 dark:text-amber-300" />
                 <span>Thermal Ngunci</span>
               </button>
             )}
@@ -813,10 +813,10 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenCetakList('NGUNCI_ONLY')}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-rose-800 bg-rose-50 hover:bg-rose-100 border border-rose-300 rounded-lg transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-rose-800 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-300 dark:border-rose-700/80 rounded-lg transition-colors cursor-pointer"
                 title="Cetak atau Download PDF Daftar Mitra Nota Ngunci"
               >
-                <Printer className="w-3.5 h-3.5 text-rose-700" />
+                <Printer className="w-3.5 h-3.5 text-rose-700 dark:text-rose-300" />
                 <span>Cetak / PDF List Ngunci</span>
               </button>
             )}
@@ -833,41 +833,41 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
 
         {/* 3 Core Metrics */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-4 rounded-xl bg-rose-50/70 border border-rose-200 space-y-1">
-            <div className="text-[11px] font-semibold text-rose-900 uppercase tracking-wider">
+          <div className="p-4 rounded-xl bg-rose-50/70 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 space-y-1">
+            <div className="text-[11px] font-semibold text-rose-900 dark:text-rose-200 uppercase tracking-wider">
               Total Nominal Uang Tidak Bisa Kembali
             </div>
-            <div className="text-2xl font-bold font-mono tabular-nums text-rose-800">
+            <div className="text-2xl font-bold font-mono tabular-nums text-rose-800 dark:text-rose-300">
               {formatRupiah(totalUangTidakBisaKembali)}
             </div>
-            <div className="text-[11px] text-rose-900/75">
+            <div className="text-[11px] text-rose-900/75 dark:text-rose-200">
               Otomatis berkurang saat mitra Nota Kunci membayar
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-zinc-50 border border-zinc-200 space-y-1">
-            <div className="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider">
+          <div className="p-4 rounded-xl bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 space-y-1">
+            <div className="text-[11px] font-semibold text-zinc-600 dark:text-slate-300 uppercase tracking-wider">
               Jumlah Mitra &amp; Lembar Nota Ngunci
             </div>
-            <div className="text-2xl font-bold font-mono tabular-nums text-zinc-900">
+            <div className="text-2xl font-bold font-mono tabular-nums text-zinc-900 dark:text-slate-100">
               {rekapData?.mitraNotaNgunciCount || 0} Mitra{' '}
-              <span className="text-sm font-normal text-zinc-500">
+              <span className="text-sm font-normal text-zinc-500 dark:text-slate-400">
                 · {rekapData?.totalLembarNotaNgunci || 0} Nota
               </span>
             </div>
-            <div className="text-[11px] text-zinc-500">
+            <div className="text-[11px] text-zinc-500 dark:text-slate-400">
               Mitra tanpa respon / kepastian pelunasan
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-zinc-50 border border-zinc-200 space-y-1">
-            <div className="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider">
+          <div className="p-4 rounded-xl bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 space-y-1">
+            <div className="text-[11px] font-semibold text-zinc-600 dark:text-slate-300 uppercase tracking-wider">
               Rasio Terhadap Seluruh Piutang Mitra
             </div>
-            <div className="text-2xl font-bold font-mono tabular-nums text-zinc-900">
+            <div className="text-2xl font-bold font-mono tabular-nums text-zinc-900 dark:text-slate-100">
               {persenMacet.toFixed(1)}%
             </div>
-            <div className="text-[11px] text-zinc-500 font-mono tabular-nums">
+            <div className="text-[11px] text-zinc-500 dark:text-slate-400 font-mono tabular-nums">
               Dari total piutang {formatRupiah(totalSeluruhPiutang)}
             </div>
           </div>
@@ -875,14 +875,14 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
 
         {/* Mode Toggle & Search */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-          <div className="flex items-center gap-1 p-1 bg-zinc-100 rounded-xl self-start text-xs">
+          <div className="flex items-center gap-1 p-1 bg-zinc-100 dark:bg-slate-800 rounded-xl self-start text-xs">
             <button
               type="button"
               onClick={() => setModeTabel('PER_MITRA')}
               className={`px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${
                 modeTabel === 'PER_MITRA'
-                  ? 'bg-white text-zinc-900 shadow-2xs'
-                  : 'text-zinc-600 hover:text-zinc-900'
+                  ? 'bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 shadow-2xs'
+                  : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
               }`}
             >
               Rekap Per Mitra Ngunci ({mitraNgunciList.length})
@@ -892,8 +892,8 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
               onClick={() => setModeTabel('PER_NOTA')}
               className={`px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${
                 modeTabel === 'PER_NOTA'
-                  ? 'bg-white text-zinc-900 shadow-2xs'
-                  : 'text-zinc-600 hover:text-zinc-900'
+                  ? 'bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 shadow-2xs'
+                  : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
               }`}
             >
               Rincian Per Lembar Nota ({daftarNotaNgunci.length})
@@ -907,7 +907,7 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
               placeholder="Cari nama mitra, alamat, HP, no nota..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-zinc-300 rounded-lg focus:ring-1 focus:ring-rose-600 text-zinc-800"
+              className="w-full pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-rose-600 text-zinc-800 dark:text-slate-100"
             />
           </div>
         </div>
@@ -915,10 +915,10 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
 
       {/* TABLE MODE 1: REKAP PER MITRA NGUNCI */}
       {modeTabel === 'PER_MITRA' ? (
-        <div className="bg-white rounded-xl border border-zinc-200 overflow-hidden">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left border-collapse">
-              <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-600 font-semibold uppercase tracking-wider text-[10px]">
+              <thead className="bg-zinc-50 dark:bg-slate-800/60 border-b border-zinc-200 dark:border-slate-700/80 text-zinc-600 dark:text-slate-300 font-semibold uppercase tracking-wider text-[10px]">
                 <tr>
                   <th className="py-3 px-3 w-10 text-center">NO</th>
                   <th className="py-3 px-3">STATUS NOTA</th>
@@ -932,15 +932,15 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
                   <th className="py-3 px-3 text-center">AKSI</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-100 text-zinc-800">
+              <tbody className="divide-y divide-zinc-100 dark:divide-slate-800 text-zinc-800 dark:text-slate-100">
                 {mitraNgunciList.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-12 text-center text-zinc-500">
+                    <td colSpan={8} className="py-12 text-center text-zinc-500 dark:text-slate-400">
                       <div className="max-w-md mx-auto space-y-2">
-                        <div className="font-bold text-sm text-zinc-800">
+                        <div className="font-bold text-sm text-zinc-800 dark:text-slate-100">
                           Belum Ada Mitra dengan Status Nota Ngunci (Rp 0)
                         </div>
-                        <p className="text-xs text-zinc-500">
+                        <p className="text-xs text-zinc-500 dark:text-slate-400">
                           Saat Anda memigrasikan Nota Lalu yang piutangnya macet / tidak ada kepastian bayar, pilih{' '}
                           <strong>Status NOTA NGUNCI</strong> atau klik tombol di bawah.
                         </p>
@@ -965,16 +965,16 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
                       isKaryawan: m.isKaryawan || Boolean(m.idKaryawanTerkait),
                     });
                     return (
-                      <tr key={m.id} className="hover:bg-rose-50/30 transition-colors">
+                      <tr key={m.id} className="hover:bg-rose-50/30 dark:hover:bg-rose-950/60 transition-colors">
                         <td className="py-3 px-3 text-center font-mono text-zinc-400 tabular-nums">
                           {idx + 1}
                         </td>
                         <td className="py-3 px-3 whitespace-nowrap">
-                          <div className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-800">
-                            <Lock className="w-3 h-3 text-rose-700" />
+                          <div className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-800 dark:text-rose-300">
+                            <Lock className="w-3 h-3 text-rose-700 dark:text-rose-300" />
                             <span>NOTA NGUNCI</span>
                           </div>
-                          <div className="text-[10px] text-zinc-500">
+                          <div className="text-[10px] text-zinc-500 dark:text-slate-400">
                             {m.jumlahNotaNgunci || 1} lembar nota
                           </div>
                         </td>
@@ -996,22 +996,22 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
                               }
                             />
                             <div>
-                              <div className="font-bold text-zinc-900 text-xs sm:text-sm">
+                              <div className="font-bold text-zinc-900 dark:text-slate-100 text-xs sm:text-sm">
                                 {m.nama}
                               </div>
-                              <div className="text-[10px] text-zinc-500">
+                              <div className="text-[10px] text-zinc-500 dark:text-slate-400">
                                 <span className="font-mono">{m.kode}</span> · {roleLabel}
                               </div>
                             </div>
                           </div>
                         </td>
-                        <td className="py-3 px-4 text-zinc-700 max-w-xs">
+                        <td className="py-3 px-4 text-zinc-700 dark:text-slate-200 max-w-xs">
                           {m.alamat && m.alamat !== '-' ? m.alamat : '-'}
                         </td>
-                        <td className="py-3 px-3 font-mono text-zinc-700 whitespace-nowrap">
+                        <td className="py-3 px-3 font-mono text-zinc-700 dark:text-slate-200 whitespace-nowrap">
                           {m.telepon && m.telepon !== '-' ? m.telepon : '-'}
                         </td>
-                        <td className="py-3 px-4 text-zinc-600 max-w-xs">
+                        <td className="py-3 px-4 text-zinc-600 dark:text-slate-300 max-w-xs">
                           <div>
                             {m.catatanNgunci ||
                               'Mitra memiliki piutang namun sudah tidak ada respon & kepastian membayar'}
@@ -1022,7 +1022,7 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
                             </div>
                           )}
                         </td>
-                        <td className="py-3 px-4 text-right font-mono font-bold text-sm text-rose-700 tabular-nums whitespace-nowrap">
+                        <td className="py-3 px-4 text-right font-mono font-bold text-sm text-rose-700 dark:text-rose-300 tabular-nums whitespace-nowrap">
                           {formatRupiah(nominalNgunci)}
                         </td>
                         <td className="py-3 px-3 text-center whitespace-nowrap">
@@ -1038,7 +1038,7 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
                                   currentCatatan: m.catatanNgunci,
                                 })
                               }
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/80 transition-colors cursor-pointer"
                               title="Pulihkan ke Nota Aktif apabila mitra merespon / membayar"
                             >
                               <Unlock className="w-3 h-3" />
@@ -1049,7 +1049,7 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
                                 type="button"
                                 disabled={printingThermalMitraId === m.id}
                                 onClick={() => onPrintThermalMitra(m.id, m.nama)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-amber-950 bg-amber-100 hover:bg-amber-200 border border-amber-300 transition-colors cursor-pointer disabled:opacity-50"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-amber-950 dark:text-amber-200 bg-amber-100 dark:bg-amber-900/40 hover:bg-amber-200 dark:hover:bg-amber-800/60 border border-amber-300 dark:border-amber-700/80 transition-colors cursor-pointer disabled:opacity-50"
                                 title="Cetak rincian Nota Ngunci & Piutang mitra ini ke printer thermal 80mm / 58mm"
                               >
                                 <Printer className="w-3 h-3" />
@@ -1059,7 +1059,7 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
                             <button
                               type="button"
                               onClick={() => onOpenStatement(m.id)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-zinc-800 bg-zinc-100 hover:bg-zinc-900 hover:text-white transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-zinc-800 dark:text-slate-100 bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-900 hover:text-white transition-colors cursor-pointer"
                               title="Buka Rekening Mitra untuk kelola status Nota Kunci atau terima pembayaran"
                             >
                               <FileText className="w-3 h-3" />
@@ -1073,12 +1073,12 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
                 )}
               </tbody>
               {mitraNgunciList.length > 0 && (
-                <tfoot className="bg-rose-50/80 border-t-2 border-rose-300 font-bold">
+                <tfoot className="bg-rose-50/80 dark:bg-rose-950/40 border-t-2 border-rose-300 dark:border-rose-700/80 font-bold">
                   <tr>
-                    <td colSpan={6} className="py-3.5 px-4 text-right uppercase tracking-wider text-[11px] text-rose-950">
+                    <td colSpan={6} className="py-3.5 px-4 text-right uppercase tracking-wider text-[11px] text-rose-950 dark:text-rose-200">
                       Total Nominal Uang yang Tidak Bisa Kembali ({mitraNgunciList.length} Mitra):
                     </td>
-                    <td className="py-3.5 px-4 text-right font-mono text-base text-rose-800 tabular-nums whitespace-nowrap">
+                    <td className="py-3.5 px-4 text-right font-mono text-base text-rose-800 dark:text-rose-300 tabular-nums whitespace-nowrap">
                       {formatRupiah(
                         mitraNgunciList.reduce(
                           (s, m) => s + (m.nominalNotaNgunci || m.totalBonMitra || 0),
@@ -1095,10 +1095,10 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
         </div>
       ) : (
         /* TABLE MODE 2: RINCIAN PER LEMBAR NOTA NGUNCI */
-        <div className="bg-white rounded-xl border border-zinc-200 overflow-hidden">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left border-collapse">
-              <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-600 font-semibold uppercase tracking-wider text-[10px]">
+              <thead className="bg-zinc-50 dark:bg-slate-800/60 border-b border-zinc-200 dark:border-slate-700/80 text-zinc-600 dark:text-slate-300 font-semibold uppercase tracking-wider text-[10px]">
                 <tr>
                   <th className="py-3 px-3">NO. NOTA &amp; TANGGAL</th>
                   <th className="py-3 px-4">NAMA MITRA</th>
@@ -1108,48 +1108,48 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
                   <th className="py-3 px-3 text-center">AKSI</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-100 text-zinc-800">
+              <tbody className="divide-y divide-zinc-100 dark:divide-slate-800 text-zinc-800 dark:text-slate-100">
                 {daftarNotaNgunci.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-10 text-center text-zinc-500">
+                    <td colSpan={6} className="py-10 text-center text-zinc-500 dark:text-slate-400">
                       Belum ada lembar nota berstatus Nota Ngunci.
                     </td>
                   </tr>
                 ) : (
                   daftarNotaNgunci.map((n) => (
-                    <tr key={`${n.idMitra}-${n.idNota}`} className="hover:bg-rose-50/30 transition-colors">
+                    <tr key={`${n.idMitra}-${n.idNota}`} className="hover:bg-rose-50/30 dark:hover:bg-rose-950/60 transition-colors">
                       <td className="py-3 px-3 whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1 font-mono font-bold text-rose-800">
+                        <div className="inline-flex items-center gap-1 font-mono font-bold text-rose-800 dark:text-rose-300">
                           <Lock className="w-3 h-3" />
                           <span>{n.noNota}</span>
                         </div>
-                        <div className="text-[10px] font-mono text-zinc-500 mt-0.5">
+                        <div className="text-[10px] font-mono text-zinc-500 dark:text-slate-400 mt-0.5">
                           Tgl Nota: {n.tanggal}
                         </div>
-                        <div className="text-[10px] text-zinc-500">{n.jenisNotaLabel}</div>
+                        <div className="text-[10px] text-zinc-500 dark:text-slate-400">{n.jenisNotaLabel}</div>
                       </td>
                       <td className="py-3 px-4">
-                        <div className="font-bold text-zinc-900">{n.namaMitra}</div>
-                        <div className="text-[10px] text-zinc-500">
+                        <div className="font-bold text-zinc-900 dark:text-slate-100">{n.namaMitra}</div>
+                        <div className="text-[10px] text-zinc-500 dark:text-slate-400">
                           <span className="font-mono">{n.kodeMitra}</span> ·{' '}
                           {getRoleMitraLabel(n.roleMitra)}
                         </div>
                       </td>
                       <td className="py-3 px-4">
-                        <div className="text-zinc-700">{n.alamat || '-'}</div>
-                        <div className="text-[10px] font-mono text-zinc-500 mt-0.5">
+                        <div className="text-zinc-700 dark:text-slate-200">{n.alamat || '-'}</div>
+                        <div className="text-[10px] font-mono text-zinc-500 dark:text-slate-400 mt-0.5">
                           HP: {n.telepon || '-'}
                         </div>
                       </td>
                       <td className="py-3 px-4 max-w-sm">
-                        <div className="font-medium text-zinc-900">{n.rincian}</div>
+                        <div className="font-medium text-zinc-900 dark:text-slate-100">{n.rincian}</div>
                         {n.catatanNgunci && (
-                          <div className="text-[11px] text-rose-700 mt-0.5">
+                          <div className="text-[11px] text-rose-700 dark:text-rose-300 mt-0.5">
                             Kronologi: {n.catatanNgunci}
                           </div>
                         )}
                       </td>
-                      <td className="py-3 px-4 text-right font-mono font-bold text-sm text-rose-700 tabular-nums whitespace-nowrap">
+                      <td className="py-3 px-4 text-right font-mono font-bold text-sm text-rose-700 dark:text-rose-300 tabular-nums whitespace-nowrap">
                         {formatRupiah(n.sisaNominalNgunci)}
                       </td>
                       <td className="py-3 px-3 text-center whitespace-nowrap">
@@ -1171,17 +1171,17 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
                                     keterangan: n.rincian,
                                   })
                                 }
-                                className="inline-flex items-center gap-1.5 p-1 pr-2 rounded-lg text-[10px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 cursor-pointer shadow-2xs group"
+                                className="inline-flex items-center gap-1.5 p-1 pr-2 rounded-lg text-[10px] font-bold bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700/80 cursor-pointer shadow-2xs group"
                                 title="Klik untuk memperbesar bukti fisik nota"
                               >
                                 <img
                                   src={firstThumb}
                                   alt="Nota"
-                                  className="w-6 h-6 rounded object-cover border border-amber-300 bg-black shrink-0 group-hover:scale-105 transition-transform"
+                                  className="w-6 h-6 rounded object-cover border border-amber-300 dark:border-amber-700/80 bg-black shrink-0 group-hover:scale-105 transition-transform"
                                   loading="lazy"
                                 />
                                 <span className="flex items-center gap-1">
-                                  <Camera className="w-3 h-3 text-amber-700" />
+                                  <Camera className="w-3 h-3 text-amber-700 dark:text-amber-300" />
                                   <span>Fisik Nota</span>
                                 </span>
                               </button>
@@ -1200,7 +1200,7 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
                                 currentCatatan: n.catatanNgunci,
                               })
                             }
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/80 cursor-pointer"
                           >
                             <Unlock className="w-3 h-3" />
                             <span>Pulihkan</span>
@@ -1210,7 +1210,7 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
                               type="button"
                               disabled={printingThermalMitraId === n.idMitra}
                               onClick={() => onPrintThermalMitra(n.idMitra, n.namaMitra)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-amber-950 bg-amber-100 hover:bg-amber-200 border border-amber-300 cursor-pointer disabled:opacity-50"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-amber-950 dark:text-amber-200 bg-amber-100 dark:bg-amber-900/40 hover:bg-amber-200 dark:hover:bg-amber-800/60 border border-amber-300 dark:border-amber-700/80 cursor-pointer disabled:opacity-50"
                               title="Cetak rincian Piutang / Nota Ngunci mitra ini ke printer thermal"
                             >
                               <Printer className="w-3 h-3" />
@@ -1220,7 +1220,7 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
                           <button
                             type="button"
                             onClick={() => onOpenStatement(n.idMitra)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-zinc-800 bg-zinc-100 hover:bg-zinc-900 hover:text-white cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-zinc-800 dark:text-slate-100 bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-900 hover:text-white cursor-pointer"
                           >
                             <FileText className="w-3 h-3" />
                             <span>Buku</span>
@@ -1232,12 +1232,12 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
                 )}
               </tbody>
               {daftarNotaNgunci.length > 0 && (
-                <tfoot className="bg-rose-50/80 border-t-2 border-rose-300 font-bold">
+                <tfoot className="bg-rose-50/80 dark:bg-rose-950/40 border-t-2 border-rose-300 dark:border-rose-700/80 font-bold">
                   <tr>
-                    <td colSpan={4} className="py-3.5 px-4 text-right uppercase tracking-wider text-[11px] text-rose-950">
+                    <td colSpan={4} className="py-3.5 px-4 text-right uppercase tracking-wider text-[11px] text-rose-950 dark:text-rose-200">
                       Total Nominal Nota Ngunci ({daftarNotaNgunci.length} Lembar Nota):
                     </td>
-                    <td className="py-3.5 px-4 text-right font-mono text-base text-rose-800 tabular-nums whitespace-nowrap">
+                    <td className="py-3.5 px-4 text-right font-mono text-base text-rose-800 dark:text-rose-300 tabular-nums whitespace-nowrap">
                       {formatRupiah(
                         daftarNotaNgunci.reduce((s, n) => s + (n.sisaNominalNgunci || 0), 0)
                       )}
@@ -1301,7 +1301,7 @@ export const ModalToggleNotaNgunci: React.FC<ModalToggleNotaNgunciProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 p-4 flex items-center justify-center">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md border border-zinc-200 overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl w-full max-w-md border border-zinc-200 dark:border-slate-700/80 overflow-hidden">
         <div
           className={`p-4 text-white font-bold text-sm flex items-center justify-between ${
             target.targetNgunci ? 'bg-rose-800' : 'bg-emerald-700'
@@ -1325,37 +1325,37 @@ export const ModalToggleNotaNgunci: React.FC<ModalToggleNotaNgunciProps> = ({
           </button>
         </div>
 
-        <div className="p-5 space-y-4 text-xs text-zinc-700">
+        <div className="p-5 space-y-4 text-xs text-zinc-700 dark:text-slate-200">
           {errorMsg && (
-            <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 flex items-center gap-2 font-semibold">
+            <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-xl text-rose-800 dark:text-rose-300 flex items-center gap-2 font-semibold">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
 
-          <div className="p-3.5 bg-zinc-50 border border-zinc-200 rounded-xl space-y-1">
-            <div className="text-zinc-500">
-              Mitra: <strong className="text-zinc-900">{target.namaMitra}</strong>
+          <div className="p-3.5 bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 rounded-xl space-y-1">
+            <div className="text-zinc-500 dark:text-slate-400">
+              Mitra: <strong className="text-zinc-900 dark:text-slate-100">{target.namaMitra}</strong>
               {target.noNota ? (
                 <>
                   {' '}
-                  · Nota: <strong className="font-mono text-zinc-900">{target.noNota}</strong>
+                  · Nota: <strong className="font-mono text-zinc-900 dark:text-slate-100">{target.noNota}</strong>
                 </>
               ) : null}
             </div>
-            <div className="font-mono text-base font-bold text-zinc-900 tabular-nums">
+            <div className="font-mono text-base font-bold text-zinc-900 dark:text-slate-100 tabular-nums">
               Nominal Piutang: {formatRupiah(target.nominal)}
             </div>
           </div>
 
           {target.targetNgunci ? (
             <>
-              <p className="leading-relaxed text-zinc-600">
+              <p className="leading-relaxed text-zinc-600 dark:text-slate-300">
                 Piutang ini akan diubah menjadi status{' '}
-                <strong className="text-rose-800">NOTA KUNCI / NGUNCI (Uang Tidak Bisa Kembali)</strong>. Apabila ke depannya mitra melakukan pembayaran sebagian maupun lunas, nominal uang tidak bisa kembali akan otomatis langsung berkurang.
+                <strong className="text-rose-800 dark:text-rose-300">NOTA KUNCI / NGUNCI (Uang Tidak Bisa Kembali)</strong>. Apabila ke depannya mitra melakukan pembayaran sebagian maupun lunas, nominal uang tidak bisa kembali akan otomatis langsung berkurang.
               </p>
               <div>
-                <label className="block font-semibold text-zinc-800 mb-1">
+                <label className="block font-semibold text-zinc-800 dark:text-slate-100 mb-1">
                   Catatan / Alasan Nota Ngunci (Opsional)
                 </label>
                 <textarea
@@ -1363,23 +1363,23 @@ export const ModalToggleNotaNgunci: React.FC<ModalToggleNotaNgunciProps> = ({
                   placeholder="Contoh: Sudah ditagih berkali-kali tidak ada respon / nomor WA mati..."
                   value={catatan}
                   onChange={(e) => setCatatan(e.target.value)}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-1 focus:ring-rose-600"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-rose-600"
                 />
               </div>
             </>
           ) : (
-            <p className="leading-relaxed text-zinc-600">
-              Status nota akan dikembalikan menjadi <strong className="text-emerald-800">NOTA AKTIF</strong>{' '}
+            <p className="leading-relaxed text-zinc-600 dark:text-slate-300">
+              Status nota akan dikembalikan menjadi <strong className="text-emerald-800 dark:text-emerald-300">NOTA AKTIF</strong>{' '}
               dan dikeluarkan dari daftar uang tidak bisa kembali.
             </p>
           )}
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-zinc-100">
+          <div className="flex justify-end gap-2 pt-2 border-t border-zinc-100 dark:border-slate-800">
             <button
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="px-4 py-2 text-zinc-600 hover:bg-zinc-100 rounded-lg font-semibold cursor-pointer"
+              className="px-4 py-2 text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded-lg font-semibold cursor-pointer"
             >
               Batal
             </button>

@@ -409,17 +409,17 @@ export const MasterInventarisView: React.FC<Props> = ({
   return (
     <div className="space-y-6 pb-10">
       {/* Header */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2.5">
             <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
               <Truck className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
+              <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
                 Inventaris &amp; Armada Kendaraan PT
               </h1>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Database kendaraan operasional, nomor plat, penanggung jawab driver, jadwal pajak STNK/KIR, serta riwayat biaya per unit
               </p>
             </div>
@@ -440,15 +440,15 @@ export const MasterInventarisView: React.FC<Props> = ({
 
       {/* Feedback Banner */}
       {bannerSuccess && (
-        <div className="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 flex items-center justify-between gap-3 text-xs text-emerald-900">
+        <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 rounded-xl px-4 py-3 flex items-center justify-between gap-3 text-xs text-emerald-900 dark:text-emerald-200">
           <div className="flex items-center gap-2 font-medium">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span>{bannerSuccess}</span>
           </div>
           <button
             type="button"
             onClick={() => setBannerSuccess('')}
-            className="text-emerald-700 hover:text-emerald-900 p-1 cursor-pointer"
+            className="text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 dark:hover:text-emerald-300 p-1 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -457,68 +457,68 @@ export const MasterInventarisView: React.FC<Props> = ({
 
       {/* 4 KPI Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="bg-white rounded-xl border border-slate-200 p-4">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-medium mb-1.5">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700/80 p-4">
+          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium mb-1.5">
             <span>Total Unit Inventaris</span>
             <Truck className="w-4 h-4 text-slate-400" />
           </div>
-          <div className="text-2xl font-bold font-mono tabular-nums text-slate-900">
-            {kpiStats.totalUnit} <span className="text-xs font-sans font-normal text-slate-500">Unit</span>
+          <div className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+            {kpiStats.totalUnit} <span className="text-xs font-sans font-normal text-slate-500 dark:text-slate-400">Unit</span>
           </div>
-          <p className="text-[11px] text-slate-500 mt-1">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
             Tersinkron langsung ke opsi Menu Pengeluaran
           </p>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-4">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-medium mb-1.5">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700/80 p-4">
+          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium mb-1.5">
             <span>Kondisi Siap Jalan</span>
-            <ShieldCheck className="w-4 h-4 text-emerald-600" />
+            <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           </div>
-          <div className="text-2xl font-bold font-mono tabular-nums text-emerald-700">
-            {kpiStats.siapJalan} <span className="text-xs font-sans font-normal text-slate-500">Unit Aktif</span>
+          <div className="text-2xl font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-300">
+            {kpiStats.siapJalan} <span className="text-xs font-sans font-normal text-slate-500 dark:text-slate-400">Unit Aktif</span>
           </div>
-          <p className="text-[11px] text-slate-500 mt-1">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
             Kondisi prima &amp; siap operasional lapangan
           </p>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-4">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-medium mb-1.5">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700/80 p-4">
+          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium mb-1.5">
             <span>Pajak Dekat / Lewat Tempo</span>
-            <Calendar className="w-4 h-4 text-amber-600" />
+            <Calendar className="w-4 h-4 text-amber-600 dark:text-amber-400" />
           </div>
           <div
             className={`text-2xl font-bold font-mono tabular-nums ${
-              kpiStats.pajakWarning > 0 ? 'text-amber-700' : 'text-slate-900'
+              kpiStats.pajakWarning > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-slate-900 dark:text-slate-100'
             }`}
           >
-            {kpiStats.pajakWarning} <span className="text-xs font-sans font-normal text-slate-500">Unit</span>
+            {kpiStats.pajakWarning} <span className="text-xs font-sans font-normal text-slate-500 dark:text-slate-400">Unit</span>
           </div>
-          <p className="text-[11px] text-slate-500 mt-1">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
             Peringatan otomatis H-30 sebelum jatuh tempo
           </p>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-4">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-medium mb-1.5">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700/80 p-4">
+          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium mb-1.5">
             <span>Total Biaya &amp; Perawatan</span>
-            <Wrench className="w-4 h-4 text-rose-600" />
+            <Wrench className="w-4 h-4 text-rose-600 dark:text-rose-400" />
           </div>
           <div
-            className="text-2xl font-bold font-mono tabular-nums text-slate-900 truncate"
+            className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 truncate"
             title={formatRupiah(kpiStats.totalBiayaArmada)}
           >
             {formatRupiahSingkat(kpiStats.totalBiayaArmada)}
           </div>
-          <p className="text-[11px] text-slate-500 mt-1">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
             Akumulasi dandan, BBM &amp; operasional armada
           </p>
         </div>
       </div>
 
       {/* Search & Category Filter */}
-      <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="relative flex-1">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -526,7 +526,7 @@ export const MasterInventarisView: React.FC<Props> = ({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari Nomor Plat (mis. BE 8206 AMN), nama mobil/truck, nama driver, atau tahun..."
-            className="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400"
+            className="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 dark:border-slate-700/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400"
           />
         </div>
 
@@ -534,7 +534,7 @@ export const MasterInventarisView: React.FC<Props> = ({
           <select
             value={filterKategori}
             onChange={(e) => setFilterKategori(e.target.value)}
-            className="px-3 py-2 text-xs font-medium border border-slate-200 rounded-lg bg-slate-50 text-slate-700 focus:outline-none cursor-pointer"
+            className="px-3 py-2 text-xs font-medium border border-slate-200 dark:border-slate-700/80 rounded-lg bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer"
           >
             <option value="ALL">Semua Kategori ({inventarisList.length})</option>
             {(Object.keys(KATEGORI_INVENTARIS_LABELS) as KategoriInventaris[]).map((kat) => (
@@ -548,15 +548,15 @@ export const MasterInventarisView: React.FC<Props> = ({
 
       {/* Main Content: Empty State or Cards Grid */}
       {inventarisList.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center max-w-xl mx-auto space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center mx-auto">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-10 text-center max-w-xl mx-auto space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center mx-auto">
             <Truck className="w-6 h-6" />
           </div>
           <div className="space-y-1">
-            <h2 className="text-base font-bold text-slate-900">
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
               Belum Ada Kendaraan / Item Inventaris PT
             </h2>
-            <p className="text-xs text-slate-500 leading-relaxed">
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
               Tambahkan kendaraan operasional PT (Truck, Dump Dutro, L300, Mobil, Motor, atau Alat Berat) lengkap dengan Nomor Plat, Nama Driver, Tahun Keluaran, dan Tanggal Pajak. Semua item yang ditambahkan otomatis muncul sebagai pilihan di Menu Pengeluaran.
             </p>
           </div>
@@ -570,7 +570,7 @@ export const MasterInventarisView: React.FC<Props> = ({
           </button>
         </div>
       ) : filteredList.length === 0 ? (
-        <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-xs text-slate-500">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700/80 p-8 text-center text-xs text-slate-500 dark:text-slate-400">
           Tidak ada unit inventaris yang cocok dengan pencarian &ldquo;{searchQuery}&rdquo;.
         </div>
       ) : (
@@ -583,7 +583,7 @@ export const MasterInventarisView: React.FC<Props> = ({
               <div
                 key={item.id}
                 onClick={() => setSelectedProfileId(item.id)}
-                className="bg-white rounded-2xl border border-slate-200 hover:border-slate-300 shadow-2xs hover:shadow-sm transition-all p-5 flex flex-col justify-between gap-4 cursor-pointer group"
+                className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-700 shadow-2xs hover:shadow-sm transition-all p-5 flex flex-col justify-between gap-4 cursor-pointer group"
               >
                 <div className="space-y-3.5">
                   {/* Top Row: License Plate + Condition */}
@@ -598,10 +598,10 @@ export const MasterInventarisView: React.FC<Props> = ({
                     <span
                       className={`text-[11px] font-semibold ${
                         item.kondisi === 'BAIK'
-                          ? 'text-emerald-700'
+                          ? 'text-emerald-700 dark:text-emerald-300'
                           : item.kondisi === 'SERVIS_RINGAN'
-                          ? 'text-amber-700'
-                          : 'text-rose-700'
+                          ? 'text-amber-700 dark:text-amber-300'
+                          : 'text-rose-700 dark:text-rose-300'
                       }`}
                     >
                       {KONDISI_INVENTARIS_LABELS[item.kondisi] || item.kondisi}
@@ -610,10 +610,10 @@ export const MasterInventarisView: React.FC<Props> = ({
 
                   {/* Title & Subtitle */}
                   <div>
-                    <h3 className="text-base font-bold text-slate-900 group-hover:text-slate-700 transition-colors">
+                    <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 group-hover:text-slate-700 dark:group-hover:text-slate-200 transition-colors">
                       {item.namaItem}
                     </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                       {KATEGORI_INVENTARIS_LABELS[item.kategori] || item.kategori}
                       {item.merkTipe && item.merkTipe !== '-' ? ` · ${item.merkTipe}` : ''}
                       {item.tahunKeluaran && item.tahunKeluaran !== '-'
@@ -623,13 +623,13 @@ export const MasterInventarisView: React.FC<Props> = ({
                   </div>
 
                   {/* Structured Key-Value Profile Preview */}
-                  <div className="pt-3 border-t border-slate-100 space-y-2 text-xs">
+                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2 text-xs">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-500 flex items-center gap-1.5">
+                      <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                         <User className="w-3.5 h-3.5 text-slate-400" />
                         <span>Driver / PJ</span>
                       </span>
-                      <span className="font-semibold text-slate-800 truncate">
+                      <span className="font-semibold text-slate-800 dark:text-slate-100 truncate">
                         {item.driverPenanggungJawab && item.driverPenanggungJawab !== '-'
                           ? item.driverPenanggungJawab
                           : 'Belum ditentukan'}
@@ -637,18 +637,18 @@ export const MasterInventarisView: React.FC<Props> = ({
                     </div>
 
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-500 flex items-center gap-1.5">
+                      <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                         <Calendar className="w-3.5 h-3.5 text-slate-400" />
                         <span>Pajak STNK</span>
                       </span>
                       <span
                         className={`font-mono text-[11px] font-semibold ${
                           pajakInfo.tone === 'danger'
-                            ? 'text-rose-700'
+                            ? 'text-rose-700 dark:text-rose-300'
                             : pajakInfo.tone === 'warn'
-                            ? 'text-amber-700'
+                            ? 'text-amber-700 dark:text-amber-300'
                             : pajakInfo.tone === 'ok'
-                            ? 'text-emerald-700'
+                            ? 'text-emerald-700 dark:text-emerald-300'
                             : 'text-slate-400'
                         }`}
                       >
@@ -657,20 +657,20 @@ export const MasterInventarisView: React.FC<Props> = ({
                     </div>
 
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-500 flex items-center gap-1.5">
+                      <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                         <Building2 className="w-3.5 h-3.5 text-slate-400" />
                         <span>Divisi</span>
                       </span>
-                      <span className="text-slate-700 font-medium truncate">{item.divisi}</span>
+                      <span className="text-slate-700 dark:text-slate-200 font-medium truncate">{item.divisi}</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Card Footer: Expense Summary + Actions */}
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                  <div className="text-[11px] text-slate-500">
+                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
                     Biaya tercatat:{' '}
-                    <span className="font-mono font-semibold text-slate-800">
+                    <span className="font-mono font-semibold text-slate-800 dark:text-slate-100">
                       {formatRupiahSingkat(expStat.totalNominal)}
                     </span>{' '}
                     ({expStat.count}x)
@@ -680,7 +680,7 @@ export const MasterInventarisView: React.FC<Props> = ({
                     <button
                       type="button"
                       onClick={() => setSelectedProfileId(item.id)}
-                      className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
                     >
                       <Eye className="w-3 h-3" />
                       <span>Profil</span>
@@ -688,7 +688,7 @@ export const MasterInventarisView: React.FC<Props> = ({
                     <button
                       type="button"
                       onClick={() => openEditModal(item)}
-                      className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 cursor-pointer"
+                      className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-600 dark:text-slate-300 cursor-pointer"
                       title="Edit Profil Item"
                     >
                       <Pencil className="w-3.5 h-3.5" />
@@ -706,9 +706,9 @@ export const MasterInventarisView: React.FC<Props> = ({
       {/* ===================================================================== */}
       {selectedProfile && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
             {/* Profile Top Header */}
-            <div className="px-6 py-5 border-b border-slate-200 flex items-start justify-between gap-4 bg-slate-50/70">
+            <div className="px-6 py-5 border-b border-slate-200 dark:border-slate-700/80 flex items-start justify-between gap-4 bg-slate-50/70 dark:bg-slate-800/60">
               <div className="flex items-start gap-4 min-w-0">
                 {selectedProfile.fotoItem ? (
                   <button
@@ -719,7 +719,7 @@ export const MasterInventarisView: React.FC<Props> = ({
                         title: `Foto Unit: ${selectedProfile.namaItem} (${selectedProfile.nomorPlat})`,
                       })
                     }
-                    className="w-16 h-16 rounded-xl overflow-hidden border border-slate-200 shrink-0 cursor-pointer"
+                    className="w-16 h-16 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700/80 shrink-0 cursor-pointer"
                   >
                     <img
                       src={selectedProfile.fotoItem}
@@ -740,16 +740,16 @@ export const MasterInventarisView: React.FC<Props> = ({
                         ? selectedProfile.nomorPlat
                         : selectedProfile.kode}
                     </span>
-                    <span className="text-xs text-slate-500 font-mono">{selectedProfile.kode}</span>
+                    <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">{selectedProfile.kode}</span>
                     <span className="text-xs text-slate-400">·</span>
-                    <span className="text-xs font-semibold text-slate-700">
+                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                       {KONDISI_INVENTARIS_LABELS[selectedProfile.kondisi] || selectedProfile.kondisi}
                     </span>
                   </div>
-                  <h2 className="text-lg font-bold text-slate-900 mt-1 truncate">
+                  <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 mt-1 truncate">
                     {selectedProfile.namaItem}
                   </h2>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     {KATEGORI_INVENTARIS_LABELS[selectedProfile.kategori]} · Divisi {selectedProfile.divisi}
                   </p>
                 </div>
@@ -758,7 +758,7 @@ export const MasterInventarisView: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => setSelectedProfileId(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -769,46 +769,46 @@ export const MasterInventarisView: React.FC<Props> = ({
               {/* Grid Detail Profil Kendaraan */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Box 1: Spesifikasi & Tahun Keluaran */}
-                <div className="rounded-xl border border-slate-200 p-4 space-y-2.5">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                <div className="rounded-xl border border-slate-200 dark:border-slate-700/80 p-4 space-y-2.5">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                     <Car className="w-3.5 h-3.5" />
                     <span>Identitas &amp; Spesifikasi Unit</span>
                   </h3>
                   <div className="space-y-1.5 text-xs">
-                    <div className="flex justify-between py-1 border-b border-slate-100">
-                      <span className="text-slate-500">Nomor Plat / Polisi</span>
-                      <span className="font-mono font-bold text-slate-900">
+                    <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
+                      <span className="text-slate-500 dark:text-slate-400">Nomor Plat / Polisi</span>
+                      <span className="font-mono font-bold text-slate-900 dark:text-slate-100">
                         {selectedProfile.nomorPlat || '-'}
                       </span>
                     </div>
-                    <div className="flex justify-between py-1 border-b border-slate-100">
-                      <span className="text-slate-500">Merk / Tipe</span>
-                      <span className="font-semibold text-slate-800">
+                    <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
+                      <span className="text-slate-500 dark:text-slate-400">Merk / Tipe</span>
+                      <span className="font-semibold text-slate-800 dark:text-slate-100">
                         {selectedProfile.merkTipe || '-'}
                       </span>
                     </div>
-                    <div className="flex justify-between py-1 border-b border-slate-100">
-                      <span className="text-slate-500">Tahun Keluaran</span>
-                      <span className="font-mono font-semibold text-slate-900">
+                    <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
+                      <span className="text-slate-500 dark:text-slate-400">Tahun Keluaran</span>
+                      <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
                         {selectedProfile.tahunKeluaran && selectedProfile.tahunKeluaran !== '-'
                           ? `Tahun ${selectedProfile.tahunKeluaran}`
                           : '-'}
                       </span>
                     </div>
-                    <div className="flex justify-between py-1 border-b border-slate-100">
-                      <span className="text-slate-500">Warna</span>
-                      <span className="font-medium text-slate-800">{selectedProfile.warna || '-'}</span>
+                    <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
+                      <span className="text-slate-500 dark:text-slate-400">Warna</span>
+                      <span className="font-medium text-slate-800 dark:text-slate-100">{selectedProfile.warna || '-'}</span>
                     </div>
-                    <div className="flex justify-between py-1 border-b border-slate-100">
-                      <span className="text-slate-500">No. Rangka / Mesin</span>
-                      <span className="font-mono text-[11px] text-slate-700">
+                    <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
+                      <span className="text-slate-500 dark:text-slate-400">No. Rangka / Mesin</span>
+                      <span className="font-mono text-[11px] text-slate-700 dark:text-slate-200">
                         {selectedProfile.nomorRangka || '-'} / {selectedProfile.nomorMesin || '-'}
                       </span>
                     </div>
                     {Number(selectedProfile.nilaiPerolehan) > 0 && (
                       <div className="flex justify-between py-1">
-                        <span className="text-slate-500">Nilai Perolehan Aset</span>
-                        <span className="font-mono font-semibold text-slate-900">
+                        <span className="text-slate-500 dark:text-slate-400">Nilai Perolehan Aset</span>
+                        <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
                           {formatRupiah(selectedProfile.nilaiPerolehan || 0)}
                         </span>
                       </div>
@@ -817,37 +817,37 @@ export const MasterInventarisView: React.FC<Props> = ({
                 </div>
 
                 {/* Box 2: Driver & Jadwal Pajak */}
-                <div className="rounded-xl border border-slate-200 p-4 space-y-2.5">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                <div className="rounded-xl border border-slate-200 dark:border-slate-700/80 p-4 space-y-2.5">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                     <Calendar className="w-3.5 h-3.5" />
                     <span>Driver &amp; Jadwal Pajak Kendaraan</span>
                   </h3>
                   <div className="space-y-1.5 text-xs">
-                    <div className="flex justify-between py-1 border-b border-slate-100">
-                      <span className="text-slate-500">Driver / Sopir PJ</span>
-                      <span className="font-bold text-slate-900">
+                    <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
+                      <span className="text-slate-500 dark:text-slate-400">Driver / Sopir PJ</span>
+                      <span className="font-bold text-slate-900 dark:text-slate-100">
                         {selectedProfile.driverPenanggungJawab || '-'}
                       </span>
                     </div>
-                    <div className="flex justify-between py-1 border-b border-slate-100">
-                      <span className="text-slate-500">Kontak Driver</span>
-                      <span className="font-mono text-slate-800">
+                    <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
+                      <span className="text-slate-500 dark:text-slate-400">Kontak Driver</span>
+                      <span className="font-mono text-slate-800 dark:text-slate-100">
                         {selectedProfile.teleponDriver || '-'}
                       </span>
                     </div>
-                    <div className="flex justify-between py-1 border-b border-slate-100">
-                      <span className="text-slate-500">Pajak STNK Tahunan</span>
+                    <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
+                      <span className="text-slate-500 dark:text-slate-400">Pajak STNK Tahunan</span>
                       {(() => {
                         const info = getPajakStatusInfo(selectedProfile.tanggalPajakTahunan);
                         return (
                           <span
                             className={`font-mono font-semibold ${
                               info.tone === 'danger'
-                                ? 'text-rose-700'
+                                ? 'text-rose-700 dark:text-rose-300'
                                 : info.tone === 'warn'
-                                ? 'text-amber-700'
+                                ? 'text-amber-700 dark:text-amber-300'
                                 : info.tone === 'ok'
-                                ? 'text-emerald-700'
+                                ? 'text-emerald-700 dark:text-emerald-300'
                                 : 'text-slate-400'
                             }`}
                           >
@@ -856,15 +856,15 @@ export const MasterInventarisView: React.FC<Props> = ({
                         );
                       })()}
                     </div>
-                    <div className="flex justify-between py-1 border-b border-slate-100">
-                      <span className="text-slate-500">Pajak 5 Tahunan (Plat)</span>
-                      <span className="font-mono text-slate-800">
+                    <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
+                      <span className="text-slate-500 dark:text-slate-400">Pajak 5 Tahunan (Plat)</span>
+                      <span className="font-mono text-slate-800 dark:text-slate-100">
                         {selectedProfile.tanggalPajakLimaTahunan || '-'}
                       </span>
                     </div>
                     <div className="flex justify-between py-1">
-                      <span className="text-slate-500">Jadwal Uji KIR</span>
-                      <span className="font-mono text-slate-800">
+                      <span className="text-slate-500 dark:text-slate-400">Jadwal Uji KIR</span>
+                      <span className="font-mono text-slate-800 dark:text-slate-100">
                         {selectedProfile.tanggalKir || '-'}
                       </span>
                     </div>
@@ -879,7 +879,7 @@ export const MasterInventarisView: React.FC<Props> = ({
                           title: `Foto STNK / Dokumen: ${selectedProfile.namaItem} (${selectedProfile.nomorPlat})`,
                         })
                       }
-                      className="mt-2 w-full py-1.5 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="mt-2 w-full py-1.5 px-3 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <FileText className="w-3.5 h-3.5" />
                       <span>Lihat Foto STNK / Dokumen Pajak</span>
@@ -890,8 +890,8 @@ export const MasterInventarisView: React.FC<Props> = ({
 
               {/* Catatan Unit */}
               {selectedProfile.catatan && (
-                <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs text-slate-700">
-                  <span className="font-bold text-slate-900 block mb-0.5">Catatan Kondisi / Riwayat Oli &amp; Ban:</span>
+                <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 p-3.5 text-xs text-slate-700 dark:text-slate-200">
+                  <span className="font-bold text-slate-900 dark:text-slate-100 block mb-0.5">Catatan Kondisi / Riwayat Oli &amp; Ban:</span>
                   {selectedProfile.catatan}
                 </div>
               )}
@@ -900,10 +900,10 @@ export const MasterInventarisView: React.FC<Props> = ({
               <div className="space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-bold text-slate-900">
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                       Riwayat Pengeluaran, BBM &amp; Dandan Unit Ini
                     </h3>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       Otomatis terhubung setiap kali unit ini dipilih pada Menu Pengeluaran
                     </p>
                   </div>
@@ -931,36 +931,36 @@ export const MasterInventarisView: React.FC<Props> = ({
                   };
                   if (stat.items.length === 0) {
                     return (
-                      <div className="rounded-xl border border-slate-200 p-6 text-center text-xs text-slate-500">
+                      <div className="rounded-xl border border-slate-200 dark:border-slate-700/80 p-6 text-center text-xs text-slate-500 dark:text-slate-400">
                         Belum ada catatan biaya dandan, BBM, atau operasional untuk unit ini di Menu Pengeluaran.
                       </div>
                     );
                   }
                   return (
-                    <div className="rounded-xl border border-slate-200 overflow-hidden">
-                      <div className="bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between text-xs">
-                        <span className="text-slate-600 font-medium">
+                    <div className="rounded-xl border border-slate-200 dark:border-slate-700/80 overflow-hidden">
+                      <div className="bg-slate-50 dark:bg-slate-800/60 px-4 py-2.5 border-b border-slate-200 dark:border-slate-700/80 flex items-center justify-between text-xs">
+                        <span className="text-slate-600 dark:text-slate-300 font-medium">
                           Total {stat.count} transaksi tercatat
                         </span>
-                        <span className="font-mono font-bold text-rose-700">
+                        <span className="font-mono font-bold text-rose-700 dark:text-rose-300">
                           Total: {formatRupiah(stat.totalNominal)}
                         </span>
                       </div>
-                      <div className="max-h-56 overflow-y-auto divide-y divide-slate-100">
+                      <div className="max-h-56 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
                         {stat.items.map((exp) => (
                           <div
                             key={exp.idTransaksi}
-                            className="px-4 py-2.5 flex items-center justify-between gap-3 text-xs hover:bg-slate-50/70"
+                            className="px-4 py-2.5 flex items-center justify-between gap-3 text-xs hover:bg-slate-50/70 dark:hover:bg-slate-800/80"
                           >
                             <div className="min-w-0">
-                              <div className="font-semibold text-slate-900 truncate">
+                              <div className="font-semibold text-slate-900 dark:text-slate-100 truncate">
                                 {exp.keterangan}
                               </div>
-                              <div className="text-[11px] text-slate-500">
+                              <div className="text-[11px] text-slate-500 dark:text-slate-400">
                                 {exp.tanggal} · {exp.kategori} · Rek {exp.rekeningSumber}
                               </div>
                             </div>
-                            <div className="font-mono font-bold text-rose-700 shrink-0 tabular-nums">
+                            <div className="font-mono font-bold text-rose-700 dark:text-rose-300 shrink-0 tabular-nums">
                               {formatRupiah(exp.nominal)}
                             </div>
                           </div>
@@ -973,11 +973,11 @@ export const MasterInventarisView: React.FC<Props> = ({
             </div>
 
             {/* Profile Modal Footer */}
-            <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div className="px-6 py-4 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-700/80 flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => setDeleteConfirmItem(selectedProfile)}
-                className="px-3 py-2 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-2 rounded-lg border border-rose-200 dark:border-rose-800/70 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/60 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Hapus Unit</span>
@@ -987,7 +987,7 @@ export const MasterInventarisView: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={() => setSelectedProfileId(null)}
-                  className="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer"
                 >
                   Tutup
                 </button>
@@ -1010,22 +1010,22 @@ export const MasterInventarisView: React.FC<Props> = ({
       {/* ===================================================================== */}
       {showFormModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700/80 flex items-center justify-between bg-slate-50/70 dark:bg-slate-800/60">
               <div>
-                <h2 className="text-base font-bold text-slate-900">
+                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
                   {editingItem
                     ? `Edit Profil Inventaris — ${editingItem.namaItem}`
                     : 'Tambah Kendaraan / Item Inventaris Baru'}
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Isi detail profil unit (nomor plat, siapa drivernya, kapan pajaknya, dan keluaran tahun berapa)
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowFormModal(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1033,8 +1033,8 @@ export const MasterInventarisView: React.FC<Props> = ({
 
             <form onSubmit={handleSaveForm} className="p-6 overflow-y-auto space-y-5 text-xs">
               {formError && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-center gap-2 font-medium">
-                  <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-300 flex items-center gap-2 font-medium">
+                  <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                   <span>{formError}</span>
                 </div>
               )}
@@ -1042,13 +1042,13 @@ export const MasterInventarisView: React.FC<Props> = ({
               {/* Row 1: Kategori & Nama Unit */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                     Kategori Inventaris *
                   </label>
                   <select
                     value={kategori}
                     onChange={(e) => setKategori(e.target.value as KategoriInventaris)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10"
                   >
                     {(Object.keys(KATEGORI_INVENTARIS_LABELS) as KategoriInventaris[]).map((kat) => (
                       <option key={kat} value={kat}>
@@ -1059,7 +1059,7 @@ export const MasterInventarisView: React.FC<Props> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                     Nama Kendaraan / Item *
                   </label>
                   <input
@@ -1068,7 +1068,7 @@ export const MasterInventarisView: React.FC<Props> = ({
                     value={namaItem}
                     onChange={(e) => setNamaItem(e.target.value)}
                     placeholder="Cth: Dump Truck Hino Dutro / Pickup L300"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10"
                   />
                 </div>
               </div>
@@ -1076,7 +1076,7 @@ export const MasterInventarisView: React.FC<Props> = ({
               {/* Row 2: Nomor Plat, Tahun Keluaran, Merk/Tipe */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                     Nomor Plat / Polisi
                   </label>
                   <input
@@ -1084,12 +1084,12 @@ export const MasterInventarisView: React.FC<Props> = ({
                     value={nomorPlat}
                     onChange={(e) => setNomorPlat(e.target.value.toUpperCase())}
                     placeholder="Cth: BE 8206 AMN"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono font-bold uppercase focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg font-mono font-bold uppercase focus:outline-none focus:ring-2 focus:ring-slate-900/10"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                     Keluaran Tahun Berapa
                   </label>
                   <input
@@ -1099,12 +1099,12 @@ export const MasterInventarisView: React.FC<Props> = ({
                     value={tahunKeluaran}
                     onChange={(e) => setTahunKeluaran(e.target.value)}
                     placeholder="Cth: 2021"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-slate-900/10"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                     Merk / Tipe &amp; Warna
                   </label>
                   <input
@@ -1112,27 +1112,27 @@ export const MasterInventarisView: React.FC<Props> = ({
                     value={merkTipe}
                     onChange={(e) => setMerkTipe(e.target.value)}
                     placeholder="Cth: Hino 130 HD Kuning"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10"
                   />
                 </div>
               </div>
 
               {/* Row 3: Siapa Drivernya / Penanggung Jawab */}
-              <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-3">
+              <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="font-bold text-slate-800 flex items-center gap-1.5">
-                    <User className="w-3.5 h-3.5 text-slate-600" />
+                  <label className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                    <User className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
                     <span>Siapa Drivernya / Penanggung Jawab Unit</span>
                   </label>
                   {activeKaryawan.length > 0 && (
-                    <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-[11px]">
+                    <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-0.5 text-[11px]">
                       <button
                         type="button"
                         onClick={() => setDriverMode('KARYAWAN')}
                         className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${
                           driverMode === 'KARYAWAN'
                             ? 'bg-slate-900 text-white'
-                            : 'text-slate-600 hover:text-slate-900'
+                            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                         }`}
                       >
                         Pilih dari Karyawan
@@ -1146,7 +1146,7 @@ export const MasterInventarisView: React.FC<Props> = ({
                         className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${
                           driverMode === 'MANUAL'
                             ? 'bg-slate-900 text-white'
-                            : 'text-slate-600 hover:text-slate-900'
+                            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                         }`}
                       >
                         Ketik Nama Manual
@@ -1158,13 +1158,13 @@ export const MasterInventarisView: React.FC<Props> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {driverMode === 'KARYAWAN' && activeKaryawan.length > 0 ? (
                     <div>
-                      <label className="block text-[11px] text-slate-500 mb-1">
+                      <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">
                         Pilih Sopir / Karyawan PT
                       </label>
                       <select
                         value={idKaryawanDriver}
                         onChange={(e) => handleSelectKaryawanDriver(e.target.value)}
-                        className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"
+                        className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900"
                       >
                         <option value="">-- Pilih Nama Karyawan / Driver --</option>
                         {activeKaryawan.map((k) => (
@@ -1176,7 +1176,7 @@ export const MasterInventarisView: React.FC<Props> = ({
                     </div>
                   ) : (
                     <div>
-                      <label className="block text-[11px] text-slate-500 mb-1">
+                      <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">
                         Nama Driver / Penanggung Jawab
                       </label>
                       <input
@@ -1184,13 +1184,13 @@ export const MasterInventarisView: React.FC<Props> = ({
                         value={driverPenanggungJawab}
                         onChange={(e) => setDriverPenanggungJawab(e.target.value)}
                         placeholder="Cth: Pak Argon / Fahlevi"
-                        className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"
+                        className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900"
                       />
                     </div>
                   )}
 
                   <div>
-                    <label className="block text-[11px] text-slate-500 mb-1">
+                    <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">
                       No. HP / WhatsApp Driver
                     </label>
                     <input
@@ -1198,53 +1198,53 @@ export const MasterInventarisView: React.FC<Props> = ({
                       value={teleponDriver}
                       onChange={(e) => setTeleponDriver(e.target.value)}
                       placeholder="Cth: 0812-xxxx-xxxx"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white font-mono"
+                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-mono"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Row 4: Jadwal Pajak & KIR */}
-              <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-3">
-                <label className="font-bold text-slate-800 flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-slate-600" />
+              <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 p-4 space-y-3">
+                <label className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
                   <span>Jadwal Jatuh Tempo Pajak STNK &amp; KIR</span>
                 </label>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[11px] text-slate-500 mb-1">
+                    <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">
                       Pajak STNK Tahunan
                     </label>
                     <input
                       type="date"
                       value={tanggalPajakTahunanInput}
                       onChange={(e) => setTanggalPajakTahunanInput(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white font-mono"
+                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-mono"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] text-slate-500 mb-1">
+                    <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">
                       Pajak 5 Tahunan (Ganti Plat)
                     </label>
                     <input
                       type="date"
                       value={tanggalPajakLimaTahunanInput}
                       onChange={(e) => setTanggalPajakLimaTahunanInput(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white font-mono"
+                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-mono"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] text-slate-500 mb-1">
+                    <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">
                       Uji KIR Berkala (Truck/Pickup)
                     </label>
                     <input
                       type="date"
                       value={tanggalKirInput}
                       onChange={(e) => setTanggalKirInput(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white font-mono"
+                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-mono"
                     />
                   </div>
                 </div>
@@ -1253,13 +1253,13 @@ export const MasterInventarisView: React.FC<Props> = ({
               {/* Row 5: Divisi, Kondisi, No Rangka/Mesin */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                     Divisi Operasional Penempatan
                   </label>
                   <select
                     value={divisi}
                     onChange={(e) => setDivisi(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg"
                   >
                     {DAFTAR_DIVISI.map((d) => (
                       <option key={d.id} value={d.nama}>
@@ -1270,13 +1270,13 @@ export const MasterInventarisView: React.FC<Props> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                     Kondisi Kendaraan Saat Ini
                   </label>
                   <select
                     value={kondisi}
                     onChange={(e) => setKondisi(e.target.value as KondisiInventaris)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg"
                   >
                     {(Object.keys(KONDISI_INVENTARIS_LABELS) as KondisiInventaris[]).map((k) => (
                       <option key={k} value={k}>
@@ -1289,7 +1289,7 @@ export const MasterInventarisView: React.FC<Props> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                     Nomor Rangka (Opsional)
                   </label>
                   <input
@@ -1297,12 +1297,12 @@ export const MasterInventarisView: React.FC<Props> = ({
                     value={nomorRangka}
                     onChange={(e) => setNomorRangka(e.target.value.toUpperCase())}
                     placeholder="MHMFE74..."
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono uppercase"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg font-mono uppercase"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                     Nomor Mesin (Opsional)
                   </label>
                   <input
@@ -1310,12 +1310,12 @@ export const MasterInventarisView: React.FC<Props> = ({
                     value={nomorMesin}
                     onChange={(e) => setNomorMesin(e.target.value.toUpperCase())}
                     placeholder="W04DTR..."
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono uppercase"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg font-mono uppercase"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                     Nilai Perolehan / Harga Beli (Rp)
                   </label>
                   <input
@@ -1324,7 +1324,7 @@ export const MasterInventarisView: React.FC<Props> = ({
                     value={nilaiPerolehan}
                     onChange={(e) => setNilaiPerolehan(e.target.value)}
                     placeholder="0"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg font-mono"
                   />
                 </div>
               </div>
@@ -1347,7 +1347,7 @@ export const MasterInventarisView: React.FC<Props> = ({
 
               {/* Catatan */}
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                   Catatan Tambahan (Jadwal Ganti Oli, Ukuran Ban, Riwayat Servis)
                 </label>
                 <textarea
@@ -1355,15 +1355,15 @@ export const MasterInventarisView: React.FC<Props> = ({
                   value={catatan}
                   onChange={(e) => setCatatan(e.target.value)}
                   placeholder="Cth: Ganti oli setiap 5.000 KM, ban belakang baru diganti bulan lalu..."
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10"
                 />
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-2.5 border-t border-slate-100">
+              <div className="pt-2 flex items-center justify-end gap-2.5 border-t border-slate-100 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setShowFormModal(false)}
-                  className="px-4 py-2 rounded-lg border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer"
+                  className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800/80 cursor-pointer"
                 >
                   Batal
                 </button>
@@ -1387,11 +1387,11 @@ export const MasterInventarisView: React.FC<Props> = ({
       {/* Delete Confirmation Modal */}
       {deleteConfirmItem && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4">
-            <h3 className="text-base font-bold text-slate-900">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-xl max-w-md w-full p-6 space-y-4">
+            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
               Hapus Unit Inventaris?
             </h3>
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
               Anda yakin ingin menghapus <strong>{deleteConfirmItem.namaItem}</strong> (
               <span className="font-mono">{deleteConfirmItem.nomorPlat}</span>) dari daftar inventaris PT? Catatan pengeluaran historis yang sudah tersimpan tetap aman.
             </p>
@@ -1399,7 +1399,7 @@ export const MasterInventarisView: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => setDeleteConfirmItem(null)}
-                className="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/80 cursor-pointer"
               >
                 Batal
               </button>

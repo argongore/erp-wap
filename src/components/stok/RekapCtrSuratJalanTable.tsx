@@ -122,7 +122,7 @@ const SpreadsheetNumberCell: React.FC<SpreadsheetCellProps> = ({
           setEditing(false);
         }
       }}
-      className={`w-full bg-transparent px-1.5 py-1 text-[11px] tabular-nums focus:outline-none focus:bg-sky-50 focus:ring-1 focus:ring-sky-500 ${
+      className={`w-full bg-transparent px-1.5 py-1 text-[11px] tabular-nums focus:outline-none focus:bg-sky-50 dark:focus:bg-sky-950/40 focus:ring-1 focus:ring-sky-500 ${
         align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left'
       } ${className}`}
     />
@@ -513,43 +513,43 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
   return (
     <div className="space-y-4">
       {/* Toolbar Rekap CTR */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-base font-extrabold text-slate-900 tracking-tight">
+            <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100 tracking-tight">
               REKAP CTR WAP — Rekap Data CTR Surat Jalan
             </h2>
             {saving && (
-              <span className="text-[11px] font-semibold text-sky-700 flex items-center gap-1">
+              <span className="text-[11px] font-semibold text-sky-700 dark:text-sky-300 flex items-center gap-1">
                 <RefreshCw className="w-3 h-3 animate-spin" />
                 Menyimpan...
               </span>
             )}
             {!saving && isDirty && (
-              <span className="text-[11px] font-semibold text-amber-700">
+              <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">
                 · Belum tersimpan
               </span>
             )}
           </div>
-          <div className="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums">
+          <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums">
             <span>
-              Total Kontrak: <strong className="text-slate-800">{aggregateStats.totalContracts}</strong>
+              Total Kontrak: <strong className="text-slate-800 dark:text-slate-100">{aggregateStats.totalContracts}</strong>
             </span>
             <span>
               Tonase Akhir:{' '}
-              <strong className="text-slate-800">
+              <strong className="text-slate-800 dark:text-slate-100">
                 {fmtIdNumber(aggregateStats.totalTonaseKg, 1)} Kg
               </strong>
             </span>
             <span>
               Dana Masuk Buyer:{' '}
-              <strong className="text-sky-800 font-mono">
+              <strong className="text-sky-800 dark:text-sky-300 font-mono">
                 {fmtRp(aggregateStats.totalDanaMasuk)}
               </strong>
             </span>
             <span>
               Akumulasi TOT L/R:{' '}
-              <strong className="text-emerald-700 font-mono">
+              <strong className="text-emerald-700 dark:text-emerald-300 font-mono">
                 {fmtRp(aggregateStats.grandCumulativeLr)}
               </strong>
             </span>
@@ -561,7 +561,7 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
             type="button"
             onClick={handleSyncErp}
             disabled={syncing || loading}
-            className="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="px-3 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/60 border border-sky-200 dark:border-sky-800/70 text-sky-900 dark:text-sky-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
             <span>Sinkronkan SJ &amp; Penjualan HB</span>
@@ -620,8 +620,8 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
         <div
           className={`p-3 rounded-xl border text-xs flex items-center justify-between gap-2 ${
             statusMessage.type === 'ok'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-              : 'bg-rose-50 border-rose-200 text-rose-900'
+              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/70 text-emerald-900 dark:text-emerald-200'
+              : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/70 text-rose-900 dark:text-rose-200'
           }`}
         >
           <div className="flex items-center gap-2">
@@ -643,15 +643,15 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
       )}
 
       {/* Spreadsheet Container */}
-      <div className="bg-white rounded-2xl border border-slate-300 shadow-xs overflow-hidden">
-        <div className="text-center py-2.5 border-b border-slate-300 bg-slate-50 font-extrabold text-sm tracking-wide text-slate-900">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-300 dark:border-slate-700 shadow-xs overflow-hidden">
+        <div className="text-center py-2.5 border-b border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 font-extrabold text-sm tracking-wide text-slate-900 dark:text-slate-100">
           REKAP CTR WAP
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-[11px] text-slate-900 min-w-[1620px]">
+          <table className="w-full border-collapse text-[11px] text-slate-900 dark:text-slate-100 min-w-[1620px]">
             <thead>
-              <tr className="bg-[#dbe5f1] text-slate-900 font-bold border-b border-slate-400">
+              <tr className="bg-[#dbe5f1] text-slate-900 dark:text-slate-100 font-bold border-b border-slate-400">
                 <th rowSpan={2} className="border border-slate-400 px-1.5 py-1.5 text-center w-9">
                   NO
                 </th>
@@ -728,7 +728,7 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                   AKSI
                 </th>
               </tr>
-              <tr className="bg-[#dbe5f1] text-slate-900 font-bold border-b border-slate-400">
+              <tr className="bg-[#dbe5f1] text-slate-900 dark:text-slate-100 font-bold border-b border-slate-400">
                 <th className="border border-slate-400 px-2 py-1 text-center min-w-[74px]">WAP</th>
                 <th className="border border-slate-400 px-2 py-1 text-center min-w-[74px]">SUPLAYER</th>
               </tr>
@@ -781,12 +781,12 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                           return (
                             <tr
                               key={row.id}
-                              className={`hover:bg-slate-50 transition-colors ${
-                                isStokPt ? 'bg-emerald-50/40' : 'bg-white'
+                              className={`hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors ${
+                                isStokPt ? 'bg-emerald-50/40 dark:bg-emerald-950/40' : 'bg-white dark:bg-slate-900'
                               }`}
                             >
                               {/* NO */}
-                              <td className="border border-slate-300 px-1 py-0.5 text-center font-bold">
+                              <td className="border border-slate-300 dark:border-slate-700 px-1 py-0.5 text-center font-bold">
                                 {isFirst ? (
                                   <SpreadsheetNumberCell
                                     value={contract.noUrut}
@@ -806,7 +806,7 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                               </td>
 
                               {/* TGL CTR S-D */}
-                              <td className="border border-slate-300 px-0.5 py-0.5">
+                              <td className="border border-slate-300 dark:border-slate-700 px-0.5 py-0.5">
                                 {isFirst ? (
                                   <input
                                     type="text"
@@ -815,7 +815,7 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                                       updateContractField(contract.id, { tglCtr: e.target.value })
                                     }
                                     placeholder="4 Oktober"
-                                    className="w-full bg-transparent px-1 py-0.5 text-[11px] focus:outline-none focus:bg-sky-50"
+                                    className="w-full bg-transparent px-1 py-0.5 text-[11px] focus:outline-none focus:bg-sky-50 dark:focus:bg-sky-950/40"
                                   />
                                 ) : (
                                   ''
@@ -823,7 +823,7 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                               </td>
 
                               {/* GUDANG */}
-                              <td className="border border-slate-300 px-0.5 py-0.5">
+                              <td className="border border-slate-300 dark:border-slate-700 px-0.5 py-0.5">
                                 {isFirst ? (
                                   <input
                                     type="text"
@@ -834,7 +834,7 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                                       })
                                     }
                                     placeholder="SKA / LDC"
-                                    className="w-full bg-transparent px-1 py-0.5 text-[11px] font-semibold uppercase focus:outline-none focus:bg-sky-50"
+                                    className="w-full bg-transparent px-1 py-0.5 text-[11px] font-semibold uppercase focus:outline-none focus:bg-sky-50 dark:focus:bg-sky-950/40"
                                   />
                                 ) : (
                                   ''
@@ -842,7 +842,7 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                               </td>
 
                               {/* QTY CTR */}
-                              <td className="border border-slate-300 px-0.5 py-0.5 text-right tabular-nums">
+                              <td className="border border-slate-300 dark:border-slate-700 px-0.5 py-0.5 text-right tabular-nums">
                                 {isFirst ? (
                                   <SpreadsheetNumberCell
                                     value={contract.qtyCtr || null}
@@ -859,7 +859,7 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                               </td>
 
                               {/* BASIS WAP */}
-                              <td className="border border-slate-300 px-0.5 py-0.5">
+                              <td className="border border-slate-300 dark:border-slate-700 px-0.5 py-0.5">
                                 <SpreadsheetNumberCell
                                   value={row.basisWap}
                                   displayValue={row.basisWap ? fmtRp(row.basisWap) : 'Rp0'}
@@ -870,7 +870,7 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                               </td>
 
                               {/* BASIS SUPLAYER */}
-                              <td className="border border-slate-300 px-0.5 py-0.5">
+                              <td className="border border-slate-300 dark:border-slate-700 px-0.5 py-0.5">
                                 <SpreadsheetNumberCell
                                   value={row.basisSuplayer}
                                   displayValue={row.basisSuplayer ? fmtRp(row.basisSuplayer) : 'Rp0'}
@@ -881,7 +881,7 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                               </td>
 
                               {/* NAMA SUPLAYER */}
-                              <td className="border border-slate-300 px-0.5 py-0.5">
+                              <td className="border border-slate-300 dark:border-slate-700 px-0.5 py-0.5">
                                 <input
                                   type="text"
                                   value={row.namaSuplayer || ''}
@@ -891,14 +891,14 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                                     })
                                   }
                                   placeholder="Nama Suplayer"
-                                  className={`w-full bg-transparent px-1 py-0.5 text-[11px] font-bold uppercase focus:outline-none focus:bg-sky-50 focus:ring-1 focus:ring-sky-500 ${
-                                    isStokPt ? 'text-emerald-800' : 'text-slate-900'
+                                  className={`w-full bg-transparent px-1 py-0.5 text-[11px] font-bold uppercase focus:outline-none focus:bg-sky-50 dark:focus:bg-sky-950/40 focus:ring-1 focus:ring-sky-500 ${
+                                    isStokPt ? 'text-emerald-800 dark:text-emerald-300' : 'text-slate-900 dark:text-slate-100'
                                   }`}
                                 />
                               </td>
 
                               {/* QTY SUPLAYER */}
-                              <td className="border border-slate-300 px-0.5 py-0.5">
+                              <td className="border border-slate-300 dark:border-slate-700 px-0.5 py-0.5">
                                 <SpreadsheetNumberCell
                                   value={row.qtySuplayer ?? null}
                                   displayValue={
@@ -914,8 +914,8 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
 
                               {/* TGL MASUK */}
                               <td
-                                className={`border border-slate-300 px-0.5 py-0.5 ${
-                                  tglYellow ? 'bg-yellow-200' : ''
+                                className={`border border-slate-300 dark:border-slate-700 px-0.5 py-0.5 ${
+                                  tglYellow ? 'bg-yellow-200 dark:bg-yellow-900/60' : ''
                                 }`}
                               >
                                 <input
@@ -925,12 +925,12 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                                     updateRowField(contract.id, row.id, { tglMasuk: e.target.value })
                                   }
                                   placeholder="dd/mm/yyyy"
-                                  className="w-full bg-transparent px-1 py-0.5 text-[11px] text-center focus:outline-none focus:bg-sky-50"
+                                  className="w-full bg-transparent px-1 py-0.5 text-[11px] text-center focus:outline-none focus:bg-sky-50 dark:focus:bg-sky-950/40"
                                 />
                               </td>
 
                               {/* TRUCK */}
-                              <td className="border border-slate-300 px-0.5 py-0.5">
+                              <td className="border border-slate-300 dark:border-slate-700 px-0.5 py-0.5">
                                 <input
                                   type="text"
                                   value={row.truck || ''}
@@ -940,14 +940,14 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                                     })
                                   }
                                   placeholder="Plat Truk"
-                                  className="w-full bg-transparent px-1 py-0.5 text-[11px] font-mono uppercase focus:outline-none focus:bg-sky-50 focus:ring-1 focus:ring-sky-500"
+                                  className="w-full bg-transparent px-1 py-0.5 text-[11px] font-mono uppercase focus:outline-none focus:bg-sky-50 dark:focus:bg-sky-950/40 focus:ring-1 focus:ring-sky-500"
                                 />
                               </td>
 
                               {/* QTY AWAL */}
                               <td
-                                className={`border border-slate-300 px-0.5 py-0.5 ${
-                                  qtyAwalYellow ? 'bg-yellow-200' : ''
+                                className={`border border-slate-300 dark:border-slate-700 px-0.5 py-0.5 ${
+                                  qtyAwalYellow ? 'bg-yellow-200 dark:bg-yellow-900/60' : ''
                                 }`}
                               >
                                 <SpreadsheetNumberCell
@@ -964,7 +964,7 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                               </td>
 
                               {/* QTY AKHIR */}
-                              <td className="border border-slate-300 px-0.5 py-0.5">
+                              <td className="border border-slate-300 dark:border-slate-700 px-0.5 py-0.5">
                                 <SpreadsheetNumberCell
                                   value={row.qtyAkhir}
                                   displayValue={row.qtyAkhir ? fmtIdNumber(row.qtyAkhir, 1) : ''}
@@ -976,12 +976,12 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                               </td>
 
                               {/* SUSUT */}
-                              <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono tabular-nums text-slate-700">
+                              <td className="border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-right font-mono tabular-nums text-slate-700 dark:text-slate-200">
                                 {metrics.susut !== null ? fmtIdNumber(metrics.susut, 1) : ''}
                               </td>
 
                               {/* RENDEMEN */}
-                              <td className="border border-slate-300 px-0.5 py-0.5">
+                              <td className="border border-slate-300 dark:border-slate-700 px-0.5 py-0.5">
                                 <SpreadsheetNumberCell
                                   value={row.rendemen}
                                   displayValue={
@@ -997,39 +997,39 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                               </td>
 
                               {/* SISA CTR */}
-                              <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono tabular-nums text-slate-700">
+                              <td className="border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-right font-mono tabular-nums text-slate-700 dark:text-slate-200">
                                 {isFirst && contract.qtyCtr > 0 && item.sisaCtr !== 0
                                   ? fmtIdNumber(item.sisaCtr, 1)
                                   : ''}
                               </td>
 
                               {/* HARGA LDC */}
-                              <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono tabular-nums">
+                              <td className="border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-right font-mono tabular-nums">
                                 {fmtRp(metrics.hargaLdcRounded)}
                               </td>
 
                               {/* HARGA SUPLAYER */}
-                              <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono tabular-nums">
+                              <td className="border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-right font-mono tabular-nums">
                                 {fmtRp(metrics.hargaSuplayerRounded)}
                               </td>
 
                               {/* DANA MASUK */}
-                              <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono tabular-nums">
+                              <td className="border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-right font-mono tabular-nums">
                                 {fmtRp(metrics.danaMasukRounded)}
                               </td>
 
                               {/* DANA DI TF */}
-                              <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono tabular-nums">
+                              <td className="border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-right font-mono tabular-nums">
                                 {fmtRp(metrics.danaDiTfRaw, 2)}
                               </td>
 
                               {/* SELISIH DANA */}
-                              <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono tabular-nums">
+                              <td className="border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-right font-mono tabular-nums">
                                 {fmtRp(metrics.selisihDanaRounded)}
                               </td>
 
                               {/* PAJAK */}
-                              <td className="border border-slate-300 px-0.5 py-0.5">
+                              <td className="border border-slate-300 dark:border-slate-700 px-0.5 py-0.5">
                                 <SpreadsheetNumberCell
                                   value={
                                     row.pajakNominal !== undefined && row.pajakNominal !== null
@@ -1044,7 +1044,7 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                               </td>
 
                               {/* KOMISI */}
-                              <td className="border border-slate-300 px-0.5 py-0.5">
+                              <td className="border border-slate-300 dark:border-slate-700 px-0.5 py-0.5">
                                 <SpreadsheetNumberCell
                                   value={row.komisiNominal}
                                   displayValue={
@@ -1061,12 +1061,12 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                               </td>
 
                               {/* TOT L/R */}
-                              <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono font-semibold tabular-nums">
+                              <td className="border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-right font-mono font-semibold tabular-nums">
                                 {fmtRp(metrics.totLrRounded)}
                               </td>
 
                               {/* CEK LIST */}
-                              <td className="border border-slate-300 px-1.5 py-0.5 text-center">
+                              <td className="border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-center">
                                 <input
                                   type="checkbox"
                                   checked={Boolean(row.cekList)}
@@ -1092,8 +1092,8 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                                   : row.keterangan || '';
                                 return (
                                   <td
-                                    className={`border border-slate-300 px-0.5 py-0.5 ${
-                                      isBelumCair ? 'bg-amber-100' : ''
+                                    className={`border border-slate-300 dark:border-slate-700 px-0.5 py-0.5 ${
+                                      isBelumCair ? 'bg-amber-100 dark:bg-amber-900/40' : ''
                                     }`}
                                   >
                                     <input
@@ -1105,10 +1105,10 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                                         })
                                       }
                                       placeholder=""
-                                      className={`w-full bg-transparent px-1.5 py-0.5 text-[11px] focus:outline-none focus:bg-sky-50 focus:ring-1 focus:ring-sky-500 ${
+                                      className={`w-full bg-transparent px-1.5 py-0.5 text-[11px] focus:outline-none focus:bg-sky-50 dark:focus:bg-sky-950/40 focus:ring-1 focus:ring-sky-500 ${
                                         isBelumCair
-                                          ? 'text-center font-extrabold text-amber-900 uppercase'
-                                          : 'text-left text-slate-700'
+                                          ? 'text-center font-extrabold text-amber-900 dark:text-amber-200 uppercase'
+                                          : 'text-left text-slate-700 dark:text-slate-200'
                                       }`}
                                     />
                                   </td>
@@ -1116,7 +1116,7 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                               })()}
 
                               {/* AKSI BARIS */}
-                              <td className="border border-slate-300 px-1 py-0.5 text-center">
+                              <td className="border border-slate-300 dark:border-slate-700 px-1 py-0.5 text-center">
                                 <button
                                   type="button"
                                   onClick={() =>
@@ -1130,7 +1130,7 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                                       )} Kg)`,
                                     })
                                   }
-                                  className="p-0.5 text-slate-400 hover:text-rose-600 cursor-pointer"
+                                  className="p-0.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 cursor-pointer"
                                   title="Hapus Baris"
                                 >
                                   <Trash2 className="w-3 h-3" />
@@ -1158,7 +1158,7 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                                   }
                                   placeholder="No. Kontrak (mis. LDC-08/11)"
                                   title="Nomor / Kode Kontrak pembeda saat pilih kontrak di Invoice Surat Jalan"
-                                  className="px-1.5 py-0.5 rounded bg-white/15 focus:bg-white focus:text-slate-900 placeholder:text-blue-200/80 text-white font-mono text-[10px] w-36 focus:outline-none"
+                                  className="px-1.5 py-0.5 rounded bg-white/15 focus:bg-white dark:focus:bg-slate-900 focus:text-slate-900 dark:focus:text-slate-100 placeholder:text-blue-200/80 text-white font-mono text-[10px] w-36 focus:outline-none"
                                 />
                                 <button
                                   type="button"
@@ -1258,29 +1258,29 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
       {/* Modal Tambah CTR Baru */}
       {showAddCtrModal && (
         <div className="fixed inset-0 z-60 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl p-5 space-y-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full border border-slate-200 dark:border-slate-700/80 shadow-2xl p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-bold text-slate-900">Tambah Kontrak CTR Baru</h4>
+              <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">Tambah Kontrak CTR Baru</h4>
               <button
                 type="button"
                 onClick={() => setShowAddCtrModal(false)}
-                className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">No. Urut CTR</label>
+                <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">No. Urut CTR</label>
                 <input
                   type="number"
                   value={newCtrNo}
                   onChange={(e) => setNewCtrNo(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-mono"
                 />
               </div>
               <div>
-                <label className="block font-semibold text-sky-900 mb-1">
+                <label className="block font-semibold text-sky-900 dark:text-sky-200 mb-1">
                   Nomor / Kode Kontrak *
                 </label>
                 <input
@@ -1288,31 +1288,31 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                   value={newCtrNoKontrak}
                   onChange={(e) => setNewCtrNoKontrak(e.target.value.toUpperCase())}
                   placeholder="mis. LDC-08/11 atau CTR-001"
-                  className="w-full px-3 py-2 rounded-xl border border-sky-300 bg-sky-50/40 font-mono font-bold uppercase text-sky-950"
+                  className="w-full px-3 py-2 rounded-xl border border-sky-300 dark:border-sky-700/80 bg-sky-50/40 dark:bg-sky-950/40 font-mono font-bold uppercase text-sky-950 dark:text-sky-200"
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Tanggal Kontrak</label>
+                <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Tanggal Kontrak</label>
                 <input
                   type="text"
                   value={newCtrTgl}
                   onChange={(e) => setNewCtrTgl(e.target.value)}
                   placeholder="mis. 8 November"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700"
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Buyer / Eksportir</label>
+                <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Buyer / Eksportir</label>
                 <input
                   type="text"
                   value={newCtrGudang}
                   onChange={(e) => setNewCtrGudang(e.target.value.toUpperCase())}
                   placeholder="SKA / LDC / OLAM"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 uppercase font-semibold"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 uppercase font-semibold"
                 />
               </div>
               <div className="col-span-2">
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                   Target Kuota / Tonase Kontrak (Kg)
                 </label>
                 <input
@@ -1321,18 +1321,18 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                   value={newCtrQty}
                   onChange={(e) => setNewCtrQty(e.target.value)}
                   placeholder="mis. 35000 (untuk 35 Ton) atau 55200 (untuk 55,2 Ton)"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-mono"
                 />
-                <p className="text-[10px] text-slate-500 mt-1">
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
                   Kontrak yang dibuat di sini langsung muncul di pilihan <strong>Nomor Kontrak CTR</strong> saat input Invoice Surat Jalan beserta pantauan sisa tonasenya.
                 </p>
               </div>
             </div>
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-700/80">
               <button
                 type="button"
                 onClick={() => setShowAddCtrModal(false)}
-                className="px-3.5 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold cursor-pointer"
+                className="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer"
               >
                 Batal
               </button>
@@ -1351,28 +1351,28 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
       {/* Modal Import Partai dari Penjualan HB atau Surat Jalan */}
       {importTargetCtrId && (
         <div className="fixed inset-0 z-60 bg-black/55 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[82vh]">
-            <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-              <div className="text-sm font-bold text-slate-900">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full border border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden flex flex-col max-h-[82vh]">
+            <div className="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700/80 flex items-center justify-between">
+              <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
                 Ambil Data Transaksi ke CTR
               </div>
               <button
                 type="button"
                 onClick={() => setImportTargetCtrId(null)}
-                className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="px-5 pt-3 flex gap-2 border-b border-slate-200 bg-white">
+            <div className="px-5 pt-3 flex gap-2 border-b border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900">
               <button
                 type="button"
                 onClick={() => setImportTab('PENJUALAN_HB')}
                 className={`px-3 py-2 text-xs font-bold border-b-2 cursor-pointer ${
                   importTab === 'PENJUALAN_HB'
-                    ? 'border-sky-800 text-sky-900'
-                    : 'border-transparent text-slate-500'
+                    ? 'border-sky-800 text-sky-900 dark:text-sky-200'
+                    : 'border-transparent text-slate-500 dark:text-slate-400'
                 }`}
               >
                 Penjualan Stok HB ({penjualanHbList.length})
@@ -1382,8 +1382,8 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                 onClick={() => setImportTab('SURAT_JALAN')}
                 className={`px-3 py-2 text-xs font-bold border-b-2 cursor-pointer ${
                   importTab === 'SURAT_JALAN'
-                    ? 'border-sky-800 text-sky-900'
-                    : 'border-transparent text-slate-500'
+                    ? 'border-sky-800 text-sky-900 dark:text-sky-200'
+                    : 'border-transparent text-slate-500 dark:text-slate-400'
                 }`}
               >
                 Invoice Surat Jalan ({suratJalanList.length})
@@ -1400,13 +1400,13 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                   penjualanHbList.map((jhb) => (
                     <div
                       key={jhb.noPenjualan}
-                      className="p-3 rounded-xl border border-slate-200 hover:border-sky-400 flex items-center justify-between gap-3"
+                      className="p-3 rounded-xl border border-slate-200 dark:border-slate-700/80 hover:border-sky-400 flex items-center justify-between gap-3"
                     >
                       <div>
-                        <div className="font-bold text-slate-900">
+                        <div className="font-bold text-slate-900 dark:text-slate-100">
                           {jhb.noPenjualan} · {jhb.tanggal} · {jhb.komoditasNama}
                         </div>
-                        <div className="text-slate-600 tabular-nums mt-0.5">
+                        <div className="text-slate-600 dark:text-slate-300 tabular-nums mt-0.5">
                           Buyer: {jhb.namaMitra} · Truk: {jhb.noSuratJalan || '-'} ·{' '}
                           {fmtIdNumber(jhb.tonaseAkhir || jhb.beratBersih, 1)} Kg ·{' '}
                           {fmtRp(jhb.totalNominal)}
@@ -1430,13 +1430,13 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                 suratJalanList.map((sj) => (
                   <div
                     key={sj.id}
-                    className="p-3 rounded-xl border border-slate-200 hover:border-sky-400 flex items-center justify-between gap-3"
+                    className="p-3 rounded-xl border border-slate-200 dark:border-slate-700/80 hover:border-sky-400 flex items-center justify-between gap-3"
                   >
                     <div>
-                      <div className="font-bold text-slate-900">
+                      <div className="font-bold text-slate-900 dark:text-slate-100">
                         {sj.noInvoice} · {sj.tanggal} · {sj.namaMitra}
                       </div>
-                      <div className="text-slate-600 tabular-nums mt-0.5">
+                      <div className="text-slate-600 dark:text-slate-300 tabular-nums mt-0.5">
                         Buyer: {sj.kategoriKode || 'SKA'} · Truk: {sj.platTruk || '-'} ·{' '}
                         {fmtIdNumber(sj.tonaseAkhirKg, 1)} Kg · {fmtRp(sj.totalPenjualanBuyer || sj.totalPenjualanMitra)}
                       </div>
@@ -1459,18 +1459,18 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
       {/* Modal Konfirmasi Hapus */}
       {deletePrompt && (
         <div className="fixed inset-0 z-60 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full border border-slate-200 shadow-2xl p-5 space-y-4">
-            <h4 className="text-sm font-bold text-rose-900">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full border border-slate-200 dark:border-slate-700/80 shadow-2xl p-5 space-y-4">
+            <h4 className="text-sm font-bold text-rose-900 dark:text-rose-200">
               {deletePrompt.kind === 'CTR' ? 'Hapus Kontrak CTR' : 'Hapus Baris Partai'}
             </h4>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-slate-600 dark:text-slate-300">
               Yakin ingin menghapus <strong>{deletePrompt.label}</strong>?
             </p>
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-700/80">
               <button
                 type="button"
                 onClick={() => setDeletePrompt(null)}
-                className="px-3.5 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold cursor-pointer"
+                className="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer"
               >
                 Batal
               </button>

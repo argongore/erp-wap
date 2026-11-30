@@ -480,7 +480,7 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
       >
         <div
           id="printable-modal-container"
-          className="bg-white text-zinc-900 w-full max-w-5xl rounded-2xl shadow-2xl overflow-hidden border border-zinc-200 animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[92vh] print:max-h-none print:w-full print:max-w-none print:overflow-visible print:border-none print:shadow-none print:rounded-none"
+          className="bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 w-full max-w-5xl rounded-2xl shadow-2xl overflow-hidden border border-zinc-200 dark:border-slate-700/80 animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[92vh] print:max-h-none print:w-full print:max-w-none print:overflow-visible print:border-none print:shadow-none print:rounded-none"
         >
           {/* Modal Top Header (Interactive Actions - Hidden on Print) */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between px-5 py-3.5 bg-zinc-900 text-white gap-3 shrink-0 print:hidden">
@@ -536,7 +536,7 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
                     type="checkbox"
                     checked={includeNotaProofs}
                     onChange={(e) => setIncludeNotaProofs(e.target.checked)}
-                    className="rounded text-amber-600 focus:ring-0"
+                    className="rounded text-amber-600 dark:text-amber-400 focus:ring-0"
                   />
                   <span>Lampiran Foto ({notaAttachments.length})</span>
                 </label>
@@ -626,17 +626,17 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
           </div>
 
           {printWarning && (
-            <div className="px-5 py-2.5 bg-amber-50 border-b border-amber-200 text-xs text-amber-900 flex items-center space-x-2 shrink-0 print:hidden">
-              <AlertCircle className="w-4 h-4 text-amber-700 shrink-0" />
+            <div className="px-5 py-2.5 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-800/70 text-xs text-amber-900 dark:text-amber-200 flex items-center space-x-2 shrink-0 print:hidden">
+              <AlertCircle className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" />
               <span>{printWarning}</span>
             </div>
           )}
 
           {/* Scrollable Printable Document Body */}
-          <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-zinc-100 print:bg-white print:p-0 print:overflow-visible">
+          <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-zinc-100 dark:bg-slate-800 print:bg-white print:p-0 print:overflow-visible">
             <div
               id="printable-rekening-koran"
-              className="bg-white rounded-xl shadow-md border-2 border-zinc-800 p-6 sm:p-8 space-y-5 max-w-4xl mx-auto text-zinc-900 print:border-none print:shadow-none print:p-0 print:max-w-none"
+              className="bg-white dark:bg-slate-900 rounded-xl shadow-md border-2 border-zinc-800 p-6 sm:p-8 space-y-5 max-w-4xl mx-auto text-zinc-900 dark:text-slate-100 print:border-none print:shadow-none print:p-0 print:max-w-none"
             >
               {/* 1. KOP NOTA MODERN KHAS PT WIJAYA AGRO PERKASA */}
               <div className="border-b-2 border-zinc-900 pb-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
@@ -644,42 +644,42 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
                   <img
                     src={activeProfil.logoUrl || DEFAULT_PT_LOGO_URL}
                     alt="Logo PT Wijaya Agro Perkasa"
-                    className="w-16 h-16 rounded-lg object-cover border border-zinc-300 shrink-0"
+                    className="w-16 h-16 rounded-lg object-cover border border-zinc-300 dark:border-slate-700 shrink-0"
                   />
                   <div className="space-y-0.5">
-                    <h3 className="text-xl font-black text-zinc-900 tracking-tight uppercase">
+                    <h3 className="text-xl font-black text-zinc-900 dark:text-slate-100 tracking-tight uppercase">
                       {activeProfil.namaPerusahaan}
                     </h3>
-                    <p className="text-[11px] font-semibold text-zinc-700">
+                    <p className="text-[11px] font-semibold text-zinc-700 dark:text-slate-200">
                       {activeProfil.alamat}
                     </p>
-                    <p className="text-[10px] font-mono font-bold text-zinc-800">
+                    <p className="text-[10px] font-mono font-bold text-zinc-800 dark:text-slate-100">
                       TELPON KASIR 0821 44 999 305 · TELPON ADM 0812 2000 3305
                     </p>
-                    <p className="text-[10px] text-zinc-600">
+                    <p className="text-[10px] text-zinc-600 dark:text-slate-300">
                       EMAIL : {activeProfil.email}
                     </p>
                   </div>
                 </div>
 
-                <div className="sm:text-right border border-zinc-800 rounded-lg p-2.5 bg-zinc-50 min-w-[235px]">
-                  <div className="text-xs font-black uppercase tracking-wider text-zinc-900 border-b border-zinc-300 pb-1 mb-1">
+                <div className="sm:text-right border border-zinc-800 rounded-lg p-2.5 bg-zinc-50 dark:bg-slate-800/60 min-w-[235px]">
+                  <div className="text-xs font-black uppercase tracking-wider text-zinc-900 dark:text-slate-100 border-b border-zinc-300 dark:border-slate-700 pb-1 mb-1">
                     INVOICE / REKENING KORAN
                   </div>
                   <div className="text-[10px] space-y-0.5 font-mono tabular-nums">
                     <div className="flex justify-between gap-3">
-                      <span className="text-zinc-500 font-sans">No. Dokumen:</span>
-                      <strong className="text-zinc-900">{noDokumen}</strong>
+                      <span className="text-zinc-500 dark:text-slate-400 font-sans">No. Dokumen:</span>
+                      <strong className="text-zinc-900 dark:text-slate-100">{noDokumen}</strong>
                     </div>
                     <div className="flex justify-between gap-3">
-                      <span className="text-zinc-500 font-sans">Tanggal Cetak:</span>
-                      <strong className="text-zinc-900">
+                      <span className="text-zinc-500 dark:text-slate-400 font-sans">Tanggal Cetak:</span>
+                      <strong className="text-zinc-900 dark:text-slate-100">
                         {tglCetak} · {jamCetak}
                       </strong>
                     </div>
                     <div className="flex justify-between gap-3">
-                      <span className="text-zinc-500 font-sans">Tampilan Buku:</span>
-                      <strong className="text-amber-900">
+                      <span className="text-zinc-500 dark:text-slate-400 font-sans">Tampilan Buku:</span>
+                      <strong className="text-amber-900 dark:text-amber-200">
                         {printScope === 'SALDO_BERJALAN' ? 'SALDO BERJALAN' : 'SEMUA + HISTORY'}
                       </strong>
                     </div>
@@ -689,23 +689,23 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
 
               {/* 2. SUB-HEADER KEPADA YTH & JUMLAH YANG HARUS DI BAYAR */}
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-stretch">
-                <div className="sm:col-span-7 border border-zinc-400 rounded-lg p-3.5 text-xs space-y-1 bg-white">
-                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-500">
+                <div className="sm:col-span-7 border border-zinc-400 rounded-lg p-3.5 text-xs space-y-1 bg-white dark:bg-slate-900">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 dark:text-slate-400">
                     KEPADA YTH :
                   </div>
                   <div className="grid grid-cols-[75px_1fr] gap-y-0.5 text-[11px]">
-                    <span className="font-semibold text-zinc-600">NAMA</span>
-                    <span className="font-black text-zinc-900 uppercase">
+                    <span className="font-semibold text-zinc-600 dark:text-slate-300">NAMA</span>
+                    <span className="font-black text-zinc-900 dark:text-slate-100 uppercase">
                       : {statement.namaMitra} ({statement.kodeMitra})
                     </span>
-                    <span className="font-semibold text-zinc-600">ALAMAT</span>
-                    <span className="font-medium text-zinc-800">: {statement.alamat || '-'}</span>
-                    <span className="font-semibold text-zinc-600">PHONE</span>
-                    <span className="font-mono font-semibold text-zinc-800">
+                    <span className="font-semibold text-zinc-600 dark:text-slate-300">ALAMAT</span>
+                    <span className="font-medium text-zinc-800 dark:text-slate-100">: {statement.alamat || '-'}</span>
+                    <span className="font-semibold text-zinc-600 dark:text-slate-300">PHONE</span>
+                    <span className="font-mono font-semibold text-zinc-800 dark:text-slate-100">
                       : {statement.telepon || '-'}
                     </span>
-                    <span className="font-semibold text-zinc-600">STATUS</span>
-                    <span className="font-bold text-amber-900">
+                    <span className="font-semibold text-zinc-600 dark:text-slate-300">STATUS</span>
+                    <span className="font-bold text-amber-900 dark:text-amber-200">
                       :{' '}
                       {getRoleMitraLabel(statement.role, {
                         isAnakPerusahaan: statement.isAnakPerusahaan,
@@ -721,42 +721,42 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
                   </div>
                 </div>
 
-                <div className="sm:col-span-5 border-2 border-zinc-900 rounded-lg p-3.5 bg-amber-50/70 flex flex-col justify-between">
+                <div className="sm:col-span-5 border-2 border-zinc-900 rounded-lg p-3.5 bg-amber-50/70 dark:bg-amber-950/40 flex flex-col justify-between">
                   {sisaBayarBersih > 0 ? (
                     <>
-                      <div className="text-[10px] font-black uppercase tracking-wider text-zinc-800">
+                      <div className="text-[10px] font-black uppercase tracking-wider text-zinc-800 dark:text-slate-100">
                         YANG HARUS DI BAYAR (PIUTANG) :
                       </div>
-                      <div className="text-xl font-black font-mono tabular-nums text-rose-900 my-1">
+                      <div className="text-xl font-black font-mono tabular-nums text-rose-900 dark:text-rose-200 my-1">
                         PIUTANG {formatRupiah(sisaBayarBersih)}
                       </div>
-                      <div className="text-[10px] font-mono tabular-nums text-zinc-700 border-t border-amber-300 pt-1 flex justify-between gap-2">
+                      <div className="text-[10px] font-mono tabular-nums text-zinc-700 dark:text-slate-200 border-t border-amber-300 dark:border-amber-700/80 pt-1 flex justify-between gap-2">
                         <span>Piutang: {formatRupiah(displayPiutangTotal)}</span>
                         <span>Titip: {formatRupiah(displayTitipTotal)}</span>
                       </div>
                     </>
                   ) : sisaTitipBersih > 0 ? (
                     <>
-                      <div className="text-[10px] font-black uppercase tracking-wider text-emerald-900">
+                      <div className="text-[10px] font-black uppercase tracking-wider text-emerald-900 dark:text-emerald-200">
                         YANG HARUS DI BAYAR (HUTANG PT) :
                       </div>
-                      <div className="text-xl font-black font-mono tabular-nums text-emerald-900 my-1">
+                      <div className="text-xl font-black font-mono tabular-nums text-emerald-900 dark:text-emerald-200 my-1">
                         HUTANG {formatRupiah(sisaTitipBersih)}
                       </div>
-                      <div className="text-[10px] font-mono tabular-nums text-zinc-700 border-t border-amber-300 pt-1 flex justify-between gap-2">
+                      <div className="text-[10px] font-mono tabular-nums text-zinc-700 dark:text-slate-200 border-t border-amber-300 dark:border-amber-700/80 pt-1 flex justify-between gap-2">
                         <span>Titip: {formatRupiah(displayTitipTotal)}</span>
                         <span>Piutang: {formatRupiah(displayPiutangTotal)}</span>
                       </div>
                     </>
                   ) : (
                     <>
-                      <div className="text-[10px] font-black uppercase tracking-wider text-zinc-800">
+                      <div className="text-[10px] font-black uppercase tracking-wider text-zinc-800 dark:text-slate-100">
                         JUMLAH YANG HARUS DI BAYAR :
                       </div>
-                      <div className="text-xl font-black font-mono tabular-nums text-emerald-800 my-1">
+                      <div className="text-xl font-black font-mono tabular-nums text-emerald-800 dark:text-emerald-300 my-1">
                         Rp 0 (IMPAS)
                       </div>
-                      <div className="text-[10px] text-zinc-600">
+                      <div className="text-[10px] text-zinc-600 dark:text-slate-300">
                         Tidak ada selisih piutang maupun hutang berjalan
                       </div>
                     </>
@@ -783,7 +783,7 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
                       <th className="py-2.5 px-2.5 w-44">KETERANGAN</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-300 text-zinc-900 text-[10px]">
+                  <tbody className="divide-y divide-zinc-300 text-zinc-900 dark:text-slate-100 text-[10px]">
                     {activeRows.length === 0 ? (
                       <tr>
                         <td colSpan={8} className="py-8 text-center text-zinc-400">
@@ -807,32 +807,32 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
                             key={row.id}
                             className={
                               row.isBayarBonSiklusBerjalan && printScope === 'SALDO_BERJALAN'
-                                ? 'align-top bg-emerald-50/50 hover:bg-emerald-50/80'
-                                : 'align-top hover:bg-zinc-50/60'
+                                ? 'align-top bg-emerald-50/50 dark:bg-emerald-950/40 hover:bg-emerald-50/80 dark:hover:bg-emerald-950/60'
+                                : 'align-top hover:bg-zinc-50/60 dark:hover:bg-slate-800/80'
                             }
                           >
                             <td className="py-2 px-2 text-center font-mono tabular-nums font-bold">
                               {rIdx + 1}
                             </td>
                             <td className="py-2 px-2 font-mono tabular-nums whitespace-nowrap">
-                              <div className="font-bold text-zinc-900">{row.tanggal}</div>
-                              <div className="text-[8px] text-zinc-500">{displayTxId}</div>
+                              <div className="font-bold text-zinc-900 dark:text-slate-100">{row.tanggal}</div>
+                              <div className="text-[8px] text-zinc-500 dark:text-slate-400">{displayTxId}</div>
                             </td>
                             <td className="py-2 px-2.5">
                               {isMulti ? (
                                 <div className="space-y-0.5">
-                                  <div className="font-bold text-[9px] uppercase text-indigo-950">
+                                  <div className="font-bold text-[9px] uppercase text-indigo-950 dark:text-indigo-200">
                                     {row.jenis.replace(/_/g, ' ')}
                                   </div>
                                   {items.map((it, idx) => (
                                     <div
                                       key={idx}
-                                      className="flex justify-between gap-2 text-[10px] border-b border-dotted border-zinc-200 last:border-none py-0.5"
+                                      className="flex justify-between gap-2 text-[10px] border-b border-dotted border-zinc-200 dark:border-slate-700/80 last:border-none py-0.5"
                                     >
                                       <span className="font-semibold">
                                         {idx + 1}. {it.nama}
                                       </span>
-                                      <span className="font-mono tabular-nums text-zinc-700 whitespace-nowrap">
+                                      <span className="font-mono tabular-nums text-zinc-700 dark:text-slate-200 whitespace-nowrap">
                                         {it.qty} {it.satuan} × {formatRupiah(it.harga)} ={' '}
                                         <strong>{formatRupiah(it.subtotal)}</strong>
                                       </span>
@@ -840,9 +840,9 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
                                   ))}
                                 </div>
                               ) : single ? (
-                                <div className="font-bold text-zinc-900">{single.nama}</div>
+                                <div className="font-bold text-zinc-900 dark:text-slate-100">{single.nama}</div>
                               ) : (
-                                <div className="font-semibold text-zinc-900">
+                                <div className="font-semibold text-zinc-900 dark:text-slate-100">
                                   {row.keterangan || row.jenis.replace(/_/g, ' ')}
                                 </div>
                               )}
@@ -863,21 +863,21 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
                                 ? formatRupiah(single.harga)
                                 : row.hargaSatuanDisplay || '-'}
                             </td>
-                            <td className="py-2 px-2 text-right font-mono tabular-nums font-bold text-rose-800 whitespace-nowrap">
+                            <td className="py-2 px-2 text-right font-mono tabular-nums font-bold text-rose-800 dark:text-rose-300 whitespace-nowrap">
                               {piutangVal > 0 ? formatRupiah(piutangVal) : '-'}
                               {printScope === 'SALDO_BERJALAN' &&
                                 row.debet > 0 &&
                                 piutangVal > 0 &&
                                 piutangVal < row.debet && (
-                                  <div className="text-[8px] font-normal text-zinc-500">
+                                  <div className="text-[8px] font-normal text-zinc-500 dark:text-slate-400">
                                     Awal: {formatRupiah(row.debet)}
                                   </div>
                                 )}
                             </td>
-                            <td className="py-2 px-2 text-right font-mono tabular-nums font-bold text-emerald-800 whitespace-nowrap">
+                            <td className="py-2 px-2 text-right font-mono tabular-nums font-bold text-emerald-800 dark:text-emerald-300 whitespace-nowrap">
                               {titipVal > 0 ? formatRupiah(titipVal) : '-'}
                             </td>
-                            <td className="py-2 px-2.5 text-zinc-900 font-semibold break-words">
+                            <td className="py-2 px-2.5 text-zinc-900 dark:text-slate-100 font-semibold break-words">
                               {ketNote || '-'}
                             </td>
                           </tr>
@@ -885,18 +885,18 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
                       })
                     )}
                   </tbody>
-                  <tfoot className="bg-zinc-100 font-bold border-t-2 border-zinc-900 text-[10px]">
+                  <tfoot className="bg-zinc-100 dark:bg-slate-800 font-bold border-t-2 border-zinc-900 text-[10px]">
                     <tr>
                       <td colSpan={5} className="py-2.5 px-3 text-right uppercase">
                         TOTAL SALDO BERJALAN :
                       </td>
-                      <td className="py-2.5 px-2 text-right font-mono tabular-nums text-rose-900">
+                      <td className="py-2.5 px-2 text-right font-mono tabular-nums text-rose-900 dark:text-rose-200">
                         {formatRupiah(displayPiutangTotal)}
                       </td>
-                      <td className="py-2.5 px-2 text-right font-mono tabular-nums text-emerald-900">
+                      <td className="py-2.5 px-2 text-right font-mono tabular-nums text-emerald-900 dark:text-emerald-200">
                         {formatRupiah(displayTitipTotal)}
                       </td>
-                      <td className="py-2.5 px-2.5 font-mono tabular-nums text-zinc-900">
+                      <td className="py-2.5 px-2.5 font-mono tabular-nums text-zinc-900 dark:text-slate-100">
                         {sisaBayarBersih > 0
                           ? `Piutang: ${formatRupiah(sisaBayarBersih)}`
                           : sisaTitipBersih > 0
@@ -910,20 +910,20 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
 
               {/* 4. FOOTER KHAS NOTA LAMA: TF REKENING VIA, STEMPEL PT, & TERIMA KASIH / KASIR */}
               <div className="pt-3 grid grid-cols-1 sm:grid-cols-12 gap-4 items-center text-xs print-avoid-break">
-                <div className="sm:col-span-5 border border-zinc-400 rounded-lg p-3 bg-zinc-50 space-y-0.5">
-                  <div className="text-[10px] font-black uppercase text-zinc-800">
+                <div className="sm:col-span-5 border border-zinc-400 rounded-lg p-3 bg-zinc-50 dark:bg-slate-800/60 space-y-0.5">
+                  <div className="text-[10px] font-black uppercase text-zinc-800 dark:text-slate-100">
                     TF REKENING VIA :
                   </div>
-                  <div className="font-mono tabular-nums font-bold text-[11px] text-zinc-900 space-y-0.5">
+                  <div className="font-mono tabular-nums font-bold text-[11px] text-zinc-900 dark:text-slate-100 space-y-0.5">
                     <div>BNI : 035 285 1268</div>
                     <div>BRI : 8052 0103 2353 539</div>
                     <div>MANDIRI : 112000 1596 3635</div>
                   </div>
-                  <div className="text-[10px] font-extrabold text-zinc-800 pt-0.5">
+                  <div className="text-[10px] font-extrabold text-zinc-800 dark:text-slate-100 pt-0.5">
                     AN FAHLEVI MARTA WIJAYA
                   </div>
                   {activeRekeningUtama && activeRekeningUtama.nomorRekening && (
-                    <div className="text-[9px] text-zinc-600 pt-0.5">
+                    <div className="text-[9px] text-zinc-600 dark:text-slate-300 pt-0.5">
                       {activeRekeningUtama.nama}: {activeRekeningUtama.nomorRekening}
                     </div>
                   )}
@@ -933,14 +933,14 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
 
                 <div className="sm:col-span-4 text-center sm:text-right space-y-6">
                   <div>
-                    <div className="text-xs font-black uppercase text-zinc-900">TERIMA KASIH</div>
-                    <div className="text-[10px] font-bold text-zinc-600 uppercase">
+                    <div className="text-xs font-black uppercase text-zinc-900 dark:text-slate-100">TERIMA KASIH</div>
+                    <div className="text-[10px] font-bold text-zinc-600 dark:text-slate-300 uppercase">
                       {activeProfil.namaPerusahaan}
                     </div>
                   </div>
                   <div className="pt-2">
                     <div className="w-40 border-b border-zinc-800 sm:ml-auto mx-auto" />
-                    <div className="text-[10px] font-bold text-zinc-900 mt-1 uppercase">
+                    <div className="text-[10px] font-bold text-zinc-900 dark:text-slate-100 mt-1 uppercase">
                       ( {activeProfil.penanggungJawab} )
                     </div>
                   </div>
@@ -948,24 +948,24 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
               </div>
 
               {activeProfil.catatanHeaderNota && (
-                <div className="text-center text-[10px] text-zinc-500 border-t border-zinc-200 pt-2">
+                <div className="text-center text-[10px] text-zinc-500 dark:text-slate-400 border-t border-zinc-200 dark:border-slate-700/80 pt-2">
                   <span className="italic">&ldquo;{activeProfil.catatanHeaderNota}&rdquo;</span>
                 </div>
               )}
 
               {/* 5. LAMPIRAN BUKTI FISIK NOTA LALU & FAKTUR (DICETAK DI HALAMAN BERIKUTNYA) */}
               {includeNotaProofs && notaAttachments.length > 0 && (
-                <div className="pt-8 border-t-2 border-dashed border-zinc-300 space-y-4 print-page-break print:break-before-page">
+                <div className="pt-8 border-t-2 border-dashed border-zinc-300 dark:border-slate-700 space-y-4 print-page-break print:break-before-page">
                   <div className="flex items-center justify-between border-b-2 border-amber-600 pb-2">
                     <div>
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-900 flex items-center gap-2">
-                        <Camera className="w-4 h-4 text-amber-600" />
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-900 dark:text-slate-100 flex items-center gap-2">
+                        <Camera className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                         <span>LAMPIRAN BUKTI FISIK NOTA &amp; DOKUMEN PENDUKUNG</span>
-                        <span className="text-[10px] bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-md font-bold">
+                        <span className="text-[10px] bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700/80 px-2 py-0.5 rounded-md font-bold">
                           {notaAttachments.length} Lembar Dokumen
                         </span>
                       </h3>
-                      <p className="text-[10px] text-zinc-500 mt-0.5">
+                      <p className="text-[10px] text-zinc-500 dark:text-slate-400 mt-0.5">
                         Bukti otentik lembaran nota fisik yang terlampir pada rekening koran mitra.
                       </p>
                     </div>
@@ -978,27 +978,27 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
                     {notaAttachments.map((att, idx) => (
                       <div
                         key={idx}
-                        className="border border-zinc-300 rounded-xl p-3 bg-zinc-50/60 space-y-2 shadow-2xs print-avoid-break break-inside-avoid print:break-inside-avoid print:bg-white print:border-zinc-400"
+                        className="border border-zinc-300 dark:border-slate-700 rounded-xl p-3 bg-zinc-50/60 dark:bg-slate-800/60 space-y-2 shadow-2xs print-avoid-break break-inside-avoid print:break-inside-avoid print:bg-white print:border-zinc-400"
                       >
                         <div className="flex items-center justify-between text-[10px]">
-                          <span className="font-mono font-bold text-zinc-900 bg-white px-2 py-0.5 rounded border border-zinc-200 shadow-2xs">
+                          <span className="font-mono font-bold text-zinc-900 dark:text-slate-100 bg-white dark:bg-slate-900 px-2 py-0.5 rounded border border-zinc-200 dark:border-slate-700/80 shadow-2xs">
                             {att.noNotaLalu ? `No. Nota: ${att.noNotaLalu}` : `ID: ${att.txId}`}
                             {att.totalCount > 1 ? ` (Foto ${att.index}/${att.totalCount})` : ''}
                           </span>
-                          <span className="text-zinc-600 font-medium">{att.tanggal}</span>
+                          <span className="text-zinc-600 dark:text-slate-300 font-medium">{att.tanggal}</span>
                         </div>
-                        <div className="text-[11px] text-zinc-800 font-semibold flex items-center justify-between">
+                        <div className="text-[11px] text-zinc-800 dark:text-slate-100 font-semibold flex items-center justify-between">
                           <span>{att.jenis.replace(/_/g, ' ')}</span>
-                          <span className="text-amber-900 font-mono tabular-nums font-bold">
+                          <span className="text-amber-900 dark:text-amber-200 font-mono tabular-nums font-bold">
                             {formatRupiah(att.nominal)}
                           </span>
                         </div>
                         {att.keterangan && (
-                          <div className="text-[10px] text-zinc-700 font-medium bg-white/80 p-1.5 rounded border border-zinc-200">
+                          <div className="text-[10px] text-zinc-700 dark:text-slate-200 font-medium bg-white/80 dark:bg-slate-900/80 p-1.5 rounded border border-zinc-200 dark:border-slate-700/80">
                             Ket: {att.keterangan}
                           </div>
                         )}
-                        <div className="rounded-lg border border-zinc-200 bg-white overflow-hidden flex items-center justify-center p-2 min-h-[180px] print:border-zinc-400 print:p-2">
+                        <div className="rounded-lg border border-zinc-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 overflow-hidden flex items-center justify-center p-2 min-h-[180px] print:border-zinc-400 print:p-2">
                           <img
                             src={att.image}
                             alt={`Bukti Nota ${att.txId}`}
@@ -1015,27 +1015,27 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
           </div>
 
           {/* Modal Bottom Footer (Hidden on print) */}
-          <div className="px-6 py-3.5 bg-white border-t border-zinc-200 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0 print:hidden">
-            <span className="text-xs text-zinc-600 font-mono tabular-nums">
+          <div className="px-6 py-3.5 bg-white dark:bg-slate-900 border-t border-zinc-200 dark:border-slate-700/80 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0 print:hidden">
+            <span className="text-xs text-zinc-600 dark:text-slate-300 font-mono tabular-nums">
               {sisaBayarBersih > 0 ? (
                 <>
                   Jumlah Harus Dibayar:{' '}
-                  <strong className="text-rose-800 font-black">{formatRupiah(sisaBayarBersih)}</strong>
+                  <strong className="text-rose-800 dark:text-rose-300 font-black">{formatRupiah(sisaBayarBersih)}</strong>
                 </>
               ) : sisaTitipBersih > 0 ? (
                 <>
                   Sisa Hak Titipan Mitra:{' '}
-                  <strong className="text-emerald-800 font-black">{formatRupiah(sisaTitipBersih)}</strong>
+                  <strong className="text-emerald-800 dark:text-emerald-300 font-black">{formatRupiah(sisaTitipBersih)}</strong>
                 </>
               ) : (
-                <strong className="text-emerald-800 font-black">Saldo Lunas / Impas (Rp 0)</strong>
+                <strong className="text-emerald-800 dark:text-emerald-300 font-black">Saldo Lunas / Impas (Rp 0)</strong>
               )}
             </span>
             <div className="flex items-center space-x-2">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 rounded-lg transition-colors cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-zinc-700 dark:text-slate-200 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
               >
                 Tutup Pratinjau
               </button>

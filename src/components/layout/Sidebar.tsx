@@ -52,6 +52,7 @@ export type ActiveTab =
   | 'kasir-kasbon-uang'
   | 'kasir-nota-silang'
   | 'kasir-bayar-bon'
+  | 'tagihan-piutang-mitra'
   | 'kasir-pengeluaran'
   | 'kasir-transfer'
   | 'master-produk'
@@ -89,6 +90,7 @@ export const ACTIVE_TAB_LABELS: Record<ActiveTab, string> = {
   'kasir-kasbon-uang': 'Kasbon Uang & Nota Lalu',
   'kasir-nota-silang': 'Pembukuan Nota Silang (DP Parabot)',
   'kasir-bayar-bon': 'Pelunasan Bon Mitra',
+  'tagihan-piutang-mitra': 'Tagihan Piutang Mitra (Senin)',
   'kasir-pengeluaran': 'Inventaris & Pengeluaran',
   'kasir-transfer': 'Transfer Antar Rekening',
   'master-produk': 'Master Produk & Harga',
@@ -119,6 +121,7 @@ export const ACTIVE_TAB_CASH_FLOW: Record<ActiveTab, CashFlowDirection> = {
   'kasir-brilink': null,
   'kasir-penjualan': 'MASUK',
   'kasir-bayar-bon': 'MASUK',
+  'tagihan-piutang-mitra': null,
   'kasir-pembelian-barang': 'KELUAR',
   'kasir-pembelian': 'KELUAR',
   'kasir-cairkan-titipan': 'KELUAR',
@@ -293,6 +296,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
             icon: Receipt,
             flow: 'MASUK',
             tab: 'kasir-bayar-bon',
+          },
+          {
+            id: 'tagihan-piutang-mitra',
+            label: 'Tagihan Piutang Mitra',
+            sublabel: 'Jadwal rutin Senin · Pantau lunas',
+            keywords: 'tagihan piutang mitra senin jadwal bon lunas daftar penagihan cicilan',
+            icon: CalendarClock,
+            flow: 'MASUK',
+            tab: 'tagihan-piutang-mitra',
           },
           {
             id: 'pinjam-uang-pt',
@@ -627,16 +639,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
     const isNarrow = !isMobileDrawer && collapsed;
 
     return (
-      <div className="flex flex-col h-full bg-white text-slate-700 select-none">
+      <div className="flex flex-col h-full bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 select-none">
         {/* Top Search & Cash-Flow Quick Filter */}
-        <div className="p-3 border-b border-slate-100 space-y-2.5 shrink-0">
+        <div className="p-3 border-b border-slate-100 dark:border-slate-800 space-y-2.5 shrink-0">
           {isMobileDrawer ? (
             <div className="flex items-center justify-between px-1">
-              <span className="text-xs font-bold text-slate-900 tracking-tight">Navigasi Menu ERP</span>
+              <span className="text-xs font-bold text-slate-900 dark:text-slate-100 tracking-tight">Navigasi Menu ERP</span>
               <button
                 type="button"
                 onClick={onCloseMobile}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                 aria-label="Tutup menu"
               >
                 <X className="w-4 h-4" />
@@ -654,13 +666,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Cari menu kasir / laporan..."
-                    className="w-full pl-8 pr-7 py-1.5 text-xs bg-slate-50 border border-slate-200/90 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 transition-all"
+                    className="w-full pl-8 pr-7 py-1.5 text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200/90 dark:border-slate-700/80 rounded-lg text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 transition-all"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                       title="Bersihkan pencarian"
                     >
                       <X className="w-3.5 h-3.5" />
@@ -671,7 +683,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <button
                     type="button"
                     onClick={onToggleCollapse}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
                     title="Kecilkan sidebar untuk memperluas area kerja"
                   >
                     <PanelLeftClose className="w-4 h-4" />
@@ -680,14 +692,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
 
               {/* Interactive Cash-Flow Segmented Filter */}
-              <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100/90 rounded-lg">
+              <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100/90 dark:bg-slate-800/90 rounded-lg">
                 <button
                   type="button"
                   onClick={() => setFlowFilter('ALL')}
                   className={`py-1 px-1.5 text-[11px] font-semibold rounded-md transition-all cursor-pointer ${
                     flowFilter === 'ALL'
-                      ? 'bg-white text-slate-900 shadow-2xs'
-                      : 'text-slate-500 hover:text-slate-800'
+                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xs'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
                   }`}
                 >
                   Semua
@@ -698,7 +710,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   className={`flex items-center justify-center space-x-1 py-1 px-1.5 text-[11px] font-semibold rounded-md transition-all cursor-pointer ${
                     flowFilter === 'MASUK'
                       ? 'bg-emerald-600 text-white shadow-2xs'
-                      : 'text-emerald-700 hover:bg-emerald-50'
+                      : 'text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/60'
                   }`}
                   title="Tampilkan khusus menu Jalan Uang Masuk"
                 >
@@ -711,7 +723,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   className={`flex items-center justify-center space-x-1 py-1 px-1.5 text-[11px] font-semibold rounded-md transition-all cursor-pointer ${
                     flowFilter === 'KELUAR'
                       ? 'bg-rose-600 text-white shadow-2xs'
-                      : 'text-rose-700 hover:bg-rose-50'
+                      : 'text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/60'
                   }`}
                   title="Tampilkan khusus menu Jalan Uang Keluar"
                 >
@@ -725,7 +737,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={onToggleCollapse}
-                className="p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+                className="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                 title="Perluas menu sidebar"
               >
                 <PanelLeftOpen className="w-4 h-4" />
@@ -747,12 +759,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
               const headerColorClass =
                 group.groupTone === 'masuk'
-                  ? 'text-emerald-700 hover:text-emerald-800'
+                  ? 'text-emerald-700 dark:text-emerald-300 hover:text-emerald-800 dark:hover:text-emerald-300'
                   : group.groupTone === 'keluar'
-                  ? 'text-rose-700 hover:text-rose-800'
+                  ? 'text-rose-700 dark:text-rose-300 hover:text-rose-800 dark:hover:text-rose-300'
                   : group.groupTone === 'mutasi'
-                  ? 'text-sky-700 hover:text-sky-800'
-                  : 'text-slate-400 hover:text-slate-600';
+                  ? 'text-sky-700 dark:text-sky-300 hover:text-sky-800 dark:hover:text-sky-300'
+                  : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200';
 
               return (
                 <div key={group.id} className="space-y-1">
@@ -763,9 +775,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       className={`w-full flex items-center justify-between px-2.5 py-1 text-[11px] font-bold tracking-wide uppercase transition-colors cursor-pointer ${headerColorClass}`}
                     >
                       <span className="flex items-center space-x-1.5">
-                        {group.groupTone === 'masuk' && <ArrowDownLeft className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
-                        {group.groupTone === 'keluar' && <ArrowUpRight className="w-3.5 h-3.5 text-rose-600 shrink-0" />}
-                        {group.groupTone === 'mutasi' && <ArrowLeftRight className="w-3.5 h-3.5 text-sky-600 shrink-0" />}
+                        {group.groupTone === 'masuk' && <ArrowDownLeft className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />}
+                        {group.groupTone === 'keluar' && <ArrowUpRight className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0" />}
+                        {group.groupTone === 'mutasi' && <ArrowLeftRight className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" />}
                         <span>{group.title}</span>
                       </span>
                       {isGroupCollapsed ? (
@@ -785,21 +797,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         // Distinct visual treatment per cash-flow direction
                         const activeItemStyle =
                           item.flow === 'MASUK'
-                            ? 'bg-emerald-50 text-emerald-950 font-semibold ring-1 ring-emerald-300/90 shadow-2xs'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-950 dark:text-emerald-200 font-semibold ring-1 ring-emerald-300/90 dark:ring-emerald-700/70 shadow-2xs'
                             : item.flow === 'KELUAR'
-                            ? 'bg-rose-50 text-rose-950 font-semibold ring-1 ring-rose-300/90 shadow-2xs'
+                            ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-950 dark:text-rose-200 font-semibold ring-1 ring-rose-300/90 dark:ring-rose-700/70 shadow-2xs'
                             : item.flow === 'MUTASI'
-                            ? 'bg-sky-50 text-sky-950 font-semibold ring-1 ring-sky-300/90 shadow-2xs'
-                            : 'bg-emerald-50/90 text-emerald-950 font-semibold ring-1 ring-emerald-200/80 shadow-2xs';
+                            ? 'bg-sky-50 dark:bg-sky-950/50 text-sky-950 dark:text-sky-200 font-semibold ring-1 ring-sky-300/90 dark:ring-sky-700/70 shadow-2xs'
+                            : 'bg-emerald-50/90 dark:bg-emerald-950/50 text-emerald-950 dark:text-emerald-200 font-semibold ring-1 ring-emerald-200/80 dark:ring-emerald-700/70 shadow-2xs';
 
                         const idleItemStyle =
                           item.flow === 'MASUK'
-                            ? 'text-slate-700 hover:bg-emerald-50/50 hover:text-emerald-950 font-medium'
+                            ? 'text-slate-700 dark:text-slate-200 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/60 hover:text-emerald-950 dark:hover:text-emerald-300 font-medium'
                             : item.flow === 'KELUAR'
-                            ? 'text-slate-700 hover:bg-rose-50/50 hover:text-rose-950 font-medium'
+                            ? 'text-slate-700 dark:text-slate-200 hover:bg-rose-50/50 dark:hover:bg-rose-950/60 hover:text-rose-950 dark:hover:text-rose-300 font-medium'
                             : item.flow === 'MUTASI'
-                            ? 'text-slate-700 hover:bg-sky-50/50 hover:text-sky-950 font-medium'
-                            : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 font-medium';
+                            ? 'text-slate-700 dark:text-slate-200 hover:bg-sky-50/50 dark:hover:bg-sky-950/60 hover:text-sky-950 dark:hover:text-sky-300 font-medium'
+                            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 font-medium';
 
                         const iconBoxStyle = active
                           ? item.flow === 'KELUAR'
@@ -808,12 +820,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             ? 'bg-sky-600 text-white shadow-2xs'
                             : 'bg-emerald-600 text-white shadow-2xs'
                           : item.flow === 'MASUK'
-                          ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80 group-hover:bg-emerald-600 group-hover:text-white'
+                          ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-200/80 dark:ring-emerald-800/70 group-hover:bg-emerald-600 group-hover:text-white'
                           : item.flow === 'KELUAR'
-                          ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200/80 group-hover:bg-rose-600 group-hover:text-white'
+                          ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 ring-1 ring-rose-200/80 dark:ring-rose-800/70 group-hover:bg-rose-600 group-hover:text-white'
                           : item.flow === 'MUTASI'
-                          ? 'bg-sky-50 text-sky-700 ring-1 ring-sky-200/80 group-hover:bg-sky-600 group-hover:text-white'
-                          : 'bg-slate-100 text-slate-500 group-hover:bg-white group-hover:text-emerald-700';
+                          ? 'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 ring-1 ring-sky-200/80 dark:ring-sky-800/70 group-hover:bg-sky-600 group-hover:text-white'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 group-hover:bg-white dark:group-hover:bg-slate-700 group-hover:text-emerald-700 dark:group-hover:text-emerald-300';
 
                         const flowPrefixTooltip =
                           item.flow === 'MASUK'
@@ -860,10 +872,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                       className={`text-[10px] leading-tight truncate mt-0.5 ${
                                         active
                                           ? item.flow === 'KELUAR'
-                                            ? 'text-rose-800/80 font-normal'
+                                            ? 'text-rose-800/80 dark:text-rose-300 font-normal'
                                             : item.flow === 'MUTASI'
-                                            ? 'text-sky-800/80 font-normal'
-                                            : 'text-emerald-800/80 font-normal'
+                                            ? 'text-sky-800/80 dark:text-sky-300 font-normal'
+                                            : 'text-emerald-800/80 dark:text-emerald-300 font-normal'
                                           : 'text-slate-400 font-normal'
                                       }`}
                                     >
@@ -874,17 +886,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
                                 {/* Unmistakable Cash-Flow Directional Signifier */}
                                 {item.flow === 'MASUK' && (
-                                  <span className="shrink-0 font-mono text-[10px] font-bold text-emerald-700 tracking-tight">
+                                  <span className="shrink-0 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300 tracking-tight">
                                     +MASUK
                                   </span>
                                 )}
                                 {item.flow === 'KELUAR' && (
-                                  <span className="shrink-0 font-mono text-[10px] font-bold text-rose-700 tracking-tight">
+                                  <span className="shrink-0 font-mono text-[10px] font-bold text-rose-700 dark:text-rose-300 tracking-tight">
                                     −KELUAR
                                   </span>
                                 )}
                                 {item.flow === 'MUTASI' && (
-                                  <span className="shrink-0 font-mono text-[10px] font-bold text-sky-700 tracking-tight">
+                                  <span className="shrink-0 font-mono text-[10px] font-bold text-sky-700 dark:text-sky-300 tracking-tight">
                                     ⇄MUTASI
                                   </span>
                                 )}
@@ -903,7 +915,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* Bottom Quick Full-Screen Link & Logout Footer */}
         {(onOpenFullLinkModal || onLogout) && (
-          <div className="p-2.5 border-t border-slate-100 bg-slate-50/60 shrink-0 space-y-1.5">
+          <div className="p-2.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/60 shrink-0 space-y-1.5">
             {!isNarrow && onOpenFullLinkModal && (
               <button
                 type="button"
@@ -911,10 +923,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onOpenFullLinkModal();
                   onCloseMobile?.();
                 }}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-white hover:bg-emerald-50/60 border border-slate-200/90 hover:border-emerald-300 text-xs font-semibold text-slate-700 hover:text-emerald-900 transition-all shadow-2xs cursor-pointer"
+                className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-emerald-50/60 dark:hover:bg-emerald-950/60 border border-slate-200/90 dark:border-slate-700/80 hover:border-emerald-300 dark:hover:border-emerald-700/80 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-emerald-900 dark:hover:text-emerald-300 transition-all shadow-2xs cursor-pointer"
               >
                 <span className="flex items-center space-x-2 truncate">
-                  <ExternalLink className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <ExternalLink className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <span className="truncate">Link Akses Full Tampilan</span>
                 </span>
                 <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
@@ -931,7 +943,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 title="Keluar Aplikasi & Kembali ke Layar Sandi"
                 className={`w-full flex items-center ${
                   isNarrow ? 'justify-center p-2.5' : 'justify-between px-3 py-2'
-                } rounded-xl bg-rose-50 hover:bg-rose-600 border border-rose-200 hover:border-rose-600 text-xs font-semibold text-rose-700 hover:text-white transition-colors cursor-pointer`}
+                } rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-600 border border-rose-200 dark:border-rose-800/70 hover:border-rose-600 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:text-white transition-colors cursor-pointer`}
               >
                 <span className={`flex items-center ${isNarrow ? '' : 'space-x-2 truncate'}`}>
                   <LogOut className="w-3.5 h-3.5 shrink-0" />
@@ -950,7 +962,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <>
       {/* Desktop Sidebar */}
       <aside
-        className={`hidden lg:flex flex-col h-full shrink-0 border-r border-slate-200/90 bg-white transition-all duration-200 overflow-hidden ${
+        className={`hidden lg:flex flex-col h-full shrink-0 border-r border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-900 transition-all duration-200 overflow-hidden ${
           collapsed ? 'w-16' : 'w-68'
         }`}
       >
@@ -964,7 +976,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
             onClick={onCloseMobile}
           />
-          <aside className="relative w-72 max-w-[85vw] h-full bg-white shadow-xl border-r border-slate-200 z-10 overflow-hidden">
+          <aside className="relative w-72 max-w-[85vw] h-full bg-white dark:bg-slate-900 shadow-xl border-r border-slate-200 dark:border-slate-700/80 z-10 overflow-hidden">
             {renderSidebarContent(true)}
           </aside>
         </div>

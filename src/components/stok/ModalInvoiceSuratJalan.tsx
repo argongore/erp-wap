@@ -968,7 +968,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl border border-zinc-200 shadow-2xl w-full max-w-5xl overflow-hidden my-6 flex flex-col max-h-[92vh]">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-zinc-200 dark:border-slate-700/80 shadow-2xl w-full max-w-5xl overflow-hidden my-6 flex flex-col max-h-[92vh]">
         {/* Header Modal */}
         <div className="px-5 py-4 bg-sky-900 text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
@@ -992,20 +992,20 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex items-center justify-between px-5 pt-3 border-b border-zinc-200 bg-zinc-50 shrink-0">
+        <div className="flex items-center justify-between px-5 pt-3 border-b border-zinc-200 dark:border-slate-700/80 bg-zinc-50 dark:bg-slate-800/60 shrink-0">
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setActiveTab('INPUT')}
               className={`pb-2.5 px-3 text-xs font-bold border-b-2 cursor-pointer flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
                 activeTab === 'INPUT'
-                  ? 'border-sky-700 text-sky-900'
-                  : 'border-transparent text-zinc-500 hover:text-zinc-800'
+                  ? 'border-sky-700 text-sky-900 dark:text-sky-200'
+                  : 'border-transparent text-zinc-500 dark:text-slate-400 hover:text-zinc-800 dark:hover:text-slate-100'
               }`}
             >
               {editingInvoice ? (
                 <>
-                  <Pencil className="w-4 h-4 text-amber-600" />
+                  <Pencil className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                   <span>Edit Invoice ({editingInvoice.noInvoice})</span>
                 </>
               ) : (
@@ -1020,21 +1020,21 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
               onClick={() => setActiveTab('RIWAYAT')}
               className={`pb-2.5 px-3 text-xs font-bold border-b-2 cursor-pointer flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
                 activeTab === 'RIWAYAT'
-                  ? 'border-sky-700 text-sky-900'
-                  : 'border-transparent text-zinc-500 hover:text-zinc-800'
+                  ? 'border-sky-700 text-sky-900 dark:text-sky-200'
+                  : 'border-transparent text-zinc-500 dark:text-slate-400 hover:text-zinc-800 dark:hover:text-slate-100'
               }`}
             >
               <ListOrdered className="w-4 h-4" />
               <span>Daftar &amp; Rekap Surat Jalan</span>
               {pendingCount > 0 && (
-                <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold tabular-nums">
+                <span className="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200 text-[10px] font-bold tabular-nums">
                   {pendingCount} Pending
                 </span>
               )}
             </button>
           </div>
-          <div className="text-[11px] font-mono text-zinc-500 pb-2 hidden sm:block">
-            Rekening: <span className="font-bold text-sky-900">BNI DIRECT ({rekeningPtKode})</span>
+          <div className="text-[11px] font-mono text-zinc-500 dark:text-slate-400 pb-2 hidden sm:block">
+            Rekening: <span className="font-bold text-sky-900 dark:text-sky-200">BNI DIRECT ({rekeningPtKode})</span>
           </div>
         </div>
 
@@ -1043,14 +1043,14 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
           {activeTab === 'INPUT' ? (
             <form onSubmit={handleSimpanInvoice} className="space-y-4">
               {editingInvoice && (
-                <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs flex flex-wrap items-center justify-between gap-2">
+                <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/80 text-amber-950 dark:text-amber-200 text-xs flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Pencil className="w-4 h-4 text-amber-700 shrink-0" />
+                    <Pencil className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" />
                     <div>
                       <span className="font-bold">
                         Mode Edit Invoice Pending: {editingInvoice.noInvoice}
                       </span>{' '}
-                      <span className="text-amber-800">
+                      <span className="text-amber-800 dark:text-amber-300">
                         · Perubahan data juga otomatis memperbarui baris di Rekap CTR.
                       </span>
                     </div>
@@ -1064,7 +1064,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                         resetFormToCreate();
                       }
                     }}
-                    className="px-2.5 py-1 rounded-lg border border-amber-400 bg-white hover:bg-amber-100 text-amber-900 text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0"
+                    className="px-2.5 py-1 rounded-lg border border-amber-400 bg-white dark:bg-slate-900 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-900 dark:text-amber-200 text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0"
                   >
                     Batal Edit
                   </button>
@@ -1072,7 +1072,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
               )}
 
               {errorMsg && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
+                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-300 text-xs flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{errorMsg}</span>
                 </div>
@@ -1085,14 +1085,14 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                   onClick={() => handleSwitchSumberBarang('MITRA')}
                   className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
                     sumberBarang === 'MITRA'
-                      ? 'bg-sky-50 border-sky-700 ring-1 ring-sky-700'
-                      : 'bg-white border-zinc-200 hover:border-zinc-300'
+                      ? 'bg-sky-50 dark:bg-sky-950/40 border-sky-700 ring-1 ring-sky-700'
+                      : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 hover:border-zinc-300 dark:hover:border-slate-700'
                   }`}
                 >
-                  <div className="text-xs font-bold text-sky-950">
+                  <div className="text-xs font-bold text-sky-950 dark:text-sky-200">
                     Titip Jual Barang Mitra / Supplier
                   </div>
-                  <div className="text-[11px] text-zinc-600 mt-0.5">
+                  <div className="text-[11px] text-zinc-600 dark:text-slate-300 mt-0.5">
                     Potong pajak 0,25%, komisi PT &amp; kasbon mitra · Hitung hak bersih mitra
                   </div>
                 </button>
@@ -1101,14 +1101,14 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                   onClick={() => handleSwitchSumberBarang('STOK_HB_PT')}
                   className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
                     sumberBarang === 'STOK_HB_PT'
-                      ? 'bg-emerald-50 border-emerald-700 ring-1 ring-emerald-700'
-                      : 'bg-white border-zinc-200 hover:border-zinc-300'
+                      ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-700 ring-1 ring-emerald-700'
+                      : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 hover:border-zinc-300 dark:hover:border-slate-700'
                   }`}
                 >
-                  <div className="text-xs font-bold text-emerald-950">
+                  <div className="text-xs font-bold text-emerald-950 dark:text-emerald-200">
                     Penjualan Stok Barang HB Sendiri (PT WAP)
                   </div>
-                  <div className="text-[11px] text-zinc-600 mt-0.5">
+                  <div className="text-[11px] text-zinc-600 dark:text-slate-300 mt-0.5">
                     Kopi / hasil bumi stok PT sendiri · Pajak &amp; Komisi default Rp 0
                   </div>
                 </button>
@@ -1116,19 +1116,19 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
 
               {/* Tarik Data Penjualan Stok Hasil Bumi (Opsional untuk mode STOK_HB_PT) */}
               {sumberBarang === 'STOK_HB_PT' && (
-                <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+                <div className="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="text-xs font-bold text-emerald-950">
+                    <label className="text-xs font-bold text-emerald-950 dark:text-emerald-200">
                       Tarik dari Riwayat Penjualan Stok Hasil Bumi (Opsional)
                     </label>
-                    <span className="text-[11px] text-emerald-700">
+                    <span className="text-[11px] text-emerald-700 dark:text-emerald-300">
                       Jika sudah diinput di menu Stok HB, pilih notanya agar tidak dobel kas
                     </span>
                   </div>
                   <select
                     value={noPenjualanHasilBumi}
                     onChange={(e) => handleSelectPenjualanHb(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-emerald-300 bg-white text-xs font-semibold text-zinc-800"
+                    className="w-full px-3 py-2 rounded-lg border border-emerald-300 dark:border-emerald-700/80 bg-white dark:bg-slate-900 text-xs font-semibold text-zinc-800 dark:text-slate-100"
                   >
                     <option value="">
                       -- Input Manual Stok Barang HB Sendiri --
@@ -1148,18 +1148,18 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
               {/* Baris 1: Supplier / Sumber, Buyer / Pembeli, No Invoice, Tanggal */}
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
                 <div className="sm:col-span-4">
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                  <label className="block text-xs font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     {sumberBarang === 'STOK_HB_PT' ? 'Sumber Barang *' : 'Supplier / Mitra *'}
                   </label>
                   {sumberBarang === 'STOK_HB_PT' ? (
-                    <div className="w-full px-3 py-2 rounded-lg border border-emerald-300 bg-emerald-50 text-xs font-bold text-emerald-950">
+                    <div className="w-full px-3 py-2 rounded-lg border border-emerald-300 dark:border-emerald-700/80 bg-emerald-50 dark:bg-emerald-950/40 text-xs font-bold text-emerald-950 dark:text-emerald-200">
                       STOK BARANG HB (PT WAP)
                     </div>
                   ) : (
                     <select
                       value={selectedMitraId}
                       onChange={(e) => setSelectedMitraId(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-zinc-300 text-xs font-semibold bg-white"
+                      className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 text-xs font-semibold bg-white dark:bg-slate-900"
                       required
                     >
                       <option value="">-- Pilih Supplier --</option>
@@ -1175,7 +1175,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                   )}
                 </div>
                 <div className="sm:col-span-3">
-                  <label className="block text-xs font-semibold text-sky-900 mb-1">
+                  <label className="block text-xs font-semibold text-sky-900 dark:text-sky-200 mb-1">
                     Buyer / Pembeli *
                   </label>
                   <input
@@ -1184,7 +1184,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                     value={kategoriKode}
                     onChange={(e) => setKategoriKode(e.target.value.toUpperCase())}
                     placeholder="Ketik Buyer (misal: SKA)"
-                    className="w-full px-3 py-2 rounded-lg border border-sky-300 bg-sky-50/40 text-xs font-bold uppercase text-sky-950"
+                    className="w-full px-3 py-2 rounded-lg border border-sky-300 dark:border-sky-700/80 bg-sky-50/40 dark:bg-sky-950/40 text-xs font-bold uppercase text-sky-950 dark:text-sky-200"
                     required
                   />
                   <datalist id="sj-buyer-list">
@@ -1201,34 +1201,34 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                   </datalist>
                 </div>
                 <div className="sm:col-span-3">
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">No. Invoice</label>
+                  <label className="block text-xs font-semibold text-zinc-700 dark:text-slate-200 mb-1">No. Invoice</label>
                   <input
                     type="text"
                     value={noInvoice}
                     onChange={(e) => setNoInvoice(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-zinc-300 text-xs font-mono"
+                    className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 text-xs font-mono"
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">Tanggal</label>
+                  <label className="block text-xs font-semibold text-zinc-700 dark:text-slate-200 mb-1">Tanggal</label>
                   <input
                     type="text"
                     value={tanggal}
                     onChange={(e) => setTanggal(e.target.value)}
                     placeholder="DD/MM/YYYY"
-                    className="w-full px-3 py-2 rounded-lg border border-zinc-300 text-xs font-mono"
+                    className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 text-xs font-mono"
                   />
                 </div>
               </div>
 
               {/* Pilihan Nomor Kontrak CTR (Pembeda Kontrak Berdekatan) */}
-              <div className="p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/40 space-y-2.5">
+              <div className="p-3.5 rounded-xl border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/40 dark:bg-indigo-950/40 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <label className="block text-xs font-bold text-indigo-950">
+                    <label className="block text-xs font-bold text-indigo-950 dark:text-indigo-200">
                       Masuk ke Nomor Kontrak CTR (Rekap CTR)
                     </label>
-                    <p className="text-[11px] text-indigo-700">
+                    <p className="text-[11px] text-indigo-700 dark:text-indigo-300">
                       Pilih kontrak tujuan agar pengiriman yang datang berbarengan tidak tertukar antar kontrak.
                     </p>
                   </div>
@@ -1251,7 +1251,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                 <select
                   value={selectedCtrId}
                   onChange={(e) => handleSelectCtr(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-indigo-300 bg-white text-xs font-semibold text-slate-900"
+                  className="w-full px-3 py-2 rounded-lg border border-indigo-300 dark:border-indigo-700/80 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-900 dark:text-slate-100"
                 >
                   <option value="">
                     -- Otomatis (Ikuti Buyer &amp; Tanggal Invoice) --
@@ -1291,13 +1291,13 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
 
                 {/* Inline Quick Add Kontrak Baru */}
                 {showQuickAddCtr && (
-                  <div className="p-3 rounded-lg bg-white border border-indigo-200 space-y-2.5">
-                    <div className="text-[11px] font-bold text-indigo-950">
+                  <div className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800/70 space-y-2.5">
+                    <div className="text-[11px] font-bold text-indigo-950 dark:text-indigo-200">
                       Input Kontrak Baru (Langsung Tersimpan ke Rekap CTR &amp; Terpilih)
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                       <div>
-                        <label className="block text-[10px] font-semibold text-slate-600 mb-0.5">
+                        <label className="block text-[10px] font-semibold text-slate-600 dark:text-slate-300 mb-0.5">
                           No. / Kode Kontrak *
                         </label>
                         <input
@@ -1305,11 +1305,11 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                           value={quickCtrNoKontrak}
                           onChange={(e) => setQuickCtrNoKontrak(e.target.value.toUpperCase())}
                           placeholder="mis. LDC-08/11"
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs uppercase font-bold"
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 font-mono text-xs uppercase font-bold"
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-semibold text-slate-600 mb-0.5">
+                        <label className="block text-[10px] font-semibold text-slate-600 dark:text-slate-300 mb-0.5">
                           Tanggal Kontrak
                         </label>
                         <input
@@ -1317,11 +1317,11 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                           value={quickCtrTgl}
                           onChange={(e) => setQuickCtrTgl(e.target.value)}
                           placeholder="mis. 8 November"
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs"
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs"
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-semibold text-slate-600 mb-0.5">
+                        <label className="block text-[10px] font-semibold text-slate-600 dark:text-slate-300 mb-0.5">
                           Buyer / Eksportir *
                         </label>
                         <input
@@ -1329,11 +1329,11 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                           value={quickCtrGudang}
                           onChange={(e) => setQuickCtrGudang(e.target.value.toUpperCase())}
                           placeholder="LDC / SKA"
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs uppercase font-bold"
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs uppercase font-bold"
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-semibold text-slate-600 mb-0.5">
+                        <label className="block text-[10px] font-semibold text-slate-600 dark:text-slate-300 mb-0.5">
                           Target Tonase (Kg)
                         </label>
                         <input
@@ -1342,7 +1342,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                           value={quickCtrQty}
                           onChange={(e) => setQuickCtrQty(sanitizeDecimalInput(e.target.value))}
                           placeholder="mis. 35000"
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs"
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 font-mono text-xs"
                         />
                       </div>
                     </div>
@@ -1350,7 +1350,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                       <button
                         type="button"
                         onClick={() => setShowQuickAddCtr(false)}
-                        className="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-600 text-[11px] font-semibold cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-[11px] font-semibold cursor-pointer"
                       >
                         Batal
                       </button>
@@ -1378,12 +1378,12 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                     <div
                       className={`p-2.5 rounded-lg border text-[11px] tabular-nums space-y-1 ${
                         isOver
-                          ? 'bg-amber-50 border-amber-300 text-amber-950'
-                          : 'bg-white border-indigo-200 text-slate-700'
+                          ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700/80 text-amber-950 dark:text-amber-200'
+                          : 'bg-white dark:bg-slate-900 border-indigo-200 dark:border-indigo-800/70 text-slate-700 dark:text-slate-200'
                       }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-bold text-indigo-950">
+                        <span className="font-bold text-indigo-950 dark:text-indigo-200">
                           CTR #{ctr.noUrut}
                           {ctr.noKontrak ? ` · ${ctr.noKontrak}` : ''} ({ctr.gudang} · {ctr.tglCtr})
                         </span>
@@ -1396,15 +1396,15 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                           <span>
                             Terkirim: <strong>{usedKg.toLocaleString('id-ID')} Kg</strong>
                           </span>
-                          <span className="text-sky-800">
+                          <span className="text-sky-800 dark:text-sky-300">
                             Invoice ini: <strong>+{totalTonaseAkhirKg.toLocaleString('id-ID')} Kg</strong>
                           </span>
                           {sisaSetelah !== null && (
                             <span
                               className={
                                 isOver
-                                  ? 'text-rose-700 font-extrabold'
-                                  : 'text-emerald-700 font-extrabold'
+                                  ? 'text-rose-700 dark:text-rose-300 font-extrabold'
+                                  : 'text-emerald-700 dark:text-emerald-300 font-extrabold'
                               }
                             >
                               Sisa: {sisaSetelah.toLocaleString('id-ID')} Kg
@@ -1413,7 +1413,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                         </div>
                       </div>
                       {isOver && (
-                        <div className="text-[10px] text-amber-800 font-semibold">
+                        <div className="text-[10px] text-amber-800 dark:text-amber-300 font-semibold">
                           Perhatian: Total tonase melebihi target kontrak ini sebesar{' '}
                           {Math.abs(sisaSetelah || 0).toLocaleString('id-ID')} Kg. Pastikan truk ini memang untuk kontrak{' '}
                           {ctr.noKontrak || `CTR #${ctr.noUrut}`} atau pindahkan ke kontrak berikutnya.
@@ -1425,13 +1425,13 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
               </div>
 
               {/* Detail Barang / Multi-Partai */}
-              <div className="border border-sky-200 rounded-xl overflow-hidden bg-white">
-                <div className="px-4 py-2.5 bg-sky-50 border-b border-sky-200 flex flex-wrap items-center justify-between gap-2">
+              <div className="border border-sky-200 dark:border-sky-800/70 rounded-xl overflow-hidden bg-white dark:bg-slate-900">
+                <div className="px-4 py-2.5 bg-sky-50 dark:bg-sky-950/40 border-b border-sky-200 dark:border-sky-800/70 flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="text-xs font-bold text-sky-950">
+                    <div className="text-xs font-bold text-sky-950 dark:text-sky-200">
                       Detail Barang / Partai Penjualan ({detailRows.length} Partai)
                     </div>
-                    <div className="text-[11px] text-sky-700">
+                    <div className="text-[11px] text-sky-700 dark:text-sky-300">
                       Satu truk bisa memuat beberapa partai dengan rendemen, kuantiti, atau harga berbeda. Desimal mendukung koma (,) maupun titik (.)
                     </div>
                   </div>
@@ -1445,32 +1445,32 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                   </button>
                 </div>
 
-                <div className="divide-y divide-zinc-200">
+                <div className="divide-y divide-zinc-200 dark:divide-slate-700/80">
                   {detailRows.map((row, idx) => {
                     const calc = computedDetails[idx];
                     return (
-                      <div key={row.id} className="p-3.5 space-y-2.5 bg-white">
+                      <div key={row.id} className="p-3.5 space-y-2.5 bg-white dark:bg-slate-900">
                         <div className="flex items-center justify-between gap-2">
-                          <div className="text-xs font-bold text-sky-900 flex items-center gap-2">
+                          <div className="text-xs font-bold text-sky-900 dark:text-sky-200 flex items-center gap-2">
                             <span className="inline-flex items-center justify-center w-5 h-5 rounded bg-sky-900 text-white text-[11px] font-mono">
                               {idx + 1}
                             </span>
                             <span>Detail Partai #{idx + 1}</span>
                             {calc && calc.rendemen > 0 && (
-                              <span className="text-[11px] font-normal text-zinc-500">
+                              <span className="text-[11px] font-normal text-zinc-500 dark:text-slate-400">
                                 · Rendemen {idx + 1}: {calc.rendemen.toFixed(2)}%
                               </span>
                             )}
                           </div>
                           <div className="flex items-center gap-3">
-                            <div className="text-xs font-mono font-bold text-sky-950 tabular-nums">
+                            <div className="text-xs font-mono font-bold text-sky-950 dark:text-sky-200 tabular-nums">
                               Subtotal: {formatRupiah(calc?.subtotalMitra || 0)}
                             </div>
                             {detailRows.length > 1 && (
                               <button
                                 type="button"
                                 onClick={() => handleRemoveDetailRow(row.id)}
-                                className="p-1 rounded-lg text-rose-600 hover:bg-rose-50 cursor-pointer"
+                                className="p-1 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 cursor-pointer"
                                 title={`Hapus Partai #${idx + 1}`}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -1481,7 +1481,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
 
                         <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
                           <div>
-                            <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                            <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                               Deskripsi / Komoditas *
                             </label>
                             <input
@@ -1491,12 +1491,12 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                                 updateDetailRow(row.id, { deskripsi: e.target.value })
                               }
                               placeholder="KOPI"
-                              className="w-full px-2.5 py-1.5 rounded-lg border border-zinc-300 text-xs font-semibold"
+                              className="w-full px-2.5 py-1.5 rounded-lg border border-zinc-300 dark:border-slate-700 text-xs font-semibold"
                               required
                             />
                           </div>
                           <div>
-                            <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                            <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                               Plat Truk
                             </label>
                             <input
@@ -1506,11 +1506,11 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                                 updateDetailRow(row.id, { platTruk: e.target.value })
                               }
                               placeholder="BG 8541 VE"
-                              className="w-full px-2.5 py-1.5 rounded-lg border border-zinc-300 text-xs uppercase font-mono"
+                              className="w-full px-2.5 py-1.5 rounded-lg border border-zinc-300 dark:border-slate-700 text-xs uppercase font-mono"
                             />
                           </div>
                           <div>
-                            <label className="block text-[11px] font-semibold text-sky-900 mb-1">
+                            <label className="block text-[11px] font-semibold text-sky-900 dark:text-sky-200 mb-1">
                               Basis Mitra (Rp)
                             </label>
                             <input
@@ -1523,11 +1523,11 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                                 })
                               }
                               placeholder="61000"
-                              className="w-full px-2.5 py-1.5 rounded-lg border border-sky-300 text-xs font-mono font-bold text-sky-900 tabular-nums"
+                              className="w-full px-2.5 py-1.5 rounded-lg border border-sky-300 dark:border-sky-700/80 text-xs font-mono font-bold text-sky-900 dark:text-sky-200 tabular-nums"
                             />
                           </div>
                           <div>
-                            <label className="block text-[11px] font-semibold text-indigo-900 mb-1">
+                            <label className="block text-[11px] font-semibold text-indigo-900 dark:text-indigo-200 mb-1">
                               Basis Buyer (Rp)
                             </label>
                             <input
@@ -1540,11 +1540,11 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                                 })
                               }
                               placeholder="61000"
-                              className="w-full px-2.5 py-1.5 rounded-lg border border-indigo-300 text-xs font-mono font-bold text-indigo-900 tabular-nums"
+                              className="w-full px-2.5 py-1.5 rounded-lg border border-indigo-300 dark:border-indigo-700/80 text-xs font-mono font-bold text-indigo-900 dark:text-indigo-200 tabular-nums"
                             />
                           </div>
                           <div>
-                            <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                            <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                               Rendemen {idx + 1} (%)
                             </label>
                             <input
@@ -1557,11 +1557,11 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                                 })
                               }
                               placeholder="88,36"
-                              className="w-full px-2.5 py-1.5 rounded-lg border border-zinc-300 text-xs font-mono tabular-nums"
+                              className="w-full px-2.5 py-1.5 rounded-lg border border-zinc-300 dark:border-slate-700 text-xs font-mono tabular-nums"
                             />
                           </div>
                           <div>
-                            <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                            <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                               Kuantiti Akhir (Kg) *
                             </label>
                             <input
@@ -1574,7 +1574,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                                 })
                               }
                               placeholder="4557"
-                              className="w-full px-2.5 py-1.5 rounded-lg border border-zinc-300 text-xs font-mono font-bold tabular-nums"
+                              className="w-full px-2.5 py-1.5 rounded-lg border border-zinc-300 dark:border-slate-700 text-xs font-mono font-bold tabular-nums"
                               required
                             />
                           </div>
@@ -1582,7 +1582,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
 
                         <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
                           <div>
-                            <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+                            <label className="block text-[11px] font-semibold text-zinc-600 dark:text-slate-300 mb-1">
                               Tonase Awal (Kg)
                             </label>
                             <input
@@ -1595,11 +1595,11 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                                 })
                               }
                               placeholder="Opsional"
-                              className="w-full px-2.5 py-1.5 rounded-lg border border-zinc-200 text-xs font-mono tabular-nums"
+                              className="w-full px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-slate-700/80 text-xs font-mono tabular-nums"
                             />
                           </div>
                           <div className="sm:col-span-2">
-                            <label className="block text-[11px] font-semibold text-sky-900 mb-1">
+                            <label className="block text-[11px] font-semibold text-sky-900 dark:text-sky-200 mb-1">
                               Harga Mitra / Kg (Auto:{' '}
                               {(
                                 Math.round(
@@ -1632,11 +1632,11 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                                 minimumFractionDigits: 2,
                                 maximumFractionDigits: 2,
                               })}`}
-                              className="w-full px-2.5 py-1.5 rounded-lg border border-sky-200 bg-sky-50/40 text-xs font-mono tabular-nums"
+                              className="w-full px-2.5 py-1.5 rounded-lg border border-sky-200 dark:border-sky-800/70 bg-sky-50/40 dark:bg-sky-950/40 text-xs font-mono tabular-nums"
                             />
                           </div>
                           <div>
-                            <label className="block text-[11px] font-semibold text-indigo-900 mb-1">
+                            <label className="block text-[11px] font-semibold text-indigo-900 dark:text-indigo-200 mb-1">
                               Harga Buyer / Kg
                             </label>
                             <input
@@ -1659,11 +1659,11 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                                 minimumFractionDigits: 2,
                                 maximumFractionDigits: 2,
                               })}`}
-                              className="w-full px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50/40 text-xs font-mono tabular-nums"
+                              className="w-full px-2.5 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/40 dark:bg-indigo-950/40 text-xs font-mono tabular-nums"
                             />
                           </div>
                           <div className="sm:col-span-2">
-                            <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+                            <label className="block text-[11px] font-semibold text-zinc-600 dark:text-slate-300 mb-1">
                               Keterangan Baris (KET)
                             </label>
                             <input
@@ -1677,7 +1677,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                                   ? `Susut ${calc.susutKg} Kg`
                                   : 'Opsional'
                               }
-                              className="w-full px-2.5 py-1.5 rounded-lg border border-zinc-200 text-xs"
+                              className="w-full px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-slate-700/80 text-xs"
                             />
                           </div>
                         </div>
@@ -1734,9 +1734,9 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
               </div>
 
               {/* Potongan (-) */}
-              <div className="border border-zinc-200 rounded-xl p-3.5 space-y-3">
+              <div className="border border-zinc-200 dark:border-slate-700/80 rounded-xl p-3.5 space-y-3">
                 <div className="flex items-center justify-between">
-                  <div className="text-xs font-bold text-zinc-800">
+                  <div className="text-xs font-bold text-zinc-800 dark:text-slate-100">
                     {sumberBarang === 'STOK_HB_PT'
                       ? 'Pajak, Komisi (Default Rp 0) & Catatan'
                       : 'Potongan (-) & Catatan'}
@@ -1744,7 +1744,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowExtraAdjustments((v) => !v)}
-                    className="text-[11px] font-semibold text-sky-700 hover:text-sky-900 cursor-pointer"
+                    className="text-[11px] font-semibold text-sky-700 dark:text-sky-300 hover:text-sky-900 dark:hover:text-sky-300 cursor-pointer"
                   >
                     {showExtraAdjustments
                       ? 'Sembunyikan Potongan Lain / Tambahan'
@@ -1758,7 +1758,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                 >
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="text-[11px] font-semibold text-zinc-600">
+                      <label className="text-[11px] font-semibold text-zinc-600 dark:text-slate-300">
                         {sumberBarang === 'STOK_HB_PT'
                           ? '1. Pajak (Rp) · Default 0'
                           : '1. Pajak 0,25% (Rp)'}
@@ -1767,7 +1767,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                         <button
                           type="button"
                           onClick={() => setPajakAuto((v) => !v)}
-                          className="text-[10px] font-semibold text-sky-700 cursor-pointer"
+                          className="text-[10px] font-semibold text-sky-700 dark:text-sky-300 cursor-pointer"
                         >
                           {pajakAuto ? 'Auto 0,25%' : 'Manual (Klik Auto)'}
                         </button>
@@ -1775,7 +1775,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                         <button
                           type="button"
                           onClick={() => setPajakNominal(0)}
-                          className="text-[10px] font-semibold text-emerald-700 cursor-pointer"
+                          className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 cursor-pointer"
                         >
                           Set 0
                         </button>
@@ -1788,14 +1788,14 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                       onChange={(e) => setPajakNominal(Number(e.target.value) || 0)}
                       className={`w-full px-3 py-1.5 rounded-lg border text-xs font-mono font-semibold tabular-nums ${
                         sumberBarang === 'MITRA' && pajakAuto
-                          ? 'border-zinc-200 bg-zinc-100 text-zinc-700 cursor-not-allowed'
-                          : 'border-zinc-300 bg-white text-zinc-900'
+                          ? 'border-zinc-200 dark:border-slate-700/80 bg-zinc-100 dark:bg-slate-800 text-zinc-700 dark:text-slate-200 cursor-not-allowed'
+                          : 'border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100'
                       }`}
                     />
                   </div>
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="text-[11px] font-semibold text-emerald-700">
+                      <label className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
                         {sumberBarang === 'STOK_HB_PT'
                           ? '2. Komisi PT (Rp) · Default 0'
                           : '2. Komisi PT (Rp) → Masuk Catatan PT WAP'}
@@ -1804,7 +1804,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                         <button
                           type="button"
                           onClick={() => setKomisiNominal(0)}
-                          className="text-[10px] font-semibold text-emerald-700 cursor-pointer"
+                          className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 cursor-pointer"
                         >
                           Set 0
                         </button>
@@ -1815,17 +1815,17 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                       value={sumberBarang === 'STOK_HB_PT' ? komisiNominal : komisiNominal || ''}
                       onChange={(e) => setKomisiNominal(Number(e.target.value) || 0)}
                       placeholder={sumberBarang === 'STOK_HB_PT' ? '0' : '800000'}
-                      className="w-full px-3 py-1.5 rounded-lg border border-emerald-300 text-xs font-mono font-bold text-emerald-800 tabular-nums"
+                      className="w-full px-3 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-700/80 text-xs font-mono font-bold text-emerald-800 dark:text-emerald-300 tabular-nums"
                     />
                   </div>
                   {sumberBarang === 'MITRA' && (
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-semibold text-amber-800">
+                        <label className="text-[11px] font-semibold text-amber-800 dark:text-amber-300">
                           3. Potong Kasbon (Rp)
                         </label>
                         {selectedMitra && (
-                          <span className="text-[10px] font-mono font-bold text-amber-900">
+                          <span className="text-[10px] font-mono font-bold text-amber-900 dark:text-amber-200">
                             Bon: {formatRupiah(piutangMap.get(selectedMitra.id) || 0)}
                           </span>
                         )}
@@ -1841,7 +1841,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                             className={`px-2 py-1 rounded text-[10px] font-bold cursor-pointer border ${
                               potongPiutang
                                 ? 'bg-amber-600 text-white border-amber-600'
-                                : 'bg-white text-amber-900 border-amber-300'
+                                : 'bg-white dark:bg-slate-900 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700/80'
                             }`}
                           >
                             Potong Piutang
@@ -1855,7 +1855,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                             className={`px-2 py-1 rounded text-[10px] font-bold cursor-pointer border ${
                               !potongPiutang
                                 ? 'bg-zinc-700 text-white border-zinc-700'
-                                : 'bg-white text-zinc-700 border-zinc-300'
+                                : 'bg-white dark:bg-slate-900 text-zinc-700 dark:text-slate-200 border-zinc-300 dark:border-slate-700'
                             }`}
                           >
                             Tidak Potong Piutang
@@ -1873,8 +1873,8 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                         }}
                         className={`w-full px-3 py-1.5 rounded-lg border text-xs font-mono font-bold tabular-nums ${
                           !potongPiutang && (piutangMap.get(selectedMitra?.id || '') || 0) > 0
-                            ? 'border-zinc-200 bg-zinc-100 text-zinc-500 cursor-not-allowed'
-                            : 'border-amber-300 text-amber-900'
+                            ? 'border-zinc-200 dark:border-slate-700/80 bg-zinc-100 dark:bg-slate-800 text-zinc-500 dark:text-slate-400 cursor-not-allowed'
+                            : 'border-amber-300 dark:border-amber-700/80 text-amber-900 dark:text-amber-200'
                         }`}
                       />
                       {selectedMitra && potongPiutang && (piutangMap.get(selectedMitra.id) || 0) > 0 && (
@@ -1891,7 +1891,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                                 className={`px-1.5 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
                                   isActive
                                     ? 'bg-amber-700 text-white'
-                                    : 'bg-amber-100 text-amber-900 hover:bg-amber-200'
+                                    : 'bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200 hover:bg-amber-200 dark:hover:bg-amber-800/60'
                                 }`}
                               >
                                 {pct === 100 ? '100% Full' : `${pct}%`}
@@ -1905,9 +1905,9 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                 </div>
 
                 {showExtraAdjustments && (
-                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-2 border-t border-zinc-100">
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-2 border-t border-zinc-100 dark:border-slate-800">
                     <div>
-                      <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+                      <label className="block text-[11px] font-semibold text-zinc-600 dark:text-slate-300 mb-1">
                         Label Potongan Lain (-)
                       </label>
                       <input
@@ -1915,22 +1915,22 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                         value={potonganLainLabel}
                         onChange={(e) => setPotonganLainLabel(e.target.value)}
                         placeholder="Biaya Bongkar / Karung"
-                        className="w-full px-3 py-1.5 rounded-lg border border-zinc-300 text-xs"
+                        className="w-full px-3 py-1.5 rounded-lg border border-zinc-300 dark:border-slate-700 text-xs"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+                      <label className="block text-[11px] font-semibold text-zinc-600 dark:text-slate-300 mb-1">
                         Nominal Potongan Lain (Rp)
                       </label>
                       <input
                         type="number"
                         value={potonganLainNominal || ''}
                         onChange={(e) => setPotonganLainNominal(Number(e.target.value) || 0)}
-                        className="w-full px-3 py-1.5 rounded-lg border border-zinc-300 text-xs font-mono tabular-nums"
+                        className="w-full px-3 py-1.5 rounded-lg border border-zinc-300 dark:border-slate-700 text-xs font-mono tabular-nums"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+                      <label className="block text-[11px] font-semibold text-zinc-600 dark:text-slate-300 mb-1">
                         Label Tambahan (+)
                       </label>
                       <input
@@ -1938,25 +1938,25 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                         value={tambahanLabel}
                         onChange={(e) => setTambahanLabel(e.target.value)}
                         placeholder="Subsidi Ongkir"
-                        className="w-full px-3 py-1.5 rounded-lg border border-zinc-300 text-xs"
+                        className="w-full px-3 py-1.5 rounded-lg border border-zinc-300 dark:border-slate-700 text-xs"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+                      <label className="block text-[11px] font-semibold text-zinc-600 dark:text-slate-300 mb-1">
                         Nominal Tambahan (Rp)
                       </label>
                       <input
                         type="number"
                         value={tambahanNominal || ''}
                         onChange={(e) => setTambahanNominal(Number(e.target.value) || 0)}
-                        className="w-full px-3 py-1.5 rounded-lg border border-zinc-300 text-xs font-mono tabular-nums"
+                        className="w-full px-3 py-1.5 rounded-lg border border-zinc-300 dark:border-slate-700 text-xs font-mono tabular-nums"
                       />
                     </div>
                   </div>
                 )}
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+                  <label className="block text-[11px] font-semibold text-zinc-600 dark:text-slate-300 mb-1">
                     Catatan Invoice
                   </label>
                   <input
@@ -1964,7 +1964,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                     value={catatan}
                     onChange={(e) => setCatatan(e.target.value)}
                     placeholder="Pembayaran Via Transfer"
-                    className="w-full px-3 py-1.5 rounded-lg border border-zinc-200 text-xs"
+                    className="w-full px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-slate-700/80 text-xs"
                   />
                 </div>
               </div>
@@ -1989,43 +1989,43 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
 
               {/* Status Pencatatan Non-Kas & Pencairan */}
               {sumberBarang === 'STOK_HB_PT' ? (
-                <div className="border border-emerald-300 bg-emerald-50/60 p-4 rounded-xl space-y-2">
+                <div className="border border-emerald-300 dark:border-emerald-700/80 bg-emerald-50/60 dark:bg-emerald-950/40 p-4 rounded-xl space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <CreditCard className="w-4 h-4 text-emerald-800" />
-                      <span className="text-xs font-bold text-emerald-950">
+                      <CreditCard className="w-4 h-4 text-emerald-800 dark:text-emerald-300" />
+                      <span className="text-xs font-bold text-emerald-950 dark:text-emerald-200">
                         Mode Pencatatan Murni Surat Jalan &amp; Rekap CTR (Non-Kas)
                       </span>
                     </div>
-                    <span className="text-[11px] font-mono text-emerald-900 bg-white px-2 py-0.5 rounded border border-emerald-200 tabular-nums">
+                    <span className="text-[11px] font-mono text-emerald-900 dark:text-emerald-200 bg-white dark:bg-slate-900 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800/70 tabular-nums">
                       Pajak: {formatRupiah(pajakNominal)} · Komisi: {formatRupiah(komisiNominal)}
                     </span>
                   </div>
-                  <p className="text-[11px] text-emerald-900 leading-relaxed">
+                  <p className="text-[11px] text-emerald-900 dark:text-emerald-200 leading-relaxed">
                     Surat Jalan &amp; Rekap CTR hanya mencatat administrasi pengiriman dan <strong>tidak mengubah saldo tunai maupun saldo rekening</strong>. Seluruh uang masuk dari Buyer tetap diinput melalui satu pintu di <strong>Menu Uang Masuk</strong>.
                   </p>
                 </div>
               ) : (
-                <div className="border border-sky-300 bg-sky-50/70 p-4 rounded-xl space-y-3">
+                <div className="border border-sky-300 dark:border-sky-700/80 bg-sky-50/70 dark:bg-sky-950/40 p-4 rounded-xl space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <CreditCard className="w-4 h-4 text-sky-800" />
-                      <span className="text-xs font-bold text-sky-950">
+                      <CreditCard className="w-4 h-4 text-sky-800 dark:text-sky-300" />
+                      <span className="text-xs font-bold text-sky-950 dark:text-sky-200">
                         Pencatatan Rekap CTR &amp; Potong Piutang Rekening Koran Mitra (Non-Kas)
                       </span>
                     </div>
-                    <span className="text-[11px] font-mono text-sky-800 bg-white px-2 py-0.5 rounded border border-sky-200 tabular-nums">
+                    <span className="text-[11px] font-mono text-sky-800 dark:text-sky-300 bg-white dark:bg-slate-900 px-2 py-0.5 rounded border border-sky-200 dark:border-sky-800/70 tabular-nums">
                       Total Buyer: {formatRupiah(totalPenjualanBuyer)}
                     </span>
                   </div>
 
-                  <div className="text-[11px] text-sky-950 bg-white/90 p-2.5 rounded-lg border border-sky-200 leading-relaxed">
+                  <div className="text-[11px] text-sky-950 dark:text-sky-200 bg-white/90 dark:bg-slate-900/90 p-2.5 rounded-lg border border-sky-200 dark:border-sky-800/70 leading-relaxed">
                     <strong>Aturan Arus Kas:</strong> Surat Jalan &amp; Rekap CTR <strong>tidak mengubah saldo kas tunai maupun saldo rekening berjalan</strong>. Seluruh dana masuk dari Buyer diinput terpisah lewat satu pintu di <strong>Menu Uang Masuk</strong>.
                   </div>
 
                   {/* Pilihan: Pending Order vs Langsung Lunas */}
                   <div className="space-y-1.5 pt-1">
-                    <div className="text-[11px] font-bold text-sky-950">
+                    <div className="text-[11px] font-bold text-sky-950 dark:text-sky-200">
                       Status Pencairan Surat Jalan ({formatRupiah(jumlahPembayaran)})
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -2033,7 +2033,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                         className={`p-3 rounded-xl border cursor-pointer transition-all flex flex-col justify-between ${
                           statusPembayaranMitra === 'PENDING'
                             ? 'bg-amber-500/10 border-amber-500 shadow-sm'
-                            : 'bg-white border-zinc-200 hover:border-zinc-300'
+                            : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 hover:border-zinc-300 dark:hover:border-slate-700'
                         }`}
                       >
                         <div className="flex items-start gap-2.5">
@@ -2042,14 +2042,14 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                             name="statusPembayaran"
                             checked={statusPembayaranMitra === 'PENDING'}
                             onChange={() => setStatusPembayaranMitra('PENDING')}
-                            className="mt-0.5 text-amber-600"
+                            className="mt-0.5 text-amber-600 dark:text-amber-400"
                           />
                           <div>
-                            <div className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
-                              <Clock className="w-3.5 h-3.5 text-amber-600" />
+                            <div className="text-xs font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                              <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                               <span>Pending Order (BELUM CAIR)</span>
                             </div>
-                            <p className="text-[11px] text-zinc-600 mt-1 leading-snug">
+                            <p className="text-[11px] text-zinc-600 dark:text-slate-300 mt-1 leading-snug">
                               Masuk ke Rekap CTR dengan keterangan <strong>BELUM CAIR</strong>.
                               {potongPiutang && kasbonNominal > 0
                                 ? ` Saat tombol Bayar (Cairkan) diklik nanti, Bayar Bon ${formatRupiah(
@@ -2065,7 +2065,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                         className={`p-3 rounded-xl border cursor-pointer transition-all flex flex-col justify-between ${
                           statusPembayaranMitra === 'LUNAS'
                             ? 'bg-emerald-500/10 border-emerald-600 shadow-sm'
-                            : 'bg-white border-zinc-200 hover:border-zinc-300'
+                            : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 hover:border-zinc-300 dark:hover:border-slate-700'
                         }`}
                       >
                         <div className="flex items-start gap-2.5">
@@ -2074,14 +2074,14 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                             name="statusPembayaran"
                             checked={statusPembayaranMitra === 'LUNAS'}
                             onChange={() => setStatusPembayaranMitra('LUNAS')}
-                            className="mt-0.5 text-emerald-600"
+                            className="mt-0.5 text-emerald-600 dark:text-emerald-400"
                           />
                           <div>
-                            <div className="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                            <div className="text-xs font-bold text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                               <span>Sudah Cair (LUNAS)</span>
                             </div>
-                            <p className="text-[11px] text-zinc-600 mt-1 leading-snug">
+                            <p className="text-[11px] text-zinc-600 dark:text-slate-300 mt-1 leading-snug">
                               Status langsung lunas di Rekap CTR tanpa mengubah saldo kas/rekening berjalan
                               {potongPiutang && kasbonNominal > 0
                                 ? `, dan Potong Piutang ${formatRupiah(
@@ -2098,7 +2098,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
               )}
 
               {/* Actions */}
-              <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-zinc-200">
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-zinc-200 dark:border-slate-700/80">
                 {editingInvoice && (
                   <button
                     type="button"
@@ -2109,7 +2109,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                         resetFormToCreate();
                       }
                     }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-zinc-300 text-zinc-700 hover:bg-zinc-100 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-zinc-300 dark:border-slate-700 text-zinc-700 dark:text-slate-200 hover:bg-zinc-100 dark:hover:bg-slate-800 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <X className="w-4 h-4" />
                     <span>Batal Edit</span>
@@ -2118,7 +2118,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                 <button
                   type="button"
                   onClick={handleDownloadCurrentInvoice}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-emerald-700 text-emerald-800 hover:bg-emerald-50 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-emerald-700 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Download className="w-4 h-4" />
                   <span>Download PDF</span>
@@ -2126,7 +2126,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                 <button
                   type="button"
                   onClick={handlePrintCurrentInvoice}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-sky-700 text-sky-800 hover:bg-sky-50 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-sky-700 text-sky-800 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/60 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Printer className="w-4 h-4" />
                   <span>Cetak Invoice</span>
@@ -2159,7 +2159,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
             /* TAB RIWAYAT & REKAPAN SURAT JALAN */
             <div className="space-y-4">
               {historyErrorMsg && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
+                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-300 text-xs flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{historyErrorMsg}</span>
                 </div>
@@ -2167,33 +2167,33 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
 
               {/* Ringkasan 4 Kartu */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <div className="p-3 rounded-xl bg-sky-50 border border-sky-200">
-                  <div className="text-[10px] font-bold text-sky-800">TOTAL OMZET BUYER</div>
-                  <div className="font-mono text-sm font-extrabold text-sky-950 mt-0.5 tabular-nums">
+                <div className="p-3 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70">
+                  <div className="text-[10px] font-bold text-sky-800 dark:text-sky-300">TOTAL OMZET BUYER</div>
+                  <div className="font-mono text-sm font-extrabold text-sky-950 dark:text-sky-200 mt-0.5 tabular-nums">
                     {formatRupiah(historySummary.omzetBuyer)}
                   </div>
-                  <div className="text-[9px] text-sky-600">Masuk Rekening PT</div>
+                  <div className="text-[9px] text-sky-600 dark:text-sky-400">Masuk Rekening PT</div>
                 </div>
-                <div className="p-3 rounded-xl bg-indigo-50 border border-indigo-200">
-                  <div className="text-[10px] font-bold text-indigo-800">KEUNTUNGAN PT WAP</div>
-                  <div className="font-mono text-sm font-extrabold text-indigo-950 mt-0.5 tabular-nums">
+                <div className="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/70">
+                  <div className="text-[10px] font-bold text-indigo-800 dark:text-indigo-300">KEUNTUNGAN PT WAP</div>
+                  <div className="font-mono text-sm font-extrabold text-indigo-950 dark:text-indigo-200 mt-0.5 tabular-nums">
                     {formatRupiah(historySummary.untungPt)}
                   </div>
-                  <div className="text-[9px] text-indigo-600">Margin + Komisi Jasa</div>
+                  <div className="text-[9px] text-indigo-600 dark:text-indigo-400">Margin + Komisi Jasa</div>
                 </div>
-                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200">
-                  <div className="text-[10px] font-bold text-amber-800">PENDING HAK MITRA</div>
-                  <div className="font-mono text-sm font-extrabold text-amber-950 mt-0.5 tabular-nums">
+                <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70">
+                  <div className="text-[10px] font-bold text-amber-800 dark:text-amber-300">PENDING HAK MITRA</div>
+                  <div className="font-mono text-sm font-extrabold text-amber-950 dark:text-amber-200 mt-0.5 tabular-nums">
                     {formatRupiah(historySummary.pendingHak)}
                   </div>
-                  <div className="text-[9px] text-amber-700">Standby di BNI DIRECT</div>
+                  <div className="text-[9px] text-amber-700 dark:text-amber-300">Standby di BNI DIRECT</div>
                 </div>
-                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
-                  <div className="text-[10px] font-bold text-emerald-800">HAK MITRA LUNAS</div>
-                  <div className="font-mono text-sm font-extrabold text-emerald-950 mt-0.5 tabular-nums">
+                <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70">
+                  <div className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300">HAK MITRA LUNAS</div>
+                  <div className="font-mono text-sm font-extrabold text-emerald-950 dark:text-emerald-200 mt-0.5 tabular-nums">
                     {formatRupiah(historySummary.lunasHak)}
                   </div>
-                  <div className="text-[9px] text-emerald-700">Sudah Ditransfer</div>
+                  <div className="text-[9px] text-emerald-700 dark:text-emerald-300">Sudah Ditransfer</div>
                 </div>
               </div>
 
@@ -2208,7 +2208,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                       className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap shrink-0 ${
                         filterHistoryStatus === st
                           ? 'bg-sky-900 text-white'
-                          : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200'
+                          : 'bg-zinc-100 dark:bg-slate-800 text-zinc-700 dark:text-slate-200 hover:bg-zinc-200 dark:hover:bg-slate-700'
                       }`}
                     >
                       {st === 'SEMUA' ? 'Semua' : st === 'PENDING' ? 'Pending Order' : 'Lunas'}
@@ -2226,9 +2226,9 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
               </div>
 
               {/* Tabel Daftar Surat Jalan */}
-              <div className="border border-zinc-200 rounded-xl overflow-hidden">
+              <div className="border border-zinc-200 dark:border-slate-700/80 rounded-xl overflow-hidden">
                 <table className="w-full text-left border-collapse text-xs">
-                  <thead className="bg-zinc-100 text-zinc-700 font-bold border-b border-zinc-200">
+                  <thead className="bg-zinc-100 dark:bg-slate-800 text-zinc-700 dark:text-slate-200 font-bold border-b border-zinc-200 dark:border-slate-700/80">
                     <tr>
                       <th className="px-3 py-2.5">Invoice &amp; Tanggal</th>
                       <th className="px-3 py-2.5">Mitra / Truk</th>
@@ -2240,7 +2240,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                       <th className="px-3 py-2.5 text-center">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-200 font-sans">
+                  <tbody className="divide-y divide-zinc-200 dark:divide-slate-700/80 font-sans">
                     {filteredHistory.length === 0 ? (
                       <tr>
                         <td colSpan={8} className="text-center py-8 text-zinc-400">
@@ -2251,19 +2251,19 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                       filteredHistory.map((inv) => {
                         const details = getSuratJalanDetails(inv);
                         return (
-                          <tr key={inv.id} className="hover:bg-zinc-50/70 transition-colors">
+                          <tr key={inv.id} className="hover:bg-zinc-50/70 dark:hover:bg-slate-800/80 transition-colors">
                             <td className="px-3 py-2.5">
-                              <div className="font-mono font-bold text-sky-900">{inv.noInvoice}</div>
-                              <div className="text-[10px] text-zinc-500">
+                              <div className="font-mono font-bold text-sky-900 dark:text-sky-200">{inv.noInvoice}</div>
+                              <div className="text-[10px] text-zinc-500 dark:text-slate-400">
                                 {inv.tanggal} · Buyer:{' '}
-                                <span className="font-bold text-zinc-700">
+                                <span className="font-bold text-zinc-700 dark:text-slate-200">
                                   {inv.kategoriKode || 'SKA'}
                                 </span>
                               </div>
                             </td>
                             <td className="px-3 py-2.5">
-                              <div className="font-bold text-zinc-800">{inv.namaMitra}</div>
-                              <div className="text-[10px] font-mono text-zinc-500">
+                              <div className="font-bold text-zinc-800 dark:text-slate-100">{inv.namaMitra}</div>
+                              <div className="text-[10px] font-mono text-zinc-500 dark:text-slate-400">
                                 {inv.platTruk || '-'}
                                 {inv.sumberBarang === 'STOK_HB_PT' && inv.noPenjualanHasilBumi
                                   ? ` · ${inv.noPenjualanHasilBumi}`
@@ -2271,21 +2271,21 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                               </div>
                             </td>
                             <td className="px-3 py-2.5">
-                              <div className="font-semibold text-zinc-800">
+                              <div className="font-semibold text-zinc-800 dark:text-slate-100">
                                 {inv.komoditasNama}
                                 {details.length > 1 && (
-                                  <span className="text-sky-700 font-normal">
+                                  <span className="text-sky-700 dark:text-sky-300 font-normal">
                                     {' '}
                                     · {details.length} Partai
                                   </span>
                                 )}
                               </div>
-                              <div className="text-[10px] font-mono text-zinc-600 tabular-nums">
+                              <div className="text-[10px] font-mono text-zinc-600 dark:text-slate-300 tabular-nums">
                                 {inv.tonaseAkhirKg.toLocaleString('id-ID')} Kg
                                 {inv.susutKg ? ` · Susut ${inv.susutKg} Kg` : ''}
                               </div>
                               {details.length > 1 && (
-                                <div className="text-[10px] text-zinc-500 mt-0.5 space-y-0.5">
+                                <div className="text-[10px] text-zinc-500 dark:text-slate-400 mt-0.5 space-y-0.5">
                                   {details.map((d, idx) => (
                                     <div key={d.id || idx} className="font-mono tabular-nums">
                                       P{idx + 1}: {d.tonaseAkhirKg.toLocaleString('id-ID')} Kg · R{' '}
@@ -2295,23 +2295,23 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                                 </div>
                               )}
                             </td>
-                            <td className="px-3 py-2.5 text-right font-mono font-bold text-cyan-900 tabular-nums">
+                            <td className="px-3 py-2.5 text-right font-mono font-bold text-cyan-900 dark:text-cyan-200 tabular-nums">
                               {formatRupiah(inv.totalPenjualanBuyer || inv.totalPenjualanMitra)}
                               {inv.sumberBarang === 'STOK_HB_PT' && inv.catatArusKas === false && (
-                                <div className="text-[9px] font-normal text-zinc-500">Non-Kas</div>
+                                <div className="text-[9px] font-normal text-zinc-500 dark:text-slate-400">Non-Kas</div>
                               )}
                             </td>
-                            <td className="px-3 py-2.5 text-right font-mono text-indigo-900 tabular-nums">
+                            <td className="px-3 py-2.5 text-right font-mono text-indigo-900 dark:text-indigo-200 tabular-nums">
                               {formatRupiah(inv.totalKeuntunganPt)}
                               <div className="text-[9px] text-zinc-400">
                                 Komisi {formatRupiah(inv.komisiNominal)}
                               </div>
                             </td>
-                            <td className="px-3 py-2.5 text-right font-mono font-bold text-emerald-900 tabular-nums">
+                            <td className="px-3 py-2.5 text-right font-mono font-bold text-emerald-900 dark:text-emerald-200 tabular-nums">
                               {inv.sumberBarang === 'STOK_HB_PT' ? (
                                 <div>
-                                  <div className="text-sky-800">Milik PT</div>
-                                  <div className="text-[9px] font-normal text-zinc-500">
+                                  <div className="text-sky-800 dark:text-sky-300">Milik PT</div>
+                                  <div className="text-[9px] font-normal text-zinc-500 dark:text-slate-400">
                                     Stok HB Sendiri
                                   </div>
                                 </div>
@@ -2319,7 +2319,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                                 <>
                                   {formatRupiah(inv.jumlahPembayaranMitra)}
                                   {inv.kasbonNominal > 0 && (
-                                    <div className="text-[9px] text-amber-700">
+                                    <div className="text-[9px] text-amber-700 dark:text-amber-300">
                                       Potong Bon {formatRupiah(inv.kasbonNominal)}
                                     </div>
                                   )}
@@ -2328,15 +2328,15 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                             </td>
                             <td className="px-3 py-2.5 text-center">
                               {inv.sumberBarang === 'STOK_HB_PT' ? (
-                                <span className="text-[11px] font-bold text-sky-700">
+                                <span className="text-[11px] font-bold text-sky-700 dark:text-sky-300">
                                   {inv.catatArusKas === false ? 'Stok HB · Rekap' : 'Stok HB · Kas'}
                                 </span>
                               ) : (
                                 <span
                                   className={`text-[11px] font-bold ${
                                     inv.statusPembayaranMitra === 'PENDING'
-                                      ? 'text-amber-700'
-                                      : 'text-emerald-700'
+                                      ? 'text-amber-700 dark:text-amber-300'
+                                      : 'text-emerald-700 dark:text-emerald-300'
                                   }`}
                                 >
                                   {inv.statusPembayaranMitra === 'PENDING'
@@ -2365,7 +2365,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => populateFormFromInvoice(inv)}
-                                    className="p-1 rounded hover:bg-amber-100 text-amber-700 cursor-pointer"
+                                    className="p-1 rounded hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-300 cursor-pointer"
                                     title="Edit Invoice Surat Jalan (Belum Cair)"
                                   >
                                     <Pencil className="w-3.5 h-3.5" />
@@ -2374,7 +2374,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => downloadInvoiceSuratJalanPdf(inv)}
-                                  className="p-1 rounded hover:bg-emerald-100 text-emerald-700 cursor-pointer"
+                                  className="p-1 rounded hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 cursor-pointer"
                                   title="Download Surat Jalan (PDF)"
                                 >
                                   <Download className="w-3.5 h-3.5" />
@@ -2382,7 +2382,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => printInvoiceSuratJalan(inv)}
-                                  className="p-1 rounded hover:bg-zinc-200 text-zinc-700 cursor-pointer"
+                                  className="p-1 rounded hover:bg-zinc-200 dark:hover:bg-slate-700 text-zinc-700 dark:text-slate-200 cursor-pointer"
                                   title="Cetak Invoice"
                                 >
                                   <Printer className="w-3.5 h-3.5" />
@@ -2390,7 +2390,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => setDeleteTarget(inv)}
-                                  className="p-1 rounded hover:bg-rose-100 text-rose-600 cursor-pointer"
+                                  className="p-1 rounded hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 cursor-pointer"
                                   title="Hapus Transaksi"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -2411,33 +2411,33 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
         {/* Modal Konfirmasi Pencairan Hak Mitra */}
         {cairkanTarget && (
           <div className="fixed inset-0 z-60 bg-black/50 flex items-center justify-center p-4">
-            <div className="bg-white rounded-xl max-w-md w-full border border-zinc-200 shadow-2xl p-5 space-y-4">
+            <div className="bg-white dark:bg-slate-900 rounded-xl max-w-md w-full border border-zinc-200 dark:border-slate-700/80 shadow-2xl p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <h4 className="text-sm font-bold text-zinc-900 flex items-center gap-2">
-                  <CreditCard className="w-4 h-4 text-emerald-600" />
+                <h4 className="text-sm font-bold text-zinc-900 dark:text-slate-100 flex items-center gap-2">
+                  <CreditCard className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span>Cairkan Hak Supplier / Mitra</span>
                 </h4>
                 <button
                   type="button"
                   onClick={() => setCairkanTarget(null)}
-                  className="p-1 text-zinc-400 hover:text-zinc-600 cursor-pointer"
+                  className="p-1 text-zinc-400 hover:text-zinc-600 dark:hover:text-slate-200 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="bg-zinc-50 p-3 rounded-lg border border-zinc-200 text-xs space-y-1">
+              <div className="bg-zinc-50 dark:bg-slate-800/60 p-3 rounded-lg border border-zinc-200 dark:border-slate-700/80 text-xs space-y-1">
                 <div>
                   No. Invoice: <span className="font-mono font-bold">{cairkanTarget.noInvoice}</span>
                 </div>
                 <div>
-                  Mitra: <span className="font-bold text-zinc-900">{cairkanTarget.namaMitra}</span>
+                  Mitra: <span className="font-bold text-zinc-900 dark:text-slate-100">{cairkanTarget.namaMitra}</span>
                 </div>
-                <div className="text-emerald-800 font-bold text-sm pt-1 tabular-nums">
+                <div className="text-emerald-800 dark:text-emerald-300 font-bold text-sm pt-1 tabular-nums">
                   Hak Bersih yang Ditransfer: {formatRupiah(cairkanTarget.jumlahPembayaranMitra)}
                 </div>
                 {cairkanTarget.potongPiutang && cairkanTarget.kasbonNominal > 0 && (
-                  <div className="mt-1.5 p-2 rounded bg-amber-50 border border-amber-200 text-[11px] text-amber-900 tabular-nums">
+                  <div className="mt-1.5 p-2 rounded bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-[11px] text-amber-900 dark:text-amber-200 tabular-nums">
                     Potong Piutang{' '}
                     <span className="font-bold">{formatRupiah(cairkanTarget.kasbonNominal)}</span>{' '}
                     otomatis tercatat sebagai <strong>Bayar Bon</strong> di Rekening Koran{' '}
@@ -2450,7 +2450,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
 
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                  <label className="block text-xs font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Tanggal Pencairan
                   </label>
                   <input
@@ -2458,17 +2458,17 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                     value={cairkanTanggal}
                     onChange={(e) => setCairkanTanggal(e.target.value)}
                     placeholder="DD/MM/YYYY"
-                    className="w-full px-3 py-1.5 rounded-lg border border-zinc-300 text-xs font-mono"
+                    className="w-full px-3 py-1.5 rounded-lg border border-zinc-300 dark:border-slate-700 text-xs font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                  <label className="block text-xs font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Rekening Keterangan Pencairan (Non-Kas · Tidak Memotong Saldo)
                   </label>
                   <select
                     value={cairkanRekening}
                     onChange={(e) => setCairkanRekening(e.target.value)}
-                    className="w-full px-3 py-1.5 rounded-lg border border-zinc-300 text-xs font-semibold"
+                    className="w-full px-3 py-1.5 rounded-lg border border-zinc-300 dark:border-slate-700 text-xs font-semibold"
                   >
                     {rekeningList
                       .filter((r) => !r.isVirtual && r.status === 'AKTIF')
@@ -2481,11 +2481,11 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-200">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-200 dark:border-slate-700/80">
                 <button
                   type="button"
                   onClick={() => setCairkanTarget(null)}
-                  className="px-3 py-1.5 rounded-lg border border-zinc-300 text-zinc-700 text-xs font-bold cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg border border-zinc-300 dark:border-slate-700 text-zinc-700 dark:text-slate-200 text-xs font-bold cursor-pointer"
                 >
                   Batal
                 </button>
@@ -2505,27 +2505,27 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
         {/* Modal Konfirmasi Hapus Transaksi */}
         {deleteTarget && (
           <div className="fixed inset-0 z-60 bg-black/50 flex items-center justify-center p-4">
-            <div className="bg-white rounded-xl max-w-md w-full border border-zinc-200 shadow-2xl p-5 space-y-4">
+            <div className="bg-white dark:bg-slate-900 rounded-xl max-w-md w-full border border-zinc-200 dark:border-slate-700/80 shadow-2xl p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <h4 className="text-sm font-bold text-rose-900">Batalkan &amp; Hapus Invoice</h4>
+                <h4 className="text-sm font-bold text-rose-900 dark:text-rose-200">Batalkan &amp; Hapus Invoice</h4>
                 <button
                   type="button"
                   onClick={() => setDeleteTarget(null)}
-                  className="p-1 text-zinc-400 hover:text-zinc-600 cursor-pointer"
+                  className="p-1 text-zinc-400 hover:text-zinc-600 dark:hover:text-slate-200 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <p className="text-xs text-zinc-600">
-                Batalkan transaksi Invoice <strong className="font-mono text-zinc-900">{deleteTarget.noInvoice}</strong>{' '}
+              <p className="text-xs text-zinc-600 dark:text-slate-300">
+                Batalkan transaksi Invoice <strong className="font-mono text-zinc-900 dark:text-slate-100">{deleteTarget.noInvoice}</strong>{' '}
                 a.n. <strong>{deleteTarget.namaMitra}</strong>? Saldo rekening &amp; mutasi terkait akan
                 dikembalikan secara akurat.
               </p>
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-200">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-200 dark:border-slate-700/80">
                 <button
                   type="button"
                   onClick={() => setDeleteTarget(null)}
-                  className="px-3 py-1.5 rounded-lg border border-zinc-300 text-zinc-700 text-xs font-bold cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg border border-zinc-300 dark:border-slate-700 text-zinc-700 dark:text-slate-200 text-xs font-bold cursor-pointer"
                 >
                   Batal
                 </button>

@@ -906,14 +906,27 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
 
   const handleQuickCopy = () => {
     if (!statement) return;
+    const sisaBayarNet =
+      statement.sisaBonBersih ??
+      Math.max(0, (statement.totalBonKeseluruhan || 0) - (statement.totalTitip || 0));
+    const sisaTitipNet =
+      statement.sisaTitipanBersih ??
+      Math.max(0, (statement.totalTitip || 0) - (statement.totalBonKeseluruhan || 0));
+    const netSummaryLine =
+      sisaBayarNet > 0
+        ? `*YANG HARUS DIBAYAR (PIUTANG BERSIH): ${formatRupiah(sisaBayarNet)}*`
+        : sisaTitipNet > 0
+        ? `*SISA HUTANG PT KE MITRA (TITIP BERSIH): ${formatRupiah(sisaTitipNet)}*`
+        : `*POSISI SALDO AKHIR: LUNAS / IMPAS (Rp 0)*`;
     const lines = [
       `*REKENING KORAN MITRA - ${activeProfil.namaPerusahaan}*`,
       `Alamat PT: ${activeProfil.alamat} | Telp: ${activeProfil.telepon}`,
       `Mitra: ${statement.namaMitra} (${statement.kodeMitra}) - ${statement.role}`,
       `Total Kasbon Barang: ${formatRupiah(statement.totalKasbonBarang)}`,
       `Total Kasbon Uang: ${formatRupiah(statement.totalKasbonUang)}`,
-      `*TOTAL SISA BON: ${formatRupiah(statement.totalBonKeseluruhan)}*`,
-      `Titip Hasil Bumi: ${formatRupiah(statement.totalTitip)}`,
+      `Total Piutang Kotor: ${formatRupiah(statement.totalBonKeseluruhan)}`,
+      `Titip Hasil Bumi / Saldo Titipan: ${formatRupiah(statement.totalTitip)}`,
+      netSummaryLine,
       `Jumlah Riwayat Transaksi: ${statement.history.length}`,
       `Penanggung Jawab: ${activeProfil.penanggungJawab}`,
     ];
@@ -1081,27 +1094,27 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <div className="flex items-center space-x-2">
-            <h1 className="text-xl font-bold text-zinc-900 tracking-tight">
+            <h1 className="text-xl font-bold text-zinc-900 dark:text-slate-100 tracking-tight">
               Rekening Koran / Buku Besar Kasbon Mitra
             </h1>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-indigo-100 text-indigo-800">
+            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900/40 text-indigo-800 dark:text-indigo-300">
               MODUL 8
             </span>
           </div>
-          <p className="text-xs text-zinc-500 mt-0.5">
+          <p className="text-xs text-zinc-500 dark:text-slate-400 mt-0.5">
             Rekap mutasi kasbon barang (pupuk/obat), kasbon uang tunai, setoran panen, dan pelunasan bon dengan kolom kuantitas (Qty) &amp; harga satuan
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Layout Mode Selector */}
-          <div className="flex items-center bg-zinc-100 p-1 rounded-lg border border-zinc-200 text-xs">
+          <div className="flex items-center bg-zinc-100 dark:bg-slate-800 p-1 rounded-lg border border-zinc-200 dark:border-slate-700/80 text-xs">
             <button
               onClick={() => setViewMode('TABEL')}
               className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-md font-medium transition-colors ${
                 viewMode === 'TABEL'
-                  ? 'bg-white text-zinc-900 shadow-2xs font-semibold'
-                  : 'text-zinc-600 hover:text-zinc-900'
+                  ? 'bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 shadow-2xs font-semibold'
+                  : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
               }`}
             >
               <LayoutTemplate className="w-3.5 h-3.5" />
@@ -1112,7 +1125,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
               className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-md font-medium transition-colors ${
                 viewMode === 'LEMBAR_CETAK'
                   ? 'bg-indigo-600 text-white shadow-2xs font-semibold'
-                  : 'text-zinc-600 hover:text-zinc-900'
+                  : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
               }`}
             >
               <FileText className="w-3.5 h-3.5" />
@@ -1123,20 +1136,20 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
           {/* Button to view visual sample mockup */}
           <button
             onClick={() => setShowMockupPreview(!showMockupPreview)}
-            className="flex items-center space-x-1.5 px-3 py-2 text-xs font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg shadow-2xs transition-colors cursor-pointer"
+            className="flex items-center space-x-1.5 px-3 py-2 text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800/70 rounded-lg shadow-2xs transition-colors cursor-pointer"
             title="Lihat cuplikan gambar contoh rekening koran mitra / format backup harian"
           >
-            <ImageIcon className="w-3.5 h-3.5 text-amber-600" />
+            <ImageIcon className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
             <span>{showMockupPreview ? 'Tutup Cuplikan' : 'Cuplikan Dokumen Fisik'}</span>
           </button>
 
           {statement && (
             <button
               onClick={handleQuickCopy}
-              className="flex items-center space-x-1.5 px-3 py-2 text-xs font-semibold text-zinc-700 bg-white border border-zinc-300 hover:bg-zinc-50 rounded-lg shadow-2xs transition-colors cursor-pointer"
+              className="flex items-center space-x-1.5 px-3 py-2 text-xs font-semibold text-zinc-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-zinc-300 dark:border-slate-700 hover:bg-zinc-50 dark:hover:bg-slate-800/80 rounded-lg shadow-2xs transition-colors cursor-pointer"
               title="Salin rekap ringkas ke clipboard"
             >
-              {quickCopied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-zinc-500" />}
+              {quickCopied ? <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-zinc-500 dark:text-slate-400" />}
               <span>{quickCopied ? 'Tersalin!' : 'Salin Rekap'}</span>
             </button>
           )}
@@ -1152,10 +1165,10 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
 
           <button
             onClick={() => setModalBersihkanNotaOpen(true)}
-            className="flex items-center space-x-1.5 px-3 py-2 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg shadow-2xs transition-colors cursor-pointer"
+            className="flex items-center space-x-1.5 px-3 py-2 text-xs font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800/70 rounded-lg shadow-2xs transition-colors cursor-pointer"
             title="Bersihkan bukti nota lalu berdasarkan nama atau waktu (otomatis memperbarui rekening mitra ini)"
           >
-            <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+            <Trash2 className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
             <span>Bersihkan Bukti Nota</span>
           </button>
 
@@ -1163,10 +1176,10 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => setShareModalOpen(true)}
-              className="flex items-center space-x-1.5 px-3 py-2 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg shadow-2xs transition-colors cursor-pointer"
+              className="flex items-center space-x-1.5 px-3 py-2 text-xs font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-800/70 rounded-lg shadow-2xs transition-colors cursor-pointer"
               title="Bagikan link publik khusus ke mitra/user lain (Hanya Baca / Read-Only)"
             >
-              <Share2 className="w-3.5 h-3.5 text-indigo-600" />
+              <Share2 className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
               <span>Bagikan Link Mitra</span>
             </button>
           )}
@@ -1177,16 +1190,16 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                 type="button"
                 onClick={() => setDownloadHistoryMenuOpen((prev) => !prev)}
                 disabled={downloadingHistoryFormat !== null}
-                className="flex items-center space-x-1.5 px-3.5 py-2 text-xs font-bold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-lg shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
+                className="flex items-center space-x-1.5 px-3.5 py-2 text-xs font-bold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-300 dark:border-emerald-700/80 rounded-lg shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
                 title="Download Rekening Berjalan atau History Transaksi (JPG, PNG, PDF, Excel, CSV)"
               >
-                <Download className="w-4 h-4 text-emerald-700" />
+                <Download className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
                 <span>
                   {downloadingHistoryFormat
                     ? `Mengunduh ${downloadingHistoryFormat.toUpperCase()}...`
                     : 'Unduh JPG / PNG / PDF'}
                 </span>
-                <ChevronDown className="w-3.5 h-3.5 text-emerald-700" />
+                <ChevronDown className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300" />
               </button>
 
               {downloadHistoryMenuOpen && (
@@ -1195,71 +1208,71 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                     className="fixed inset-0 z-30"
                     onClick={() => setDownloadHistoryMenuOpen(false)}
                   />
-                  <div className="absolute right-0 mt-1.5 w-72 bg-white rounded-xl shadow-xl border border-zinc-200 py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100 max-h-[80vh] overflow-y-auto">
-                    <div className="px-3 py-1.5 border-b border-zinc-100 bg-amber-50/70 text-[10px] font-extrabold uppercase tracking-wider text-amber-900 flex items-center justify-between">
+                  <div className="absolute right-0 mt-1.5 w-72 bg-white dark:bg-slate-900 rounded-xl shadow-xl border border-zinc-200 dark:border-slate-700/80 py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100 max-h-[80vh] overflow-y-auto">
+                    <div className="px-3 py-1.5 border-b border-zinc-100 dark:border-slate-800 bg-amber-50/70 dark:bg-amber-950/40 text-[10px] font-extrabold uppercase tracking-wider text-amber-900 dark:text-amber-200 flex items-center justify-between">
                       <span>Rekening Berjalan (Aktif)</span>
-                      <span className="font-mono text-amber-800">
+                      <span className="font-mono text-amber-800 dark:text-amber-300">
                         {historyBerjalanList.length} Baris
                       </span>
                     </div>
-                    <div className="grid grid-cols-2 gap-1 p-1.5 border-b border-zinc-100">
+                    <div className="grid grid-cols-2 gap-1 p-1.5 border-b border-zinc-100 dark:border-slate-800">
                       <button
                         type="button"
                         onClick={() => handleDownloadHistoryTransaksi('jpg', 'SALDO_BERJALAN')}
-                        className="px-2 py-1.5 rounded-lg text-left text-[11px] font-bold bg-sky-50 hover:bg-sky-100 text-sky-900 flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="px-2 py-1.5 rounded-lg text-left text-[11px] font-bold bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-sky-900 dark:text-sky-200 flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
-                        <ImageIcon className="w-3.5 h-3.5 text-sky-700 shrink-0" />
+                        <ImageIcon className="w-3.5 h-3.5 text-sky-700 dark:text-sky-300 shrink-0" />
                         <span>JPG (.jpg)</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDownloadHistoryTransaksi('png', 'SALDO_BERJALAN')}
-                        className="px-2 py-1.5 rounded-lg text-left text-[11px] font-bold bg-cyan-50 hover:bg-cyan-100 text-cyan-900 flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="px-2 py-1.5 rounded-lg text-left text-[11px] font-bold bg-cyan-50 dark:bg-cyan-950/40 hover:bg-cyan-100 dark:hover:bg-cyan-900/60 text-cyan-900 dark:text-cyan-200 flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
-                        <ImageIcon className="w-3.5 h-3.5 text-cyan-700 shrink-0" />
+                        <ImageIcon className="w-3.5 h-3.5 text-cyan-700 dark:text-cyan-300 shrink-0" />
                         <span>PNG (.png)</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDownloadHistoryTransaksi('pdf', 'SALDO_BERJALAN')}
-                        className="px-2 py-1.5 rounded-lg text-left text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-900 flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="px-2 py-1.5 rounded-lg text-left text-[11px] font-bold bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-900 dark:text-rose-200 flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
-                        <FileDown className="w-3.5 h-3.5 text-rose-700 shrink-0" />
+                        <FileDown className="w-3.5 h-3.5 text-rose-700 dark:text-rose-300 shrink-0" />
                         <span>PDF (.pdf)</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDownloadHistoryTransaksi('xlsx', 'SALDO_BERJALAN')}
-                        className="px-2 py-1.5 rounded-lg text-left text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-900 flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="px-2 py-1.5 rounded-lg text-left text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
-                        <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                        <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300 shrink-0" />
                         <span>Excel (.xlsx)</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => handlePrintThermalMitra('SALDO_BERJALAN')}
-                        className="col-span-2 px-2 py-1.5 rounded-lg text-left text-[11px] font-bold bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                        className="col-span-2 px-2 py-1.5 rounded-lg text-left text-[11px] font-bold bg-amber-100 dark:bg-amber-900/40 hover:bg-amber-200 dark:hover:bg-amber-800/60 text-amber-950 dark:text-amber-200 border border-amber-300 dark:border-amber-700/80 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                       >
-                        <Printer className="w-3.5 h-3.5 text-amber-800 shrink-0" />
+                        <Printer className="w-3.5 h-3.5 text-amber-800 dark:text-amber-300 shrink-0" />
                         <span>Cetak Thermal (80mm / 58mm)</span>
                       </button>
                     </div>
 
-                    <div className="px-3 py-1.5 border-b border-zinc-100 bg-emerald-50/70 text-[10px] font-extrabold uppercase tracking-wider text-emerald-900 flex items-center justify-between">
+                    <div className="px-3 py-1.5 border-b border-zinc-100 dark:border-slate-800 bg-emerald-50/70 dark:bg-emerald-950/40 text-[10px] font-extrabold uppercase tracking-wider text-emerald-900 dark:text-emerald-200 flex items-center justify-between">
                       <span>Semua History Transaksi</span>
-                      <span className="font-mono text-emerald-700">
+                      <span className="font-mono text-emerald-700 dark:text-emerald-300">
                         {allMitraHistoryList.length} Baris
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleDownloadHistoryTransaksi('jpg', 'ALL_HISTORY')}
-                      className="w-full px-3 py-2 text-left text-xs hover:bg-sky-50 flex items-start gap-2.5 transition-colors cursor-pointer"
+                      className="w-full px-3 py-2 text-left text-xs hover:bg-sky-50 dark:hover:bg-sky-950/60 flex items-start gap-2.5 transition-colors cursor-pointer"
                     >
-                      <ImageIcon className="w-4 h-4 text-sky-700 shrink-0 mt-0.5" />
+                      <ImageIcon className="w-4 h-4 text-sky-700 dark:text-sky-300 shrink-0 mt-0.5" />
                       <div>
-                        <div className="font-bold text-zinc-900">Download JPG (.jpg)</div>
-                        <div className="text-[10px] text-zinc-500">
+                        <div className="font-bold text-zinc-900 dark:text-slate-100">Download JPG (.jpg)</div>
+                        <div className="text-[10px] text-zinc-500 dark:text-slate-400">
                           Versi gambar siap kirim ke WhatsApp
                         </div>
                       </div>
@@ -1267,12 +1280,12 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                     <button
                       type="button"
                       onClick={() => handleDownloadHistoryTransaksi('png', 'ALL_HISTORY')}
-                      className="w-full px-3 py-2 text-left text-xs hover:bg-cyan-50 flex items-start gap-2.5 transition-colors cursor-pointer"
+                      className="w-full px-3 py-2 text-left text-xs hover:bg-cyan-50 dark:hover:bg-cyan-950/60 flex items-start gap-2.5 transition-colors cursor-pointer"
                     >
-                      <ImageIcon className="w-4 h-4 text-cyan-700 shrink-0 mt-0.5" />
+                      <ImageIcon className="w-4 h-4 text-cyan-700 dark:text-cyan-300 shrink-0 mt-0.5" />
                       <div>
-                        <div className="font-bold text-zinc-900">Download PNG (.png)</div>
-                        <div className="text-[10px] text-zinc-500">
+                        <div className="font-bold text-zinc-900 dark:text-slate-100">Download PNG (.png)</div>
+                        <div className="text-[10px] text-zinc-500 dark:text-slate-400">
                           Versi gambar HD resolusi tajam
                         </div>
                       </div>
@@ -1280,12 +1293,12 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                     <button
                       type="button"
                       onClick={() => handleDownloadHistoryTransaksi('pdf', 'ALL_HISTORY')}
-                      className="w-full px-3 py-2 text-left text-xs hover:bg-rose-50 flex items-start gap-2.5 transition-colors cursor-pointer"
+                      className="w-full px-3 py-2 text-left text-xs hover:bg-rose-50 dark:hover:bg-rose-950/60 flex items-start gap-2.5 transition-colors cursor-pointer"
                     >
-                      <FileDown className="w-4 h-4 text-rose-700 shrink-0 mt-0.5" />
+                      <FileDown className="w-4 h-4 text-rose-700 dark:text-rose-300 shrink-0 mt-0.5" />
                       <div>
-                        <div className="font-bold text-zinc-900">Download PDF (.pdf)</div>
-                        <div className="text-[10px] text-zinc-500">
+                        <div className="font-bold text-zinc-900 dark:text-slate-100">Download PDF (.pdf)</div>
+                        <div className="text-[10px] text-zinc-500 dark:text-slate-400">
                           Dokumen lengkap + lampiran foto nota
                         </div>
                       </div>
@@ -1293,12 +1306,12 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                     <button
                       type="button"
                       onClick={() => handleDownloadHistoryTransaksi('xlsx', 'ALL_HISTORY')}
-                      className="w-full px-3 py-2 text-left text-xs hover:bg-emerald-50 flex items-start gap-2.5 transition-colors cursor-pointer"
+                      className="w-full px-3 py-2 text-left text-xs hover:bg-emerald-50 dark:hover:bg-emerald-950/60 flex items-start gap-2.5 transition-colors cursor-pointer"
                     >
-                      <FileSpreadsheet className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                      <FileSpreadsheet className="w-4 h-4 text-emerald-700 dark:text-emerald-300 shrink-0 mt-0.5" />
                       <div>
-                        <div className="font-bold text-zinc-900">Download Excel (.xlsx)</div>
-                        <div className="text-[10px] text-zinc-500">
+                        <div className="font-bold text-zinc-900 dark:text-slate-100">Download Excel (.xlsx)</div>
+                        <div className="text-[10px] text-zinc-500 dark:text-slate-400">
                           Rekap mutasi + sheet rincian item barang
                         </div>
                       </div>
@@ -1306,12 +1319,12 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                     <button
                       type="button"
                       onClick={() => handleDownloadHistoryTransaksi('csv', 'ALL_HISTORY')}
-                      className="w-full px-3 py-2 text-left text-xs hover:bg-zinc-50 flex items-start gap-2.5 transition-colors cursor-pointer"
+                      className="w-full px-3 py-2 text-left text-xs hover:bg-zinc-50 dark:hover:bg-slate-800/80 flex items-start gap-2.5 transition-colors cursor-pointer"
                     >
-                      <FileText className="w-4 h-4 text-zinc-700 shrink-0 mt-0.5" />
+                      <FileText className="w-4 h-4 text-zinc-700 dark:text-slate-200 shrink-0 mt-0.5" />
                       <div>
-                        <div className="font-bold text-zinc-900">Download CSV (.csv)</div>
-                        <div className="text-[10px] text-zinc-500">
+                        <div className="font-bold text-zinc-900 dark:text-slate-100">Download CSV (.csv)</div>
+                        <div className="text-[10px] text-zinc-500 dark:text-slate-400">
                           Format tabel ringan untuk Excel / import
                         </div>
                       </div>
@@ -1323,41 +1336,41 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                         statement.rekeningTitipList[0];
                       return (
                         <>
-                          <div className="px-3 py-1.5 border-t border-b border-sky-200 bg-sky-50 text-[10px] font-extrabold uppercase tracking-wider text-sky-950 flex items-center justify-between mt-1">
+                          <div className="px-3 py-1.5 border-t border-b border-sky-200 dark:border-sky-800/70 bg-sky-50 dark:bg-sky-950/40 text-[10px] font-extrabold uppercase tracking-wider text-sky-950 dark:text-sky-200 flex items-center justify-between mt-1">
                             <span>Khusus Rekening Titip ({topTitip.kodeRekening})</span>
-                            <span className="font-mono text-sky-800">{topTitip.mutasi.length} Mutasi</span>
+                            <span className="font-mono text-sky-800 dark:text-sky-300">{topTitip.mutasi.length} Mutasi</span>
                           </div>
                           <div className="grid grid-cols-2 gap-1 p-1.5">
                             <button
                               type="button"
                               onClick={() => handleDownloadRekeningTitip('pdf', topTitip, false)}
-                              className="px-2 py-1.5 rounded-lg text-left text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-900 flex items-center gap-1.5 transition-colors cursor-pointer"
+                              className="px-2 py-1.5 rounded-lg text-left text-[11px] font-bold bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-900 dark:text-rose-200 flex items-center gap-1.5 transition-colors cursor-pointer"
                             >
-                              <FileDown className="w-3.5 h-3.5 text-rose-700 shrink-0" />
+                              <FileDown className="w-3.5 h-3.5 text-rose-700 dark:text-rose-300 shrink-0" />
                               <span>PDF Titip</span>
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDownloadRekeningTitip('xlsx', topTitip, false)}
-                              className="px-2 py-1.5 rounded-lg text-left text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-900 flex items-center gap-1.5 transition-colors cursor-pointer"
+                              className="px-2 py-1.5 rounded-lg text-left text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5 transition-colors cursor-pointer"
                             >
-                              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300 shrink-0" />
                               <span>Excel Titip</span>
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDownloadRekeningTitip('jpg', topTitip, false)}
-                              className="px-2 py-1.5 rounded-lg text-left text-[11px] font-bold bg-sky-50 hover:bg-sky-100 text-sky-900 flex items-center gap-1.5 transition-colors cursor-pointer"
+                              className="px-2 py-1.5 rounded-lg text-left text-[11px] font-bold bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-sky-900 dark:text-sky-200 flex items-center gap-1.5 transition-colors cursor-pointer"
                             >
-                              <ImageIcon className="w-3.5 h-3.5 text-sky-700 shrink-0" />
+                              <ImageIcon className="w-3.5 h-3.5 text-sky-700 dark:text-sky-300 shrink-0" />
                               <span>JPG Titip</span>
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDownloadRekeningTitip('png', topTitip, false)}
-                              className="px-2 py-1.5 rounded-lg text-left text-[11px] font-bold bg-cyan-50 hover:bg-cyan-100 text-cyan-900 flex items-center gap-1.5 transition-colors cursor-pointer"
+                              className="px-2 py-1.5 rounded-lg text-left text-[11px] font-bold bg-cyan-50 dark:bg-cyan-950/40 hover:bg-cyan-100 dark:hover:bg-cyan-900/60 text-cyan-900 dark:text-cyan-200 flex items-center gap-1.5 transition-colors cursor-pointer"
                             >
-                              <ImageIcon className="w-3.5 h-3.5 text-cyan-700 shrink-0" />
+                              <ImageIcon className="w-3.5 h-3.5 text-cyan-700 dark:text-cyan-300 shrink-0" />
                               <span>PNG Titip</span>
                             </button>
                           </div>
@@ -1375,10 +1388,10 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
               type="button"
               onClick={() => handlePrintThermalMitra()}
               disabled={loading}
-              className="flex items-center space-x-1.5 px-3.5 py-2 text-xs font-extrabold text-zinc-950 bg-amber-400 hover:bg-amber-300 border border-amber-500 disabled:opacity-50 rounded-lg shadow-xs transition-colors cursor-pointer"
+              className="flex items-center space-x-1.5 px-3.5 py-2 text-xs font-extrabold text-zinc-950 dark:text-slate-50 bg-amber-400 hover:bg-amber-300 border border-amber-500 disabled:opacity-50 rounded-lg shadow-xs transition-colors cursor-pointer"
               title="Cetak Rincian Piutang / Hutang Mitra ini ke Printer Thermal 80mm / 58mm (USB / Bluetooth / RawBT)"
             >
-              <Printer className="w-4 h-4 text-zinc-950" />
+              <Printer className="w-4 h-4 text-zinc-950 dark:text-slate-50" />
               <span>Cetak Thermal</span>
             </button>
           )}
@@ -1396,37 +1409,37 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
 
       {/* Visual Sample Mockup Drawer / Card */}
       {showMockupPreview && (
-        <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-4 sm:p-5 relative animate-in fade-in duration-200">
+        <div className="bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 rounded-xl p-4 sm:p-5 relative animate-in fade-in duration-200">
           <button
             onClick={() => setShowMockupPreview(false)}
-            className="absolute top-3 right-3 text-amber-800 hover:text-amber-950 p-1 rounded-md hover:bg-amber-100 cursor-pointer"
+            className="absolute top-3 right-3 text-amber-800 dark:text-amber-300 hover:text-amber-950 dark:hover:text-amber-300 p-1 rounded-md hover:bg-amber-100 dark:hover:bg-amber-900/60 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
 
           <div className="flex flex-col md:flex-row gap-5 items-start">
             <div className="md:w-80 shrink-0">
-              <div className="rounded-lg overflow-hidden border border-amber-300 shadow-sm bg-white">
+              <div className="rounded-lg overflow-hidden border border-amber-300 dark:border-amber-700/80 shadow-sm bg-white dark:bg-slate-900">
                 <img
                   src={rekeningKoranMockupImg}
                   alt="Cuplikan Contoh Format Rekening Koran Mitra Harian"
                   className="w-full h-auto object-cover max-h-56"
                 />
               </div>
-              <span className="block text-[10px] text-amber-800/80 mt-1 text-center font-medium">
+              <span className="block text-[10px] text-amber-800/80 dark:text-amber-300 mt-1 text-center font-medium">
                 Cuplikan Rekening Koran / Lembar Mutasi Harian
               </span>
             </div>
 
-            <div className="space-y-2 text-xs text-amber-950">
-              <h3 className="font-bold text-sm text-amber-900 flex items-center gap-1.5">
-                <FileText className="w-4 h-4 text-amber-700" />
+            <div className="space-y-2 text-xs text-amber-950 dark:text-amber-200">
+              <h3 className="font-bold text-sm text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                <FileText className="w-4 h-4 text-amber-700 dark:text-amber-300" />
                 Format Rekening Koran Mitra Harian &amp; Kolom Quantity (Qty)
               </h3>
-              <p className="text-zinc-700 leading-relaxed">
+              <p className="text-zinc-700 dark:text-slate-200 leading-relaxed">
                 Format tata letak di bawah ini telah disesuaikan agar persis menyerupai buku besar mutasi harian dan rekening koran fisik:
               </p>
-              <ul className="list-disc list-inside space-y-1 text-zinc-700">
+              <ul className="list-disc list-inside space-y-1 text-zinc-700 dark:text-slate-200">
                 <li>
                   <strong>Kop Surat &amp; Identitas Mitra:</strong> Mengambil otomatis dari menu Profil Perusahaan ({activeProfil.namaPerusahaan}), alamat, telepon, email, beserta identitas mitra petani.
                 </li>
@@ -1455,37 +1468,37 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
       )}
 
       {/* Identitas Perusahaan Penerbit (Dinamis & Otomatis dari Menu Profil Perusahaan) */}
-      <div className="bg-white rounded-xl border border-zinc-200 shadow-2xs p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 shadow-2xs p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-start space-x-3.5 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
+          <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
             <Building2 className="w-5 h-5" />
           </div>
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-              <span className="font-bold text-sm text-zinc-900 tracking-tight">
+              <span className="font-bold text-sm text-zinc-900 dark:text-slate-100 tracking-tight">
                 {activeProfil.namaPerusahaan}
               </span>
               <span className="text-zinc-300" aria-hidden="true">·</span>
-              <span className="text-zinc-600 font-medium">{activeProfil.badanHukum}</span>
+              <span className="text-zinc-600 dark:text-slate-300 font-medium">{activeProfil.badanHukum}</span>
             </div>
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-zinc-600">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-zinc-600 dark:text-slate-300">
               <span>{activeProfil.alamat}</span>
               <span className="text-zinc-300" aria-hidden="true">·</span>
-              <span>Telp/WA: <strong className="font-mono text-zinc-800">{activeProfil.telepon}</strong></span>
+              <span>Telp/WA: <strong className="font-mono text-zinc-800 dark:text-slate-100">{activeProfil.telepon}</strong></span>
               {activeProfil.email && activeProfil.email !== '-' && (
                 <>
                   <span className="text-zinc-300" aria-hidden="true">·</span>
-                  <span>Email: <strong className="text-zinc-800">{activeProfil.email}</strong></span>
+                  <span>Email: <strong className="text-zinc-800 dark:text-slate-100">{activeProfil.email}</strong></span>
                 </>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-zinc-500">
-              <span>Penanggung Jawab: <strong className="text-zinc-700">{activeProfil.penanggungJawab}</strong></span>
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-zinc-500 dark:text-slate-400">
+              <span>Penanggung Jawab: <strong className="text-zinc-700 dark:text-slate-200">{activeProfil.penanggungJawab}</strong></span>
               {activeRekeningUtama && (
                 <>
                   <span className="text-zinc-300" aria-hidden="true">·</span>
                   <span>
-                    Rekening Utama: <strong className="font-mono text-zinc-700">{activeRekeningUtama.nama}</strong>
+                    Rekening Utama: <strong className="font-mono text-zinc-700 dark:text-slate-200">{activeRekeningUtama.nama}</strong>
                     {activeRekeningUtama.nomorRekening ? ` (${activeRekeningUtama.nomorRekening})` : ` (${activeRekeningUtama.kode})`}
                   </span>
                 </>
@@ -1498,21 +1511,21 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
           <button
             type="button"
             onClick={onOpenProfilPerusahaan}
-            className="flex items-center space-x-1.5 px-3 py-2 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors cursor-pointer shrink-0 self-start lg:self-center"
+            className="flex items-center space-x-1.5 px-3 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/70 rounded-lg transition-colors cursor-pointer shrink-0 self-start lg:self-center"
             title="Ubah data Profil Perusahaan (otomatis memperbarui Kop Surat & Detail Rekening Koran Mitra)"
           >
-            <Pencil className="w-3.5 h-3.5 text-emerald-700" />
+            <Pencil className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300" />
             <span>Sesuaikan Profil Perusahaan</span>
           </button>
         )}
       </div>
 
       {/* Select Mitra Card */}
-      <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-zinc-200 dark:border-slate-700/80 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex-1 max-w-md">
-          <label className="block text-xs font-bold text-zinc-700 mb-1 uppercase tracking-wider flex items-center justify-between">
+          <label className="block text-xs font-bold text-zinc-700 dark:text-slate-200 mb-1 uppercase tracking-wider flex items-center justify-between">
             <span>Pilih Nama Mitra / Petani:</span>
-            <span className="text-[10px] font-semibold normal-case tracking-normal text-indigo-700">
+            <span className="text-[10px] font-semibold normal-case tracking-normal text-indigo-700 dark:text-indigo-300">
               Cari Nama / Kode / HP
             </span>
           </label>
@@ -1557,18 +1570,18 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                     : 'LUNAS';
           const sStatusColor =
             sStatusLabel === 'PIUTANG'
-              ? 'text-amber-800'
+              ? 'text-amber-800 dark:text-amber-300'
               : sStatusLabel === 'HUTANG'
-                ? 'text-purple-800'
+                ? 'text-purple-800 dark:text-purple-300'
                 : sStatusLabel === 'SEIMBANG'
-                  ? 'text-sky-800'
+                  ? 'text-sky-800 dark:text-sky-300'
                   : sStatusLabel === 'NGUNCI'
-                    ? 'text-rose-800'
-                    : 'text-emerald-700';
+                    ? 'text-rose-800 dark:text-rose-300'
+                    : 'text-emerald-700 dark:text-emerald-300';
 
           return (
             <div className="flex flex-col sm:items-end gap-2">
-              <div className="text-xs text-zinc-600 sm:text-right space-y-0.5">
+              <div className="text-xs text-zinc-600 dark:text-slate-300 sm:text-right space-y-0.5">
                 <div>
                   Status Rekening:{' '}
                   <strong className={`${sStatusColor} font-extrabold uppercase`}>
@@ -1581,10 +1594,10 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                   })}
                 </div>
                 <div>
-                  Alamat: <span className="text-zinc-800 font-medium">{statement.alamat || '-'}</span>
+                  Alamat: <span className="text-zinc-800 dark:text-slate-100 font-medium">{statement.alamat || '-'}</span>
                 </div>
                 <div>
-                  Kontak HP/WA: <span className="font-mono text-zinc-800">{statement.telepon || '-'}</span>
+                  Kontak HP/WA: <span className="font-mono text-zinc-800 dark:text-slate-100">{statement.telepon || '-'}</span>
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -1602,19 +1615,19 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={() => setConfirmResetOpen(true)}
-                  className="flex items-center space-x-1.5 px-3 py-1.5 text-xs font-bold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded-lg transition-colors cursor-pointer"
+                  className="flex items-center space-x-1.5 px-3 py-1.5 text-xs font-bold text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-300 dark:border-amber-700/80 rounded-lg transition-colors cursor-pointer"
                   title="Kosongkan seluruh saldo, bon, piutang & titipan mitra ini ke Rp 0"
                 >
-                  <RotateCcw className="w-3.5 h-3.5 text-amber-700" />
+                  <RotateCcw className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300" />
                   <span>Kosongkan Saldo Mitra</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmDeleteOpen(true)}
-                  className="flex items-center space-x-1.5 px-3 py-1.5 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-300 rounded-lg transition-colors cursor-pointer"
+                  className="flex items-center space-x-1.5 px-3 py-1.5 text-xs font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-300 dark:border-rose-700/80 rounded-lg transition-colors cursor-pointer"
                   title="Hapus data mitra ini dari sistem"
                 >
-                  <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                  <Trash2 className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
                   <span>Hapus Mitra</span>
                 </button>
               </div>
@@ -1624,15 +1637,15 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
       </div>
 
       {editSuccessMsg && !editingEntry && (
-        <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 flex items-center justify-between gap-2 font-medium">
+        <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 rounded-xl text-xs text-emerald-900 dark:text-emerald-200 flex items-center justify-between gap-2 font-medium">
           <div className="flex items-center gap-2">
-            <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+            <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span>{editSuccessMsg}</span>
           </div>
           <button
             type="button"
             onClick={() => setEditSuccessMsg('')}
-            className="text-emerald-700 hover:text-emerald-950 px-1.5 cursor-pointer"
+            className="text-emerald-700 dark:text-emerald-300 hover:text-emerald-950 dark:hover:text-emerald-300 px-1.5 cursor-pointer"
           >
             ✕
           </button>
@@ -1640,8 +1653,8 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
       )}
 
       {errorMsg && (
-        <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-800 flex items-center space-x-2">
-          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+        <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-lg text-xs text-rose-800 dark:text-rose-300 flex items-center space-x-2">
+          <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
@@ -1673,35 +1686,35 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                 <div
                   className={`rounded-xl p-4 sm:p-5 border flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${
                     hasKunci
-                      ? 'bg-rose-50/75 border-rose-200'
+                      ? 'bg-rose-50/75 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/70'
                       : isNotaAktif
-                      ? 'bg-emerald-50/50 border-emerald-200'
-                      : 'bg-zinc-50 border-zinc-200'
+                      ? 'bg-emerald-50/50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/70'
+                      : 'bg-zinc-50 dark:bg-slate-800/60 border-zinc-200 dark:border-slate-700/80'
                   }`}
                 >
                   <div className="space-y-1.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-bold">
                       {isNotaAktif && (
-                        <span className="inline-flex items-center gap-1 text-emerald-800">
-                          <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                        <span className="inline-flex items-center gap-1 text-emerald-800 dark:text-emerald-300">
+                          <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300 shrink-0" />
                           <span>NOTA AKTIF (BERJALAN)</span>
                         </span>
                       )}
                       {hasPiutangAktif && (
-                        <span className="text-amber-900">
+                        <span className="text-amber-900 dark:text-amber-200">
                           1. Piutang (Mitra Berhutang):{' '}
                           <strong className="font-mono tabular-nums">{formatRupiah(nomPiutangAktif)}</strong>
                         </span>
                       )}
                       {hasHutangAktif && (
-                        <span className="text-purple-900">
+                        <span className="text-purple-900 dark:text-purple-200">
                           2. Hutang (PT Berhutang: Uang Titip &amp; HB Titip):{' '}
                           <strong className="font-mono tabular-nums">{formatRupiah(nomHutangPt)}</strong>
                         </span>
                       )}
                       {hasKunci && (
-                        <span className="inline-flex items-center gap-1 text-rose-800">
-                          <Lock className="w-3.5 h-3.5 text-rose-700 shrink-0" />
+                        <span className="inline-flex items-center gap-1 text-rose-800 dark:text-rose-300">
+                          <Lock className="w-3.5 h-3.5 text-rose-700 dark:text-rose-300 shrink-0" />
                           <span>
                             3. Ngunci:{' '}
                             <strong className="font-mono tabular-nums">{formatRupiah(nomKunci)}</strong>
@@ -1709,11 +1722,11 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                         </span>
                       )}
                       {!isNotaAktif && !hasKunci && (
-                        <span className="text-zinc-600">STATUS NOTA: LUNAS / IMPAS (Rp 0)</span>
+                        <span className="text-zinc-600 dark:text-slate-300">STATUS NOTA: LUNAS / IMPAS (Rp 0)</span>
                       )}
                     </div>
 
-                    <p className={`text-[11px] leading-relaxed ${hasKunci ? 'text-rose-900/90' : 'text-zinc-600'}`}>
+                    <p className={`text-[11px] leading-relaxed ${hasKunci ? 'text-rose-900/90 dark:text-rose-200' : 'text-zinc-600 dark:text-slate-300'}`}>
                       {hasKunci ? (
                         <>
                           <strong>Status Nota 3. Ngunci</strong> tidak dilibatkan dalam rumus <strong>Total Rekening Mitra / Nota Supplier</strong>. Status Ngunci hanya berguna apabila mitra terkait melakukan pembayaran (otomatis mengurangi nominal Ngunci).
@@ -1811,7 +1824,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                             targetNgunci: false,
                           })
                         }
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 text-xs font-bold transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/80 text-xs font-bold transition-colors cursor-pointer"
                       >
                         <Unlock className="w-3.5 h-3.5" />
                         <span>Pulihkan ke 1. Piutang Aktif</span>
@@ -1823,33 +1836,33 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                 {/* Summary Balance Cards (Standar 1. Piutang, 2. Hutang, Total Rekening Mitra/Nota Supplier, 3. Ngunci) */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   {/* Card 1: 1. Piutang (Mitra Berhutang) */}
-                  <div className="bg-amber-50/60 p-4 rounded-xl border border-amber-200 shadow-2xs min-w-0 overflow-hidden">
-                    <span className="text-[10px] font-bold text-amber-900 uppercase tracking-wider block truncate">
+                  <div className="bg-amber-50/60 dark:bg-amber-950/40 p-4 rounded-xl border border-amber-200 dark:border-amber-800/70 shadow-2xs min-w-0 overflow-hidden">
+                    <span className="text-[10px] font-bold text-amber-900 dark:text-amber-200 uppercase tracking-wider block truncate">
                       1. PIUTANG (MITRA BERHUTANG)
                     </span>
                     <div
-                      className="text-xl font-black text-amber-950 mt-1 font-mono tabular-nums truncate whitespace-nowrap"
+                      className="text-xl font-black text-amber-950 dark:text-amber-200 mt-1 font-mono tabular-nums truncate whitespace-nowrap"
                       title={formatRupiah(nomPiutangAktif)}
                     >
                       {formatRupiahSingkat(nomPiutangAktif)}
                     </div>
-                    <div className="text-[11px] text-amber-800/90 mt-1 truncate">
+                    <div className="text-[11px] text-amber-800/90 dark:text-amber-300 mt-1 truncate">
                       Barang {formatRupiahSingkat(statement.totalKasbonBarang)} · Uang {formatRupiahSingkat(statement.totalKasbonUang)} (Aktif)
                     </div>
                   </div>
 
                   {/* Card 2: 2. Hutang (PT Berhutang: Uang Titip & HB Titip) */}
-                  <div className="bg-purple-50/70 p-4 rounded-xl border border-purple-200 shadow-2xs min-w-0 overflow-hidden">
-                    <span className="text-[10px] font-bold text-purple-900 uppercase tracking-wider block truncate">
+                  <div className="bg-purple-50/70 dark:bg-purple-950/40 p-4 rounded-xl border border-purple-200 dark:border-purple-800/70 shadow-2xs min-w-0 overflow-hidden">
+                    <span className="text-[10px] font-bold text-purple-900 dark:text-purple-200 uppercase tracking-wider block truncate">
                       2. HUTANG (PT BERHUTANG)
                     </span>
                     <div
-                      className="text-xl font-black text-purple-950 mt-1 font-mono tabular-nums truncate whitespace-nowrap"
+                      className="text-xl font-black text-purple-950 dark:text-purple-200 mt-1 font-mono tabular-nums truncate whitespace-nowrap"
                       title={formatRupiah(nomHutangPt)}
                     >
                       {formatRupiahSingkat(nomHutangPt)}
                     </div>
-                    <div className="text-[11px] text-purple-800 font-medium mt-1 truncate">
+                    <div className="text-[11px] text-purple-800 dark:text-purple-300 font-medium mt-1 truncate">
                       {statement.isKaryawan
                         ? 'Uang titip + HB titip + upah belum cair'
                         : 'Termasuk Uang Titip & HB Titip'}
@@ -1857,17 +1870,17 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                   </div>
 
                   {/* Card 3: YANG HARUS DIBAYAR (Selisih Piutang vs Hutang/Titip walau belum kliring) */}
-                  <div className="bg-emerald-50/70 p-4 rounded-xl border border-emerald-300 shadow-2xs min-w-0 overflow-hidden">
-                    <span className="text-[10px] font-bold text-emerald-900 uppercase tracking-wider block truncate">
+                  <div className="bg-emerald-50/70 dark:bg-emerald-950/40 p-4 rounded-xl border border-emerald-300 dark:border-emerald-700/80 shadow-2xs min-w-0 overflow-hidden">
+                    <span className="text-[10px] font-bold text-emerald-900 dark:text-emerald-200 uppercase tracking-wider block truncate">
                       YANG HARUS DIBAYAR (SELISIH AKTIF)
                     </span>
                     <div
                       className={`text-xl font-black mt-1 font-mono tabular-nums truncate whitespace-nowrap ${
                         totalRekeningMitraNotaSupplier > 0
-                          ? 'text-rose-900'
+                          ? 'text-rose-900 dark:text-rose-200'
                           : totalRekeningMitraNotaSupplier < 0
-                            ? 'text-emerald-900'
-                            : 'text-zinc-900'
+                            ? 'text-emerald-900 dark:text-emerald-200'
+                            : 'text-zinc-900 dark:text-slate-100'
                       }`}
                       title={
                         totalRekeningMitraNotaSupplier < 0
@@ -1883,7 +1896,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                           ? `Piutang ${formatRupiahSingkat(totalRekeningMitraNotaSupplier)}`
                           : 'Impas Rp 0'}
                     </div>
-                    <div className="text-[11px] text-emerald-800 font-medium mt-1 truncate">
+                    <div className="text-[11px] text-emerald-800 dark:text-emerald-300 font-medium mt-1 truncate">
                       {totalRekeningMitraNotaSupplier < 0
                         ? 'Hutang PT ke Mitra (2. Hutang − 1. Piutang)'
                         : totalRekeningMitraNotaSupplier > 0
@@ -1893,17 +1906,17 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                   </div>
 
                   {/* Card 4: 3. Ngunci */}
-                  <div className="bg-white p-4 rounded-xl border border-rose-200 shadow-2xs min-w-0 overflow-hidden">
-                    <span className="text-[10px] font-bold text-rose-800 uppercase tracking-wider block truncate">
+                  <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-rose-200 dark:border-rose-800/70 shadow-2xs min-w-0 overflow-hidden">
+                    <span className="text-[10px] font-bold text-rose-800 dark:text-rose-300 uppercase tracking-wider block truncate">
                       3. NGUNCI (TAK KEMBALI)
                     </span>
                     <div
-                      className="text-xl font-black text-rose-800 mt-1 font-mono tabular-nums truncate whitespace-nowrap"
+                      className="text-xl font-black text-rose-800 dark:text-rose-300 mt-1 font-mono tabular-nums truncate whitespace-nowrap"
                       title={formatRupiah(nomKunci)}
                     >
                       {formatRupiahSingkat(nomKunci)}
                     </div>
-                    <div className="text-[11px] text-zinc-500 mt-1 truncate">
+                    <div className="text-[11px] text-zinc-500 dark:text-slate-400 mt-1 truncate">
                       Hanya berkurang otomatis jika mitra membayar
                     </div>
                   </div>
@@ -1963,17 +1976,17 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
               totalMaterialTokoWap + totalMaterialDpParabot + totalKasbonProyek;
 
             return (
-              <div className="bg-violet-50/70 border border-violet-200 rounded-xl p-4 sm:p-5 space-y-4">
+              <div className="bg-violet-50/70 dark:bg-violet-950/40 border border-violet-200 dark:border-violet-800/70 rounded-xl p-4 sm:p-5 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-start gap-2.5">
                     <div className="p-2 rounded-lg bg-violet-700 text-white shrink-0">
                       <HardHat className="w-4 h-4" />
                     </div>
                     <div>
-                      <div className="text-sm font-black text-violet-950 tracking-tight">
+                      <div className="text-sm font-black text-violet-950 dark:text-violet-200 tracking-tight">
                         Rekap Total Biaya Bangunan / Proyek: {statement.namaMitra}
                       </div>
-                      <p className="text-xs text-violet-900/80 mt-0.5 leading-snug">
+                      <p className="text-xs text-violet-900/80 dark:text-violet-200 mt-0.5 leading-snug">
                         Akumulasi seluruh pengeluaran proyek dari awal hingga sekarang (tetap terhitung utuh meskipun nota sudah dilunasi / disinkronkan via <strong>SINKRON</strong>).
                       </p>
                     </div>
@@ -1989,38 +2002,38 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                  <div className="p-3.5 bg-white rounded-lg border border-violet-200/80 space-y-1">
-                    <div className="text-[10px] font-bold text-indigo-800 uppercase tracking-wider">
+                  <div className="p-3.5 bg-white dark:bg-slate-900 rounded-lg border border-violet-200/80 dark:border-violet-800/70 space-y-1">
+                    <div className="text-[10px] font-bold text-indigo-800 dark:text-indigo-300 uppercase tracking-wider">
                       Material Toko WAP
                     </div>
-                    <div className="text-base font-black text-indigo-900 font-mono tabular-nums">
+                    <div className="text-base font-black text-indigo-900 dark:text-indigo-200 font-mono tabular-nums">
                       {formatRupiah(totalMaterialTokoWap)}
                     </div>
-                    <div className="text-[11px] text-zinc-500">
+                    <div className="text-[11px] text-zinc-500 dark:text-slate-400">
                       {countMaterialTokoWap} nota penjualan toko WAP
                     </div>
                   </div>
 
-                  <div className="p-3.5 bg-white rounded-lg border border-violet-200/80 space-y-1">
-                    <div className="text-[10px] font-bold text-violet-800 uppercase tracking-wider">
+                  <div className="p-3.5 bg-white dark:bg-slate-900 rounded-lg border border-violet-200/80 dark:border-violet-800/70 space-y-1">
+                    <div className="text-[10px] font-bold text-violet-800 dark:text-violet-300 uppercase tracking-wider">
                       Material DP Parabot (Proyek Bersama)
                     </div>
-                    <div className="text-base font-black text-violet-900 font-mono tabular-nums">
+                    <div className="text-base font-black text-violet-900 dark:text-violet-200 font-mono tabular-nums">
                       {formatRupiah(totalMaterialDpParabot)}
                     </div>
-                    <div className="text-[11px] text-zinc-500">
+                    <div className="text-[11px] text-zinc-500 dark:text-slate-400">
                       {countMaterialDpParabot} item material · DP Lunas Sinkron
                     </div>
                   </div>
 
-                  <div className="p-3.5 bg-white rounded-lg border border-violet-200/80 space-y-1">
-                    <div className="text-[10px] font-bold text-amber-800 uppercase tracking-wider">
+                  <div className="p-3.5 bg-white dark:bg-slate-900 rounded-lg border border-violet-200/80 dark:border-violet-800/70 space-y-1">
+                    <div className="text-[10px] font-bold text-amber-800 dark:text-amber-300 uppercase tracking-wider">
                       Kasbon / Belanja Luar &amp; Tukang
                     </div>
-                    <div className="text-base font-black text-amber-900 font-mono tabular-nums">
+                    <div className="text-base font-black text-amber-900 dark:text-amber-200 font-mono tabular-nums">
                       {formatRupiah(totalKasbonProyek)}
                     </div>
-                    <div className="text-[11px] text-zinc-500">
+                    <div className="text-[11px] text-zinc-500 dark:text-slate-400">
                       {countKasbonProyek} catatan kasbon / sinkron
                     </div>
                   </div>
@@ -2031,14 +2044,14 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
 
           {/* PANEL REKAP TERPADU: KARYAWAN SEKALIGUS MITRA (GAJI + TITIP PANEN + KASBON) */}
           {(statement.isKaryawan || statement.role === 'KARYAWAN') && (
-            <div className="bg-emerald-50/60 border border-emerald-200 rounded-xl p-4 sm:p-5 space-y-4">
+            <div className="bg-emerald-50/60 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 rounded-xl p-4 sm:p-5 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <div className="text-sm font-bold text-slate-900">
+                  <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
                     Rekening Terpadu Karyawan &amp; Mitra: {statement.namaMitra}
                     {statement.nikKaryawan ? ` (${statement.nikKaryawan})` : ''}
                   </div>
-                  <p className="text-xs text-slate-600 mt-0.5">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
                     {statement.jabatanKaryawan ? `${statement.jabatanKaryawan} · Divisi ${statement.divisiKaryawan || '-'} · ` : ''}
                     Seluruh hak gaji/upah kerja, riwayat pencairan slip gaji, kasbon, serta uang titip hasil panen terekap utuh dalam satu rekening ini.
                   </p>
@@ -2056,50 +2069,50 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-                <div className="p-3.5 bg-white rounded-lg border border-slate-200 space-y-1">
-                  <div className="text-[10px] font-bold text-purple-900 uppercase tracking-wider">
+                <div className="p-3.5 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700/80 space-y-1">
+                  <div className="text-[10px] font-bold text-purple-900 dark:text-purple-200 uppercase tracking-wider">
                     Saldo Titip Hasil Panen
                   </div>
-                  <div className="text-base font-black text-purple-900 font-mono tabular-nums">
+                  <div className="text-base font-black text-purple-900 dark:text-purple-200 font-mono tabular-nums">
                     {formatRupiah(statement.totalTitipPanenMurni ?? 0)}
                   </div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
                     Hasil panen titip belum cair
                   </div>
                 </div>
 
-                <div className="p-3.5 bg-white rounded-lg border border-slate-200 space-y-1">
-                  <div className="text-[10px] font-bold text-amber-800 uppercase tracking-wider">
+                <div className="p-3.5 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700/80 space-y-1">
+                  <div className="text-[10px] font-bold text-amber-800 dark:text-amber-300 uppercase tracking-wider">
                     Hak Gaji / Upah Belum Cair
                   </div>
-                  <div className="text-base font-black text-amber-800 font-mono tabular-nums">
+                  <div className="text-base font-black text-amber-800 dark:text-amber-300 font-mono tabular-nums">
                     {formatRupiah(statement.totalUpahBelumDibayar ?? 0)}
                   </div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
                     Akumulasi kerja tercatat belum dibayar
                   </div>
                 </div>
 
-                <div className="p-3.5 bg-white rounded-lg border border-slate-200 space-y-1">
-                  <div className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider">
+                <div className="p-3.5 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700/80 space-y-1">
+                  <div className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider">
                     Riwayat Gaji Sudah Cair
                   </div>
-                  <div className="text-base font-black text-emerald-700 font-mono tabular-nums">
+                  <div className="text-base font-black text-emerald-700 dark:text-emerald-300 font-mono tabular-nums">
                     {formatRupiah(statement.totalGajiSudahDibayar ?? 0)}
                   </div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
                     Total gaji lunas yang sudah dibayarkan
                   </div>
                 </div>
 
-                <div className="p-3.5 bg-white rounded-lg border border-emerald-300 space-y-1">
-                  <div className="text-[10px] font-bold text-slate-800 uppercase tracking-wider">
+                <div className="p-3.5 bg-white dark:bg-slate-900 rounded-lg border border-emerald-300 dark:border-emerald-700/80 space-y-1">
+                  <div className="text-[10px] font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wider">
                     Total Hak Belum Cair (Titip + Upah)
                   </div>
-                  <div className="text-base font-black text-slate-900 font-mono tabular-nums">
+                  <div className="text-base font-black text-slate-900 dark:text-slate-100 font-mono tabular-nums">
                     {formatRupiah(statement.totalTitip)}
                   </div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
                     Sebelum dikurangi bon {formatRupiah(statement.totalBonKeseluruhan)}
                   </div>
                 </div>
@@ -2109,19 +2122,19 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
 
           {/* PANEL INTEGRASI 1 TRANSAKSI TERPADU: ANAK PERUSAHAAN & REKENING (DP PARABOT <-> REK-DPPARABO) */}
           {(statement.isAnakPerusahaan || statement.role === 'ANAK_PERUSAHAAN') && (
-            <div className="bg-teal-50/60 border border-teal-300 rounded-xl p-4 sm:p-5 space-y-4">
+            <div className="bg-teal-50/60 dark:bg-teal-950/40 border border-teal-300 dark:border-teal-700/80 rounded-xl p-4 sm:p-5 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-start space-x-3">
                   <div className="w-9 h-9 rounded-lg bg-teal-800 text-white flex items-center justify-center shrink-0">
                     <Building2 className="w-5 h-5" />
                   </div>
                   <div>
-                    <div className="text-sm font-bold text-teal-950">
+                    <div className="text-sm font-bold text-teal-950 dark:text-teal-200">
                       Integrasi 1 Transaksi Terpadu: {statement.namaMitra} ↔ Master Rekening ({statement.kodeRekeningTerkait || 'REK-DPPARABO'})
                     </div>
-                    <p className="text-xs text-zinc-600 mt-0.5">
+                    <p className="text-xs text-zinc-600 dark:text-slate-300 mt-0.5">
                       {statement.namaMitra} merupakan Anak Perusahaan {activeProfil.namaPerusahaan} sekaligus Mitra. Setiap mutasi pada rekening{' '}
-                      <strong className="font-mono text-teal-900">{statement.kodeRekeningTerkait || 'REK-DPPARABO'}</strong>{' '}
+                      <strong className="font-mono text-teal-900 dark:text-teal-200">{statement.kodeRekeningTerkait || 'REK-DPPARABO'}</strong>{' '}
                       dan transaksi kemitraan tersimpan otomatis menjadi satu transaksi yang sama di Cloud Supabase.
                     </p>
                   </div>
@@ -2140,19 +2153,19 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-                <div className="p-3.5 bg-white rounded-lg border border-teal-200 space-y-1 min-w-0 overflow-hidden">
-                  <div className="text-[10px] font-bold text-teal-900 uppercase tracking-wider truncate">
+                <div className="p-3.5 bg-white dark:bg-slate-900 rounded-lg border border-teal-200 dark:border-teal-800/70 space-y-1 min-w-0 overflow-hidden">
+                  <div className="text-[10px] font-bold text-teal-900 dark:text-teal-200 uppercase tracking-wider truncate">
                     Saldo Rekening {statement.kodeRekeningTerkait || 'REK-DPPARABO'}
                   </div>
                   <div
                     className={`text-lg font-black font-mono tabular-nums truncate whitespace-nowrap ${
-                      (statement.saldoRekeningAnakPerusahaan || 0) >= 0 ? 'text-teal-900' : 'text-rose-700'
+                      (statement.saldoRekeningAnakPerusahaan || 0) >= 0 ? 'text-teal-900 dark:text-teal-200' : 'text-rose-700 dark:text-rose-300'
                     }`}
                     title={formatRupiah(statement.saldoRekeningAnakPerusahaan || 0)}
                   >
                     {formatRupiahSingkat(statement.saldoRekeningAnakPerusahaan || 0)}
                   </div>
-                  <div className="text-[11px] text-zinc-500 truncate">
+                  <div className="text-[11px] text-zinc-500 dark:text-slate-400 truncate">
                     {(statement.saldoRekeningAnakPerusahaan || 0) > 0
                       ? 'Dana PT tersimpan di Anak Perusahaan'
                       : (statement.saldoRekeningAnakPerusahaan || 0) < 0
@@ -2161,53 +2174,53 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                   </div>
                 </div>
 
-                <div className="p-3.5 bg-white rounded-lg border border-zinc-200 space-y-1 min-w-0 overflow-hidden">
-                  <div className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider truncate">
+                <div className="p-3.5 bg-white dark:bg-slate-900 rounded-lg border border-zinc-200 dark:border-slate-700/80 space-y-1 min-w-0 overflow-hidden">
+                  <div className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider truncate">
                     Total Simpan / Masuk Rekening
                   </div>
                   <div
-                    className="text-lg font-bold text-emerald-800 font-mono tabular-nums truncate whitespace-nowrap"
+                    className="text-lg font-bold text-emerald-800 dark:text-emerald-300 font-mono tabular-nums truncate whitespace-nowrap"
                     title={formatRupiah(statement.totalSimpanKeAnakPerusahaan || 0)}
                   >
                     {formatRupiahSingkat(statement.totalSimpanKeAnakPerusahaan || 0)}
                   </div>
-                  <div className="text-[11px] text-zinc-500 truncate">
+                  <div className="text-[11px] text-zinc-500 dark:text-slate-400 truncate">
                     Akumulasi dana PT masuk ke {statement.kodeRekeningTerkait || 'REK-DPPARABO'}
                   </div>
                 </div>
 
-                <div className="p-3.5 bg-white rounded-lg border border-zinc-200 space-y-1 min-w-0 overflow-hidden">
-                  <div className="text-[10px] font-bold text-amber-800 uppercase tracking-wider truncate">
+                <div className="p-3.5 bg-white dark:bg-slate-900 rounded-lg border border-zinc-200 dark:border-slate-700/80 space-y-1 min-w-0 overflow-hidden">
+                  <div className="text-[10px] font-bold text-amber-800 dark:text-amber-300 uppercase tracking-wider truncate">
                     Total Pakai / Keluar Rekening
                   </div>
                   <div
-                    className="text-lg font-bold text-amber-800 font-mono tabular-nums truncate whitespace-nowrap"
+                    className="text-lg font-bold text-amber-800 dark:text-amber-300 font-mono tabular-nums truncate whitespace-nowrap"
                     title={formatRupiah(statement.totalPakaiDariAnakPerusahaan || 0)}
                   >
                     {formatRupiahSingkat(statement.totalPakaiDariAnakPerusahaan || 0)}
                   </div>
-                  <div className="text-[11px] text-zinc-500 truncate">
+                  <div className="text-[11px] text-zinc-500 dark:text-slate-400 truncate">
                     Akumulasi penarikan &amp; pembayaran via {statement.kodeRekeningTerkait || 'REK-DPPARABO'}
                   </div>
                 </div>
 
-                <div className="p-3.5 bg-white rounded-lg border border-teal-300 space-y-1 min-w-0 overflow-hidden">
-                  <div className="text-[10px] font-bold text-zinc-800 uppercase tracking-wider truncate">
+                <div className="p-3.5 bg-white dark:bg-slate-900 rounded-lg border border-teal-300 dark:border-teal-700/80 space-y-1 min-w-0 overflow-hidden">
+                  <div className="text-[10px] font-bold text-zinc-800 dark:text-slate-100 uppercase tracking-wider truncate">
                     Posisi Bersih Terpadu
                   </div>
                   <div
                     className={`text-lg font-black font-mono tabular-nums truncate whitespace-nowrap ${
                       (statement.posisiBersihTerpadu || 0) > 0
-                        ? 'text-purple-900'
+                        ? 'text-purple-900 dark:text-purple-200'
                         : (statement.posisiBersihTerpadu || 0) < 0
-                        ? 'text-teal-900'
-                        : 'text-emerald-800'
+                        ? 'text-teal-900 dark:text-teal-200'
+                        : 'text-emerald-800 dark:text-emerald-300'
                     }`}
                     title={formatRupiah(Math.abs(statement.posisiBersihTerpadu || 0))}
                   >
                     {formatRupiahSingkat(Math.abs(statement.posisiBersihTerpadu || 0))}
                   </div>
-                  <div className="text-[11px] text-zinc-500 truncate">
+                  <div className="text-[11px] text-zinc-500 dark:text-slate-400 truncate">
                     {(statement.posisiBersihTerpadu || 0) > 0
                       ? `PT berhutang bersih ke ${statement.namaMitra}`
                       : (statement.posisiBersihTerpadu || 0) < 0
@@ -2229,7 +2242,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
             );
 
             return (
-              <div className="bg-sky-50/60 border border-sky-300 rounded-xl p-4 sm:p-5 space-y-4">
+              <div className="bg-sky-50/60 dark:bg-sky-950/40 border border-sky-300 dark:border-sky-700/80 rounded-xl p-4 sm:p-5 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-start space-x-3">
                     <div className="w-9 h-9 rounded-lg bg-sky-800 text-white flex items-center justify-center shrink-0">
@@ -2237,15 +2250,15 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                     </div>
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-bold text-sky-950">
+                        <span className="text-sm font-bold text-sky-950 dark:text-sky-200">
                           Rekening Titip Uang Perusahaan: {activeTitip.namaRekening} ({activeTitip.kodeRekening})
                         </span>
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-100 text-sky-900 border border-sky-300 text-[10px] font-bold">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-100 dark:bg-sky-900/40 text-sky-900 dark:text-sky-200 border border-sky-300 dark:border-sky-700/80 text-[10px] font-bold">
                           <UserCheck className="w-3 h-3" />
                           Pemegang Amanah: {activeTitip.namaKaryawanTerkait || statement.namaMitra}
                         </span>
                       </div>
-                      <p className="text-xs text-zinc-600 mt-0.5">
+                      <p className="text-xs text-zinc-600 dark:text-slate-300 mt-0.5">
                         Dana backup transaksi milik perusahaan yang dititipkan sementara ke karyawan untuk melakukan belanja/pembayaran (mis. backup BCA saat owner perjalanan).{' '}
                         <strong>Terpisah dari Kasbon Pribadi (BON01) &amp; Hutang Panen (TIT01)</strong> — memudahkan audit dana dititipkan, rincian yang sudah dibelanjakan, dan sisa dana amanah.
                       </p>
@@ -2258,16 +2271,16 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                         type="button"
                         disabled={downloadingTitipFormat !== null}
                         onClick={() => setDownloadTitipMenuOpen((prev) => !prev)}
-                        className="flex items-center space-x-1.5 px-3.5 py-2 text-xs font-bold text-sky-950 bg-white hover:bg-sky-100 border border-sky-300 rounded-lg shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
+                        className="flex items-center space-x-1.5 px-3.5 py-2 text-xs font-bold text-sky-950 dark:text-sky-200 bg-white dark:bg-slate-900 hover:bg-sky-100 dark:hover:bg-sky-900/60 border border-sky-300 dark:border-sky-700/80 rounded-lg shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
                         title="Unduh Rekening Koran yang hanya berisi transaksi Rekening Titip Uang Kantor"
                       >
-                        <Download className="w-4 h-4 text-sky-700" />
+                        <Download className="w-4 h-4 text-sky-700 dark:text-sky-300" />
                         <span>
                           {downloadingTitipFormat
                             ? `Mengunduh ${downloadingTitipFormat.toUpperCase()}...`
                             : 'Unduh Rek. Koran Titip'}
                         </span>
-                        <ChevronDown className="w-3.5 h-3.5 text-sky-700" />
+                        <ChevronDown className="w-3.5 h-3.5 text-sky-700 dark:text-sky-300" />
                       </button>
 
                       {downloadTitipMenuOpen && (
@@ -2276,63 +2289,63 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                             className="fixed inset-0 z-30"
                             onClick={() => setDownloadTitipMenuOpen(false)}
                           />
-                          <div className="absolute right-0 mt-1.5 w-64 bg-white rounded-xl shadow-xl border border-sky-200 py-1.5 z-40">
-                            <div className="px-3 py-1.5 border-b border-sky-100 bg-sky-50 text-[10px] font-extrabold uppercase tracking-wider text-sky-950">
+                          <div className="absolute right-0 mt-1.5 w-64 bg-white dark:bg-slate-900 rounded-xl shadow-xl border border-sky-200 dark:border-sky-800/70 py-1.5 z-40">
+                            <div className="px-3 py-1.5 border-b border-sky-100 dark:border-sky-900/60 bg-sky-50 dark:bg-sky-950/40 text-[10px] font-extrabold uppercase tracking-wider text-sky-950 dark:text-sky-200">
                               Khusus Mutasi {activeTitip.kodeRekening} ({filteredMutasi.length} Baris)
                             </div>
                             <button
                               type="button"
                               onClick={() => handleDownloadRekeningTitip('pdf', activeTitip, true)}
-                              className="w-full px-3 py-2 text-left text-xs hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
+                              className="w-full px-3 py-2 text-left text-xs hover:bg-rose-50 dark:hover:bg-rose-950/60 flex items-center gap-2 cursor-pointer"
                             >
-                              <FileDown className="w-4 h-4 text-rose-700 shrink-0" />
+                              <FileDown className="w-4 h-4 text-rose-700 dark:text-rose-300 shrink-0" />
                               <div>
-                                <div className="font-bold text-zinc-900">Download PDF (.pdf)</div>
-                                <div className="text-[10px] text-zinc-500">Rekening koran A4 siap cetak</div>
+                                <div className="font-bold text-zinc-900 dark:text-slate-100">Download PDF (.pdf)</div>
+                                <div className="text-[10px] text-zinc-500 dark:text-slate-400">Rekening koran A4 siap cetak</div>
                               </div>
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDownloadRekeningTitip('xlsx', activeTitip, true)}
-                              className="w-full px-3 py-2 text-left text-xs hover:bg-emerald-50 flex items-center gap-2 cursor-pointer"
+                              className="w-full px-3 py-2 text-left text-xs hover:bg-emerald-50 dark:hover:bg-emerald-950/60 flex items-center gap-2 cursor-pointer"
                             >
-                              <FileSpreadsheet className="w-4 h-4 text-emerald-700 shrink-0" />
+                              <FileSpreadsheet className="w-4 h-4 text-emerald-700 dark:text-emerald-300 shrink-0" />
                               <div>
-                                <div className="font-bold text-zinc-900">Download Excel (.xlsx)</div>
-                                <div className="text-[10px] text-zinc-500">Mutasi + sheet rincian item belanja</div>
+                                <div className="font-bold text-zinc-900 dark:text-slate-100">Download Excel (.xlsx)</div>
+                                <div className="text-[10px] text-zinc-500 dark:text-slate-400">Mutasi + sheet rincian item belanja</div>
                               </div>
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDownloadRekeningTitip('jpg', activeTitip, true)}
-                              className="w-full px-3 py-2 text-left text-xs hover:bg-amber-50 flex items-center gap-2 cursor-pointer"
+                              className="w-full px-3 py-2 text-left text-xs hover:bg-amber-50 dark:hover:bg-amber-950/60 flex items-center gap-2 cursor-pointer"
                             >
-                              <ImageIcon className="w-4 h-4 text-amber-700 shrink-0" />
+                              <ImageIcon className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" />
                               <div>
-                                <div className="font-bold text-zinc-900">Download JPG (.jpg)</div>
-                                <div className="text-[10px] text-zinc-500">Format gambar siap kirim WhatsApp</div>
+                                <div className="font-bold text-zinc-900 dark:text-slate-100">Download JPG (.jpg)</div>
+                                <div className="text-[10px] text-zinc-500 dark:text-slate-400">Format gambar siap kirim WhatsApp</div>
                               </div>
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDownloadRekeningTitip('png', activeTitip, true)}
-                              className="w-full px-3 py-2 text-left text-xs hover:bg-sky-50 flex items-center gap-2 cursor-pointer"
+                              className="w-full px-3 py-2 text-left text-xs hover:bg-sky-50 dark:hover:bg-sky-950/60 flex items-center gap-2 cursor-pointer"
                             >
-                              <ImageIcon className="w-4 h-4 text-sky-700 shrink-0" />
+                              <ImageIcon className="w-4 h-4 text-sky-700 dark:text-sky-300 shrink-0" />
                               <div>
-                                <div className="font-bold text-zinc-900">Download PNG (.png)</div>
-                                <div className="text-[10px] text-zinc-500">Format gambar HD resolusi tajam</div>
+                                <div className="font-bold text-zinc-900 dark:text-slate-100">Download PNG (.png)</div>
+                                <div className="text-[10px] text-zinc-500 dark:text-slate-400">Format gambar HD resolusi tajam</div>
                               </div>
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDownloadRekeningTitip('csv', activeTitip, true)}
-                              className="w-full px-3 py-2 text-left text-xs hover:bg-zinc-50 flex items-center gap-2 cursor-pointer"
+                              className="w-full px-3 py-2 text-left text-xs hover:bg-zinc-50 dark:hover:bg-slate-800/80 flex items-center gap-2 cursor-pointer"
                             >
-                              <FileText className="w-4 h-4 text-zinc-700 shrink-0" />
+                              <FileText className="w-4 h-4 text-zinc-700 dark:text-slate-200 shrink-0" />
                               <div>
-                                <div className="font-bold text-zinc-900">Download CSV (.csv)</div>
-                                <div className="text-[10px] text-zinc-500">Data tabel ringan untuk olah lanjut</div>
+                                <div className="font-bold text-zinc-900 dark:text-slate-100">Download CSV (.csv)</div>
+                                <div className="text-[10px] text-zinc-500 dark:text-slate-400">Data tabel ringan untuk olah lanjut</div>
                               </div>
                             </button>
                           </div>
@@ -2367,7 +2380,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                         className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer border transition-colors ${
                           activeTitip.kodeRekening === t.kodeRekening
                             ? 'bg-sky-800 text-white border-sky-800'
-                            : 'bg-white text-sky-900 border-sky-200 hover:bg-sky-100'
+                            : 'bg-white dark:bg-slate-900 text-sky-900 dark:text-sky-200 border-sky-200 dark:border-sky-800/70 hover:bg-sky-100 dark:hover:bg-sky-900/60'
                         }`}
                       >
                         {t.namaRekening} ({t.kodeRekening}) · Sisa {formatRupiahSingkat(t.saldoSaatIni)}
@@ -2378,78 +2391,78 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
 
                 {/* 4 KPI Audit Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-                  <div className="p-3.5 bg-white rounded-lg border border-emerald-200 space-y-1 min-w-0 overflow-hidden">
-                    <div className="flex items-center justify-between text-[10px] font-bold text-emerald-900 uppercase tracking-wider">
+                  <div className="p-3.5 bg-white dark:bg-slate-900 rounded-lg border border-emerald-200 dark:border-emerald-800/70 space-y-1 min-w-0 overflow-hidden">
+                    <div className="flex items-center justify-between text-[10px] font-bold text-emerald-900 dark:text-emerald-200 uppercase tracking-wider">
                       <span className="truncate">Total Dana Dititipkan (+)</span>
-                      <ArrowDownCircle className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                      <ArrowDownCircle className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300 shrink-0" />
                     </div>
                     <div
-                      className="text-lg font-black text-emerald-800 font-mono tabular-nums truncate whitespace-nowrap"
+                      className="text-lg font-black text-emerald-800 dark:text-emerald-300 font-mono tabular-nums truncate whitespace-nowrap"
                       title={formatRupiah(activeTitip.saldoAwal + activeTitip.totalDititipkanMasuk)}
                     >
                       +{formatRupiahSingkat(activeTitip.saldoAwal + activeTitip.totalDititipkanMasuk)}
                     </div>
-                    <div className="text-[11px] text-zinc-500 truncate">
+                    <div className="text-[11px] text-zinc-500 dark:text-slate-400 truncate">
                       {activeTitip.saldoAwal !== 0
                         ? `Saldo Awal ${formatRupiahSingkat(activeTitip.saldoAwal)} + ${activeTitip.jumlahTransaksiMasuk} Setoran`
                         : `${activeTitip.jumlahTransaksiMasuk} Transaksi Dana Masuk PT`}
                     </div>
                   </div>
 
-                  <div className="p-3.5 bg-white rounded-lg border border-amber-200 space-y-1 min-w-0 overflow-hidden">
-                    <div className="flex items-center justify-between text-[10px] font-bold text-amber-900 uppercase tracking-wider">
+                  <div className="p-3.5 bg-white dark:bg-slate-900 rounded-lg border border-amber-200 dark:border-amber-800/70 space-y-1 min-w-0 overflow-hidden">
+                    <div className="flex items-center justify-between text-[10px] font-bold text-amber-900 dark:text-amber-200 uppercase tracking-wider">
                       <span className="truncate">Sudah Dibelanjakan (-)</span>
-                      <ArrowUpCircle className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                      <ArrowUpCircle className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300 shrink-0" />
                     </div>
                     <div
-                      className="text-lg font-black text-amber-800 font-mono tabular-nums truncate whitespace-nowrap"
+                      className="text-lg font-black text-amber-800 dark:text-amber-300 font-mono tabular-nums truncate whitespace-nowrap"
                       title={formatRupiah(activeTitip.totalDibelanjakanKeluar)}
                     >
                       -{formatRupiahSingkat(activeTitip.totalDibelanjakanKeluar)}
                     </div>
-                    <div className="text-[11px] text-zinc-500 truncate">
+                    <div className="text-[11px] text-zinc-500 dark:text-slate-400 truncate">
                       {activeTitip.jumlahTransaksiBelanja} Transaksi Belanja / Biaya / Gaji
                     </div>
                   </div>
 
-                  <div className="p-3.5 bg-white rounded-lg border border-zinc-200 space-y-1 min-w-0 overflow-hidden">
-                    <div className="flex items-center justify-between text-[10px] font-bold text-zinc-700 uppercase tracking-wider">
+                  <div className="p-3.5 bg-white dark:bg-slate-900 rounded-lg border border-zinc-200 dark:border-slate-700/80 space-y-1 min-w-0 overflow-hidden">
+                    <div className="flex items-center justify-between text-[10px] font-bold text-zinc-700 dark:text-slate-200 uppercase tracking-wider">
                       <span className="truncate">Dikembalikan ke PT (-)</span>
-                      <RotateCcw className="w-3.5 h-3.5 text-zinc-600 shrink-0" />
+                      <RotateCcw className="w-3.5 h-3.5 text-zinc-600 dark:text-slate-300 shrink-0" />
                     </div>
                     <div
-                      className="text-lg font-black text-zinc-800 font-mono tabular-nums truncate whitespace-nowrap"
+                      className="text-lg font-black text-zinc-800 dark:text-slate-100 font-mono tabular-nums truncate whitespace-nowrap"
                       title={formatRupiah(activeTitip.totalDikembalikanKePt)}
                     >
                       -{formatRupiahSingkat(activeTitip.totalDikembalikanKePt)}
                     </div>
-                    <div className="text-[11px] text-zinc-500 truncate">
+                    <div className="text-[11px] text-zinc-500 dark:text-slate-400 truncate">
                       {activeTitip.jumlahTransaksiKembali} Transfer Balik ke Rekening PT
                     </div>
                   </div>
 
-                  <div className="p-3.5 bg-white rounded-lg border-2 border-sky-300 space-y-1 min-w-0 overflow-hidden">
-                    <div className="flex items-center justify-between text-[10px] font-bold text-sky-900 uppercase tracking-wider">
+                  <div className="p-3.5 bg-white dark:bg-slate-900 rounded-lg border-2 border-sky-300 dark:border-sky-700/80 space-y-1 min-w-0 overflow-hidden">
+                    <div className="flex items-center justify-between text-[10px] font-bold text-sky-900 dark:text-sky-200 uppercase tracking-wider">
                       <span className="truncate">Sisa Saldo Rekening Titip</span>
-                      <Wallet className="w-3.5 h-3.5 text-sky-700 shrink-0" />
+                      <Wallet className="w-3.5 h-3.5 text-sky-700 dark:text-sky-300 shrink-0" />
                     </div>
                     <div
                       className={`text-lg font-black font-mono tabular-nums truncate whitespace-nowrap ${
-                        activeTitip.saldoSaatIni >= 0 ? 'text-sky-900' : 'text-rose-700'
+                        activeTitip.saldoSaatIni >= 0 ? 'text-sky-900 dark:text-sky-200' : 'text-rose-700 dark:text-rose-300'
                       }`}
                       title={formatRupiah(activeTitip.saldoSaatIni)}
                     >
                       {formatRupiahSingkat(activeTitip.saldoSaatIni)}
                     </div>
-                    <div className="text-[11px] text-sky-800 truncate">
+                    <div className="text-[11px] text-sky-800 dark:text-sky-300 truncate">
                       Dana amanah siap dipakai transaksi
                     </div>
                   </div>
                 </div>
 
                 {/* Filter Arah & Tabel Rincian Mutasi */}
-                <div className="bg-white border border-sky-200 rounded-xl overflow-hidden">
-                  <div className="px-3.5 py-2.5 bg-sky-100/60 border-b border-sky-200 flex flex-wrap items-center justify-between gap-2">
+                <div className="bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-800/70 rounded-xl overflow-hidden">
+                  <div className="px-3.5 py-2.5 bg-sky-100/60 dark:bg-sky-900/40 border-b border-sky-200 dark:border-sky-800/70 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
                       {(
                         [
@@ -2466,21 +2479,21 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                           className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors ${
                             titipFilterArah === f.key
                               ? 'bg-sky-800 text-white'
-                              : 'bg-white text-sky-900 border border-sky-200 hover:bg-sky-100'
+                              : 'bg-white dark:bg-slate-900 text-sky-900 dark:text-sky-200 border border-sky-200 dark:border-sky-800/70 hover:bg-sky-100 dark:hover:bg-sky-900/60'
                           }`}
                         >
                           {f.label}
                         </button>
                       ))}
                     </div>
-                    <span className="text-[11px] text-sky-900 font-medium">
+                    <span className="text-[11px] text-sky-900 dark:text-sky-200 font-medium">
                       Audit Kronologis: Uang Dititipkan → Rincian Belanja → Sisa Saldo
                     </span>
                   </div>
 
                   <div className="overflow-x-auto max-h-96 overflow-y-auto">
                     <table className="w-full text-left text-xs border-collapse">
-                      <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-600 uppercase text-[10px] font-bold sticky top-0">
+                      <thead className="bg-zinc-50 dark:bg-slate-800/60 border-b border-zinc-200 dark:border-slate-700/80 text-zinc-600 dark:text-slate-300 uppercase text-[10px] font-bold sticky top-0">
                         <tr>
                           <th className="py-2 px-3">Tanggal</th>
                           <th className="py-2 px-3">Jenis Transaksi</th>
@@ -2490,7 +2503,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                           <th className="py-2 px-3 text-right">Sisa Saldo</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-zinc-100">
+                      <tbody className="divide-y divide-zinc-100 dark:divide-slate-800">
                         {filteredMutasi.length === 0 ? (
                           <tr>
                             <td colSpan={6} className="py-8 text-center text-zinc-400">
@@ -2499,9 +2512,9 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                           </tr>
                         ) : (
                           filteredMutasi.map((m) => (
-                            <tr key={`${m.id}-${m.modulSumber}`} className="hover:bg-sky-50/40 align-top">
+                            <tr key={`${m.id}-${m.modulSumber}`} className="hover:bg-sky-50/40 dark:hover:bg-sky-950/60 align-top">
                               <td className="py-2 px-3 whitespace-nowrap">
-                                <div className="font-semibold text-zinc-900">{m.tanggal}</div>
+                                <div className="font-semibold text-zinc-900 dark:text-slate-100">{m.tanggal}</div>
                                 <div className="text-[10px] font-mono text-zinc-400">{m.jam}</div>
                               </td>
                               <td className="py-2 px-3 whitespace-nowrap">
@@ -2509,16 +2522,16 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                   <span
                                     className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${
                                       m.arah === 'MASUK'
-                                        ? 'bg-emerald-100 text-emerald-900'
+                                        ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-900 dark:text-emerald-200'
                                         : m.arah === 'KEMBALI'
-                                        ? 'bg-zinc-200 text-zinc-800'
-                                        : 'bg-amber-100 text-amber-900'
+                                        ? 'bg-zinc-200 dark:bg-slate-700/80 text-zinc-800 dark:text-slate-100'
+                                        : 'bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200'
                                     }`}
                                   >
                                     {m.jenis}
                                   </span>
                                   {m.detailItems && m.detailItems.length > 1 && (
-                                    <span className="inline-block px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-sky-100 text-sky-900 border border-sky-200">
+                                    <span className="inline-block px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-sky-100 dark:bg-sky-900/40 text-sky-900 dark:text-sky-200 border border-sky-200 dark:border-sky-800/70">
                                       {m.detailItems.length} Rincian
                                     </span>
                                   )}
@@ -2533,32 +2546,32 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                 >
                                   {m.id}
                                   {m.mergedIds && m.mergedIds.length > 1 && (
-                                    <span className="text-sky-600 ml-1">
+                                    <span className="text-sky-600 dark:text-sky-400 ml-1">
                                       (+{m.mergedIds.length - 1} nota)
                                     </span>
                                   )}
                                 </div>
                               </td>
                               <td className="py-2 px-3 max-w-md">
-                                <div className="font-semibold text-zinc-900">{m.pihakAtauRekeningLawan}</div>
-                                <div className="text-[11px] text-zinc-600 mt-0.5">{m.uraian}</div>
+                                <div className="font-semibold text-zinc-900 dark:text-slate-100">{m.pihakAtauRekeningLawan}</div>
+                                <div className="text-[11px] text-zinc-600 dark:text-slate-300 mt-0.5">{m.uraian}</div>
                                 {m.detailItems && m.detailItems.length > 1 ? (
-                                  <div className="mt-1.5 rounded-lg border border-amber-200/90 bg-amber-50/40 overflow-hidden divide-y divide-amber-100/90">
+                                  <div className="mt-1.5 rounded-lg border border-amber-200/90 dark:border-amber-800/70 bg-amber-50/40 dark:bg-amber-950/40 overflow-hidden divide-y divide-amber-100/90 dark:divide-amber-900/60">
                                     {m.detailItems.map((it, idx) => (
                                       <div
                                         key={idx}
                                         className="px-2.5 py-1.5 flex items-start justify-between gap-3 text-[10.5px]"
                                       >
                                         <div className="min-w-0">
-                                          <span className="font-semibold text-zinc-800">
+                                          <span className="font-semibold text-zinc-800 dark:text-slate-100">
                                             {idx + 1}. {it.nama}
                                           </span>
-                                          <span className="text-zinc-500 ml-1.5 font-mono text-[10px]">
+                                          <span className="text-zinc-500 dark:text-slate-400 ml-1.5 font-mono text-[10px]">
                                             ({it.qty.toLocaleString('id-ID')} {it.satuan} ×{' '}
                                             {formatRupiah(it.harga)})
                                           </span>
                                         </div>
-                                        <span className="font-mono font-bold text-amber-900 whitespace-nowrap tabular-nums">
+                                        <span className="font-mono font-bold text-amber-900 dark:text-amber-200 whitespace-nowrap tabular-nums">
                                           {formatRupiah(it.subtotal)}
                                         </span>
                                       </div>
@@ -2567,9 +2580,9 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                 ) : (
                                   m.detailItems &&
                                   m.detailItems.length === 1 && (
-                                    <div className="mt-1 space-y-0.5 pl-2 border-l-2 border-sky-200">
+                                    <div className="mt-1 space-y-0.5 pl-2 border-l-2 border-sky-200 dark:border-sky-800/70">
                                       {m.detailItems.map((it, idx) => (
-                                        <div key={idx} className="text-[10px] text-zinc-600">
+                                        <div key={idx} className="text-[10px] text-zinc-600 dark:text-slate-300">
                                           • {it.nama} ({it.qty.toLocaleString('id-ID')} {it.satuan} ×{' '}
                                           {formatRupiah(it.harga)}) ={' '}
                                           <strong>{formatRupiah(it.subtotal)}</strong>
@@ -2584,13 +2597,13 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                   </div>
                                 )}
                               </td>
-                              <td className="py-2 px-3 text-right font-mono font-bold text-emerald-700 whitespace-nowrap tabular-nums">
+                              <td className="py-2 px-3 text-right font-mono font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap tabular-nums">
                                 {m.nominalMasuk > 0 ? `+${formatRupiah(m.nominalMasuk)}` : '-'}
                               </td>
-                              <td className="py-2 px-3 text-right font-mono font-bold text-amber-800 whitespace-nowrap tabular-nums">
+                              <td className="py-2 px-3 text-right font-mono font-bold text-amber-800 dark:text-amber-300 whitespace-nowrap tabular-nums">
                                 {m.nominalKeluar > 0 ? `-${formatRupiah(m.nominalKeluar)}` : '-'}
                               </td>
-                              <td className="py-2 px-3 text-right font-mono font-black text-sky-950 whitespace-nowrap tabular-nums">
+                              <td className="py-2 px-3 text-right font-mono font-black text-sky-950 dark:text-sky-200 whitespace-nowrap tabular-nums">
                                 {formatRupiah(m.saldoSetelah)}
                               </td>
                             </tr>
@@ -2605,20 +2618,20 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
           })()}
 
           {/* GRAFIK RECHARTS: FLUKTUASI SALDO TITIPAN MITRA DARI WAKTU KE WAKTU */}
-          <div className="bg-white rounded-xl border border-purple-200/90 shadow-2xs overflow-hidden">
-            <div className="p-4 bg-gradient-to-r from-purple-50/70 via-indigo-50/40 to-white border-b border-purple-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-purple-200/90 dark:border-purple-800/70 shadow-2xs overflow-hidden">
+            <div className="p-4 bg-gradient-to-r from-purple-50/70 dark:from-purple-950/50 via-indigo-50/40 dark:via-indigo-950/50 to-white dark:to-slate-900 border-b border-purple-100 dark:border-purple-900/60 flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div className="flex items-center space-x-2.5">
                 <div className="w-8 h-8 rounded-lg bg-purple-700 text-white flex items-center justify-center shadow-xs shrink-0">
                   <Activity className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-xs sm:text-sm font-bold text-zinc-900 flex items-center gap-2">
+                  <h3 className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-slate-100 flex items-center gap-2">
                     <span>Grafik Fluktuasi Saldo Titipan Mitra dari Waktu ke Waktu</span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 font-bold border border-purple-200">
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-900/40 text-purple-800 dark:text-purple-300 font-bold border border-purple-200 dark:border-purple-800/70">
                       Visual Recharts
                     </span>
                   </h3>
-                  <p className="text-[11px] text-zinc-500">
+                  <p className="text-[11px] text-zinc-500 dark:text-slate-400">
                     Pergerakan akumulasi dana titipan ({statement.namaMitra}) berdasarkan histori panen &amp; pinjaman PT
                   </p>
                 </div>
@@ -2626,34 +2639,34 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
 
               {/* Chart Controls & Badges */}
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center space-x-1.5 bg-white border border-purple-200 px-2.5 py-1 rounded-lg text-[11px]">
-                  <span className="text-zinc-500">Puncak Titip:</span>
+                <div className="flex items-center space-x-1.5 bg-white dark:bg-slate-900 border border-purple-200 dark:border-purple-800/70 px-2.5 py-1 rounded-lg text-[11px]">
+                  <span className="text-zinc-500 dark:text-slate-400">Puncak Titip:</span>
                   <strong
-                    className="text-purple-900 font-mono tabular-nums font-bold whitespace-nowrap"
+                    className="text-purple-900 dark:text-purple-200 font-mono tabular-nums font-bold whitespace-nowrap"
                     title={formatRupiah(chartStats.maxTitip)}
                   >
                     {formatRupiahSingkat(chartStats.maxTitip)}
                   </strong>
                 </div>
 
-                <div className="flex items-center space-x-1.5 bg-white border border-zinc-200 px-2 py-1 rounded-lg text-[11px]">
-                  <span className="text-zinc-500">Filter:</span>
+                <div className="flex items-center space-x-1.5 bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-700/80 px-2 py-1 rounded-lg text-[11px]">
+                  <span className="text-zinc-500 dark:text-slate-400">Filter:</span>
                   <select
                     value={chartViewFilter}
                     onChange={(e) => setChartViewFilter(e.target.value as any)}
-                    className="bg-transparent font-semibold text-zinc-800 focus:outline-none cursor-pointer"
+                    className="bg-transparent font-semibold text-zinc-800 dark:text-slate-100 focus:outline-none cursor-pointer"
                   >
                     <option value="SEMUA">Semua Transaksi ({titipChartData.length})</option>
                     <option value="MUTASI_TITIP_ONLY">Hanya Mutasi Titip</option>
                   </select>
                 </div>
 
-                <label className="flex items-center space-x-1.5 bg-white border border-zinc-200 px-2.5 py-1 rounded-lg text-[11px] cursor-pointer select-none text-zinc-700 hover:bg-zinc-50">
+                <label className="flex items-center space-x-1.5 bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-700/80 px-2.5 py-1 rounded-lg text-[11px] cursor-pointer select-none text-zinc-700 dark:text-slate-200 hover:bg-zinc-50 dark:hover:bg-slate-800/80">
                   <input
                     type="checkbox"
                     checked={chartIncludeBon}
                     onChange={(e) => setChartIncludeBon(e.target.checked)}
-                    className="rounded text-amber-600 focus:ring-0"
+                    className="rounded text-amber-600 dark:text-amber-400 focus:ring-0"
                   />
                   <span>Garis Saldo Bon</span>
                 </label>
@@ -2661,16 +2674,16 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={() => setShowTitipChart(!showTitipChart)}
-                  className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-700 transition-colors cursor-pointer flex items-center space-x-1"
+                  className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-200 dark:hover:bg-slate-700 text-zinc-700 dark:text-slate-200 transition-colors cursor-pointer flex items-center space-x-1"
                 >
                   {showTitipChart ? (
                     <>
-                      <ChevronUp className="w-3.5 h-3.5 text-zinc-500" />
+                      <ChevronUp className="w-3.5 h-3.5 text-zinc-500 dark:text-slate-400" />
                       <span>Sembunyikan</span>
                     </>
                   ) : (
                     <>
-                      <ChevronDown className="w-3.5 h-3.5 text-zinc-500" />
+                      <ChevronDown className="w-3.5 h-3.5 text-zinc-500 dark:text-slate-400" />
                       <span>Tampilkan Grafik</span>
                     </>
                   )}
@@ -2789,7 +2802,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                 </div>
 
                 {/* Footnote information */}
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500 pt-1 border-t border-zinc-100">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500 dark:text-slate-400 pt-1 border-t border-zinc-100 dark:border-slate-800">
                   <div className="flex items-center space-x-3">
                     <span className="flex items-center space-x-1.5">
                       <span className="w-2.5 h-2.5 rounded-full bg-purple-700"></span>
@@ -2811,24 +2824,24 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
           </div>
 
           {/* TAB PEMISAH: REKENING KORAN AKTIF (SALDO BERJALAN) VS HISTORY TRANSAKSI MITRA (SEMUA TRANSAKSI) */}
-          <div className="bg-white rounded-xl border border-zinc-200 p-3 space-y-3 shadow-2xs">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 p-3 space-y-3 shadow-2xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="inline-flex rounded-xl border border-zinc-200 bg-zinc-100 p-1 text-xs gap-1">
+              <div className="inline-flex rounded-xl border border-zinc-200 dark:border-slate-700/80 bg-zinc-100 dark:bg-slate-800 p-1 text-xs gap-1">
                 <button
                   type="button"
                   onClick={() => setLedgerTab('SALDO_BERJALAN')}
                   className={`px-3.5 py-2 rounded-lg font-bold transition-all cursor-pointer flex items-center gap-2 ${
                     ledgerTab === 'SALDO_BERJALAN'
                       ? 'bg-slate-900 text-white shadow-xs'
-                      : 'text-zinc-600 hover:text-zinc-900'
+                      : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
                   }`}
                 >
                   <span>Rekening Koran Aktif (Saldo Berjalan)</span>
                   <span
                     className={`px-1.5 py-0.5 rounded font-mono text-[10px] ${
                       ledgerTab === 'SALDO_BERJALAN'
-                        ? 'bg-amber-400 text-slate-950 font-extrabold'
-                        : 'bg-zinc-200 text-zinc-700'
+                        ? 'bg-amber-400 text-slate-950 dark:text-slate-50 font-extrabold'
+                        : 'bg-zinc-200 dark:bg-slate-700/80 text-zinc-700 dark:text-slate-200'
                     }`}
                   >
                     {historyBerjalanList.length}
@@ -2841,15 +2854,15 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                   className={`px-3.5 py-2 rounded-lg font-bold transition-all cursor-pointer flex items-center gap-2 ${
                     ledgerTab === 'HISTORY_SELESAI'
                       ? 'bg-emerald-800 text-white shadow-xs'
-                      : 'text-zinc-600 hover:text-zinc-900'
+                      : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
                   }`}
                 >
                   <span>History Transaksi Mitra (Semua)</span>
                   <span
                     className={`px-1.5 py-0.5 rounded font-mono text-[10px] ${
                       ledgerTab === 'HISTORY_SELESAI'
-                        ? 'bg-emerald-200 text-emerald-950 font-extrabold'
-                        : 'bg-zinc-200 text-zinc-700'
+                        ? 'bg-emerald-200 dark:bg-emerald-900/60 text-emerald-950 dark:text-emerald-200 font-extrabold'
+                        : 'bg-zinc-200 dark:bg-slate-700/80 text-zinc-700 dark:text-slate-200'
                     }`}
                   >
                     {allMitraHistoryList.length}
@@ -2857,7 +2870,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                 </button>
               </div>
 
-              <div className="text-[11px] text-zinc-500">
+              <div className="text-[11px] text-zinc-500 dark:text-slate-400">
                 {ledgerTab === 'SALDO_BERJALAN' ? (
                   <span>
                     Menampilkan <strong>hanya saldo piutang &amp; titipan/upah yang sedang berjalan</strong>. Transaksi yang sudah lunas/cair tersimpan di History.
@@ -2871,10 +2884,10 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
             </div>
 
             {ledgerTab === 'SALDO_BERJALAN' && (
-              <div className="pt-2 border-t border-zinc-100">
-                <div className="flex flex-wrap items-center justify-between gap-2 bg-sky-50/70 border border-sky-200/80 rounded-lg px-3 py-2">
-                  <div className="text-[11px] text-sky-950 flex items-center gap-1.5">
-                    <Download className="w-3.5 h-3.5 text-sky-700 shrink-0" />
+              <div className="pt-2 border-t border-zinc-100 dark:border-slate-800">
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-sky-50/70 dark:bg-sky-950/40 border border-sky-200/80 dark:border-sky-800/70 rounded-lg px-3 py-2">
+                  <div className="text-[11px] text-sky-950 dark:text-sky-200 flex items-center gap-1.5">
+                    <Download className="w-3.5 h-3.5 text-sky-700 dark:text-sky-300 shrink-0" />
                     <span>
                       <strong>Download Rekening Koran Berjalan</strong> ({historyBerjalanList.length} baris saldo aktif):
                     </span>
@@ -2926,7 +2939,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
             )}
 
             {ledgerTab === 'HISTORY_SELESAI' && (
-              <div className="pt-2 border-t border-zinc-100 space-y-2.5">
+              <div className="pt-2 border-t border-zinc-100 dark:border-slate-800 space-y-2.5">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
                   <div className="flex flex-wrap items-center gap-1.5">
                     {(
@@ -2946,7 +2959,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                         className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
                           historyFilterType === f.key
                             ? 'bg-slate-900 text-white border-slate-900'
-                            : 'bg-zinc-50 text-zinc-700 border-zinc-200 hover:bg-zinc-100'
+                            : 'bg-zinc-50 dark:bg-slate-800/60 text-zinc-700 dark:text-slate-200 border-zinc-200 dark:border-slate-700/80 hover:bg-zinc-100 dark:hover:bg-slate-800'
                         }`}
                       >
                         {f.label}
@@ -2961,13 +2974,13 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                       value={historySearch}
                       onChange={(e) => setHistorySearch(e.target.value)}
                       placeholder="Cari no nota, barang, kliring, tgl..."
-                      className="w-full pl-8 pr-8 py-1.5 text-xs bg-zinc-50 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-700"
+                      className="w-full pl-8 pr-8 py-1.5 text-xs bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-700"
                     />
                     {historySearch && (
                       <button
                         type="button"
                         onClick={() => setHistorySearch('')}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 cursor-pointer"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 dark:hover:text-slate-100 cursor-pointer"
                         title="Bersihkan pencarian"
                       >
                         <X className="w-3.5 h-3.5" />
@@ -2977,9 +2990,9 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                 </div>
 
                 {/* Bar Aksi Unduh History Transaksi Sesuai Filter Aktif */}
-                <div className="flex flex-wrap items-center justify-between gap-2 bg-emerald-50/60 border border-emerald-200/80 rounded-lg px-3 py-2">
-                  <div className="text-[11px] text-emerald-950 flex items-center gap-1.5">
-                    <Download className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-emerald-50/60 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/70 rounded-lg px-3 py-2">
+                  <div className="text-[11px] text-emerald-950 dark:text-emerald-200 flex items-center gap-1.5">
+                    <Download className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300 shrink-0" />
                     <span>
                       <strong>Download History Transaksi</strong> ({historySelesaiList.length} baris
                       {historyFilterType !== 'SEMUA' || historySearch.trim()
@@ -3037,7 +3050,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                       type="button"
                       disabled={historySelesaiList.length === 0 || downloadingHistoryFormat !== null}
                       onClick={() => handleDownloadHistoryTransaksi('csv', 'CURRENT_VIEW')}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold bg-white hover:bg-zinc-100 text-zinc-800 border border-zinc-300 disabled:opacity-40 transition-colors cursor-pointer shadow-2xs"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold bg-white dark:bg-slate-900 hover:bg-zinc-100 dark:hover:bg-slate-800 text-zinc-800 dark:text-slate-100 border border-zinc-300 dark:border-slate-700 disabled:opacity-40 transition-colors cursor-pointer shadow-2xs"
                       title="Unduh data history transaksi sesuai filter dalam format CSV (.csv)"
                     >
                       <FileText className="w-3.5 h-3.5" />
@@ -3051,21 +3064,21 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
 
           {/* VIEW MODE 1: MODERN CORPORATE INVOICE TABLE VIEW */}
           {viewMode === 'TABEL' && (
-            <div className="bg-white rounded-xl border border-zinc-300 shadow-2xs overflow-hidden">
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-300 dark:border-slate-700 shadow-2xs overflow-hidden">
               {/* Corporate Mini-Header Banner */}
               <div className="p-4 sm:p-5 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex items-center gap-3.5">
                   <img
                     src={DEFAULT_PT_LOGO_URL}
                     alt="Logo PT Wijaya Agro Perkasa"
-                    className="w-12 h-12 rounded-lg object-cover border border-amber-400/50 bg-white p-0.5 shrink-0"
+                    className="w-12 h-12 rounded-lg object-cover border border-amber-400/50 bg-white dark:bg-slate-900 p-0.5 shrink-0"
                   />
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <h2 className="text-sm sm:text-base font-black tracking-wide uppercase text-white">
                         {activeProfil.namaPerusahaan}
                       </h2>
-                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-400 text-slate-950 uppercase">
+                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-400 text-slate-950 dark:text-slate-50 uppercase">
                         {ledgerTab === 'SALDO_BERJALAN' ? 'REKENING KORAN BERJALAN' : 'HISTORY TRANSAKSI MITRA (SEMUA)'}
                       </span>
                     </div>
@@ -3160,27 +3173,27 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
 
               <div className="overflow-x-auto">
                 <table className="w-full text-xs text-left border-collapse">
-                  <thead className="bg-zinc-100 border-b-2 border-zinc-300 text-zinc-800 font-extrabold uppercase tracking-wider text-[10px]">
+                  <thead className="bg-zinc-100 dark:bg-slate-800 border-b-2 border-zinc-300 dark:border-slate-700 text-zinc-800 dark:text-slate-100 font-extrabold uppercase tracking-wider text-[10px]">
                     <tr>
                       <th className="py-3 px-3 w-10 text-center">NO.</th>
                       <th className="py-3 px-3 w-24">TANGGAL</th>
                       <th className="py-3 px-3 min-w-[230px]">ITEM / URAIAN BARANG</th>
                       <th className="py-3 px-3 text-center w-20">QTY</th>
                       <th className="py-3 px-3 text-right w-28">HARGA</th>
-                      <th className="py-3 px-3 text-right w-32 bg-rose-50/60 text-rose-900">
+                      <th className="py-3 px-3 text-right w-32 bg-rose-50/60 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200">
                         {ledgerTab === 'SALDO_BERJALAN' ? 'PIUTANG' : 'BON / PIUTANG'}
                       </th>
-                      <th className="py-3 px-3 text-right w-32 bg-emerald-50/60 text-emerald-900">
+                      <th className="py-3 px-3 text-right w-32 bg-emerald-50/60 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200">
                         {ledgerTab === 'SALDO_BERJALAN' ? 'TITIP / HAK' : 'BAYAR / NILAI'}
                       </th>
                       <th className="py-3 px-3 min-w-[190px]">KETERANGAN</th>
                       <th className="py-3 px-3 text-center w-28">AKSI</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-200 text-zinc-800">
+                  <tbody className="divide-y divide-zinc-200 dark:divide-slate-700/80 text-zinc-800 dark:text-slate-100">
                     {displayedRows.length === 0 ? (
                       <tr>
-                        <td colSpan={9} className="py-10 text-center text-zinc-500">
+                        <td colSpan={9} className="py-10 text-center text-zinc-500 dark:text-slate-400">
                           {ledgerTab === 'SALDO_BERJALAN'
                             ? 'Tidak ada saldo piutang atau titipan yang sedang berjalan (Semua transaksi sudah Lunas / Cair).'
                             : 'Tidak ada riwayat transaksi yang cocok dengan filter / pencarian untuk mitra ini.'}
@@ -3232,17 +3245,17 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                             key={row.id}
                             className={
                               isBelumPutusRow
-                                ? 'bg-amber-50/50 hover:bg-amber-50/80 transition-colors align-top'
+                                ? 'bg-amber-50/50 dark:bg-amber-950/40 hover:bg-amber-50/80 dark:hover:bg-amber-950/60 transition-colors align-top'
                                 : row.isBayarBonSiklusBerjalan && ledgerTab === 'SALDO_BERJALAN'
-                                ? 'bg-emerald-50/50 hover:bg-emerald-50/80 transition-colors align-top'
-                                : 'hover:bg-amber-50/30 transition-colors align-top'
+                                ? 'bg-emerald-50/50 dark:bg-emerald-950/40 hover:bg-emerald-50/80 dark:hover:bg-emerald-950/60 transition-colors align-top'
+                                : 'hover:bg-amber-50/30 dark:hover:bg-amber-950/60 transition-colors align-top'
                             }
                           >
-                            <td className="py-3 px-3 text-center font-mono tabular-nums font-bold text-zinc-500 text-[11px]">
+                            <td className="py-3 px-3 text-center font-mono tabular-nums font-bold text-zinc-500 dark:text-slate-400 text-[11px]">
                               {rowIdx + 1}
                             </td>
-                            <td className="py-3 px-3 whitespace-nowrap font-mono tabular-nums text-[11px] text-zinc-700">
-                              <div className="font-bold text-zinc-900">{row.tanggal}</div>
+                            <td className="py-3 px-3 whitespace-nowrap font-mono tabular-nums text-[11px] text-zinc-700 dark:text-slate-200">
+                              <div className="font-bold text-zinc-900 dark:text-slate-100">{row.tanggal}</div>
                               <div className="text-[10px] text-zinc-400">{parentTxId}</div>
                               {row.jam && <div className="text-[9px] text-zinc-400">{row.jam}</div>}
                             </td>
@@ -3251,34 +3264,34 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                             <td className="py-3 px-3">
                               <div className="space-y-1">
                                 {(row.isNotaLalu || row.isNotaNgunci || row.fotoNota || isBelumPutusRow || !row.isNotaSilang || ledgerTab === 'HISTORY_SELESAI') && (
-                                  <div className="flex items-center gap-1.5 flex-wrap text-[10px] text-zinc-500">
+                                  <div className="flex items-center gap-1.5 flex-wrap text-[10px] text-zinc-500 dark:text-slate-400">
                                     {!row.isNotaSilang && (
-                                      <span className="font-bold uppercase tracking-wide text-zinc-700">
+                                      <span className="font-bold uppercase tracking-wide text-zinc-700 dark:text-slate-200">
                                         {row.jenis.replace(/_/g, ' ')}
                                       </span>
                                     )}
                                     {isBelumPutusRow && (
-                                      <span className="px-1.5 py-0.5 rounded border border-amber-300 bg-amber-100 text-amber-900 font-bold text-[9px] uppercase">
+                                      <span className="px-1.5 py-0.5 rounded border border-amber-300 dark:border-amber-700/80 bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200 font-bold text-[9px] uppercase">
                                         Belum Putus Harga
                                       </span>
                                     )}
                                     {isBelumPutusRow && row.isTitipNonFisik && (
-                                      <span className="px-1.5 py-0.5 rounded border border-orange-300 bg-orange-100 text-orange-900 font-bold text-[9px] uppercase">
+                                      <span className="px-1.5 py-0.5 rounded border border-orange-300 dark:border-orange-700/80 bg-orange-100 dark:bg-orange-900/40 text-orange-900 dark:text-orange-200 font-bold text-[9px] uppercase">
                                         Titip Lama · Non-Fisik
                                       </span>
                                     )}
                                     {isBelumPutusRow && !row.isTitipNonFisik && (
-                                      <span className="px-1.5 py-0.5 rounded border border-emerald-300 bg-emerald-50 text-emerald-900 font-bold text-[9px] uppercase">
+                                      <span className="px-1.5 py-0.5 rounded border border-emerald-300 dark:border-emerald-700/80 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 font-bold text-[9px] uppercase">
                                         Fisik Gudang
                                       </span>
                                     )}
                                     {ledgerTab === 'HISTORY_SELESAI' && isKliringRow && (
-                                      <span className="px-1.5 py-0.5 rounded border border-indigo-300 bg-indigo-50 text-indigo-800 font-bold text-[9px] uppercase">
+                                      <span className="px-1.5 py-0.5 rounded border border-indigo-300 dark:border-indigo-700/80 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-300 font-bold text-[9px] uppercase">
                                         Kliring Silang
                                       </span>
                                     )}
                                     {ledgerTab === 'HISTORY_SELESAI' && isSinkronRow && (
-                                      <span className="px-1.5 py-0.5 rounded border border-purple-300 bg-purple-50 text-purple-800 font-bold text-[9px] uppercase">
+                                      <span className="px-1.5 py-0.5 rounded border border-purple-300 dark:border-purple-700/80 bg-purple-50 dark:bg-purple-950/40 text-purple-800 dark:text-purple-300 font-bold text-[9px] uppercase">
                                         Lunas Sinkron
                                       </span>
                                     )}
@@ -3287,7 +3300,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                       !isSinkronRow &&
                                       row.metodePembayaran &&
                                       row.metodePembayaran !== 'NOTA_LALU' && (
-                                        <span className="px-1.5 py-0.5 rounded border border-zinc-300 bg-zinc-100 text-zinc-800 font-bold text-[9px] uppercase">
+                                        <span className="px-1.5 py-0.5 rounded border border-zinc-300 dark:border-slate-700 bg-zinc-100 dark:bg-slate-800 text-zinc-800 dark:text-slate-100 font-bold text-[9px] uppercase">
                                           {row.metodePembayaran.replace(/_/g, ' ')}
                                           {row.rekeningKode &&
                                           row.rekeningKode !== 'BON01' &&
@@ -3302,34 +3315,34 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                       !isBelumPutusRow &&
                                       (row.debet > 0 ? (
                                         sisaHutangNotaRow > 0 ? (
-                                          <span className="px-1.5 py-0.5 rounded border border-rose-300 bg-rose-50 text-rose-800 font-bold text-[9px] uppercase">
+                                          <span className="px-1.5 py-0.5 rounded border border-rose-300 dark:border-rose-700/80 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 font-bold text-[9px] uppercase">
                                             Belum Lunas · Sisa {formatRupiah(sisaHutangNotaRow)}
                                           </span>
                                         ) : (
-                                          <span className="px-1.5 py-0.5 rounded border border-emerald-300 bg-emerald-50 text-emerald-800 font-bold text-[9px] uppercase">
+                                          <span className="px-1.5 py-0.5 rounded border border-emerald-300 dark:border-emerald-700/80 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 font-bold text-[9px] uppercase">
                                             Lunas
                                           </span>
                                         )
                                       ) : row.kategoriMutasiHak === 'TITIP_MASUK' && (row.titipBerjalan ?? 0) > 0 ? (
-                                        <span className="px-1.5 py-0.5 rounded border border-amber-300 bg-amber-50 text-amber-900 font-bold text-[9px] uppercase">
+                                        <span className="px-1.5 py-0.5 rounded border border-amber-300 dark:border-amber-700/80 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 font-bold text-[9px] uppercase">
                                           Titip Berjalan · Sisa {formatRupiah(row.titipBerjalan || 0)}
                                         </span>
                                       ) : row.kategoriMutasiHak === 'UPAH_TERCATAT' ? (
-                                        <span className="px-1.5 py-0.5 rounded border border-amber-300 bg-amber-50 text-amber-900 font-bold text-[9px] uppercase">
+                                        <span className="px-1.5 py-0.5 rounded border border-amber-300 dark:border-amber-700/80 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 font-bold text-[9px] uppercase">
                                           Gaji Belum Cair
                                         </span>
                                       ) : !isKliringRow && !isSinkronRow ? (
-                                        <span className="px-1.5 py-0.5 rounded border border-emerald-300 bg-emerald-50 text-emerald-800 font-bold text-[9px] uppercase">
+                                        <span className="px-1.5 py-0.5 rounded border border-emerald-300 dark:border-emerald-700/80 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 font-bold text-[9px] uppercase">
                                           Selesai / Lunas
                                         </span>
                                       ) : null)}
                                     {row.isNotaLalu && (
-                                      <span className="px-1.5 py-0.5 rounded border border-amber-300 bg-amber-50 font-bold text-amber-900 text-[9px] uppercase">
+                                      <span className="px-1.5 py-0.5 rounded border border-amber-300 dark:border-amber-700/80 bg-amber-50 dark:bg-amber-950/40 font-bold text-amber-900 dark:text-amber-200 text-[9px] uppercase">
                                         Nota Lalu{row.noNotaLalu ? `: ${row.noNotaLalu}` : ''}
                                       </span>
                                     )}
                                       {row.isNotaNgunci && (
-                                        <span className="font-bold text-rose-700">
+                                        <span className="font-bold text-rose-700 dark:text-rose-300">
                                           · Nota Kunci
                                         </span>
                                       )}
@@ -3362,7 +3375,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                                     targetTxId: parentTxId,
                                                   })
                                                 }
-                                                className="p-1 pr-2 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg text-[10px] font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs group"
+                                                className="p-1 pr-2 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700/80 rounded-lg text-[10px] font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs group"
                                                 title="Klik untuk melihat foto fisik nota penuh"
                                               >
                                                 <div className="relative w-7 h-7 rounded border border-amber-400 overflow-hidden bg-black shrink-0">
@@ -3374,16 +3387,16 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                                   />
                                                 </div>
                                                 <div className="flex flex-col text-left">
-                                                  <span className="font-bold flex items-center gap-1 text-[10px] text-amber-950">
-                                                    <Camera className="w-3 h-3 text-amber-700" />
+                                                  <span className="font-bold flex items-center gap-1 text-[10px] text-amber-950 dark:text-amber-200">
+                                                    <Camera className="w-3 h-3 text-amber-700 dark:text-amber-300" />
                                                     <span>Foto Capture</span>
                                                     {allImgs.length > 1 && (
-                                                      <span className="text-[9px] bg-amber-200 text-amber-900 px-1 rounded font-bold">
+                                                      <span className="text-[9px] bg-amber-200 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 px-1 rounded font-bold">
                                                         {allImgs.length}
                                                       </span>
                                                     )}
                                                   </span>
-                                                  <span className="text-[9px] text-amber-700 font-medium">Lihat Nota Fisik</span>
+                                                  <span className="text-[9px] text-amber-700 dark:text-amber-300 font-medium">Lihat Nota Fisik</span>
                                                 </div>
                                               </button>
                                             )}
@@ -3402,8 +3415,8 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                               }
                                               className={`px-2 py-1 rounded-lg text-[10px] font-bold inline-flex items-center gap-1 border transition-colors cursor-pointer ${
                                                 firstThumb
-                                                  ? 'bg-sky-50 hover:bg-sky-600 text-sky-900 hover:text-white border-sky-300'
-                                                  : 'bg-amber-50 hover:bg-amber-600 text-amber-900 hover:text-white border-amber-300'
+                                                  ? 'bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-600 text-sky-900 dark:text-sky-200 hover:text-white border-sky-300 dark:border-sky-700/80'
+                                                  : 'bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-600 text-amber-900 dark:text-amber-200 hover:text-white border-amber-300 dark:border-amber-700/80'
                                               }`}
                                               title={
                                                 firstThumb
@@ -3432,9 +3445,9 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                     0
                                   );
                                   return (
-                                    <div className="border border-zinc-200 rounded-lg overflow-hidden bg-zinc-50/70">
+                                    <div className="border border-zinc-200 dark:border-slate-700/80 rounded-lg overflow-hidden bg-zinc-50/70 dark:bg-slate-800/60">
                                       <table className="w-full text-[11px] border-collapse">
-                                        <thead className="bg-zinc-100 border-b border-zinc-200 text-[9px] font-bold uppercase text-zinc-600">
+                                        <thead className="bg-zinc-100 dark:bg-slate-800 border-b border-zinc-200 dark:border-slate-700/80 text-[9px] font-bold uppercase text-zinc-600 dark:text-slate-300">
                                           <tr>
                                             <th className="py-1 px-2 text-left">
                                               {row.jenis.includes('HASIL BUMI') ? 'Komoditas' : 'Nama Barang'}
@@ -3447,25 +3460,25 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                             )}
                                           </tr>
                                         </thead>
-                                        <tbody className="divide-y divide-zinc-200/70 bg-white">
+                                        <tbody className="divide-y divide-zinc-200/70 dark:divide-slate-700/80 bg-white dark:bg-slate-900">
                                           {items.map((it, idx) => (
-                                            <tr key={it.idTransaksiItem || idx} className="hover:bg-zinc-50/80">
-                                              <td className="py-1 px-2 font-semibold text-zinc-900">
+                                            <tr key={it.idTransaksiItem || idx} className="hover:bg-zinc-50/80 dark:hover:bg-slate-800/80">
+                                              <td className="py-1 px-2 font-semibold text-zinc-900 dark:text-slate-100">
                                                 {idx + 1}. {it.nama}
                                               </td>
-                                              <td className="py-1 px-2 text-center font-mono tabular-nums text-zinc-700 whitespace-nowrap">
+                                              <td className="py-1 px-2 text-center font-mono tabular-nums text-zinc-700 dark:text-slate-200 whitespace-nowrap">
                                                 {it.qty} {it.satuan}
                                               </td>
-                                              <td className="py-1 px-2 text-right font-mono tabular-nums text-zinc-600 whitespace-nowrap">
+                                              <td className="py-1 px-2 text-right font-mono tabular-nums text-zinc-600 dark:text-slate-300 whitespace-nowrap">
                                                 {it.isBelumPutusHarga ? (
-                                                  <span className="text-amber-700 font-bold">Belum Putus</span>
+                                                  <span className="text-amber-700 dark:text-amber-300 font-bold">Belum Putus</span>
                                                 ) : (
                                                   formatRupiah(it.harga)
                                                 )}
                                               </td>
-                                              <td className="py-1 px-2 text-right font-mono tabular-nums font-bold text-zinc-900 whitespace-nowrap">
+                                              <td className="py-1 px-2 text-right font-mono tabular-nums font-bold text-zinc-900 dark:text-slate-100 whitespace-nowrap">
                                                 {it.isBelumPutusHarga ? (
-                                                  <span className="text-amber-700 font-bold">Belum Putus</span>
+                                                  <span className="text-amber-700 dark:text-amber-300 font-bold">Belum Putus</span>
                                                 ) : (
                                                   formatRupiah(it.subtotal)
                                                 )}
@@ -3477,7 +3490,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                                       <button
                                                         type="button"
                                                         onClick={() => setUniversalEditId(it.idTransaksiItem!)}
-                                                        className="p-1 text-zinc-600 hover:text-zinc-950 hover:bg-zinc-200 rounded transition-colors cursor-pointer"
+                                                        className="p-1 text-zinc-600 dark:text-slate-300 hover:text-zinc-950 dark:hover:text-slate-100 hover:bg-zinc-200 dark:hover:bg-slate-700 rounded transition-colors cursor-pointer"
                                                         title={`Edit ${it.nama} (${it.idTransaksiItem})`}
                                                       >
                                                         <Pencil className="w-2.5 h-2.5" />
@@ -3495,7 +3508,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                                             keterangan: ketUtama || undefined,
                                                           });
                                                         }}
-                                                        className="p-1 text-rose-600 hover:text-rose-800 hover:bg-rose-100 rounded transition-colors cursor-pointer"
+                                                        className="p-1 text-rose-600 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 rounded transition-colors cursor-pointer"
                                                         title={`Hapus item ${it.nama} (${it.idTransaksiItem})`}
                                                       >
                                                         <Trash2 className="w-2.5 h-2.5" />
@@ -3507,7 +3520,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                             </tr>
                                           ))}
                                         </tbody>
-                                        <tfoot className="bg-zinc-100/90 border-t border-zinc-200 text-[10px] font-bold text-zinc-800">
+                                        <tfoot className="bg-zinc-100/90 dark:bg-slate-800/90 border-t border-zinc-200 dark:border-slate-700/80 text-[10px] font-bold text-zinc-800 dark:text-slate-100">
                                           <tr>
                                             <td className="py-1 px-2 text-left">
                                               Total ({items.length} {row.jenis.includes('HASIL BUMI') ? 'Komoditas' : 'Item'})
@@ -3515,8 +3528,8 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                             <td className="py-1 px-2 text-center font-mono tabular-nums whitespace-nowrap">
                                               {isAllKg ? `${totalQtyBox.toLocaleString('id-ID')} Kg` : `${items.length} Item`}
                                             </td>
-                                            <td className="py-1 px-2 text-right text-zinc-500">Akhir</td>
-                                            <td className="py-1 px-2 text-right font-mono tabular-nums font-extrabold text-emerald-900 whitespace-nowrap">
+                                            <td className="py-1 px-2 text-right text-zinc-500 dark:text-slate-400">Akhir</td>
+                                            <td className="py-1 px-2 text-right font-mono tabular-nums font-extrabold text-emerald-900 dark:text-emerald-200 whitespace-nowrap">
                                               {formatRupiah(totalSubtotalBox)}
                                             </td>
                                             {hasPerItemId && <td />}
@@ -3526,11 +3539,11 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                     </div>
                                   );
                                 })() : singleItem ? (
-                                  <div className="font-bold text-zinc-900 text-xs">
+                                  <div className="font-bold text-zinc-900 dark:text-slate-100 text-xs">
                                     {singleItem.nama}
                                   </div>
                                 ) : (
-                                  <div className="font-medium text-zinc-900 text-xs">
+                                  <div className="font-medium text-zinc-900 dark:text-slate-100 text-xs">
                                     {row.keterangan || '-'}
                                   </div>
                                 )}
@@ -3538,12 +3551,12 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                             </td>
 
                             {/* QTY */}
-                            <td className="py-3 px-3 text-center font-mono tabular-nums font-bold text-zinc-800 whitespace-nowrap text-[11px]">
+                            <td className="py-3 px-3 text-center font-mono tabular-nums font-bold text-zinc-800 dark:text-slate-100 whitespace-nowrap text-[11px]">
                               {isMultiItem ? (
                                 row.qtyDisplay && row.qtyDisplay.includes('Kg') ? (
                                   <div>
                                     <div>{row.qtyDisplay.split('(')[0].trim()}</div>
-                                    <div className="text-[9px] font-normal text-zinc-500">
+                                    <div className="text-[9px] font-normal text-zinc-500 dark:text-slate-400">
                                       {items.length} Komoditas
                                     </div>
                                   </div>
@@ -3558,12 +3571,12 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                             </td>
 
                             {/* HARGA */}
-                            <td className="py-3 px-3 text-right font-mono tabular-nums text-zinc-700 whitespace-nowrap text-[11px]">
+                            <td className="py-3 px-3 text-right font-mono tabular-nums text-zinc-700 dark:text-slate-200 whitespace-nowrap text-[11px]">
                               {isBelumPutusRow && !isMultiItem ? (
-                                <span className="font-bold text-amber-800">Belum Putus</span>
+                                <span className="font-bold text-amber-800 dark:text-amber-300">Belum Putus</span>
                               ) : isMultiItem ? (
                                 row.hargaSatuanDisplay === 'Belum Putus' ? (
-                                  <span className="font-bold text-amber-800">Belum Putus</span>
+                                  <span className="font-bold text-amber-800 dark:text-amber-300">Belum Putus</span>
                                 ) : (
                                   'Terlampir'
                                 )
@@ -3575,13 +3588,13 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                             </td>
 
                             {/* PIUTANG */}
-                            <td className="py-3 px-3 text-right font-mono tabular-nums font-bold text-rose-800 bg-rose-50/20 whitespace-nowrap text-xs">
+                            <td className="py-3 px-3 text-right font-mono tabular-nums font-bold text-rose-800 dark:text-rose-300 bg-rose-50/20 whitespace-nowrap text-xs">
                               {nominalPiutangCol > 0 ? formatRupiah(nominalPiutangCol) : '-'}
                               {ledgerTab === 'SALDO_BERJALAN' &&
                                 row.debet > 0 &&
                                 nominalPiutangCol > 0 &&
                                 nominalPiutangCol < row.debet && (
-                                  <div className="text-[9px] font-normal text-zinc-500">
+                                  <div className="text-[9px] font-normal text-zinc-500 dark:text-slate-400">
                                     Awal: {formatRupiah(row.debet)}
                                   </div>
                                 )}
@@ -3590,7 +3603,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                 row.debet > 0 &&
                                 nominalPiutangCol === row.debet &&
                                 (row.sisaPiutangNota ?? row.debet) < row.debet && (
-                                  <div className="text-[9px] font-normal text-zinc-500">
+                                  <div className="text-[9px] font-normal text-zinc-500 dark:text-slate-400">
                                     {(row.sisaPiutangNota ?? 0) > 0
                                       ? `Sisa nota: ${formatRupiah(row.sisaPiutangNota || 0)}`
                                       : 'Tertutup Bayar Bon'}
@@ -3599,7 +3612,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                               {ledgerTab === 'HISTORY_SELESAI' && row.debet > 0 && (
                                 <div
                                   className={`text-[10px] font-semibold mt-0.5 ${
-                                    sisaHutangNotaRow > 0 ? 'text-amber-800' : 'text-emerald-700'
+                                    sisaHutangNotaRow > 0 ? 'text-amber-800 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-300'
                                   }`}
                                 >
                                   {sisaHutangNotaRow > 0
@@ -3612,18 +3625,18 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                             </td>
 
                             {/* TITIP / HAK */}
-                            <td className="py-3 px-3 text-right font-mono tabular-nums font-bold text-emerald-800 bg-emerald-50/20 whitespace-nowrap text-xs">
+                            <td className="py-3 px-3 text-right font-mono tabular-nums font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-50/20 whitespace-nowrap text-xs">
                               {nominalTitipCol > 0 ? (
                                 <>
                                   {formatRupiah(nominalTitipCol)}
                                   {isBelumPutusRow && (
-                                    <div className="text-[9px] font-bold text-amber-800">
+                                    <div className="text-[9px] font-bold text-amber-800 dark:text-amber-300">
                                       + Belum Putus ({(row.beratTitipBelumPutusKg || 0).toLocaleString('id-ID')} Kg)
                                     </div>
                                   )}
                                 </>
                               ) : isBelumPutusRow ? (
-                                <span className="text-amber-800 font-bold text-[11px]">Belum Putus</span>
+                                <span className="text-amber-800 dark:text-amber-300 font-bold text-[11px]">Belum Putus</span>
                               ) : (
                                 '-'
                               )}
@@ -3631,7 +3644,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                 (row.nominalMutasiHak || 0) > 0 &&
                                 nominalTitipCol > 0 &&
                                 nominalTitipCol < (row.nominalMutasiHak || 0) && (
-                                  <div className="text-[9px] font-normal text-zinc-500">
+                                  <div className="text-[9px] font-normal text-zinc-500 dark:text-slate-400">
                                     Awal: {formatRupiah(row.nominalMutasiHak || 0)}
                                   </div>
                                 )}
@@ -3640,7 +3653,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                 (row.nominalMutasiHak || 0) > 0 && (
                                   <div
                                     className={`text-[10px] font-semibold mt-0.5 ${
-                                      (row.titipBerjalan ?? 0) > 0 ? 'text-amber-800' : 'text-emerald-700'
+                                      (row.titipBerjalan ?? 0) > 0 ? 'text-amber-800 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-300'
                                     }`}
                                   >
                                     {(row.titipBerjalan ?? 0) > 0
@@ -3651,26 +3664,26 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                             </td>
 
                             {/* KETERANGAN TRANSAKSI (JELAS UNTUK MITRA) */}
-                            <td className="py-3 px-3 text-[11px] text-zinc-800">
+                            <td className="py-3 px-3 text-[11px] text-zinc-800 dark:text-slate-100">
                               {ketUtama ? (
-                                <div className="font-semibold text-zinc-900 leading-snug">
+                                <div className="font-semibold text-zinc-900 dark:text-slate-100 leading-snug">
                                   {ketUtama}
                                 </div>
                               ) : isBelumPutusRow ? (
-                                <div className="text-amber-900 font-semibold leading-snug">
+                                <div className="text-amber-900 dark:text-amber-200 font-semibold leading-snug">
                                   {row.isTitipNonFisik
                                     ? `Titip lama (fisik tidak di gudang) · menunggu putus harga (${(row.beratTitipBelumPutusKg || singleItem?.qty || 0).toLocaleString('id-ID')} Kg)`
                                     : `Titip panen (fisik di gudang) · menunggu putus harga (${(row.beratTitipBelumPutusKg || singleItem?.qty || 0).toLocaleString('id-ID')} Kg)`}
                                 </div>
                               ) : row.catatanNgunci ? (
-                                <div className="text-rose-800 font-medium leading-snug">
+                                <div className="text-rose-800 dark:text-rose-300 font-medium leading-snug">
                                   Kronologi: {row.catatanNgunci}
                                 </div>
                               ) : (
                                 <span className="text-zinc-400">-</span>
                               )}
                               {row.isNotaLalu && row.rincianNotaLalu && !ketUtama.toLowerCase().includes(row.rincianNotaLalu.toLowerCase()) && (
-                                <div className="text-[10px] text-amber-900 bg-amber-50/70 border border-amber-200 rounded px-1.5 py-0.5 mt-1">
+                                <div className="text-[10px] text-amber-900 dark:text-amber-200 bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 rounded px-1.5 py-0.5 mt-1">
                                   Detail Nota Lalu: {row.rincianNotaLalu}
                                 </div>
                               )}
@@ -3692,7 +3705,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                           isTargetNgunci: Boolean(row.isNotaNgunci),
                                         })
                                       }
-                                      className="inline-flex items-center space-x-1 px-2 py-1 text-[10px] font-bold rounded border text-emerald-800 bg-emerald-50 hover:bg-emerald-700 hover:text-white border-emerald-300 transition-colors cursor-pointer"
+                                      className="inline-flex items-center space-x-1 px-2 py-1 text-[10px] font-bold rounded border text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-700 hover:text-white border-emerald-300 dark:border-emerald-700/80 transition-colors cursor-pointer"
                                       title="Terima pembayaran piutang nota ini"
                                     >
                                       <HandCoins className="w-3 h-3" />
@@ -3713,8 +3726,8 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                       }
                                       className={`inline-flex items-center space-x-1 px-2 py-1 text-[10px] font-bold rounded border transition-colors cursor-pointer ${
                                         row.isNotaNgunci
-                                          ? 'text-emerald-800 bg-white hover:bg-emerald-50 border-emerald-300'
-                                          : 'text-rose-800 bg-rose-50 hover:bg-rose-100 border-rose-200'
+                                          ? 'text-emerald-800 dark:text-emerald-300 bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700/80'
+                                          : 'text-rose-800 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 border-rose-200 dark:border-rose-800/70'
                                       }`}
                                     >
                                       {row.isNotaNgunci ? (
@@ -3739,14 +3752,14 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                       onClick={() =>
                                         onNavigateToBayarGaji(statement?.idKaryawanTerkait)
                                       }
-                                      className="inline-flex items-center space-x-1 px-2.5 py-1 text-[10px] font-bold text-emerald-900 bg-emerald-50 hover:bg-emerald-700 hover:text-white rounded border border-emerald-300 transition-colors cursor-pointer"
+                                      className="inline-flex items-center space-x-1 px-2.5 py-1 text-[10px] font-bold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-700 hover:text-white rounded border border-emerald-300 dark:border-emerald-700/80 transition-colors cursor-pointer"
                                       title="Lihat rincian upah per hari & pencairan di menu Gaji & Upah"
                                     >
                                       <FileText className="w-3 h-3" />
                                       <span>Rincian Gaji</span>
                                     </button>
                                   ) : (
-                                    <span className="text-[10px] text-zinc-500 font-medium">
+                                    <span className="text-[10px] text-zinc-500 dark:text-slate-400 font-medium">
                                       Via Gaji &amp; Upah
                                     </span>
                                   )
@@ -3761,7 +3774,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                             : parentTxId
                                         )
                                       }
-                                      className="inline-flex items-center space-x-1 px-2 py-1 text-[10px] font-bold text-zinc-800 hover:text-white bg-zinc-100 hover:bg-zinc-900 rounded border border-zinc-300 hover:border-zinc-900 transition-colors cursor-pointer"
+                                      className="inline-flex items-center space-x-1 px-2 py-1 text-[10px] font-bold text-zinc-800 dark:text-slate-100 hover:text-white bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-900 rounded border border-zinc-300 dark:border-slate-700 hover:border-zinc-900 transition-colors cursor-pointer"
                                       title={
                                         row.batchItemIds && row.batchItemIds.length > 1
                                           ? 'Edit item pertama (atau klik ikon pensil per komoditas di dalam kotak)'
@@ -3800,7 +3813,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                           keterangan: ketUtama || undefined,
                                         });
                                       }}
-                                      className="inline-flex items-center space-x-1 px-2 py-1 text-[10px] font-bold text-rose-700 hover:text-white bg-rose-50 hover:bg-rose-700 rounded border border-rose-200 hover:border-rose-700 transition-colors cursor-pointer"
+                                      className="inline-flex items-center space-x-1 px-2 py-1 text-[10px] font-bold text-rose-700 dark:text-rose-300 hover:text-white bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-700 rounded border border-rose-200 dark:border-rose-800/70 hover:border-rose-700 transition-colors cursor-pointer"
                                       title={
                                         row.batchItemIds && row.batchItemIds.length > 1
                                           ? `Hapus seluruh ${row.batchItemIds.length} komoditas dalam transaksi ini`
@@ -3820,18 +3833,18 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                     )}
                   </tbody>
                   {ledgerTab === 'SALDO_BERJALAN' ? (
-                    <tfoot className="bg-zinc-100 font-bold border-t-2 border-zinc-300 text-xs">
+                    <tfoot className="bg-zinc-100 dark:bg-slate-800 font-bold border-t-2 border-zinc-300 dark:border-slate-700 text-xs">
                       <tr>
-                        <td colSpan={5} className="py-3 px-4 text-right uppercase text-[11px] text-zinc-700">
+                        <td colSpan={5} className="py-3 px-4 text-right uppercase text-[11px] text-zinc-700 dark:text-slate-200">
                           Total Saldo Berjalan (Piutang − Titip/Bayar Bon):
                         </td>
-                        <td className="py-3 px-3 text-right font-mono tabular-nums text-rose-800 bg-rose-50/50">
+                        <td className="py-3 px-3 text-right font-mono tabular-nums text-rose-800 dark:text-rose-300 bg-rose-50/50 dark:bg-rose-950/40">
                           {formatRupiah(statement.totalPiutangBerjalanTampil ?? statement.totalBonKeseluruhan)}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono tabular-nums text-emerald-800 bg-emerald-50/50">
+                        <td className="py-3 px-3 text-right font-mono tabular-nums text-emerald-800 dark:text-emerald-300 bg-emerald-50/50 dark:bg-emerald-950/40">
                           {formatRupiah(statement.totalTitipBerjalanTampil ?? statement.totalTitip)}
                         </td>
-                        <td colSpan={2} className="py-3 px-4 text-left font-mono tabular-nums text-slate-900">
+                        <td colSpan={2} className="py-3 px-4 text-left font-mono tabular-nums text-slate-900 dark:text-slate-100">
                           <div>
                             {(statement.sisaBonBersih ?? Math.max(0, statement.totalBonKeseluruhan - statement.totalTitip)) > 0
                               ? `Sisa Piutang Berjalan: ${formatRupiah(statement.sisaBonBersih ?? Math.max(0, statement.totalBonKeseluruhan - statement.totalTitip))}`
@@ -3840,7 +3853,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                               : 'IMPAS (Rp 0)'}
                           </div>
                           {(statement.totalTitipBelumPutusKg || 0) > 0 && (
-                            <div className="text-[10px] text-amber-800 font-bold mt-0.5">
+                            <div className="text-[10px] text-amber-800 dark:text-amber-300 font-bold mt-0.5">
                               + Titip Panen Belum Putus: {(statement.totalTitipBelumPutusKg || 0).toLocaleString('id-ID')} Kg
                             </div>
                           )}
@@ -3848,18 +3861,18 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                       </tr>
                     </tfoot>
                   ) : (
-                    <tfoot className="bg-zinc-100 font-bold border-t-2 border-zinc-300 text-xs">
+                    <tfoot className="bg-zinc-100 dark:bg-slate-800 font-bold border-t-2 border-zinc-300 dark:border-slate-700 text-xs">
                       <tr>
-                        <td colSpan={5} className="py-3 px-4 text-right uppercase text-[11px] text-zinc-700">
+                        <td colSpan={5} className="py-3 px-4 text-right uppercase text-[11px] text-zinc-700 dark:text-slate-200">
                           Rekap History Ditampilkan ({displayedRows.length} Transaksi) · Saldo Aktif:
                         </td>
-                        <td className="py-3 px-3 text-right font-mono tabular-nums text-rose-800 bg-rose-50/50">
+                        <td className="py-3 px-3 text-right font-mono tabular-nums text-rose-800 dark:text-rose-300 bg-rose-50/50 dark:bg-rose-950/40">
                           {formatRupiah(statement.totalBonKeseluruhan)}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono tabular-nums text-emerald-800 bg-emerald-50/50">
+                        <td className="py-3 px-3 text-right font-mono tabular-nums text-emerald-800 dark:text-emerald-300 bg-emerald-50/50 dark:bg-emerald-950/40">
                           {formatRupiah(statement.totalTitip)}
                         </td>
-                        <td colSpan={2} className="py-3 px-4 text-left font-mono tabular-nums text-slate-900">
+                        <td colSpan={2} className="py-3 px-4 text-left font-mono tabular-nums text-slate-900 dark:text-slate-100">
                           {(statement.sisaBonBersih ?? Math.max(0, statement.totalBonKeseluruhan - statement.totalTitip)) > 0
                             ? `Sisa Piutang Berjalan: ${formatRupiah(statement.sisaBonBersih ?? Math.max(0, statement.totalBonKeseluruhan - statement.totalTitip))}`
                             : (statement.sisaTitipanBersih ?? Math.max(0, statement.totalTitip - statement.totalBonKeseluruhan)) > 0
@@ -3873,22 +3886,22 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
               </div>
 
               {/* Footer Rekening Bank Perusahaan Khas Nota Lama */}
-              <div className="p-4 bg-zinc-50 border-t border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <div className="p-4 bg-zinc-50 dark:bg-slate-800/60 border-t border-zinc-200 dark:border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                 <div className="space-y-0.5">
-                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-500">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 dark:text-slate-400">
                     TF REKENING RESMI PERUSAHAAN VIA:
                   </div>
-                  <div className="font-mono font-bold text-zinc-800 flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
+                  <div className="font-mono font-bold text-zinc-800 dark:text-slate-100 flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
                     <span>BNI : 035 285 1268</span>
                     <span>BRI : 8052 0103 2353 539</span>
                     <span>MANDIRI : 112000 1596 3635</span>
                   </div>
-                  <div className="text-[11px] font-bold text-slate-700">
+                  <div className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
                     A/N : FAHLEVI MARTA WIJAYA
                   </div>
                 </div>
-                <div className="sm:text-right text-[11px] text-zinc-600">
-                  <div className="font-black text-zinc-900 uppercase">TERIMA KASIH</div>
+                <div className="sm:text-right text-[11px] text-zinc-600 dark:text-slate-300">
+                  <div className="font-black text-zinc-900 dark:text-slate-100 uppercase">TERIMA KASIH</div>
                   <div>{activeProfil.namaPerusahaan} — KASIR / ADM</div>
                 </div>
               </div>
@@ -3937,43 +3950,43 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                 </div>
               </div>
 
-              <div className="bg-white rounded-xl shadow-md border-2 border-zinc-800 p-6 sm:p-8 space-y-5 max-w-5xl mx-auto text-zinc-900 print:shadow-none print:border-none print:p-0">
+              <div className="bg-white dark:bg-slate-900 rounded-xl shadow-md border-2 border-zinc-800 p-6 sm:p-8 space-y-5 max-w-5xl mx-auto text-zinc-900 dark:text-slate-100 print:shadow-none print:border-none print:p-0">
                 {/* 1. KOP NOTA MODERN KHAS PT WIJAYA AGRO PERKASA */}
                 <div className="border-b-2 border-zinc-900 pb-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                   <div className="flex items-start gap-3.5">
                     <img
                       src={DEFAULT_PT_LOGO_URL}
                       alt="Logo PT Wijaya Agro Perkasa"
-                      className="w-16 h-16 rounded-lg object-cover border border-zinc-300 shrink-0"
+                      className="w-16 h-16 rounded-lg object-cover border border-zinc-300 dark:border-slate-700 shrink-0"
                     />
                     <div className="space-y-0.5">
-                      <h3 className="text-xl font-black text-zinc-900 tracking-tight uppercase">
+                      <h3 className="text-xl font-black text-zinc-900 dark:text-slate-100 tracking-tight uppercase">
                         {activeProfil.namaPerusahaan}
                       </h3>
-                      <p className="text-[11px] font-semibold text-zinc-700">
+                      <p className="text-[11px] font-semibold text-zinc-700 dark:text-slate-200">
                         {activeProfil.alamat}
                       </p>
-                      <p className="text-[10px] font-mono font-bold text-zinc-700">
+                      <p className="text-[10px] font-mono font-bold text-zinc-700 dark:text-slate-200">
                         TELPON KASIR 0821 44 999 305 · TELPON ADM 0812 2000 3305
                       </p>
-                      <p className="text-[10px] text-zinc-600">
+                      <p className="text-[10px] text-zinc-600 dark:text-slate-300">
                         EMAIL : {activeProfil.email}
                       </p>
                     </div>
                   </div>
 
-                  <div className="sm:text-right border border-zinc-800 rounded-lg p-2.5 bg-zinc-50 min-w-[230px]">
-                    <div className="text-xs font-black uppercase tracking-wider text-zinc-900 border-b border-zinc-300 pb-1 mb-1">
+                  <div className="sm:text-right border border-zinc-800 rounded-lg p-2.5 bg-zinc-50 dark:bg-slate-800/60 min-w-[230px]">
+                    <div className="text-xs font-black uppercase tracking-wider text-zinc-900 dark:text-slate-100 border-b border-zinc-300 dark:border-slate-700 pb-1 mb-1">
                       INVOICE / REKENING KORAN
                     </div>
                     <div className="text-[10px] space-y-0.5 font-mono">
                       <div className="flex justify-between gap-3">
-                        <span className="text-zinc-500 font-sans">Tanggal:</span>
-                        <strong className="text-zinc-900">{tglCetak}</strong>
+                        <span className="text-zinc-500 dark:text-slate-400 font-sans">Tanggal:</span>
+                        <strong className="text-zinc-900 dark:text-slate-100">{tglCetak}</strong>
                       </div>
                       <div className="flex justify-between gap-3">
-                        <span className="text-zinc-500 font-sans">Kategori:</span>
-                        <strong className="text-zinc-900">
+                        <span className="text-zinc-500 dark:text-slate-400 font-sans">Kategori:</span>
+                        <strong className="text-zinc-900 dark:text-slate-100">
                           {getRoleMitraLabel(statement.role, {
                             isAnakPerusahaan: statement.isAnakPerusahaan,
                             isKaryawan: statement.isKaryawan,
@@ -3981,8 +3994,8 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                         </strong>
                       </div>
                       <div className="flex justify-between gap-3">
-                        <span className="text-zinc-500 font-sans">Jenis Buku:</span>
-                        <strong className="text-amber-900">
+                        <span className="text-zinc-500 dark:text-slate-400 font-sans">Jenis Buku:</span>
+                        <strong className="text-amber-900 dark:text-amber-200">
                           {ledgerTab === 'SALDO_BERJALAN' ? 'SALDO BERJALAN' : 'HISTORY TRANSAKSI (SEMUA)'}
                         </strong>
                       </div>
@@ -3992,21 +4005,21 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
 
                 {/* 2. SUB-HEADER KEPADA YTH & KOTAK JUMLAH YANG HARUS DIBAYAR */}
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-stretch">
-                  <div className="sm:col-span-7 border border-zinc-400 rounded-lg p-3.5 text-xs space-y-1 bg-white">
-                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-500">
+                  <div className="sm:col-span-7 border border-zinc-400 rounded-lg p-3.5 text-xs space-y-1 bg-white dark:bg-slate-900">
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 dark:text-slate-400">
                       KEPADA YTH :
                     </div>
                     <div className="grid grid-cols-[75px_1fr] gap-y-0.5 text-[11px]">
-                      <span className="font-semibold text-zinc-600">NAMA</span>
-                      <span className="font-black text-zinc-900 uppercase">
+                      <span className="font-semibold text-zinc-600 dark:text-slate-300">NAMA</span>
+                      <span className="font-black text-zinc-900 dark:text-slate-100 uppercase">
                         : {statement.namaMitra} ({statement.kodeMitra})
                       </span>
-                      <span className="font-semibold text-zinc-600">ALAMAT</span>
-                      <span className="font-medium text-zinc-800">: {statement.alamat || '-'}</span>
-                      <span className="font-semibold text-zinc-600">PHONE</span>
-                      <span className="font-mono font-semibold text-zinc-800">: {statement.telepon || '-'}</span>
-                      <span className="font-semibold text-zinc-600">STATUS</span>
-                      <span className="font-bold text-amber-900">
+                      <span className="font-semibold text-zinc-600 dark:text-slate-300">ALAMAT</span>
+                      <span className="font-medium text-zinc-800 dark:text-slate-100">: {statement.alamat || '-'}</span>
+                      <span className="font-semibold text-zinc-600 dark:text-slate-300">PHONE</span>
+                      <span className="font-mono font-semibold text-zinc-800 dark:text-slate-100">: {statement.telepon || '-'}</span>
+                      <span className="font-semibold text-zinc-600 dark:text-slate-300">STATUS</span>
+                      <span className="font-bold text-amber-900 dark:text-amber-200">
                         : {statement.totalBonKeseluruhan > statement.totalTitip
                           ? 'PIUTANG MITRA BERJALAN'
                           : statement.totalTitip > statement.totalBonKeseluruhan
@@ -4016,7 +4029,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                     </div>
                   </div>
 
-                  <div className="sm:col-span-5 border-2 border-zinc-900 rounded-lg p-3.5 bg-amber-50/70 flex flex-col justify-between">
+                  <div className="sm:col-span-5 border-2 border-zinc-900 rounded-lg p-3.5 bg-amber-50/70 dark:bg-amber-950/40 flex flex-col justify-between">
                     {(() => {
                       const sisaBayar = statement.sisaBonBersih ?? Math.max(0, statement.totalBonKeseluruhan - statement.totalTitip);
                       const sisaTitip = statement.sisaTitipanBersih ?? Math.max(0, statement.totalTitip - statement.totalBonKeseluruhan);
@@ -4031,13 +4044,13 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                       if (sisaBayar > 0) {
                         return (
                           <>
-                            <div className="text-[10px] font-black uppercase tracking-wider text-zinc-800">
+                            <div className="text-[10px] font-black uppercase tracking-wider text-zinc-800 dark:text-slate-100">
                               YANG HARUS DI BAYAR (PIUTANG) :
                             </div>
-                            <div className="text-xl font-black font-mono tabular-nums text-rose-900 my-1">
+                            <div className="text-xl font-black font-mono tabular-nums text-rose-900 dark:text-rose-200 my-1">
                               PIUTANG {formatRupiah(sisaBayar)}
                             </div>
-                            <div className="text-[10px] font-mono text-zinc-600 border-t border-amber-300 pt-1 flex justify-between">
+                            <div className="text-[10px] font-mono text-zinc-600 dark:text-slate-300 border-t border-amber-300 dark:border-amber-700/80 pt-1 flex justify-between">
                               <span>Piutang: {formatRupiah(displayPiutangTotal)}</span>
                               <span>Titip: {formatRupiah(displayTitipTotal)}</span>
                             </div>
@@ -4047,13 +4060,13 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                       if (sisaTitip > 0) {
                         return (
                           <>
-                            <div className="text-[10px] font-black uppercase tracking-wider text-emerald-900">
+                            <div className="text-[10px] font-black uppercase tracking-wider text-emerald-900 dark:text-emerald-200">
                               YANG HARUS DI BAYAR (HUTANG PT) :
                             </div>
-                            <div className="text-xl font-black font-mono tabular-nums text-emerald-900 my-1">
+                            <div className="text-xl font-black font-mono tabular-nums text-emerald-900 dark:text-emerald-200 my-1">
                               HUTANG {formatRupiah(sisaTitip)}
                             </div>
-                            <div className="text-[10px] font-mono text-zinc-600 border-t border-amber-300 pt-1 flex justify-between">
+                            <div className="text-[10px] font-mono text-zinc-600 dark:text-slate-300 border-t border-amber-300 dark:border-amber-700/80 pt-1 flex justify-between">
                               <span>Titip: {formatRupiah(displayTitipTotal)}</span>
                               <span>Piutang: {formatRupiah(displayPiutangTotal)}</span>
                             </div>
@@ -4062,13 +4075,13 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                       }
                       return (
                         <>
-                          <div className="text-[10px] font-black uppercase tracking-wider text-zinc-800">
+                          <div className="text-[10px] font-black uppercase tracking-wider text-zinc-800 dark:text-slate-100">
                             JUMLAH YANG HARUS DI BAYAR :
                           </div>
-                          <div className="text-xl font-black font-mono tabular-nums text-emerald-800 my-1">
+                          <div className="text-xl font-black font-mono tabular-nums text-emerald-800 dark:text-emerald-300 my-1">
                             Rp 0 (IMPAS)
                           </div>
-                          <div className="text-[10px] text-zinc-600">Tidak ada selisih berjalan</div>
+                          <div className="text-[10px] text-zinc-600 dark:text-slate-300">Tidak ada selisih berjalan</div>
                         </>
                       );
                     })()}
@@ -4090,7 +4103,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                         <th className="py-2 px-2.5 w-44">KETERANGAN</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-zinc-300 text-zinc-900 text-[10px]">
+                    <tbody className="divide-y divide-zinc-300 text-zinc-900 dark:text-slate-100 text-[10px]">
                       {displayedRows.length === 0 ? (
                         <tr>
                           <td colSpan={8} className="py-8 text-center text-zinc-400">
@@ -4134,9 +4147,9 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                               key={row.id}
                               className={
                                 isBelumPutusPrintRow
-                                  ? 'align-top bg-amber-50/50'
+                                  ? 'align-top bg-amber-50/50 dark:bg-amber-950/40'
                                   : row.isBayarBonSiklusBerjalan && ledgerTab === 'SALDO_BERJALAN'
-                                  ? 'align-top bg-emerald-50/50'
+                                  ? 'align-top bg-emerald-50/50 dark:bg-emerald-950/40'
                                   : 'align-top'
                               }
                             >
@@ -4145,15 +4158,15 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                               <td className="py-2 px-2.5">
                                 {isMulti ? (
                                   <div className="space-y-0.5">
-                                    <div className="font-bold text-[9px] uppercase text-indigo-950">
+                                    <div className="font-bold text-[9px] uppercase text-indigo-950 dark:text-indigo-200">
                                       {row.jenis.replace(/_/g, ' ')}
                                     </div>
                                     {items.map((it, idx) => (
-                                      <div key={idx} className="flex justify-between gap-2 text-[10px] border-b border-dotted border-zinc-200 last:border-none py-0.5">
+                                      <div key={idx} className="flex justify-between gap-2 text-[10px] border-b border-dotted border-zinc-200 dark:border-slate-700/80 last:border-none py-0.5">
                                         <span className="font-semibold">
                                           {idx + 1}. {it.nama}
                                         </span>
-                                        <span className="font-mono tabular-nums text-zinc-700 whitespace-nowrap">
+                                        <span className="font-mono tabular-nums text-zinc-700 dark:text-slate-200 whitespace-nowrap">
                                           {it.isBelumPutusHarga ? (
                                             `${it.qty} ${it.satuan} · Belum Putus`
                                           ) : (
@@ -4165,23 +4178,23 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                       </div>
                                     ))}
                                     {sudahDibayarNota > 0 && (
-                                      <div className="text-[9px] text-emerald-800 font-bold bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 mt-1">
+                                      <div className="text-[9px] text-emerald-800 dark:text-emerald-300 font-bold bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 rounded border border-emerald-200 dark:border-emerald-800/70 mt-1">
                                         Sudah Dicicil/Dibayar: {formatRupiah(sudahDibayarNota)} · Sisa Piutang: {formatRupiah(row.sisaPiutangNota || 0)}
                                       </div>
                                     )}
                                   </div>
                                 ) : single ? (
                                   <div>
-                                    <div className="font-bold text-zinc-900">
+                                    <div className="font-bold text-zinc-900 dark:text-slate-100">
                                       {single.nama}
                                       {isBelumPutusPrintRow && (
-                                        <span className="ml-1.5 text-[9px] font-bold text-amber-800 uppercase">
+                                        <span className="ml-1.5 text-[9px] font-bold text-amber-800 dark:text-amber-300 uppercase">
                                           [Belum Putus Harga]
                                         </span>
                                       )}
                                     </div>
                                     {sudahDibayarNota > 0 && (
-                                      <div className="text-[9px] text-emerald-800 font-bold bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 mt-0.5 inline-block">
+                                      <div className="text-[9px] text-emerald-800 dark:text-emerald-300 font-bold bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 rounded border border-emerald-200 dark:border-emerald-800/70 mt-0.5 inline-block">
                                         Sudah Dicicil/Dibayar: {formatRupiah(sudahDibayarNota)} · Sisa Piutang: {formatRupiah(row.sisaPiutangNota || 0)}
                                       </div>
                                     )}
@@ -4190,7 +4203,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                   <div>
                                     <div className="font-semibold">{row.keterangan || row.jenis.replace(/_/g, ' ')}</div>
                                     {sudahDibayarNota > 0 && (
-                                      <div className="text-[9px] text-emerald-800 font-bold bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 mt-0.5 inline-block">
+                                      <div className="text-[9px] text-emerald-800 dark:text-emerald-300 font-bold bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 rounded border border-emerald-200 dark:border-emerald-800/70 mt-0.5 inline-block">
                                         Sudah Dicicil/Dibayar: {formatRupiah(sudahDibayarNota)} · Sisa Piutang: {formatRupiah(row.sisaPiutangNota || 0)}
                                       </div>
                                     )}
@@ -4211,13 +4224,13 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                   ? formatRupiah(single.harga)
                                   : row.hargaSatuanDisplay || '-'}
                               </td>
-                              <td className="py-2 px-2 text-right font-mono tabular-nums font-bold text-rose-800 whitespace-nowrap">
+                              <td className="py-2 px-2 text-right font-mono tabular-nums font-bold text-rose-800 dark:text-rose-300 whitespace-nowrap">
                                 {piutangVal > 0 ? formatRupiah(piutangVal) : '-'}
                               </td>
-                              <td className="py-2 px-2 text-right font-mono tabular-nums font-bold text-emerald-800 whitespace-nowrap">
+                              <td className="py-2 px-2 text-right font-mono tabular-nums font-bold text-emerald-800 dark:text-emerald-300 whitespace-nowrap">
                                 {titipVal > 0 ? formatRupiah(titipVal) : isBelumPutusPrintRow ? 'Belum Putus' : '-'}
                               </td>
-                              <td className="py-2 px-2.5 text-zinc-900 font-semibold">
+                              <td className="py-2 px-2.5 text-zinc-900 dark:text-slate-100 font-semibold">
                                 {ketNote || (isBelumPutusPrintRow ? 'Titip panen belum putus harga' : '-')}
                               </td>
                             </tr>
@@ -4225,26 +4238,26 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                         })
                       )}
                     </tbody>
-                    <tfoot className="bg-zinc-100 font-bold border-t-2 border-zinc-900 text-[10px]">
+                    <tfoot className="bg-zinc-100 dark:bg-slate-800 font-bold border-t-2 border-zinc-900 text-[10px]">
                       <tr>
                         <td colSpan={5} className="py-2.5 px-3 text-right uppercase">
                           TOTAL SALDO BERJALAN :
                         </td>
-                        <td className="py-2.5 px-2 text-right font-mono tabular-nums text-rose-900">
+                        <td className="py-2.5 px-2 text-right font-mono tabular-nums text-rose-900 dark:text-rose-200">
                           {formatRupiah(
                             ledgerTab === 'SALDO_BERJALAN'
                               ? (statement.totalPiutangBerjalanTampil ?? statement.totalBonKeseluruhan)
                               : statement.totalBonKeseluruhan
                           )}
                         </td>
-                        <td className="py-2.5 px-2 text-right font-mono tabular-nums text-emerald-900">
+                        <td className="py-2.5 px-2 text-right font-mono tabular-nums text-emerald-900 dark:text-emerald-200">
                           {formatRupiah(
                             ledgerTab === 'SALDO_BERJALAN'
                               ? (statement.totalTitipBerjalanTampil ?? statement.totalTitip)
                               : statement.totalTitip
                           )}
                         </td>
-                        <td className="py-2.5 px-2.5 font-mono text-zinc-900">
+                        <td className="py-2.5 px-2.5 font-mono text-zinc-900 dark:text-slate-100">
                           {(statement.sisaBonBersih ?? Math.max(0, statement.totalBonKeseluruhan - statement.totalTitip)) > 0
                             ? `Piutang: ${formatRupiah(statement.sisaBonBersih ?? Math.max(0, statement.totalBonKeseluruhan - statement.totalTitip))}`
                             : (statement.sisaTitipanBersih ?? Math.max(0, statement.totalTitip - statement.totalBonKeseluruhan)) > 0
@@ -4258,16 +4271,16 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
 
                 {/* 4. FOOTER KHAS NOTA LAMA: TF REKENING VIA, STEMPEL PT, & TANDA TANGAN */}
                 <div className="pt-3 grid grid-cols-1 sm:grid-cols-12 gap-4 items-center text-xs">
-                  <div className="sm:col-span-5 border border-zinc-400 rounded-lg p-3 bg-zinc-50 space-y-0.5">
-                    <div className="text-[10px] font-black uppercase text-zinc-800">
+                  <div className="sm:col-span-5 border border-zinc-400 rounded-lg p-3 bg-zinc-50 dark:bg-slate-800/60 space-y-0.5">
+                    <div className="text-[10px] font-black uppercase text-zinc-800 dark:text-slate-100">
                       TF REKENING VIA :
                     </div>
-                    <div className="font-mono font-bold text-[11px] text-zinc-900 space-y-0.5">
+                    <div className="font-mono font-bold text-[11px] text-zinc-900 dark:text-slate-100 space-y-0.5">
                       <div>BNI : 035 285 1268</div>
                       <div>BRI : 8052 0103 2353 539</div>
                       <div>MANDIRI : 112000 1596 3635</div>
                     </div>
-                    <div className="text-[10px] font-extrabold text-zinc-800 pt-0.5">
+                    <div className="text-[10px] font-extrabold text-zinc-800 dark:text-slate-100 pt-0.5">
                       AN FAHLEVI MARTA WIJAYA
                     </div>
                   </div>
@@ -4276,12 +4289,12 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
 
                   <div className="sm:col-span-4 text-center sm:text-right space-y-6">
                     <div>
-                      <div className="text-xs font-black uppercase text-zinc-900">TERIMA KASIH</div>
-                      <div className="text-[10px] font-bold text-zinc-600">{activeProfil.namaPerusahaan}</div>
+                      <div className="text-xs font-black uppercase text-zinc-900 dark:text-slate-100">TERIMA KASIH</div>
+                      <div className="text-[10px] font-bold text-zinc-600 dark:text-slate-300">{activeProfil.namaPerusahaan}</div>
                     </div>
                     <div className="pt-2">
                       <div className="w-40 border-b border-zinc-800 sm:ml-auto mx-auto" />
-                      <div className="text-[10px] font-bold text-zinc-900 mt-1 uppercase">
+                      <div className="text-[10px] font-bold text-zinc-900 dark:text-slate-100 mt-1 uppercase">
                         ( KASIR / {activeProfil.penanggungJawab} )
                       </div>
                     </div>
@@ -4290,15 +4303,15 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
 
                 {/* Lampiran Bukti Fisik Nota Lalu */}
                 {displayedRows.some((h) => Boolean(h.isNotaLalu) && !!(h.attachment_url || h.fotoNota)) && (
-                  <div className="pt-6 border-t-2 border-dashed border-zinc-300 space-y-4 print-page-break print:break-before-page">
-                    <div className="flex items-center justify-between border-b border-zinc-200 pb-2">
+                  <div className="pt-6 border-t-2 border-dashed border-zinc-300 dark:border-slate-700 space-y-4 print-page-break print:break-before-page">
+                    <div className="flex items-center justify-between border-b border-zinc-200 dark:border-slate-700/80 pb-2">
                       <div className="flex items-center space-x-2">
-                        <Camera className="w-4 h-4 text-amber-600" />
-                        <h4 className="text-xs font-bold text-zinc-900 uppercase">
+                        <Camera className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                        <h4 className="text-xs font-bold text-zinc-900 dark:text-slate-100 uppercase">
                           Lampiran Fisik Bukti Nota Lalu
                         </h4>
                       </div>
-                      <span className="text-[10px] text-zinc-500 font-mono">
+                      <span className="text-[10px] text-zinc-500 dark:text-slate-400 font-mono">
                         Dokumen Asli Tersimpan di Database
                       </span>
                     </div>
@@ -4341,16 +4354,16 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                 targetTxId: att.txId,
                               })
                             }
-                            className="p-3 bg-zinc-50 hover:bg-amber-50/50 rounded-xl border border-zinc-200 hover:border-amber-400 space-y-2 text-left transition-all cursor-pointer group shadow-2xs print-avoid-break print:break-inside-avoid print:bg-white print:border-zinc-300"
+                            className="p-3 bg-zinc-50 dark:bg-slate-800/60 hover:bg-amber-50/50 dark:hover:bg-amber-950/60 rounded-xl border border-zinc-200 dark:border-slate-700/80 hover:border-amber-400 space-y-2 text-left transition-all cursor-pointer group shadow-2xs print-avoid-break print:break-inside-avoid print:bg-white print:border-zinc-300"
                             title="Klik untuk memperbesar lembar nota ini"
                           >
                             <div className="flex items-center justify-between gap-2 text-[10px]">
-                              <span className="font-mono font-black text-amber-950 bg-amber-100/80 px-2 py-0.5 rounded border border-amber-300">
+                              <span className="font-mono font-black text-amber-950 dark:text-amber-200 bg-amber-100/80 dark:bg-amber-900/40 px-2 py-0.5 rounded border border-amber-300 dark:border-amber-700/80">
                                 {att.noNotaLalu ? `No. Nota: ${att.noNotaLalu}` : att.txId}
                                 {att.total > 1 ? ` (Hal ${att.idx}/${att.total})` : ''}
                               </span>
                               <div className="flex items-center gap-1.5">
-                                <span className="text-zinc-500 font-semibold">{att.tanggal}</span>
+                                <span className="text-zinc-500 dark:text-slate-400 font-semibold">{att.tanggal}</span>
                                 <button
                                   type="button"
                                   onClick={(e) => {
@@ -4365,7 +4378,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                       rawFotoUrl: att.rawAll,
                                     });
                                   }}
-                                  className="px-2 py-0.5 bg-sky-50 hover:bg-sky-600 text-sky-900 hover:text-white border border-sky-300 rounded font-bold inline-flex items-center gap-1 transition-colors cursor-pointer print:hidden"
+                                  className="px-2 py-0.5 bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-600 text-sky-900 dark:text-sky-200 hover:text-white border border-sky-300 dark:border-sky-700/80 rounded font-bold inline-flex items-center gap-1 transition-colors cursor-pointer print:hidden"
                                   title="Ganti capture nota lalu ini"
                                 >
                                   <UploadCloud className="w-3 h-3" />
@@ -4373,16 +4386,16 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                 </button>
                               </div>
                             </div>
-                            <div className="text-[10px] font-bold text-zinc-900 flex justify-between items-center">
+                            <div className="text-[10px] font-bold text-zinc-900 dark:text-slate-100 flex justify-between items-center">
                               <span className="truncate">{att.jenis.replace(/_/g, ' ')}</span>
-                              <span className="text-amber-900 font-mono font-black shrink-0">{formatRupiah(att.nominal)}</span>
+                              <span className="text-amber-900 dark:text-amber-200 font-mono font-black shrink-0">{formatRupiah(att.nominal)}</span>
                             </div>
                             {att.keterangan && (
-                              <div className="text-[9px] text-zinc-600 italic line-clamp-2">
+                              <div className="text-[9px] text-zinc-600 dark:text-slate-300 italic line-clamp-2">
                                 {att.keterangan}
                               </div>
                             )}
-                            <div className="relative rounded-lg border border-zinc-200 bg-zinc-950 overflow-hidden p-1 flex justify-center group-hover:border-amber-500 transition-colors">
+                            <div className="relative rounded-lg border border-zinc-200 dark:border-slate-700/80 bg-zinc-950 overflow-hidden p-1 flex justify-center group-hover:border-amber-500 transition-colors">
                               <img
                                 src={att.img}
                                 alt={`Bukti Nota ${att.txId} Lembar ${att.idx}`}
@@ -4466,7 +4479,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
       {/* Modal Edit / Nego Transaksi Rekening Koran */}
       {editingEntry && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-zinc-200 animate-in fade-in">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-zinc-200 dark:border-slate-700/80 animate-in fade-in">
             <div className="p-4 bg-indigo-700 text-white font-bold text-sm flex justify-between items-center">
               <div className="flex items-center space-x-2">
                 <Pencil className="w-4 h-4 text-indigo-200" />
@@ -4482,37 +4495,37 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
             </div>
 
             <form onSubmit={handleSaveEdit} className="p-5 sm:p-6 space-y-4 text-xs">
-              <div className="p-3 bg-indigo-50 border border-indigo-100 rounded-lg space-y-1">
-                <div className="text-[11px] font-semibold text-indigo-900 flex justify-between">
+              <div className="p-3 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/60 rounded-lg space-y-1">
+                <div className="text-[11px] font-semibold text-indigo-900 dark:text-indigo-200 flex justify-between">
                   <span>Nomor Bukti:</span>
                   <span className="font-mono font-bold">{editingEntry.id}</span>
                 </div>
-                <div className="text-[11px] text-zinc-600 flex justify-between">
+                <div className="text-[11px] text-zinc-600 dark:text-slate-300 flex justify-between">
                   <span>Jenis Transaksi:</span>
-                  <span className="font-semibold text-zinc-800">{editingEntry.jenis.replace(/_/g, ' ')}</span>
+                  <span className="font-semibold text-zinc-800 dark:text-slate-100">{editingEntry.jenis.replace(/_/g, ' ')}</span>
                 </div>
-                <div className="text-[11px] text-zinc-600 flex justify-between">
+                <div className="text-[11px] text-zinc-600 dark:text-slate-300 flex justify-between">
                   <span>Nilai Sebelumnya:</span>
-                  <span className="font-mono font-bold text-zinc-900">{formatRupiah(editingEntry.currentNominal)}</span>
+                  <span className="font-mono font-bold text-zinc-900 dark:text-slate-100">{formatRupiah(editingEntry.currentNominal)}</span>
                 </div>
               </div>
 
               {editSuccessMsg && (
-                <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 text-[11px] font-medium flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 rounded-lg text-emerald-800 dark:text-emerald-300 text-[11px] font-medium flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                   <span>{editSuccessMsg}</span>
                 </div>
               )}
 
               {editErrorMsg && (
-                <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-rose-800 text-[11px] font-medium flex items-center gap-1.5">
-                  <AlertCircle className="w-3.5 h-3.5 text-rose-600" />
+                <div className="p-2.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-lg text-rose-800 dark:text-rose-300 text-[11px] font-medium flex items-center gap-1.5">
+                  <AlertCircle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
                   <span>{editErrorMsg}</span>
                 </div>
               )}
 
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Nominal Baru (Hasil Nego / Penyesuaian) <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
@@ -4523,43 +4536,43 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                     min={1}
                     value={editNominalInput}
                     onChange={(e) => setEditNominalInput(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-indigo-500 font-mono font-bold text-sm text-zinc-900"
+                    className="w-full pl-9 pr-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-indigo-500 font-mono font-bold text-sm text-zinc-900 dark:text-slate-100"
                   />
                 </div>
                 {Number(editNominalInput) > 0 && (
-                  <div className="text-[11px] text-indigo-700 font-medium mt-1">
+                  <div className="text-[11px] text-indigo-700 dark:text-indigo-300 font-medium mt-1">
                     Terbilang: {formatRupiah(Number(editNominalInput))}
                   </div>
                 )}
               </div>
 
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">Tanggal Transaksi</label>
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Tanggal Transaksi</label>
                 <input
                   type="text"
                   value={editTanggalInput}
                   onChange={(e) => setEditTanggalInput(e.target.value)}
                   placeholder="DD/MM/YYYY"
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-indigo-500 text-zinc-800 font-mono"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-indigo-500 text-zinc-800 dark:text-slate-100 font-mono"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">Keterangan / Alasan Nego</label>
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Keterangan / Alasan Nego</label>
                 <input
                   type="text"
                   value={editKeteranganInput}
                   onChange={(e) => setEditKeteranganInput(e.target.value)}
                   placeholder="Cth: Kesepakatan harga nego panen atau diskon potongan"
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-indigo-500 text-zinc-800"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-indigo-500 text-zinc-800 dark:text-slate-100"
                 />
               </div>
 
-              <div className="flex justify-end space-x-2 pt-3 border-t border-zinc-200">
+              <div className="flex justify-end space-x-2 pt-3 border-t border-zinc-200 dark:border-slate-700/80">
                 <button
                   type="button"
                   onClick={() => setEditingEntry(null)}
-                  className="px-4 py-2 text-zinc-600 hover:bg-zinc-100 rounded-lg font-semibold transition-colors cursor-pointer"
+                  className="px-4 py-2 text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded-lg font-semibold transition-colors cursor-pointer"
                 >
                   Batal
                 </button>
@@ -4661,7 +4674,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
       {/* Modal Konfirmasi Kosongkan Saldo Mitra */}
       {confirmResetOpen && statement && (
         <div className="fixed inset-0 z-50 bg-black/60 p-4 flex items-center justify-center">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md border border-zinc-200 overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl w-full max-w-md border border-zinc-200 dark:border-slate-700/80 overflow-hidden">
             <div className="p-4 bg-amber-700 text-white font-bold text-sm flex items-center justify-between">
               <div className="flex items-center space-x-2">
                 <RotateCcw className="w-4 h-4" />
@@ -4676,19 +4689,19 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                 ✕
               </button>
             </div>
-            <div className="p-5 space-y-3.5 text-xs text-zinc-700">
+            <div className="p-5 space-y-3.5 text-xs text-zinc-700 dark:text-slate-200">
               <p className="leading-relaxed">
                 Seluruh nominal bon barang, kasbon uang, piutang, dan titipan panen/dana milik{' '}
-                <strong className="text-zinc-900">{statement.namaMitra}</strong> (
+                <strong className="text-zinc-900 dark:text-slate-100">{statement.namaMitra}</strong> (
                 <span className="font-mono">{statement.kodeMitra}</span>) akan dikosongkan ke{' '}
-                <strong className="font-mono text-zinc-900">Rp 0</strong>. Data profil mitra tetap utuh.
+                <strong className="font-mono text-zinc-900 dark:text-slate-100">Rp 0</strong>. Data profil mitra tetap utuh.
               </p>
-              <div className="flex justify-end space-x-2 pt-2 border-t border-zinc-100">
+              <div className="flex justify-end space-x-2 pt-2 border-t border-zinc-100 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setConfirmResetOpen(false)}
                   disabled={partnerActionBusy}
-                  className="px-4 py-2 text-zinc-600 hover:bg-zinc-100 rounded-lg font-medium cursor-pointer"
+                  className="px-4 py-2 text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded-lg font-medium cursor-pointer"
                 >
                   Batal
                 </button>
@@ -4709,7 +4722,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
       {/* Modal Konfirmasi Hapus Mitra */}
       {confirmDeleteOpen && statement && (
         <div className="fixed inset-0 z-50 bg-black/60 p-4 flex items-center justify-center">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md border border-zinc-200 overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl w-full max-w-md border border-zinc-200 dark:border-slate-700/80 overflow-hidden">
             <div className="p-4 bg-rose-700 text-white font-bold text-sm flex items-center justify-between">
               <div className="flex items-center space-x-2">
                 <Trash2 className="w-4 h-4" />
@@ -4724,18 +4737,18 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                 ✕
               </button>
             </div>
-            <div className="p-5 space-y-3.5 text-xs text-zinc-700">
+            <div className="p-5 space-y-3.5 text-xs text-zinc-700 dark:text-slate-200">
               <p className="leading-relaxed">
                 Yakin ingin menghapus mitra{' '}
-                <strong className="text-zinc-900">{statement.namaMitra}</strong> (
+                <strong className="text-zinc-900 dark:text-slate-100">{statement.namaMitra}</strong> (
                 <span className="font-mono">{statement.kodeMitra}</span>) secara permanen dari sistem?
               </p>
-              <div className="flex justify-end space-x-2 pt-2 border-t border-zinc-100">
+              <div className="flex justify-end space-x-2 pt-2 border-t border-zinc-100 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setConfirmDeleteOpen(false)}
                   disabled={partnerActionBusy}
-                  className="px-4 py-2 text-zinc-600 hover:bg-zinc-100 rounded-lg font-medium cursor-pointer"
+                  className="px-4 py-2 text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded-lg font-medium cursor-pointer"
                 >
                   Batal
                 </button>
@@ -4798,7 +4811,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
 
         return (
           <div className="fixed inset-0 z-50 bg-black/60 p-4 flex items-center justify-center">
-            <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg border border-zinc-200 overflow-hidden">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl w-full max-w-lg border border-zinc-200 dark:border-slate-700/80 overflow-hidden">
               <div className="p-4 bg-emerald-800 text-white font-bold text-sm flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <HandCoins className="w-4 h-4 text-emerald-200" />
@@ -4818,25 +4831,25 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                 </button>
               </div>
 
-              <form onSubmit={handleSubmitQuickPay} className="p-5 space-y-4 text-xs text-zinc-700">
+              <form onSubmit={handleSubmitQuickPay} className="p-5 space-y-4 text-xs text-zinc-700 dark:text-slate-200">
                 {quickPayError && (
-                  <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 flex items-center gap-2 font-semibold">
+                  <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-xl text-rose-800 dark:text-rose-300 flex items-center gap-2 font-semibold">
                     <AlertCircle className="w-4 h-4 shrink-0" />
                     <span>{quickPayError}</span>
                   </div>
                 )}
 
-                <div className="p-3.5 bg-zinc-50 border border-zinc-200 rounded-xl space-y-1.5">
+                <div className="p-3.5 bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 rounded-xl space-y-1.5">
                   <div className="flex justify-between">
-                    <span className="text-zinc-500">Mitra:</span>
-                    <strong className="text-zinc-900">
+                    <span className="text-zinc-500 dark:text-slate-400">Mitra:</span>
+                    <strong className="text-zinc-900 dark:text-slate-100">
                       {statement.namaMitra} ({statement.kodeMitra})
                     </strong>
                   </div>
                   {quickPayModal.noNotaLabel && (
                     <div className="flex justify-between">
-                      <span className="text-zinc-500">Target Nota Prioritas:</span>
-                      <span className="font-mono font-bold text-zinc-900">
+                      <span className="text-zinc-500 dark:text-slate-400">Target Nota Prioritas:</span>
+                      <span className="font-mono font-bold text-zinc-900 dark:text-slate-100">
                         {quickPayModal.noNotaLabel}
                         {quickPayModal.sisaNotaTarget
                           ? ` (Sisa: ${formatRupiah(quickPayModal.sisaNotaTarget)})`
@@ -4845,13 +4858,13 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                     </div>
                   )}
                   <div className="flex justify-between">
-                    <span className="text-zinc-500">Total Sisa Bon Mitra:</span>
-                    <span className="font-mono font-bold text-zinc-900 tabular-nums">
+                    <span className="text-zinc-500 dark:text-slate-400">Total Sisa Bon Mitra:</span>
+                    <span className="font-mono font-bold text-zinc-900 dark:text-slate-100 tabular-nums">
                       {formatRupiah(bonKotor)}
                     </span>
                   </div>
                   {titipAktif > 0 && (
-                    <div className="flex justify-between text-purple-900">
+                    <div className="flex justify-between text-purple-900 dark:text-purple-200">
                       <span>Saldo Titipan / Uang Hasil Bumi:</span>
                       <span className="font-mono font-bold tabular-nums">
                         {formatRupiah(titipAktif)}
@@ -4862,7 +4875,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
 
                 {/* Pilih Metode */}
                 <div>
-                  <label className="block font-semibold text-zinc-800 mb-1.5">
+                  <label className="block font-semibold text-zinc-800 dark:text-slate-100 mb-1.5">
                     Metode Penerimaan Pembayaran <span className="text-rose-500">*</span>
                   </label>
                   <div className="grid grid-cols-3 gap-2">
@@ -4882,7 +4895,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                       className={`py-2 px-2.5 rounded-lg font-bold border text-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                         quickPayMetode === 'TUNAI'
                           ? 'bg-emerald-700 text-white border-emerald-700'
-                          : 'bg-zinc-50 text-zinc-700 border-zinc-300 hover:bg-zinc-100'
+                          : 'bg-zinc-50 dark:bg-slate-800/60 text-zinc-700 dark:text-slate-200 border-zinc-300 dark:border-slate-700 hover:bg-zinc-100 dark:hover:bg-slate-800'
                       }`}
                     >
                       Tunai (KAS01)
@@ -4903,7 +4916,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                       className={`py-2 px-2.5 rounded-lg font-bold border text-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                         quickPayMetode === 'TRANSFER'
                           ? 'bg-emerald-700 text-white border-emerald-700'
-                          : 'bg-zinc-50 text-zinc-700 border-zinc-300 hover:bg-zinc-100'
+                          : 'bg-zinc-50 dark:bg-slate-800/60 text-zinc-700 dark:text-slate-200 border-zinc-300 dark:border-slate-700 hover:bg-zinc-100 dark:hover:bg-slate-800'
                       }`}
                     >
                       Transfer Bank
@@ -4935,7 +4948,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                       className={`py-2 px-2.5 rounded-lg font-bold border text-center flex items-center justify-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                         quickPayMetode === 'SINKRON'
                           ? 'bg-cyan-700 text-white border-cyan-700'
-                          : 'bg-cyan-50 text-cyan-900 border-cyan-300 hover:bg-cyan-100'
+                          : 'bg-cyan-50 dark:bg-cyan-950/40 text-cyan-900 dark:text-cyan-200 border-cyan-300 dark:border-cyan-700/80 hover:bg-cyan-100 dark:hover:bg-cyan-900/60'
                       }`}
                     >
                       <RefreshCw className="w-3 h-3 shrink-0" />
@@ -4944,7 +4957,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                   </div>
 
                   {quickPayMetode === 'SINKRON' && (
-                    <div className="mt-2.5 p-3 rounded-xl bg-cyan-50 border border-cyan-200 space-y-2 text-[11px] text-cyan-950">
+                    <div className="mt-2.5 p-3 rounded-xl bg-cyan-50 dark:bg-cyan-950/40 border border-cyan-200 dark:border-cyan-800/70 space-y-2 text-[11px] text-cyan-950 dark:text-cyan-200">
                       {hasTitipForSinkron && (
                         <div className="grid grid-cols-2 gap-1.5">
                           <button
@@ -4968,7 +4981,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                             className={`px-2 py-1.5 rounded-lg border font-bold text-left cursor-pointer ${
                               effectiveSinkronMode === 'POTONG_TITIPAN'
                                 ? 'bg-cyan-700 text-white border-cyan-800'
-                                : 'bg-white text-cyan-900 border-cyan-200 hover:bg-cyan-100/60'
+                                : 'bg-white dark:bg-slate-900 text-cyan-900 dark:text-cyan-200 border-cyan-200 dark:border-cyan-800/70 hover:bg-cyan-100/60 dark:hover:bg-cyan-900/60'
                             }`}
                           >
                             Potong Titipan ({formatRupiahSingkat(maksSinkron)})
@@ -4994,7 +5007,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                             className={`px-2 py-1.5 rounded-lg border font-bold text-left cursor-pointer ${
                               effectiveSinkronMode === 'KOREKSI_LUNAS'
                                 ? 'bg-cyan-700 text-white border-cyan-800'
-                                : 'bg-white text-cyan-900 border-cyan-200 hover:bg-cyan-100/60'
+                                : 'bg-white dark:bg-slate-900 text-cyan-900 dark:text-cyan-200 border-cyan-200 dark:border-cyan-800/70 hover:bg-cyan-100/60 dark:hover:bg-cyan-900/60'
                             }`}
                           >
                             Koreksi Lunas (Tanpa Potong Titipan)
@@ -5018,13 +5031,13 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
 
                 {quickPayMetode === 'TRANSFER' && (
                   <div>
-                    <label className="block font-semibold text-zinc-800 mb-1">
+                    <label className="block font-semibold text-zinc-800 dark:text-slate-100 mb-1">
                       Rekening Bank Tujuan <span className="text-rose-500">*</span>
                     </label>
                     <select
                       value={quickPayRekening}
                       onChange={(e) => setQuickPayRekening(e.target.value)}
-                      className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-medium bg-white"
+                      className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-medium bg-white dark:bg-slate-900"
                     >
                       {availableBanks.map((b) => (
                         <option key={b.kode} value={b.kode}>
@@ -5036,7 +5049,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                 )}
 
                 <div>
-                  <label className="block font-semibold text-zinc-800 mb-1">
+                  <label className="block font-semibold text-zinc-800 dark:text-slate-100 mb-1">
                     Nominal Pembayaran (Rp) <span className="text-rose-500">*</span>
                   </label>
                   <div className="flex items-center gap-2">
@@ -5048,20 +5061,20 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                       required
                       value={quickPayNominalInput}
                       onChange={(e) => setQuickPayNominalInput(e.target.value)}
-                      className="flex-1 px-3 py-2 border border-zinc-300 rounded-lg font-mono font-bold text-sm text-zinc-900 focus:ring-1 focus:ring-emerald-600"
+                      className="flex-1 px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono font-bold text-sm text-zinc-900 dark:text-slate-100 focus:ring-1 focus:ring-emerald-600"
                     />
                     {targetMaks > 0 && (
                       <button
                         type="button"
                         onClick={() => setQuickPayNominalInput(String(targetMaks))}
-                        className="px-3 py-2 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold cursor-pointer shrink-0"
+                        className="px-3 py-2 rounded-lg bg-emerald-100 dark:bg-emerald-900/40 hover:bg-emerald-200 dark:hover:bg-emerald-800/60 text-emerald-900 dark:text-emerald-200 font-bold cursor-pointer shrink-0"
                       >
                         Lunas ({formatRupiahSingkat(targetMaks)})
                       </button>
                     )}
                   </div>
                   {isOver && (
-                    <p className="text-[11px] text-rose-700 font-semibold mt-1">
+                    <p className="text-[11px] text-rose-700 dark:text-rose-300 font-semibold mt-1">
                       Nominal melebihi batas maksimal ({formatRupiah(targetMaks)}).
                     </p>
                   )}
@@ -5069,22 +5082,22 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
 
                 {/* Live Preview Pengurangan Otomatis Nominal Tidak Bisa Kembali */}
                 {nomKunciAwal > 0 && (
-                  <div className="p-3.5 rounded-xl bg-rose-50/75 border border-rose-200 space-y-1 font-mono text-[11px] tabular-nums">
-                    <div className="font-sans font-bold text-rose-950 flex items-center gap-1.5 pb-1">
-                      <Lock className="w-3.5 h-3.5 text-rose-700" />
+                  <div className="p-3.5 rounded-xl bg-rose-50/75 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 space-y-1 font-mono text-[11px] tabular-nums">
+                    <div className="font-sans font-bold text-rose-950 dark:text-rose-200 flex items-center gap-1.5 pb-1">
+                      <Lock className="w-3.5 h-3.5 text-rose-700 dark:text-rose-300" />
                       <span>Otomatis Mengurangi Nominal Uang Tidak Bisa Kembali:</span>
                     </div>
-                    <div className="flex justify-between text-zinc-600">
+                    <div className="flex justify-between text-zinc-600 dark:text-slate-300">
                       <span className="font-sans">Nominal Nota Kunci Saat Ini:</span>
-                      <span className="font-bold text-rose-800">{formatRupiah(nomKunciAwal)}</span>
+                      <span className="font-bold text-rose-800 dark:text-rose-300">{formatRupiah(nomKunciAwal)}</span>
                     </div>
-                    <div className="flex justify-between text-emerald-700">
+                    <div className="flex justify-between text-emerald-700 dark:text-emerald-300">
                       <span className="font-sans">Berkurang Otomatis dari Pembayaran Ini:</span>
                       <span className="font-bold">- {formatRupiah(estPengurangKunci)}</span>
                     </div>
-                    <div className="flex justify-between pt-1.5 border-t border-rose-200 text-zinc-900">
+                    <div className="flex justify-between pt-1.5 border-t border-rose-200 dark:border-rose-800/70 text-zinc-900 dark:text-slate-100">
                       <span className="font-sans font-bold">Sisa Nominal Tidak Bisa Kembali:</span>
-                      <span className={`font-extrabold ${estSisaKunci === 0 ? 'text-emerald-700' : 'text-rose-800'}`}>
+                      <span className={`font-extrabold ${estSisaKunci === 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-800 dark:text-rose-300'}`}>
                         {formatRupiah(estSisaKunci)}
                         {estSisaKunci === 0 ? ' (Lunas & Pulih)' : ''}
                       </span>
@@ -5093,7 +5106,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                 )}
 
                 <div>
-                  <label className="block font-semibold text-zinc-800 mb-1">
+                  <label className="block font-semibold text-zinc-800 dark:text-slate-100 mb-1">
                     Keterangan Pembayaran
                   </label>
                   <input
@@ -5101,16 +5114,16 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                     value={quickPayKeterangan}
                     onChange={(e) => setQuickPayKeterangan(e.target.value)}
                     placeholder="Contoh: Cicilan pembayaran nota kunci"
-                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-zinc-800"
+                    className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-zinc-800 dark:text-slate-100"
                   />
                 </div>
 
-                <div className="flex justify-end gap-2 pt-2 border-t border-zinc-100">
+                <div className="flex justify-end gap-2 pt-2 border-t border-zinc-100 dark:border-slate-800">
                   <button
                     type="button"
                     onClick={() => setQuickPayModal(null)}
                     disabled={quickPayBusy}
-                    className="px-4 py-2 text-zinc-600 hover:bg-zinc-100 rounded-lg font-semibold cursor-pointer"
+                    className="px-4 py-2 text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded-lg font-semibold cursor-pointer"
                   >
                     Batal
                   </button>
@@ -5177,7 +5190,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
       />
       {deleteTxTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full overflow-hidden border border-zinc-200 shadow-2xl text-xs">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full overflow-hidden border border-zinc-200 dark:border-slate-700/80 shadow-2xl text-xs">
             <div className="p-4 bg-rose-900 text-white flex items-center justify-between">
               <div className="flex items-center gap-2 font-bold text-sm">
                 <Trash2 className="w-4 h-4 text-rose-200" />
@@ -5192,41 +5205,41 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="p-5 space-y-3.5 text-zinc-700">
+            <div className="p-5 space-y-3.5 text-zinc-700 dark:text-slate-200">
               <p className="leading-relaxed">
                 Anda akan menghapus transaksi berikut dari Rekening Koran{' '}
-                <strong className="text-zinc-950">{statement?.namaMitra}</strong>:
+                <strong className="text-zinc-950 dark:text-slate-50">{statement?.namaMitra}</strong>:
               </p>
-              <div className="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200 space-y-1.5">
-                <div className="flex items-center justify-between text-[11px] text-zinc-500">
-                  <span className="font-mono font-bold text-zinc-900">{deleteTxTarget.idTransaksi}</span>
+              <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-slate-400">
+                  <span className="font-mono font-bold text-zinc-900 dark:text-slate-100">{deleteTxTarget.idTransaksi}</span>
                   <span className="font-mono tabular-nums">{deleteTxTarget.tanggal}</span>
                 </div>
-                <div className="font-bold text-zinc-900 text-xs">{deleteTxTarget.uraian}</div>
+                <div className="font-bold text-zinc-900 dark:text-slate-100 text-xs">{deleteTxTarget.uraian}</div>
                 {deleteTxTarget.keterangan && (
-                  <div className="text-[11px] text-zinc-600">{deleteTxTarget.keterangan}</div>
+                  <div className="text-[11px] text-zinc-600 dark:text-slate-300">{deleteTxTarget.keterangan}</div>
                 )}
-                <div className="pt-1.5 border-t border-zinc-200 flex items-center justify-between">
-                  <span className="text-zinc-500">Nominal Tercatat:</span>
-                  <span className="font-mono tabular-nums font-extrabold text-rose-800 text-sm">
+                <div className="pt-1.5 border-t border-zinc-200 dark:border-slate-700/80 flex items-center justify-between">
+                  <span className="text-zinc-500 dark:text-slate-400">Nominal Tercatat:</span>
+                  <span className="font-mono tabular-nums font-extrabold text-rose-800 dark:text-rose-300 text-sm">
                     {formatRupiah(deleteTxTarget.nominal)}
                   </span>
                 </div>
               </div>
-              <p className="text-[11px] text-zinc-600 leading-relaxed">
+              <p className="text-[11px] text-zinc-600 dark:text-slate-300 leading-relaxed">
                 Saldo piutang/titipan mitra, saldo kas/bank PT, dan stok gudang terkait akan dikembalikan secara otomatis agar pembukuan tetap akurat.
               </p>
               {deleteTxError && (
-                <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-semibold text-[11px]">
+                <div className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-300 font-semibold text-[11px]">
                   {deleteTxError}
                 </div>
               )}
-              <div className="flex justify-end gap-2 pt-2 border-t border-zinc-100">
+              <div className="flex justify-end gap-2 pt-2 border-t border-zinc-100 dark:border-slate-800">
                 <button
                   type="button"
                   disabled={deletingTx}
                   onClick={() => setDeleteTxTarget(null)}
-                  className="px-4 py-2 rounded-lg text-zinc-700 hover:bg-zinc-100 font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-lg text-zinc-700 dark:text-slate-200 hover:bg-zinc-100 dark:hover:bg-slate-800 font-semibold cursor-pointer"
                 >
                   Batal
                 </button>
@@ -5276,7 +5289,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
       {/* Modal Ganti / Upload Capture Nota Lalu per Mitra */}
       {replaceFotoTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-3 sm:p-4">
-          <div className="bg-white rounded-2xl max-w-xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-zinc-200 shadow-2xl text-xs animate-in fade-in">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-zinc-200 dark:border-slate-700/80 shadow-2xl text-xs animate-in fade-in">
             <div className="p-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2 font-bold text-sm">
                 <Camera className="w-4 h-4 text-amber-400" />
@@ -5292,48 +5305,48 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
               </button>
             </div>
 
-            <div className="p-5 space-y-4 overflow-y-auto text-zinc-700">
+            <div className="p-5 space-y-4 overflow-y-auto text-zinc-700 dark:text-slate-200">
               {/* Info identitas mitra & transaksi agar tidak tertukar lagi */}
-              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">
+              <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-800">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-300">
                     Pastikan Capture Sesuai Dengan Nama Mitra:
                   </span>
-                  <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-amber-300 text-amber-950">
+                  <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700/80 text-amber-950 dark:text-amber-200">
                     {replaceFotoTarget.tanggal}
                   </span>
                 </div>
-                <div className="text-sm font-black text-zinc-950 uppercase">
+                <div className="text-sm font-black text-zinc-950 dark:text-slate-50 uppercase">
                   {statement?.namaMitra} ({statement?.kodeMitra})
                 </div>
-                <div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-amber-200/80 text-[11px]">
+                <div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-amber-200/80 dark:border-amber-800/70 text-[11px]">
                   <div>
-                    <span className="text-zinc-500">No. Bukti / Nota: </span>
-                    <span className="font-mono font-bold text-zinc-900">
+                    <span className="text-zinc-500 dark:text-slate-400">No. Bukti / Nota: </span>
+                    <span className="font-mono font-bold text-zinc-900 dark:text-slate-100">
                       {replaceFotoTarget.noNota || replaceFotoTarget.idTransaksi}
                     </span>
                   </div>
                   <div className="text-right">
-                    <span className="text-zinc-500">Nominal: </span>
-                    <span className="font-mono font-extrabold text-rose-800">
+                    <span className="text-zinc-500 dark:text-slate-400">Nominal: </span>
+                    <span className="font-mono font-extrabold text-rose-800 dark:text-rose-300">
                       {formatRupiah(replaceFotoTarget.nominal)}
                     </span>
                   </div>
                 </div>
                 {replaceFotoTarget.keterangan && (
-                  <div className="text-[11px] text-zinc-600 italic truncate">
+                  <div className="text-[11px] text-zinc-600 dark:text-slate-300 italic truncate">
                     Ket: {replaceFotoTarget.keterangan}
                   </div>
                 )}
               </div>
 
-              <div className="text-[11px] text-zinc-600 bg-zinc-50 border border-zinc-200 rounded-lg p-2.5 leading-relaxed">
+              <div className="text-[11px] text-zinc-600 dark:text-slate-300 bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 rounded-lg p-2.5 leading-relaxed">
                 Gunakan tombol <strong>×</strong> di pojok foto lama untuk menghapus capture yang salah, lalu unggah foto baru lewat <strong>Kamera HP / Galeri</strong>. Perubahan hanya mengganti gambar capture — <strong>nominal, tanggal, dan saldo mitra tetap utuh</strong>.
               </div>
 
               {replaceFotoError && (
-                <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-semibold text-[11px] flex items-center gap-1.5">
-                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                <div className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-300 font-semibold text-[11px] flex items-center gap-1.5">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
                   <span>{replaceFotoError}</span>
                 </div>
               )}
@@ -5347,13 +5360,13 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
               />
             </div>
 
-            <div className="p-4 bg-zinc-50 border-t border-zinc-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <div className="p-4 bg-zinc-50 dark:bg-slate-800/60 border-t border-zinc-200 dark:border-slate-700/80 flex flex-wrap items-center justify-between gap-2 shrink-0">
               {replaceFotoTarget.initialImages.length > 0 ? (
                 <button
                   type="button"
                   disabled={savingReplaceFoto}
                   onClick={() => handleSaveReplaceFoto([])}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-800 font-bold text-[11px] disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-rose-300 dark:border-rose-700/80 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-800 dark:text-rose-300 font-bold text-[11px] disabled:opacity-50 cursor-pointer"
                   title="Kosongkan foto capture yang salah tanpa mengganti dulu"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -5368,7 +5381,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                   type="button"
                   disabled={savingReplaceFoto}
                   onClick={() => setReplaceFotoTarget(null)}
-                  className="px-4 py-2 rounded-lg text-zinc-700 hover:bg-zinc-200 font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-lg text-zinc-700 dark:text-slate-200 hover:bg-zinc-200 dark:hover:bg-slate-700 font-semibold cursor-pointer"
                 >
                   Batal
                 </button>

@@ -98,7 +98,7 @@ export const KaryawanAvatar: React.FC<KaryawanAvatarProps> = ({
   const fallbackClass =
     theme === 'dark'
       ? 'bg-amber-950 text-amber-300 border-amber-800'
-      : 'bg-emerald-50 text-emerald-800 border-emerald-200';
+      : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70';
 
   if (fotoUrl) {
     return (
@@ -106,7 +106,7 @@ export const KaryawanAvatar: React.FC<KaryawanAvatarProps> = ({
         type="button"
         onClick={onClick}
         title={title || `Foto ${nama}`}
-        className={`${sizeClass} rounded-xl overflow-hidden border border-slate-200 shrink-0 relative group ${
+        className={`${sizeClass} rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700/80 shrink-0 relative group ${
           onClick ? 'cursor-pointer' : 'cursor-default'
         }`}
       >
@@ -147,7 +147,7 @@ export const ModalPreviewFotoKaryawan: React.FC<{
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200"
+        className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-700/80"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
@@ -328,7 +328,7 @@ export const ModalProfilKaryawan: React.FC<ModalProfilKaryawanProps> = ({
   return (
     <>
       <div className="fixed inset-0 z-[60] bg-black/70 p-3 sm:p-4 overflow-y-auto flex items-start sm:items-center justify-center">
-        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl my-auto max-h-[92vh] flex flex-col border border-slate-200 text-slate-900">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-2xl my-auto max-h-[92vh] flex flex-col border border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-slate-100">
           {/* Header */}
           <div className="px-5 py-4 bg-slate-900 text-white rounded-t-2xl flex items-center justify-between shrink-0">
             <div className="flex items-center gap-3 min-w-0">
@@ -356,21 +356,21 @@ export const ModalProfilKaryawan: React.FC<ModalProfilKaryawanProps> = ({
           {/* Body */}
           <form onSubmit={handleSubmit} className="p-5 space-y-5 overflow-y-auto flex-1 text-xs">
             {errorMsg && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-300 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                 <span>{errorMsg}</span>
               </div>
             )}
 
             {successMsg && (
-              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <span>{successMsg}</span>
               </div>
             )}
 
             {/* Section 1: Foto Profil Karyawan + Identitas Utama */}
-            <div className="flex flex-col sm:flex-row items-start gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div className="flex flex-col sm:flex-row items-start gap-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80">
               <div className="flex flex-col items-center gap-2 shrink-0">
                 <KaryawanAvatar
                   nama={nama || karyawan.nama}
@@ -400,7 +400,7 @@ export const ModalProfilKaryawan: React.FC<ModalProfilKaryawanProps> = ({
                     <button
                       type="button"
                       onClick={() => setFotoUrl('')}
-                      className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 cursor-pointer"
+                      className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/70 cursor-pointer"
                       title="Hapus foto karyawan"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -411,7 +411,7 @@ export const ModalProfilKaryawan: React.FC<ModalProfilKaryawanProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1 w-full">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                     Nama Lengkap Karyawan <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -419,21 +419,21 @@ export const ModalProfilKaryawan: React.FC<ModalProfilKaryawanProps> = ({
                     required
                     value={nama}
                     onChange={(e) => setNama(e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Kode / NIK Karyawan</label>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Kode / NIK Karyawan</label>
                   <input
                     type="text"
                     required
                     value={nik}
                     onChange={(e) => setNik(e.target.value.toUpperCase())}
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg font-mono uppercase text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg font-mono uppercase text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                     Jabatan / Posisi Saat Ini <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -442,15 +442,15 @@ export const ModalProfilKaryawan: React.FC<ModalProfilKaryawanProps> = ({
                     value={jabatan}
                     onChange={(e) => setJabatan(e.target.value)}
                     placeholder="Contoh: Kepala Gudang, Admin CV, Staff PT..."
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Status Karyawan</label>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Status Karyawan</label>
                   <select
                     value={status}
                     onChange={(e) => setStatus(e.target.value as StatusAktif)}
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   >
                     <option value="AKTIF">AKTIF</option>
                     <option value="NONAKTIF">NONAKTIF</option>
@@ -460,14 +460,14 @@ export const ModalProfilKaryawan: React.FC<ModalProfilKaryawanProps> = ({
             </div>
 
             {/* Section 2: Upgrade / Penempatan Unit Divisi Aktif */}
-            <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/40 space-y-3">
+            <div className="p-4 rounded-xl border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/40 dark:bg-emerald-950/40 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                <div className="flex items-center gap-2 font-bold text-slate-900 text-xs">
-                  <Building2 className="w-4 h-4 text-emerald-700" />
+                <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-slate-100 text-xs">
+                  <Building2 className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
                   <span>Penempatan &amp; Upgrade Unit Divisi Karyawan</span>
                 </div>
-                <span className="text-[11px] text-slate-600">
-                  Divisi terdaftar sebelumnya: <strong className="text-slate-900">{divisiAsal}</strong>
+                <span className="text-[11px] text-slate-600 dark:text-slate-300">
+                  Divisi terdaftar sebelumnya: <strong className="text-slate-900 dark:text-slate-100">{divisiAsal}</strong>
                 </span>
               </div>
 
@@ -482,7 +482,7 @@ export const ModalProfilKaryawan: React.FC<ModalProfilKaryawanProps> = ({
                       className={`px-3 py-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
                         isSelected
                           ? 'bg-emerald-700 border-emerald-700 text-white font-bold shadow-2xs'
-                          : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 font-medium'
+                          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/80 font-medium'
                       }`}
                     >
                       <div className="truncate">{d}</div>
@@ -501,17 +501,17 @@ export const ModalProfilKaryawan: React.FC<ModalProfilKaryawanProps> = ({
               </div>
 
               {(isUpgradingDivisi || isChangingJabatan) && (
-                <div className="p-3 rounded-xl bg-white border border-emerald-300 space-y-2.5">
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-emerald-900">
+                <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700/80 space-y-2.5">
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-emerald-900 dark:text-emerald-200">
                     <span>Perubahan Terdeteksi:</span>
-                    <span className="text-slate-700">{divisiAsal}</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-emerald-600" />
-                    <span className="text-emerald-700">{divisi}</span>
+                    <span className="text-slate-700 dark:text-slate-200">{divisiAsal}</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                    <span className="text-emerald-700 dark:text-emerald-300">{divisi}</span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block font-semibold text-slate-700 mb-1">
+                      <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                         Mulai Berlaku Bulan / Periode
                       </label>
                       <input
@@ -519,11 +519,11 @@ export const ModalProfilKaryawan: React.FC<ModalProfilKaryawanProps> = ({
                         value={periodeBulanMutasi}
                         onChange={(e) => setPeriodeBulanMutasi(e.target.value)}
                         placeholder="Contoh: November 2026"
-                        className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-slate-900"
+                        className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-slate-700 mb-1">
+                      <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                         Catatan Upgrade / Mutasi Divisi
                       </label>
                       <input
@@ -531,7 +531,7 @@ export const ModalProfilKaryawan: React.FC<ModalProfilKaryawanProps> = ({
                         value={catatanMutasiDivisi}
                         onChange={(e) => setCatatanMutasiDivisi(e.target.value)}
                         placeholder={`Contoh: Upgrade dari ${divisiAsal} ke ${divisi}`}
-                        className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-slate-900"
+                        className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
                       />
                     </div>
                   </div>
@@ -542,69 +542,69 @@ export const ModalProfilKaryawan: React.FC<ModalProfilKaryawanProps> = ({
             {/* Section 3: Kontak & Alamat */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">No. HP / WhatsApp</label>
+                <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">No. HP / WhatsApp</label>
                 <input
                   type="text"
                   value={telepon}
                   onChange={(e) => setTelepon(e.target.value)}
                   placeholder="0812xxxxxxxx"
-                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg font-mono text-slate-800"
+                  className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg font-mono text-slate-800 dark:text-slate-100"
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Alamat Domisili</label>
+                <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Alamat Domisili</label>
                 <input
                   type="text"
                   value={alamat}
                   onChange={(e) => setAlamat(e.target.value)}
                   placeholder="Desa, Kecamatan, Kabupaten..."
-                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-800"
+                  className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="block font-semibold text-slate-700 mb-1">Catatan Profil Karyawan</label>
+                <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Catatan Profil Karyawan</label>
                 <input
                   type="text"
                   value={catatan}
                   onChange={(e) => setCatatan(e.target.value)}
                   placeholder="Keahlian khusus, nomor rekening pribadi karyawan, atau keterangan tambahan..."
-                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-800"
+                  className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100"
                 />
               </div>
             </div>
 
             {/* Section 4: Riwayat Penempatan & Upgrade Divisi Lintas Bulan */}
             <div className="space-y-2">
-              <div className="flex items-center gap-1.5 font-bold text-slate-800">
-                <History className="w-3.5 h-3.5 text-slate-500" />
+              <div className="flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-100">
+                <History className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                 <span>Riwayat Penempatan &amp; Upgrade Divisi ({riwayatList.length})</span>
               </div>
               {riwayatList.length === 0 ? (
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-500 text-[11px]">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 text-slate-500 dark:text-slate-400 text-[11px]">
                   Belum ada riwayat perpindahan/upgrade divisi tercatat. Saat Anda memindahkan divisi (misal dari Gudang Wijaya Agro ke CV Wijaya Agro atau PT Wijaya Agro Perkasa), jejak bulannya otomatis tersimpan di sini.
                 </div>
               ) : (
-                <div className="bg-slate-50 border border-slate-200 rounded-xl divide-y divide-slate-200 max-h-40 overflow-y-auto">
+                <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl divide-y divide-slate-200 dark:divide-slate-700/80 max-h-40 overflow-y-auto">
                   {[...riwayatList].reverse().map((rw) => (
                     <div key={rw.id} className="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                       <div>
-                        <div className="font-semibold text-slate-900 flex flex-wrap items-center gap-1.5">
+                        <div className="font-semibold text-slate-900 dark:text-slate-100 flex flex-wrap items-center gap-1.5">
                           {rw.divisiSebelumnya && rw.divisiSebelumnya !== rw.divisiBaru ? (
                             <>
-                              <span className="text-slate-600">{rw.divisiSebelumnya}</span>
-                              <ArrowRight className="w-3 h-3 text-emerald-600" />
-                              <span className="text-emerald-800">{rw.divisiBaru}</span>
+                              <span className="text-slate-600 dark:text-slate-300">{rw.divisiSebelumnya}</span>
+                              <ArrowRight className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                              <span className="text-emerald-800 dark:text-emerald-300">{rw.divisiBaru}</span>
                             </>
                           ) : (
-                            <span className="text-slate-900">{rw.divisiBaru}</span>
+                            <span className="text-slate-900 dark:text-slate-100">{rw.divisiBaru}</span>
                           )}
                           {rw.jabatanBaru && (
-                            <span className="text-slate-500 font-normal">· {rw.jabatanBaru}</span>
+                            <span className="text-slate-500 dark:text-slate-400 font-normal">· {rw.jabatanBaru}</span>
                           )}
                         </div>
-                        {rw.catatan && <div className="text-[11px] text-slate-500">{rw.catatan}</div>}
+                        {rw.catatan && <div className="text-[11px] text-slate-500 dark:text-slate-400">{rw.catatan}</div>}
                       </div>
-                      <div className="text-[11px] font-mono text-slate-500 shrink-0">
+                      <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 shrink-0">
                         {rw.periodeBulan ? `${rw.periodeBulan} · ` : ''}
                         {rw.tanggal}
                       </div>
@@ -615,11 +615,11 @@ export const ModalProfilKaryawan: React.FC<ModalProfilKaryawanProps> = ({
             </div>
 
             {/* Footer */}
-            <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+            <div className="pt-3 border-t border-slate-200 dark:border-slate-700/80 flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold cursor-pointer"
               >
                 Batal
               </button>

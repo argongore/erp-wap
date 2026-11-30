@@ -492,8 +492,6 @@ export function exportHistoryGajiKaryawanToXlsx(
     ['Total Upah Pokok Tercatat (Rp)', data.totalUpahPokok, '', 'Total Lembur & Makan (Rp)', data.totalLemburMakan],
     ['Total Hak Upah Tercatat (Rp)', data.totalUpahTercatat],
     ['Upah Belum Dicairkan / BON (Rp)', data.totalUpahBelumCair, '', 'Upah Sudah Dicairkan / LUNAS (Rp)', data.totalUpahSudahCair],
-    ['Jumlah Slip Gaji Cair', data.slips.length, '', 'Total Gaji Kotor di Slip (Rp)', data.totalSlipGajiKotor],
-    ['Total Potongan Bon di Slip (Rp)', data.totalSlipPotongBon, '', 'Total Gaji Bersih Dibayar (Rp)', data.totalSlipBersihDibayar],
     [],
     ['POSISI NERACA KESELURUHAN SAAT INI (REALTIME)'],
     ['Hak Upah Belum Cair Keseluruhan (Rp)', kry.totalUpahBelumDibayar || 0],
@@ -604,96 +602,7 @@ export function exportHistoryGajiKaryawanToXlsx(
   });
   XLSX.utils.book_append_sheet(wb, ws2, 'Detail Input Kerja');
 
-  // Sheet 3: Riwayat Slip Gaji Cair
-  const slipHeaders = [
-    'No.',
-    'No. Slip Gaji',
-    'Tanggal Cair',
-    'Jam',
-    'Periode',
-    'Divisi Pembayar',
-    'Tipe Gaji',
-    'Jml Hari Kerja',
-    'Upah Pokok (Rp)',
-    'Tunjangan (Rp)',
-    'Bonus / Lembur (Rp)',
-    'Total Gaji Kotor (Rp)',
-    'Kasbon Awal (Rp)',
-    'Potongan Bon (Rp)',
-    '% Potong',
-    'Gaji Bersih Dibayar (Rp)',
-    'Sisa Bon Akhir (Rp)',
-    'Rekening Sumber',
-    'Metode Bayar',
-    'Keterangan',
-  ];
-
-  const slipBody: (string | number)[][] = data.slips.map((g, idx) => [
-    idx + 1,
-    g.slipNomor,
-    g.tanggal,
-    g.jam || '-',
-    g.periodeBulan || '-',
-    g.divisi || '-',
-    g.tipeGaji || 'HARIAN',
-    g.jumlahHariKerja ?? (g.daftarUpahHarianIds?.length || 0),
-    g.gajiPokok || 0,
-    g.tunjangan || 0,
-    g.bonus || 0,
-    g.totalGajiKotor || 0,
-    g.totalKasbonAwal || 0,
-    g.potonganKasbon || 0,
-    `${g.persentasePotongKasbon || 0}%`,
-    g.gajiBersihDibayar || 0,
-    g.sisaKasbonAkhir || 0,
-    g.rekeningSumber || '-',
-    g.metodePembayaran || '-',
-    g.keterangan || '-',
-  ]);
-
-  const slipTotalRow: (string | number)[] = [
-    '',
-    '',
-    '',
-    '',
-    '',
-    `TOTAL (${data.slips.length} SLIP GAJI)`,
-    '',
-    '',
-    data.slips.reduce((s, g) => s + Number(g.gajiPokok || 0), 0),
-    data.slips.reduce((s, g) => s + Number(g.tunjangan || 0), 0),
-    data.slips.reduce((s, g) => s + Number(g.bonus || 0), 0),
-    data.totalSlipGajiKotor,
-    '',
-    data.totalSlipPotongBon,
-    '',
-    data.totalSlipBersihDibayar,
-    '',
-    '',
-    '',
-    '',
-  ];
-
-  const ws3 = XLSX.utils.aoa_to_sheet([
-    [`RIWAYAT SLIP PENCAIRAN GAJI — ${kry.nama.toUpperCase()} (${kry.nik})`],
-    [`Cakupan: ${data.scopeLabel}`],
-    [],
-    slipHeaders,
-    ...slipBody,
-    slipTotalRow,
-  ]);
-  ws3['!cols'] = slipHeaders.map((h, colIdx) => {
-    let maxLen = h.length;
-    for (const row of [slipHeaders, ...slipBody, slipTotalRow]) {
-      const cell = row[colIdx];
-      const len = cell === null || cell === undefined ? 0 : String(cell).length;
-      if (len > maxLen) maxLen = len;
-    }
-    return { wch: Math.min(Math.max(maxLen + 3, 10), 42) };
-  });
-  XLSX.utils.book_append_sheet(wb, ws3, 'Riwayat Slip Gaji');
-
-  // Sheet 4: Rincian Uang Titip, Kasbon & Pembayaran Bon
+  // Sheet 3: Rincian Uang Titip, Kasbon & Pembayaran Bon (Tanpa history slip bulan sebelumnya)
   const bonRows: (string | number)[][] = [
     [`RINCIAN UANG TITIP, KASBON & PELUNASAN BON — ${kry.nama.toUpperCase()} (${kry.nik})`],
     [`Cakupan: ${data.scopeLabel}`],
@@ -897,7 +806,7 @@ export async function exportHistoryGajiKaryawanToPdf(
   doc.setFontSize(7.2);
   doc.setTextColor(71, 85, 105);
   doc.text(
-    `Dicetak: ${tglCetak} (${jamCetak} WIB) · ${data.totalCatatanKerja} Inputan Kerja · ${data.slips.length} Slip Cair`,
+    `Dicetak: ${tglCetak} (${jamCetak} WIB) · ${data.totalCatatanKerja} Inputan Kerja`,
     pageWidth - marginX,
     21.6,
     { align: 'right' }
@@ -956,10 +865,9 @@ export async function exportHistoryGajiKaryawanToPdf(
     { align: 'right' }
   );
 
-  // 3. Summary KPI Cards (4 cards or 5 cards when employee has Uang Titip / Hutang-Piutang)
+  // 3. Summary KPI Cards (4 kartu: Upah Tercatat, Belum Cair, Sisa Uang Titip, dan Sisa Piutang / Bon)
   const cardY = 43.2;
   const cardGap = 2.6;
-  const showTitipCard = data.hasPiutangHutangOrTitip;
   const cards = [
     {
       label: 'TOTAL UPAH TERCATAT (INPUTAN)',
@@ -978,29 +886,17 @@ export async function exportHistoryGajiKaryawanToPdf(
       color: [146, 64, 14] as [number, number, number],
     },
     {
-      label: 'TOTAL GAJI CAIR BERSIH (SLIP)',
-      val: formatRupiah(data.totalSlipBersihDibayar),
-      sub: `${data.slips.length} Slip · Potong Bon ${formatRupiah(data.totalSlipPotongBon)}`,
-      bg: [239, 246, 255] as [number, number, number],
-      border: [37, 99, 235] as [number, number, number],
-      color: [30, 64, 175] as [number, number, number],
+      label: 'SALDO UANG TITIP (TITIPAN)',
+      val: formatRupiah(data.ringkasanUangTitip.saldoTitipAktif),
+      sub: `Masuk: ${formatRupiah(data.ringkasanUangTitip.totalTitipMasuk)} · Ambil: ${formatRupiah(
+        data.ringkasanUangTitip.totalTitipDicairkan
+      )}`,
+      bg: [245, 243, 255] as [number, number, number],
+      border: [124, 58, 237] as [number, number, number],
+      color: [91, 33, 182] as [number, number, number],
     },
-    ...(showTitipCard
-      ? [
-          {
-            label: 'SISA UANG TITIP (HUTANG PT)',
-            val: formatRupiah(data.ringkasanUangTitip.saldoTitipAktif),
-            sub: `Masuk: ${formatRupiah(data.ringkasanUangTitip.totalTitipMasuk)} · Ambil: ${formatRupiah(
-              data.ringkasanUangTitip.totalTitipDicairkan
-            )}`,
-            bg: [245, 243, 255] as [number, number, number],
-            border: [124, 58, 237] as [number, number, number],
-            color: [91, 33, 182] as [number, number, number],
-          },
-        ]
-      : []),
     {
-      label: 'SISA BON / PIUTANG AKTIF',
+      label: 'SISA PIUTANG / BON AKTIF',
       val: formatRupiah(kry.totalBonKaryawan || 0),
       sub: `Uang: ${formatRupiah(kry.totalKasbonUang || 0)} · Brg: ${formatRupiah(kry.totalKasbonBarang || 0)}`,
       bg: [255, 241, 242] as [number, number, number],
@@ -1157,8 +1053,8 @@ export async function exportHistoryGajiKaryawanToPdf(
 
   cursorY = ((doc as any).lastAutoTable?.finalY || cursorY) + 7;
 
-  // 5. Section II: Riwayat Slip Pencairan Gaji
-  if (cursorY + 26 > pageHeight - 16) {
+  // 5. Section II: Ringkasan Posisi Uang Titipan & Piutang / Bon Karyawan (Menggantikan riwayat slip bulan sebelumnya)
+  if (cursorY + 34 > pageHeight - 16) {
     doc.addPage();
     cursorY = 14;
   }
@@ -1166,151 +1062,100 @@ export async function exportHistoryGajiKaryawanToPdf(
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
   doc.setTextColor(15, 23, 42);
-  doc.text(`II. RIWAYAT SLIP PENCAIRAN GAJI (${data.slips.length} SLIP)`, marginX, cursorY);
-  cursorY += 2.2;
+  doc.text('II. POSISI UANG TITIPAN & PIUTANG / BON KARYAWAN', marginX, cursorY);
+  cursorY += 2.4;
 
-  const slipHead = [
-    'NO',
-    'NO. SLIP GAJI',
-    'TGL CAIR',
-    'PERIODE',
-    'DIVISI PEMBAYAR',
-    'GAJI KOTOR',
-    'POTONGAN BON',
-    'BERSIH DIBAYAR',
-    'REKENING & METODE',
-    'KETERANGAN',
-  ];
+  const saldoTitipAktif = data.ringkasanUangTitip.saldoTitipAktif || 0;
+  const totalPiutangAktif = kry.totalBonKaryawan || 0;
+  const saldoBersihTerpadu = data.ringkasanUangTitip.saldoBersihTerpadu || 0;
 
-  const slipBody =
-    data.slips.length === 0
-      ? [
-          [
-            {
-              content: 'Belum ada slip gaji yang dicairkan pada cakupan filter ini.',
-              colSpan: slipHead.length,
-              styles: { halign: 'center' as const, fontStyle: 'italic' as const },
-            },
-          ],
-        ]
-      : data.slips.map((g, idx) => [
-          String(idx + 1),
-          g.slipNomor,
-          `${g.tanggal}\n${g.jam || ''}`.trim(),
-          g.periodeBulan || '-',
-          `${g.divisi}\n[${g.tipeGaji || 'HARIAN'}]`,
-          formatRupiah(g.totalGajiKotor || 0),
-          g.potonganKasbon > 0 ? `-${formatRupiah(g.potonganKasbon)} (${g.persentasePotongKasbon}%)` : 'Rp 0',
-          formatRupiah(g.gajiBersihDibayar || 0),
-          `${g.rekeningSumber} (${g.metodePembayaran})`,
-          g.keterangan || '-',
-        ]);
-
-  const slipFoot = [
-    {
-      content: `TOTAL PENCAIRAN SLIP GAJI (${data.slips.length} SLIP) :`,
-      colSpan: 5,
-      styles: { halign: 'right' as const, fontStyle: 'bold' as const },
-    },
-    {
-      content: formatRupiah(data.totalSlipGajiKotor),
-      styles: { halign: 'right' as const, fontStyle: 'bold' as const },
-    },
-    {
-      content: `-${formatRupiah(data.totalSlipPotongBon)}`,
-      styles: { halign: 'right' as const, fontStyle: 'bold' as const, textColor: [159, 18, 57] as [number, number, number] },
-    },
-    {
-      content: formatRupiah(data.totalSlipBersihDibayar),
-      styles: { halign: 'right' as const, fontStyle: 'bold' as const, textColor: [6, 95, 70] as [number, number, number] },
-    },
-    {
-      content: '',
-      colSpan: 2,
-    },
+  const posisiRows = [
+    [
+      'Uang Titipan Karyawan (Hutang PT ke Karyawan)',
+      formatRupiah(saldoTitipAktif),
+      saldoTitipAktif > 0
+        ? `Total Titip Masuk: ${formatRupiah(data.ringkasanUangTitip.totalTitipMasuk)} · Diambil / Kliring: ${formatRupiah(
+            data.ringkasanUangTitip.totalTitipDicairkan
+          )}`
+        : 'Tidak ada saldo uang titipan aktif (Rp 0)',
+    ],
+    [
+      'Piutang / Kasbon Aktif (Kewajiban Karyawan)',
+      formatRupiah(totalPiutangAktif),
+      totalPiutangAktif > 0
+        ? `Bon Uang Tunai/Transfer: ${formatRupiah(kry.totalKasbonUang || 0)} · Bon Barang Toko: ${formatRupiah(
+            kry.totalKasbonBarang || 0
+          )}`
+        : 'Tidak ada piutang / kasbon aktif (Rp 0)',
+    ],
+    [
+      'Saldo Bersih Terpadu (Upah Belum Cair + Titipan - Piutang)',
+      `${saldoBersihTerpadu < 0 ? '-' : ''}${formatRupiah(Math.abs(saldoBersihTerpadu))}`,
+      `Upah Belum Cair: ${formatRupiah(kry.totalUpahBelumDibayar || 0)} + Titipan: ${formatRupiah(
+        saldoTitipAktif
+      )} - Piutang: ${formatRupiah(totalPiutangAktif)}`,
+    ],
   ];
 
   autoTable(doc, {
     startY: cursorY,
-    head: [slipHead],
-    body: slipBody as any,
-    foot: data.slips.length > 0 ? [slipFoot] : undefined,
+    head: [['KOMPONEN POSISI KARYAWAN', 'NOMINAL SAAT INI', 'RINCIAN / KETERANGAN']],
+    body: posisiRows,
     theme: 'grid',
     styles: {
-      fontSize: 6.5,
-      cellPadding: 1.5,
+      fontSize: 7,
+      cellPadding: 2,
       overflow: 'linebreak',
       lineColor: [203, 213, 225],
-      lineWidth: 0.18,
+      lineWidth: 0.2,
     },
     headStyles: {
       fillColor: [30, 41, 59],
       textColor: [255, 255, 255],
       fontStyle: 'bold',
-      fontSize: 6.2,
-    },
-    alternateRowStyles: { fillColor: [248, 250, 252] },
-    footStyles: {
-      fillColor: [241, 245, 249],
-      textColor: [15, 23, 42],
-      lineColor: [30, 41, 59],
-      lineWidth: 0.25,
-      fontSize: 6.5,
+      fontSize: 6.4,
     },
     columnStyles: {
-      0: { cellWidth: 8, halign: 'center' },
-      1: { cellWidth: 32, font: 'courier', fontStyle: 'bold' },
-      2: { cellWidth: 22, font: 'courier' },
-      3: { cellWidth: 27 },
-      4: { cellWidth: 31 },
-      5: { cellWidth: 25, halign: 'right', font: 'courier' },
-      6: { cellWidth: 28, halign: 'right', font: 'courier', textColor: [159, 18, 57] },
-      7: { cellWidth: 28, halign: 'right', font: 'courier', fontStyle: 'bold', textColor: [6, 95, 70] },
-      8: { cellWidth: 28 },
-      9: { cellWidth: 46 },
+      0: { cellWidth: 96, fontStyle: 'bold', textColor: [15, 23, 42] },
+      1: { cellWidth: 46, halign: 'right', font: 'courier', fontStyle: 'bold', fontSize: 7.6 },
+      2: { cellWidth: 133, textColor: [51, 65, 85] },
+    },
+    didParseCell: (hookData) => {
+      if (hookData.section === 'body' && hookData.column.index === 1) {
+        if (hookData.row.index === 0) {
+          hookData.cell.styles.textColor = saldoTitipAktif > 0 ? [91, 33, 182] : [71, 85, 105];
+          hookData.cell.styles.fillColor = [245, 243, 255];
+        } else if (hookData.row.index === 1) {
+          hookData.cell.styles.textColor = totalPiutangAktif > 0 ? [159, 18, 57] : [71, 85, 105];
+          hookData.cell.styles.fillColor = [255, 241, 242];
+        } else if (hookData.row.index === 2) {
+          hookData.cell.styles.textColor =
+            saldoBersihTerpadu > 0 ? [6, 95, 70] : saldoBersihTerpadu < 0 ? [159, 18, 57] : [15, 23, 42];
+          hookData.cell.styles.fillColor = [241, 245, 249];
+        }
+      }
     },
     margin: { left: marginX, right: marginX, bottom: 16 },
   });
 
-  cursorY = ((doc as any).lastAutoTable?.finalY || cursorY) + 7;
+  cursorY = ((doc as any).lastAutoTable?.finalY || cursorY) + 6;
 
-  // 6. Section III: Detail Uang Titip (Hutang PT / Titipan Sisa Gaji & Pengambilan) when employee has titip, hutang, or piutang
-  if (data.hasPiutangHutangOrTitip) {
-    if (cursorY + 32 > pageHeight - 16) {
+  // Opsional: Tabel mutasi uang titip apabila karyawan memang punya catatan mutasi titipan
+  if (data.uangTitipDisplay.length > 0) {
+    if (cursorY + 26 > pageHeight - 16) {
       doc.addPage();
       cursorY = 14;
     }
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8.5);
+    doc.setFontSize(7.8);
     doc.setTextColor(91, 33, 182);
     doc.text(
-      `III. DETAIL UANG TITIP (HUTANG PT / TITIPAN SISA GAJI) & PENGAMBILAN (${data.uangTitipDisplay.length} MUTASI)`,
+      `RINCIAN MUTASI UANG TITIP (${data.uangTitipDisplay.length} MUTASI)`,
       marginX,
       cursorY
     );
-    cursorY += 2.4;
-
-    // Summary strip for Uang Titip vs Piutang/Bon
-    doc.setFillColor(245, 243, 255);
-    doc.setDrawColor(167, 139, 250);
-    doc.setLineWidth(0.28);
-    doc.roundedRect(marginX, cursorY, contentW, 8.5, 1.1, 1.1, 'FD');
-
-    doc.setFont('courier', 'bold');
-    doc.setFontSize(6.7);
-    doc.setTextColor(76, 29, 149);
-    const titipSummaryLine = [
-      `Titip Masuk: ${formatRupiah(data.ringkasanUangTitip.totalTitipMasuk)}`,
-      `Diambil/Kliring: ${formatRupiah(data.ringkasanUangTitip.totalTitipDicairkan)}`,
-      `Sisa Saldo Titip: ${formatRupiah(data.ringkasanUangTitip.saldoTitipAktif)}`,
-      `Bon/Piutang Aktif: ${formatRupiah(data.ringkasanUangTitip.totalBonAktif)}`,
-      `Net Terpadu (Upah+Titip-Bon): ${
-        data.ringkasanUangTitip.saldoBersihTerpadu < 0 ? '-' : '+'
-      }${formatRupiah(Math.abs(data.ringkasanUangTitip.saldoBersihTerpadu))}`,
-    ].join('  |  ');
-    doc.text(titipSummaryLine, marginX + 2.8, cursorY + 5.4);
-    cursorY += 10.5;
+    cursorY += 2.2;
 
     const titipHead = [
       'NO',
@@ -1324,29 +1169,17 @@ export async function exportHistoryGajiKaryawanToPdf(
       'SALDO TITIP',
     ];
 
-    const titipBody =
-      data.uangTitipDisplay.length === 0
-        ? [
-            [
-              {
-                content:
-                  'Saldo Uang Titip = Rp 0 (Belum ada setoran/titipan sisa gaji, tercatat hutang/piutang kasbon aktif).',
-                colSpan: titipHead.length,
-                styles: { halign: 'center' as const, fontStyle: 'italic' as const },
-              },
-            ],
-          ]
-        : data.uangTitipDisplay.map((t, idx) => [
-            String(idx + 1),
-            `${t.tanggal}\n${t.jam || ''}`.trim(),
-            t.id,
-            t.judul,
-            `${t.keterangan}${t.noReferensi ? ` [Ref: ${t.noReferensi}]` : ''}`,
-            `${t.metode}\n(${t.rekeningKode})`,
-            t.nominalMasuk > 0 ? `+${formatRupiah(t.nominalMasuk)}` : '-',
-            t.nominalKeluar > 0 ? `-${formatRupiah(t.nominalKeluar)}` : '-',
-            formatRupiah(t.saldoTitipSetelah),
-          ]);
+    const titipBody = data.uangTitipDisplay.map((t, idx) => [
+      String(idx + 1),
+      `${t.tanggal}\n${t.jam || ''}`.trim(),
+      t.id,
+      t.judul,
+      `${t.keterangan}${t.noReferensi ? ` [Ref: ${t.noReferensi}]` : ''}`,
+      `${t.metode}\n(${t.rekeningKode})`,
+      t.nominalMasuk > 0 ? `+${formatRupiah(t.nominalMasuk)}` : '-',
+      t.nominalKeluar > 0 ? `-${formatRupiah(t.nominalKeluar)}` : '-',
+      formatRupiah(t.saldoTitipSetelah),
+    ]);
 
     autoTable(doc, {
       startY: cursorY,
@@ -1384,7 +1217,7 @@ export async function exportHistoryGajiKaryawanToPdf(
     cursorY = ((doc as any).lastAutoTable?.finalY || cursorY) + 7;
   }
 
-  // 7. Section IV: Rincian Bon (Barang + Uang) & Pelunasan Bon if any
+  // 6. Section III: Rincian Bon (Barang + Uang) & Pelunasan Bon if any
   const hasAnyBonHistory =
     data.kasbonBarang.length > 0 || data.kasbonUang.length > 0 || data.bayarBon.length > 0;
   if (hasAnyBonHistory) {
@@ -1393,11 +1226,10 @@ export async function exportHistoryGajiKaryawanToPdf(
       cursorY = 14;
     }
 
-    const bonSectionRoman = data.hasPiutangHutangOrTitip ? 'IV' : 'III';
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8.5);
     doc.setTextColor(15, 23, 42);
-    doc.text(`${bonSectionRoman}. RINCIAN KASBON & PEMBAYARAN / POTONGAN BON`, marginX, cursorY);
+    doc.text('III. RINCIAN KASBON & PEMBAYARAN / POTONGAN BON', marginX, cursorY);
     cursorY += 2.2;
 
     const bonHead = ['NO', 'TANGGAL', 'JENIS', 'NO. NOTA / REF', 'URAIAN ITEM / KETERANGAN', 'NOMINAL', 'SISA BON', 'STATUS'];
@@ -1818,13 +1650,11 @@ export async function exportHistoryGajiKaryawanToImage(
   const HEADER_BLOCK_H = 335;
   const TABLE_HEAD_H = 40;
   const TABLE_FOOT_H = 44;
-  const SLIPS_SECTION_H = data.slips.length > 0 ? 78 + data.slips.length * 38 + 44 : 74;
-  const TITIP_SECTION_H = data.hasPiutangHutangOrTitip
-    ? 96 +
-      (preparedTitipCanvasRows.length > 0
-        ? 36 + preparedTitipCanvasRows.reduce((s, r) => s + r.rowHeight, 0) + 24
-        : 58)
-    : 0;
+  const POSISI_SECTION_H = 166;
+  const TITIP_TABLE_SECTION_H =
+    preparedTitipCanvasRows.length > 0
+      ? 36 + 34 + preparedTitipCanvasRows.reduce((s, r) => s + r.rowHeight, 0) + 24
+      : 0;
   const BON_SECTION_H =
     data.kasbonBarang.length + data.kasbonUang.length + data.bayarBon.length > 0 ? 110 : 0;
   const FOOTER_SIGN_H = 148;
@@ -1863,7 +1693,7 @@ export async function exportHistoryGajiKaryawanToImage(
     const rowsH = chunk.reduce((s, r) => s + r.rowHeight, 0);
     const footH = isLastPage ? TABLE_FOOT_H : 0;
     const extraSectionsH = isLastPage
-      ? SLIPS_SECTION_H + TITIP_SECTION_H + BON_SECTION_H + FOOTER_SIGN_H
+      ? POSISI_SECTION_H + TITIP_TABLE_SECTION_H + BON_SECTION_H + FOOTER_SIGN_H
       : 60;
     const totalLogicalH = topH + TABLE_HEAD_H + rowsH + footH + extraSectionsH + 40;
 
@@ -2010,13 +1840,9 @@ export async function exportHistoryGajiKaryawanToImage(
       ctx.fillStyle = '#0f172a';
       ctx.font = `700 11px ${MONO_FONT}`;
       ctx.fillText(
-        data.hasPiutangHutangOrTitip
-          ? `Blm Cair: ${formatRupiah(data.totalUpahBelumCair)} | Titip: ${formatRupiah(
-              data.ringkasanUangTitip.saldoTitipAktif
-            )} | Bon: ${formatRupiah(kry.totalBonKaryawan || 0)}`
-          : `Blm Cair: ${formatRupiah(data.totalUpahBelumCair)} | Bon Aktif: ${formatRupiah(
-              kry.totalBonKaryawan || 0
-            )}`,
+        `Blm Cair: ${formatRupiah(data.totalUpahBelumCair)} | Titipan: ${formatRupiah(
+          data.ringkasanUangTitip.saldoTitipAktif
+        )} | Piutang/Bon: ${formatRupiah(kry.totalBonKaryawan || 0)}`,
         rightX + 16,
         y + 96
       );
@@ -2211,269 +2037,185 @@ export async function exportHistoryGajiKaryawanToImage(
 
       y += TABLE_FOOT_H + 22;
 
-      // Section II: Slip Gaji Cair Summary Table on canvas
+      // Section II: Posisi Uang Titipan & Piutang / Bon Karyawan (Tanpa history slip bulan sebelumnya)
+      const saldoTitipAktif = data.ringkasanUangTitip.saldoTitipAktif || 0;
+      const totalPiutangAktif = kry.totalBonKaryawan || 0;
+      const saldoBersihTerpadu = data.ringkasanUangTitip.saldoBersihTerpadu || 0;
+
       ctx.textBaseline = 'top';
       ctx.textAlign = 'left';
       ctx.fillStyle = '#0f172a';
       ctx.font = `900 13px ${SANS_FONT}`;
-      ctx.fillText(`II. RIWAYAT SLIP PENCAIRAN GAJI (${data.slips.length} SLIP)`, MARGIN_X, y);
+      ctx.fillText('II. POSISI UANG TITIPAN & PIUTANG / BON KARYAWAN', MARGIN_X, y);
       y += 22;
 
-      if (data.slips.length === 0) {
-        drawRoundedRect(ctx, MARGIN_X, y, CONTENT_WIDTH, 42, 6, '#f8fafc', '#cbd5e1', 1);
-        ctx.fillStyle = '#64748b';
-        ctx.font = `600 12px ${SANS_FONT}`;
-        ctx.textAlign = 'center';
-        ctx.fillText('Belum ada slip gaji yang dicairkan pada cakupan filter ini.', MARGIN_X + CONTENT_WIDTH / 2, y + 14);
-        y += 58;
-      } else {
-        const slipCols = [
-          { label: 'NO. SLIP', width: 210, align: 'left' as const },
-          { label: 'TANGGAL CAIR', width: 120, align: 'left' as const },
-          { label: 'PERIODE & DIVISI', width: 270, align: 'left' as const },
-          { label: 'GAJI KOTOR', width: 145, align: 'right' as const },
-          { label: 'POTONG BON', width: 145, align: 'right' as const },
-          { label: 'BERSIH DIBAYAR', width: 160, align: 'right' as const },
-          { label: 'REKENING', width: 134, align: 'center' as const },
-        ];
+      const halfGap = 16;
+      const halfW = (CONTENT_WIDTH - halfGap) / 2;
+      const cardH = 82;
 
-        drawRoundedRect(ctx, MARGIN_X, y, CONTENT_WIDTH, 34, 5, '#1e293b');
-        let sx = MARGIN_X;
-        ctx.fillStyle = '#ffffff';
-        ctx.font = `800 11px ${SANS_FONT}`;
-        ctx.textBaseline = 'middle';
-        slipCols.forEach((sc) => {
-          ctx.textAlign = sc.align;
-          const dx =
-            sc.align === 'center' ? sx + sc.width / 2 : sc.align === 'right' ? sx + sc.width - 10 : sx + 10;
-          ctx.fillText(sc.label, dx, y + 17);
-          sx += sc.width;
-        });
-        y += 34;
+      // Left Card: Saldo Titipan
+      drawRoundedRect(ctx, MARGIN_X, y, halfW, cardH, 8, '#f5f3ff', '#8b5cf6', 1.4);
+      ctx.fillStyle = '#5b21b6';
+      ctx.font = `800 11px ${SANS_FONT}`;
+      ctx.fillText('SALDO UANG TITIPAN (HUTANG PT KE KARYAWAN)', MARGIN_X + 16, y + 11);
+      ctx.fillStyle = saldoTitipAktif > 0 ? '#4c1d95' : '#475569';
+      ctx.font = `900 22px ${MONO_FONT}`;
+      ctx.fillText(formatRupiah(saldoTitipAktif), MARGIN_X + 16, y + 30);
+      ctx.fillStyle = '#5b21b6';
+      ctx.font = `600 11px ${MONO_FONT}`;
+      ctx.fillText(
+        `Titip Masuk: ${formatRupiah(data.ringkasanUangTitip.totalTitipMasuk)}  |  Diambil/Kliring: ${formatRupiah(
+          data.ringkasanUangTitip.totalTitipDicairkan
+        )}`,
+        MARGIN_X + 16,
+        y + 60
+      );
 
-        ctx.textBaseline = 'middle';
-        data.slips.forEach((g, idx) => {
-          const rowH = 38;
-          ctx.fillStyle = idx % 2 === 0 ? '#ffffff' : '#f8fafc';
-          ctx.fillRect(MARGIN_X, y, CONTENT_WIDTH, rowH);
-          ctx.strokeStyle = '#cbd5e1';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(MARGIN_X, y, CONTENT_WIDTH, rowH);
+      // Right Card: Piutang / Bon Aktif
+      const rightCardX = MARGIN_X + halfW + halfGap;
+      drawRoundedRect(ctx, rightCardX, y, halfW, cardH, 8, '#fff1f2', '#f43f5e', 1.4);
+      ctx.fillStyle = '#9f1239';
+      ctx.font = `800 11px ${SANS_FONT}`;
+      ctx.fillText('PIUTANG / KASBON AKTIF (KEWAJIBAN KARYAWAN)', rightCardX + 16, y + 11);
+      ctx.fillStyle = totalPiutangAktif > 0 ? '#9f1239' : '#475569';
+      ctx.font = `900 22px ${MONO_FONT}`;
+      ctx.fillText(formatRupiah(totalPiutangAktif), rightCardX + 16, y + 30);
+      ctx.fillStyle = '#881337';
+      ctx.font = `600 11px ${MONO_FONT}`;
+      ctx.fillText(
+        `Bon Uang: ${formatRupiah(kry.totalKasbonUang || 0)}  |  Bon Barang Toko: ${formatRupiah(
+          kry.totalKasbonBarang || 0
+        )}`,
+        rightCardX + 16,
+        y + 60
+      );
 
-          let x = MARGIN_X;
-          const midY = y + rowH / 2;
+      y += cardH + 10;
 
-          ctx.textAlign = 'left';
-          ctx.fillStyle = '#0f172a';
-          ctx.font = `700 11.5px ${MONO_FONT}`;
-          ctx.fillText(g.slipNomor, x + 10, midY);
-          x += slipCols[0].width;
+      // Net Integrated Strip
+      drawRoundedRect(ctx, MARGIN_X, y, CONTENT_WIDTH, 34, 6, '#f1f5f9', '#94a3b8', 1.1);
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#1e293b';
+      ctx.font = `700 11.5px ${MONO_FONT}`;
+      const terpaduPrefix = saldoBersihTerpadu < 0 ? '-' : '';
+      ctx.fillText(
+        `Saldo Bersih Terpadu (Upah Belum Cair ${formatRupiah(kry.totalUpahBelumDibayar || 0)} + Titipan ${formatRupiah(
+          saldoTitipAktif
+        )} - Piutang ${formatRupiah(totalPiutangAktif)}) :  ${terpaduPrefix}${formatRupiah(
+          Math.abs(saldoBersihTerpadu)
+        )}`,
+        MARGIN_X + 14,
+        y + 17
+      );
+      y += 52;
 
-          ctx.font = `600 11.5px ${MONO_FONT}`;
-          ctx.fillText(g.tanggal, x + 10, midY);
-          x += slipCols[1].width;
-
-          ctx.font = `600 11.5px ${SANS_FONT}`;
-          const perDiv = `${g.periodeBulan || '-'} · ${g.divisi}`;
-          ctx.fillText(perDiv.length > 34 ? `${perDiv.slice(0, 33)}…` : perDiv, x + 10, midY);
-          x += slipCols[2].width;
-
-          ctx.textAlign = 'right';
-          ctx.font = `600 12px ${MONO_FONT}`;
-          ctx.fillStyle = '#334155';
-          ctx.fillText(formatRupiah(g.totalGajiKotor || 0), x + slipCols[3].width - 10, midY);
-          x += slipCols[3].width;
-
-          ctx.fillStyle = '#9f1239';
-          ctx.fillText(g.potonganKasbon > 0 ? `-${formatRupiah(g.potonganKasbon)}` : 'Rp 0', x + slipCols[4].width - 10, midY);
-          x += slipCols[4].width;
-
-          ctx.fillStyle = '#065f46';
-          ctx.font = `800 12px ${MONO_FONT}`;
-          ctx.fillText(formatRupiah(g.gajiBersihDibayar || 0), x + slipCols[5].width - 10, midY);
-          x += slipCols[5].width;
-
-          ctx.textAlign = 'center';
-          ctx.fillStyle = '#1e293b';
-          ctx.font = `700 11px ${MONO_FONT}`;
-          ctx.fillText(`${g.rekeningSumber}`, x + slipCols[6].width / 2, midY);
-
-          y += rowH;
-        });
-
-        // Slip totals bar
-        ctx.fillStyle = '#f1f5f9';
-        ctx.fillRect(MARGIN_X, y, CONTENT_WIDTH, 38);
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(MARGIN_X, y, CONTENT_WIDTH, 38);
-        const midY = y + 19;
-        const leftSlipSpan = slipCols[0].width + slipCols[1].width + slipCols[2].width;
-        ctx.textAlign = 'right';
-        ctx.fillStyle = '#0f172a';
-        ctx.font = `800 11.5px ${SANS_FONT}`;
-        ctx.fillText('TOTAL SLIP GAJI CAIR :', MARGIN_X + leftSlipSpan - 12, midY);
-
-        ctx.font = `800 12px ${MONO_FONT}`;
-        ctx.fillText(formatRupiah(data.totalSlipGajiKotor), MARGIN_X + leftSlipSpan + slipCols[3].width - 10, midY);
-        ctx.fillStyle = '#9f1239';
-        ctx.fillText(
-          `-${formatRupiah(data.totalSlipPotongBon)}`,
-          MARGIN_X + leftSlipSpan + slipCols[3].width + slipCols[4].width - 10,
-          midY
-        );
-        ctx.fillStyle = '#065f46';
-        ctx.fillText(
-          formatRupiah(data.totalSlipBersihDibayar),
-          MARGIN_X + leftSlipSpan + slipCols[3].width + slipCols[4].width + slipCols[5].width - 10,
-          midY
-        );
-
-        y += 56;
-      }
-
-      // Section III: Detail Uang Titip & Pengambilan / Mutasi Hutang-Piutang (when relevant)
-      if (TITIP_SECTION_H > 0) {
+      // Optional Detail Mutasi Uang Titip table (only when employee has titipan entries)
+      if (TITIP_TABLE_SECTION_H > 0) {
         ctx.textBaseline = 'top';
         ctx.textAlign = 'left';
         ctx.fillStyle = '#5b21b6';
-        ctx.font = `900 13px ${SANS_FONT}`;
+        ctx.font = `800 12px ${SANS_FONT}`;
         ctx.fillText(
-          `III. DETAIL UANG TITIP (HUTANG PT / TITIPAN SISA GAJI) & PENGAMBILAN (${preparedTitipCanvasRows.length} MUTASI)`,
+          `RINCIAN MUTASI UANG TITIP (${preparedTitipCanvasRows.length} MUTASI)`,
           MARGIN_X,
           y
         );
         y += 22;
 
-        drawRoundedRect(ctx, MARGIN_X, y, CONTENT_WIDTH, 54, 7, '#f5f3ff', '#c4b5fd', 1.2);
-        ctx.fillStyle = '#4c1d95';
-        ctx.font = `700 11.5px ${MONO_FONT}`;
-        ctx.fillText(
-          `Total Titip Masuk: ${formatRupiah(data.ringkasanUangTitip.totalTitipMasuk)}   |   Diambil / Kliring: ${formatRupiah(
-            data.ringkasanUangTitip.totalTitipDicairkan
-          )}   |   Sisa Uang Titip: ${formatRupiah(data.ringkasanUangTitip.saldoTitipAktif)}`,
-          MARGIN_X + 14,
-          y + 10
-        );
-        ctx.fillStyle = '#1e293b';
-        ctx.font = `600 11px ${MONO_FONT}`;
-        const terpaduPrefix = data.ringkasanUangTitip.saldoBersihTerpadu < 0 ? '-' : '+';
-        ctx.fillText(
-          `Bon / Piutang Aktif: ${formatRupiah(data.ringkasanUangTitip.totalBonAktif)}   |   Saldo Terpadu (Upah + Titip - Bon): ${terpaduPrefix}${formatRupiah(
-            Math.abs(data.ringkasanUangTitip.saldoBersihTerpadu)
-          )}`,
-          MARGIN_X + 14,
-          y + 31
-        );
-        y += 64;
+        const titipCols = [
+          { label: 'NO', width: 42, align: 'center' as const },
+          { label: 'TANGGAL', width: 112, align: 'left' as const },
+          { label: 'ID REF', width: 146, align: 'left' as const },
+          { label: 'URAIAN & KETERANGAN UANG TITIP', width: 430, align: 'left' as const },
+          { label: 'METODE', width: 110, align: 'center' as const },
+          { label: 'TITIP MASUK (+)', width: 115, align: 'right' as const },
+          { label: 'AMBIL / KLIRING (-)', width: 115, align: 'right' as const },
+          { label: 'SALDO TITIP', width: 114, align: 'right' as const },
+        ];
 
-        if (preparedTitipCanvasRows.length === 0) {
-          drawRoundedRect(ctx, MARGIN_X, y, CONTENT_WIDTH, 42, 6, '#faf5ff', '#d8b4fe', 1);
-          ctx.fillStyle = '#6b21a8';
-          ctx.font = `600 11.5px ${SANS_FONT}`;
+        drawRoundedRect(ctx, MARGIN_X, y, CONTENT_WIDTH, 34, 5, '#5b21b6');
+        let tx = MARGIN_X;
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `800 10.5px ${SANS_FONT}`;
+        ctx.textBaseline = 'middle';
+        titipCols.forEach((tc) => {
+          ctx.textAlign = tc.align;
+          const dx =
+            tc.align === 'center' ? tx + tc.width / 2 : tc.align === 'right' ? tx + tc.width - 10 : tx + 10;
+          ctx.fillText(tc.label, dx, y + 17);
+          tx += tc.width;
+        });
+        y += 34;
+        ctx.textBaseline = 'top';
+
+        preparedTitipCanvasRows.forEach((tr, rIdx) => {
+          ctx.fillStyle = rIdx % 2 === 0 ? '#ffffff' : '#faf5ff';
+          ctx.fillRect(MARGIN_X, y, CONTENT_WIDTH, tr.rowHeight);
+          ctx.strokeStyle = '#ddd6fe';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(MARGIN_X, y, CONTENT_WIDTH, tr.rowHeight);
+
+          let x = MARGIN_X;
+          const cy = y + 9;
+
           ctx.textAlign = 'center';
-          ctx.fillText(
-            'Saldo Uang Titip = Rp 0 (Tidak ada setoran uang titip; karyawan memiliki posisi bon/piutang aktif).',
-            MARGIN_X + CONTENT_WIDTH / 2,
-            y + 14
-          );
-          y += 58;
-        } else {
-          const titipCols = [
-            { label: 'NO', width: 42, align: 'center' as const },
-            { label: 'TANGGAL', width: 112, align: 'left' as const },
-            { label: 'ID REF', width: 146, align: 'left' as const },
-            { label: 'URAIAN & KETERANGAN UANG TITIP', width: 430, align: 'left' as const },
-            { label: 'METODE', width: 110, align: 'center' as const },
-            { label: 'TITIP MASUK (+)', width: 115, align: 'right' as const },
-            { label: 'AMBIL / KLIRING (-)', width: 115, align: 'right' as const },
-            { label: 'SALDO TITIP', width: 114, align: 'right' as const },
-          ];
+          ctx.fillStyle = '#475569';
+          ctx.font = `700 11px ${MONO_FONT}`;
+          ctx.fillText(tr.noText, x + titipCols[0].width / 2, cy);
+          x += titipCols[0].width;
 
-          drawRoundedRect(ctx, MARGIN_X, y, CONTENT_WIDTH, 34, 5, '#5b21b6');
-          let tx = MARGIN_X;
-          ctx.fillStyle = '#ffffff';
-          ctx.font = `800 10.5px ${SANS_FONT}`;
-          ctx.textBaseline = 'middle';
-          titipCols.forEach((tc) => {
-            ctx.textAlign = tc.align;
-            const dx =
-              tc.align === 'center' ? tx + tc.width / 2 : tc.align === 'right' ? tx + tc.width - 10 : tx + 10;
-            ctx.fillText(tc.label, dx, y + 17);
-            tx += tc.width;
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#0f172a';
+          ctx.font = `700 11px ${MONO_FONT}`;
+          ctx.fillText(tr.tanggal, x + 10, cy);
+          x += titipCols[1].width;
+
+          ctx.fillStyle = '#5b21b6';
+          ctx.font = `700 10.5px ${MONO_FONT}`;
+          ctx.fillText(tr.refId.length > 17 ? `${tr.refId.slice(0, 16)}…` : tr.refId, x + 8, cy);
+          x += titipCols[2].width;
+
+          ctx.fillStyle = '#1e293b';
+          ctx.font = `500 11.5px ${SANS_FONT}`;
+          tr.uraianLines.forEach((ln, lIdx) => {
+            ctx.fillText(ln, x + 10, cy + lIdx * 17);
           });
-          y += 34;
-          ctx.textBaseline = 'top';
+          x += titipCols[3].width;
 
-          preparedTitipCanvasRows.forEach((tr, rIdx) => {
-            ctx.fillStyle = rIdx % 2 === 0 ? '#ffffff' : '#faf5ff';
-            ctx.fillRect(MARGIN_X, y, CONTENT_WIDTH, tr.rowHeight);
-            ctx.strokeStyle = '#ddd6fe';
-            ctx.lineWidth = 1;
-            ctx.strokeRect(MARGIN_X, y, CONTENT_WIDTH, tr.rowHeight);
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#334155';
+          ctx.font = `600 10px ${MONO_FONT}`;
+          ctx.fillText(tr.metodeRek.length > 14 ? `${tr.metodeRek.slice(0, 13)}…` : tr.metodeRek, x + titipCols[4].width / 2, cy);
+          x += titipCols[4].width;
 
-            let x = MARGIN_X;
-            const cy = y + 9;
+          ctx.textAlign = 'right';
+          ctx.fillStyle = tr.masukText !== '-' ? '#065f46' : '#94a3b8';
+          ctx.font = `700 11px ${MONO_FONT}`;
+          ctx.fillText(tr.masukText, x + titipCols[5].width - 10, cy);
+          x += titipCols[5].width;
 
-            ctx.textAlign = 'center';
-            ctx.fillStyle = '#475569';
-            ctx.font = `700 11px ${MONO_FONT}`;
-            ctx.fillText(tr.noText, x + titipCols[0].width / 2, cy);
-            x += titipCols[0].width;
+          ctx.fillStyle = tr.keluarText !== '-' ? '#b45309' : '#94a3b8';
+          ctx.fillText(tr.keluarText, x + titipCols[6].width - 10, cy);
+          x += titipCols[6].width;
 
-            ctx.textAlign = 'left';
-            ctx.fillStyle = '#0f172a';
-            ctx.font = `700 11px ${MONO_FONT}`;
-            ctx.fillText(tr.tanggal, x + 10, cy);
-            x += titipCols[1].width;
+          ctx.fillStyle = '#4c1d95';
+          ctx.font = `800 11px ${MONO_FONT}`;
+          ctx.fillText(tr.saldoText, x + titipCols[7].width - 10, cy);
 
-            ctx.fillStyle = '#5b21b6';
-            ctx.font = `700 10.5px ${MONO_FONT}`;
-            ctx.fillText(tr.refId.length > 17 ? `${tr.refId.slice(0, 16)}…` : tr.refId, x + 8, cy);
-            x += titipCols[2].width;
-
-            ctx.fillStyle = '#1e293b';
-            ctx.font = `500 11.5px ${SANS_FONT}`;
-            tr.uraianLines.forEach((ln, lIdx) => {
-              ctx.fillText(ln, x + 10, cy + lIdx * 17);
-            });
-            x += titipCols[3].width;
-
-            ctx.textAlign = 'center';
-            ctx.fillStyle = '#334155';
-            ctx.font = `600 10px ${MONO_FONT}`;
-            ctx.fillText(tr.metodeRek.length > 14 ? `${tr.metodeRek.slice(0, 13)}…` : tr.metodeRek, x + titipCols[4].width / 2, cy);
-            x += titipCols[4].width;
-
-            ctx.textAlign = 'right';
-            ctx.fillStyle = tr.masukText !== '-' ? '#065f46' : '#94a3b8';
-            ctx.font = `700 11px ${MONO_FONT}`;
-            ctx.fillText(tr.masukText, x + titipCols[5].width - 10, cy);
-            x += titipCols[5].width;
-
-            ctx.fillStyle = tr.keluarText !== '-' ? '#b45309' : '#94a3b8';
-            ctx.fillText(tr.keluarText, x + titipCols[6].width - 10, cy);
-            x += titipCols[6].width;
-
-            ctx.fillStyle = '#4c1d95';
-            ctx.font = `800 11px ${MONO_FONT}`;
-            ctx.fillText(tr.saldoText, x + titipCols[7].width - 10, cy);
-
-            y += tr.rowHeight;
-          });
-          y += 22;
-        }
+          y += tr.rowHeight;
+        });
+        y += 22;
       }
 
       // Optional Bon summary box
       if (BON_SECTION_H > 0) {
-        const bonRoman = TITIP_SECTION_H > 0 ? 'IV' : 'III';
         ctx.textBaseline = 'top';
         ctx.textAlign = 'left';
         drawRoundedRect(ctx, MARGIN_X, y, CONTENT_WIDTH, 88, 8, '#fff1f2', '#fda4af', 1.2);
         ctx.fillStyle = '#881337';
         ctx.font = `800 12px ${SANS_FONT}`;
-        ctx.fillText(`${bonRoman}. RINGKASAN KASBON & POTONGAN BON`, MARGIN_X + 16, y + 12);
+        ctx.fillText('III. RINGKASAN KASBON & POTONGAN BON', MARGIN_X + 16, y + 12);
 
         ctx.fillStyle = '#1e293b';
         ctx.font = `600 12px ${MONO_FONT}`;
@@ -2612,29 +2354,52 @@ export function exportHistoryGajiKaryawanToCsv(
     );
   });
 
-  data.slips.forEach((g) => {
-    lines.push(
-      [
-        'SLIP_GAJI_CAIR',
-        kry.nik,
-        kry.nama,
-        `${g.tanggal} ${g.jam || ''}`.trim(),
-        g.divisi,
-        g.slipNomor,
-        `Slip ${g.tipeGaji} (${g.periodeBulan})`,
-        g.jumlahHariKerja ?? (g.daftarUpahHarianIds?.length || 1),
-        g.totalGajiKotor || 0,
-        g.bonus || 0,
-        g.potonganKasbon || 0,
-        g.gajiBersihDibayar || 0,
-        'CAIR / LUNAS',
-        `${g.rekeningSumber} (${g.metodePembayaran})`,
-        g.keterangan || '-',
-      ]
-        .map(escapeCsvCell)
-        .join(',')
-    );
-  });
+  // Ringkasan Posisi Titipan & Piutang / Bon (Menggantikan riwayat slip bulan sebelumnya)
+  lines.push(
+    [
+      'POSISI_TITIPAN',
+      kry.nik,
+      kry.nama,
+      getWIBTodayString(),
+      kry.divisi || '-',
+      'SALDO_UANG_TITIP',
+      `Titip Masuk: ${formatRupiah(data.ringkasanUangTitip.totalTitipMasuk)} · Diambil/Kliring: ${formatRupiah(
+        data.ringkasanUangTitip.totalTitipDicairkan
+      )}`,
+      1,
+      data.ringkasanUangTitip.totalTitipMasuk,
+      0,
+      data.ringkasanUangTitip.totalTitipDicairkan,
+      data.ringkasanUangTitip.saldoTitipAktif,
+      'TITIPAN AKTIF (HUTANG PT)',
+      '-',
+      'Posisi saldo uang titipan saat ini',
+    ]
+      .map(escapeCsvCell)
+      .join(',')
+  );
+
+  lines.push(
+    [
+      'POSISI_PIUTANG_BON',
+      kry.nik,
+      kry.nama,
+      getWIBTodayString(),
+      kry.divisi || '-',
+      'SISA_PIUTANG_BON',
+      `Bon Uang: ${formatRupiah(kry.totalKasbonUang || 0)} · Bon Barang: ${formatRupiah(kry.totalKasbonBarang || 0)}`,
+      1,
+      kry.totalKasbonUang || 0,
+      kry.totalKasbonBarang || 0,
+      0,
+      kry.totalBonKaryawan || 0,
+      'PIUTANG / BON AKTIF',
+      '-',
+      'Posisi piutang / kasbon aktif saat ini',
+    ]
+      .map(escapeCsvCell)
+      .join(',')
+  );
 
   if (data.hasPiutangHutangOrTitip) {
     data.uangTitipDisplay.forEach((t) => {

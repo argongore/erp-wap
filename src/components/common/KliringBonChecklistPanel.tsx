@@ -164,20 +164,20 @@ export const KliringBonChecklistPanel: React.FC<KliringBonChecklistPanelProps> =
   );
 
   return (
-    <div className="p-3 rounded-xl bg-amber-50/60 border border-amber-200 space-y-2.5 text-xs">
+    <div className="p-3 rounded-xl bg-amber-50/60 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 space-y-2.5 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="font-bold text-amber-950 flex items-center gap-1.5">
-          <ListChecks className="w-4 h-4 text-amber-700 shrink-0" />
+        <div className="font-bold text-amber-950 dark:text-amber-200 flex items-center gap-1.5">
+          <ListChecks className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" />
           <span>Checklist Per Transaksi ({openBonNotes.length} Item Aktif)</span>
         </div>
-        <div className="inline-flex flex-wrap rounded-lg border border-amber-300 bg-white p-0.5 text-[10px]">
+        <div className="inline-flex flex-wrap rounded-lg border border-amber-300 dark:border-amber-700/80 bg-white dark:bg-slate-900 p-0.5 text-[10px]">
           <button
             type="button"
             onClick={() => onChangeCaraAlokasi('PILIH_STAY')}
             className={`px-2 py-1 rounded-md font-bold cursor-pointer transition-colors ${
               caraAlokasi === 'PILIH_STAY'
                 ? 'bg-rose-700 text-white'
-                : 'text-rose-900 hover:bg-rose-50'
+                : 'text-rose-900 dark:text-rose-200 hover:bg-rose-50 dark:hover:bg-rose-950/60'
             }`}
           >
             Pilih Bon Stay
@@ -188,7 +188,7 @@ export const KliringBonChecklistPanel: React.FC<KliringBonChecklistPanelProps> =
             className={`px-2 py-1 rounded-md font-bold cursor-pointer transition-colors ${
               caraAlokasi === 'PILIH_NOTA'
                 ? 'bg-amber-700 text-white'
-                : 'text-amber-950 hover:bg-amber-50'
+                : 'text-amber-950 dark:text-amber-200 hover:bg-amber-50 dark:hover:bg-amber-950/60'
             }`}
           >
             Pilih Bon Dilunasi
@@ -199,7 +199,7 @@ export const KliringBonChecklistPanel: React.FC<KliringBonChecklistPanelProps> =
             className={`px-2 py-1 rounded-md font-bold cursor-pointer transition-colors ${
               caraAlokasi === 'OTOMATIS_FIFO'
                 ? 'bg-zinc-900 text-white'
-                : 'text-zinc-700 hover:bg-zinc-100'
+                : 'text-zinc-700 dark:text-slate-200 hover:bg-zinc-100 dark:hover:bg-slate-800'
             }`}
           >
             Urut Terlama (FIFO)
@@ -210,7 +210,7 @@ export const KliringBonChecklistPanel: React.FC<KliringBonChecklistPanelProps> =
       {caraAlokasi === 'PILIH_STAY' && (
         <div className="space-y-2">
           <div className="flex items-start justify-between gap-2">
-            <p className="text-[11px] text-amber-950 leading-snug">
+            <p className="text-[11px] text-amber-950 dark:text-amber-200 leading-snug">
               Centang <strong>satu per satu transaksi/item yang MASIH STAY (belum dibayar)</strong>. Transaksi yang{' '}
               <strong>tidak dicentang</strong> otomatis dilunasi dan pindah bersih ke <em>History Transaksi</em>.
             </p>
@@ -218,7 +218,7 @@ export const KliringBonChecklistPanel: React.FC<KliringBonChecklistPanelProps> =
               <button
                 type="button"
                 onClick={() => onChangeStayBonIds([])}
-                className="px-2 py-0.5 rounded border border-zinc-300 bg-white hover:bg-zinc-100 text-[10px] font-semibold text-zinc-600 shrink-0 cursor-pointer"
+                className="px-2 py-0.5 rounded border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-zinc-100 dark:hover:bg-slate-800 text-[10px] font-semibold text-zinc-600 dark:text-slate-300 shrink-0 cursor-pointer"
               >
                 Reset
               </button>
@@ -229,28 +229,28 @@ export const KliringBonChecklistPanel: React.FC<KliringBonChecklistPanelProps> =
           <div
             className={`p-2.5 rounded-lg border space-y-1.5 ${
               stayOverLimit
-                ? 'bg-rose-50 border-rose-300'
+                ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-700/80'
                 : stayExactMatch
-                  ? 'bg-emerald-50 border-emerald-300'
-                  : 'bg-white border-amber-300'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700/80'
+                  : 'bg-white dark:bg-slate-900 border-amber-300 dark:border-amber-700/80'
             }`}
           >
             <div className="grid grid-cols-2 gap-2 text-[11px]">
               <div>
-                <div className="text-zinc-500">Sisa Piutang Setelah Kliring</div>
-                <div className="font-mono tabular-nums font-black text-zinc-900 text-xs">
+                <div className="text-zinc-500 dark:text-slate-400">Sisa Piutang Setelah Kliring</div>
+                <div className="font-mono tabular-nums font-black text-zinc-900 dark:text-slate-100 text-xs">
                   {formatRupiah(sisaPiutangSetelahPotong)}
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-zinc-500">Total Dicentang Stay ({stayBonIds.length})</div>
+                <div className="text-zinc-500 dark:text-slate-400">Total Dicentang Stay ({stayBonIds.length})</div>
                 <div
                   className={`font-mono tabular-nums font-black text-xs ${
                     stayOverLimit
-                      ? 'text-rose-700'
+                      ? 'text-rose-700 dark:text-rose-300'
                       : stayExactMatch
-                        ? 'text-emerald-800'
-                        : 'text-amber-900'
+                        ? 'text-emerald-800 dark:text-emerald-300'
+                        : 'text-amber-900 dark:text-amber-200'
                   }`}
                 >
                   {formatRupiah(totalStaySisa)}
@@ -259,41 +259,41 @@ export const KliringBonChecklistPanel: React.FC<KliringBonChecklistPanelProps> =
             </div>
 
             {sisaPiutangSetelahPotong === 0 ? (
-              <div className="text-[11px] text-emerald-800 font-semibold flex items-center gap-1.5 pt-1 border-t border-zinc-200/70">
+              <div className="text-[11px] text-emerald-800 dark:text-emerald-300 font-semibold flex items-center gap-1.5 pt-1 border-t border-zinc-200/70 dark:border-slate-700/80">
                 <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                 <span>Nominal potong melunasi 100% seluruh piutang mitra (Sisa Rp 0).</span>
               </div>
             ) : stayExactMatch ? (
-              <div className="text-[11px] text-emerald-900 font-semibold flex items-start gap-1.5 pt-1 border-t border-emerald-200">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" />
+              <div className="text-[11px] text-emerald-900 dark:text-emerald-200 font-semibold flex items-start gap-1.5 pt-1 border-t border-emerald-200 dark:border-emerald-800/70">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300 shrink-0 mt-0.5" />
                 <span>
                   PAS {formatRupiah(sisaPiutangSetelahPotong)}! {stayBonIds.length} transaksi dicentang tetap Stay di nota mitra, dan{' '}
                   {notesYangDilunasiPadaModeStay.length} transaksi lain ({formatRupiah(nominalPotong)}) langsung LUNAS ke History.
                 </span>
               </div>
             ) : stayOverLimit ? (
-              <div className="text-[11px] text-rose-800 font-semibold flex items-start gap-1.5 pt-1 border-t border-rose-200">
-                <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5" />
+              <div className="text-[11px] text-rose-800 dark:text-rose-300 font-semibold flex items-start gap-1.5 pt-1 border-t border-rose-200 dark:border-rose-800/70">
+                <AlertTriangle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                 <span>
                   Total bon Stay melebihi sisa piutang sebesar {formatRupiah(totalStaySisa - sisaPiutangSetelahPotong)}. Hapus sebagian centang Stay atau kecilkan nominal potong silang.
                 </span>
               </div>
             ) : stayBonIds.length > 0 ? (
-              <div className="text-[11px] text-amber-900 pt-1 border-t border-amber-200/70">
+              <div className="text-[11px] text-amber-900 dark:text-amber-200 pt-1 border-t border-amber-200/70 dark:border-amber-800/70">
                 Masih kurang <strong className="font-mono">{formatRupiah(staySelisih)}</strong> lagi untuk menyamai sisa piutang{' '}
                 <strong className="font-mono">{formatRupiah(sisaPiutangSetelahPotong)}</strong>. Transaksi yang dicentang tetap aman (Stay).
               </div>
             ) : (
-              <div className="text-[11px] text-zinc-600 pt-1 border-t border-zinc-200/70">
+              <div className="text-[11px] text-zinc-600 dark:text-slate-300 pt-1 border-t border-zinc-200/70 dark:border-slate-700/80">
                 Centang transaksi di bawah ini yang masih <strong>Stay (Belum Dibayar)</strong> hingga totalnya sama dengan{' '}
-                <strong className="font-mono text-zinc-900">{formatRupiah(sisaPiutangSetelahPotong)}</strong>.
+                <strong className="font-mono text-zinc-900 dark:text-slate-100">{formatRupiah(sisaPiutangSetelahPotong)}</strong>.
               </div>
             )}
           </div>
 
           <div className={`${compact ? 'max-h-60' : 'max-h-64'} overflow-y-auto space-y-1.5 pr-0.5`}>
             {loadingOpenNotes ? (
-              <div className="py-3 text-center text-zinc-500">Memuat daftar transaksi bon aktif...</div>
+              <div className="py-3 text-center text-zinc-500 dark:text-slate-400">Memuat daftar transaksi bon aktif...</div>
             ) : (
               openBonNotes.map((note) => {
                 const isStay = stayBonIds.includes(note.refId);
@@ -302,8 +302,8 @@ export const KliringBonChecklistPanel: React.FC<KliringBonChecklistPanelProps> =
                     key={note.refId}
                     className={`flex items-start justify-between gap-2.5 p-2.5 rounded-lg border cursor-pointer transition-colors ${
                       isStay
-                        ? 'bg-rose-50/90 border-rose-400'
-                        : 'bg-white border-zinc-200 hover:bg-zinc-50'
+                        ? 'bg-rose-50/90 dark:bg-rose-950/40 border-rose-400'
+                        : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                     }`}
                   >
                     <div className="flex items-start gap-2 min-w-0 flex-1">
@@ -314,15 +314,15 @@ export const KliringBonChecklistPanel: React.FC<KliringBonChecklistPanelProps> =
                         className="mt-0.5 rounded border-rose-500 accent-rose-700"
                       />
                       <div className="min-w-0 flex-1">
-                        <div className="text-[11.5px] text-zinc-900 font-bold leading-snug break-words">
+                        <div className="text-[11.5px] text-zinc-900 dark:text-slate-100 font-bold leading-snug break-words">
                           {note.ringkasan}
                         </div>
                         <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                          <span className="font-mono text-[10px] text-zinc-500">
+                          <span className="font-mono text-[10px] text-zinc-500 dark:text-slate-400">
                             {note.tanggal} · {note.parentRefId}
                           </span>
                           {note.isNotaNgunci && (
-                            <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[9px] font-bold">
+                            <span className="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-300 text-[9px] font-bold">
                               NGUNCI
                             </span>
                           )}
@@ -333,7 +333,7 @@ export const KliringBonChecklistPanel: React.FC<KliringBonChecklistPanelProps> =
                           ) : (
                             stayBonIds.length > 0 &&
                             !stayOverLimit && (
-                              <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-bold">
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300 text-[9px] font-bold">
                                 DILUNASI → HISTORY
                               </span>
                             )
@@ -342,7 +342,7 @@ export const KliringBonChecklistPanel: React.FC<KliringBonChecklistPanelProps> =
                       </div>
                     </div>
                     <div className="text-right shrink-0 font-mono tabular-nums">
-                      <div className={`font-black text-xs ${isStay ? 'text-rose-800' : 'text-zinc-900'}`}>
+                      <div className={`font-black text-xs ${isStay ? 'text-rose-800 dark:text-rose-300' : 'text-zinc-900 dark:text-slate-100'}`}>
                         {formatRupiah(note.sisa)}
                       </div>
                     </div>
@@ -356,12 +356,12 @@ export const KliringBonChecklistPanel: React.FC<KliringBonChecklistPanelProps> =
 
       {caraAlokasi === 'PILIH_NOTA' && (
         <div className="space-y-2">
-          <p className="text-[11px] text-amber-900 leading-snug">
+          <p className="text-[11px] text-amber-900 dark:text-amber-200 leading-snug">
             Centang <strong>HANYA transaksi/item piutang yang ingin dilunasi sekarang</strong>. Yang sudah lunas otomatis pindah ke <em>History Transaksi</em>, sedangkan lainnya tetap tampil di Rekening Koran.
           </p>
           <div className={`${compact ? 'max-h-56' : 'max-h-60'} overflow-y-auto space-y-1.5 pr-0.5`}>
             {loadingOpenNotes ? (
-              <div className="py-3 text-center text-zinc-500">Memuat daftar transaksi bon aktif...</div>
+              <div className="py-3 text-center text-zinc-500 dark:text-slate-400">Memuat daftar transaksi bon aktif...</div>
             ) : (
               openBonNotes.map((note) => {
                 const isChecked = selectedTargetBonIds.includes(note.refId);
@@ -370,8 +370,8 @@ export const KliringBonChecklistPanel: React.FC<KliringBonChecklistPanelProps> =
                     key={note.refId}
                     className={`flex items-start justify-between gap-2.5 p-2.5 rounded-lg border cursor-pointer transition-colors ${
                       isChecked
-                        ? 'bg-emerald-50/90 border-emerald-500'
-                        : 'bg-white border-zinc-200 hover:bg-zinc-50'
+                        ? 'bg-emerald-50/90 dark:bg-emerald-950/40 border-emerald-500'
+                        : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                     }`}
                   >
                     <div className="flex items-start gap-2 min-w-0 flex-1">
@@ -382,15 +382,15 @@ export const KliringBonChecklistPanel: React.FC<KliringBonChecklistPanelProps> =
                         className="mt-0.5 rounded border-emerald-600 accent-emerald-700"
                       />
                       <div className="min-w-0 flex-1">
-                        <div className="text-[11.5px] text-zinc-900 font-bold leading-snug break-words">
+                        <div className="text-[11.5px] text-zinc-900 dark:text-slate-100 font-bold leading-snug break-words">
                           {note.ringkasan}
                         </div>
                         <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                          <span className="font-mono text-[10px] text-zinc-500">
+                          <span className="font-mono text-[10px] text-zinc-500 dark:text-slate-400">
                             {note.tanggal} · {note.parentRefId}
                           </span>
                           {note.isNotaNgunci && (
-                            <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[9px] font-bold">
+                            <span className="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-300 text-[9px] font-bold">
                               NGUNCI
                             </span>
                           )}
@@ -403,7 +403,7 @@ export const KliringBonChecklistPanel: React.FC<KliringBonChecklistPanelProps> =
                       </div>
                     </div>
                     <div className="text-right shrink-0 font-mono tabular-nums">
-                      <div className="font-black text-xs text-amber-950">
+                      <div className="font-black text-xs text-amber-950 dark:text-amber-200">
                         {formatRupiah(note.sisa)}
                       </div>
                     </div>
@@ -414,8 +414,8 @@ export const KliringBonChecklistPanel: React.FC<KliringBonChecklistPanelProps> =
           </div>
 
           {selectedTargetBonIds.length > 0 && (
-            <div className="p-2.5 rounded-lg bg-white border border-amber-300 text-[11px] space-y-1">
-              <div className="flex justify-between gap-2 text-emerald-900">
+            <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700/80 text-[11px] space-y-1">
+              <div className="flex justify-between gap-2 text-emerald-900 dark:text-emerald-200">
                 <span>
                   Akan dilunasi ({selectedTargetBonIds.length} transaksi → pindah ke History):
                 </span>
@@ -424,8 +424,8 @@ export const KliringBonChecklistPanel: React.FC<KliringBonChecklistPanelProps> =
                 </strong>
               </div>
               {notesYangStayPadaModePilihLunas.length > 0 && (
-                <div className="text-zinc-600 leading-snug pt-1 border-t border-zinc-100">
-                  <strong className="text-zinc-900">
+                <div className="text-zinc-600 dark:text-slate-300 leading-snug pt-1 border-t border-zinc-100 dark:border-slate-800">
+                  <strong className="text-zinc-900 dark:text-slate-100">
                     Tetap tersisa di Rekening Koran ({notesYangStayPadaModePilihLunas.length} transaksi):
                   </strong>{' '}
                   {notesYangStayPadaModePilihLunas
@@ -439,7 +439,7 @@ export const KliringBonChecklistPanel: React.FC<KliringBonChecklistPanelProps> =
       )}
 
       {caraAlokasi === 'OTOMATIS_FIFO' && (
-        <p className="text-[11px] text-amber-900/85 leading-snug">
+        <p className="text-[11px] text-amber-900/85 dark:text-amber-200 leading-snug">
           Mode otomatis akan melunasi piutang dari yang paling lama terlebih dahulu. Klik{' '}
           <strong>Pilih Bon Stay</strong> bila ingin mencentang per transaksi mana saja yang tetap belum dibayar.
         </p>

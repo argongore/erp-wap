@@ -1283,6 +1283,35 @@ export const DAFTAR_DIVISI: Array<{
   },
 ];
 
+/**
+ * Mengubah nama divisi menjadi kode singkat kanonik (contoh: "Wijaya Transport" -> "WT",
+ * "Wijaya Karya" -> "WK", "Gudang Wijaya Agro" -> "GWA", "Tanpa Divisi" -> "NON-DIV").
+ */
+export function resolveDivisiKode(
+  divisi?: string | null,
+  divisiMaster?: Array<{ nama?: string; kodeRekening?: string }>
+): string {
+  const clean = (divisi || '').trim();
+  if (!clean) return 'GWA';
+  if (isTanpaDivisi(clean)) return 'NON-DIV';
+
+  const lower = clean.toLowerCase();
+  const builtIn = DAFTAR_DIVISI.find((d) => d.nama.toLowerCase() === lower);
+  if (builtIn) return builtIn.kodeRekening.replace(/^REK-/i, '');
+
+  const custom = (divisiMaster || []).find((d) => (d.nama || '').trim().toLowerCase() === lower);
+  if (custom?.kodeRekening) return custom.kodeRekening.replace(/^REK-/i, '');
+
+  if (lower.includes('wijaya transport') || lower.includes('wijaya trans')) return 'WT';
+  if (lower.includes('wijaya karya')) return 'WK';
+  if (lower.includes('gudang wijaya agro')) return 'GWA';
+  if (lower.includes('cv wijaya agro')) return 'CVA';
+  if (lower.includes('pt wijaya agro') || lower.includes('perkasa')) return 'WAP';
+  if (lower.includes('okussa')) return 'OKU';
+
+  return clean.toUpperCase().slice(0, 12);
+}
+
 export interface TransaksiPenggajian {
   id: string;              // e.g. "GAJI-260923-001"
   slipNomor: string;       // e.g. "SLIP/WA/2026/09/001"
@@ -2691,5 +2720,83 @@ export function sortTransactionsByDateAsc<
     return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
   });
 }
+
+// ==========================================
+// DAFTAR TAGIHAN PIUTANG MITRA (JADWAL RUTIN SENIN)
+// ==========================================
+export interface TagihanPiutangMitraItem {
+  id: string;
+  idMitra: string;
+  namaMitraSnapshot: string;
+  hariTagihan: string; // Default: 'SENIN'
+  catatan?: string;
+  nominalTargetMingguan?: number;
+  urutan?: number;
+  ditambahkanPada: string; // ISO timestamp
+  ditambahkanTanggal: string; // DD/MM/YYYY WIB
+  ditambahkanOleh?: string;
+  updateTerakhir?: string; // ISO timestamp
+  ditagihkanPeriode?: string; // Tanggal Senin siklus minggu ditagihkan (DD/MM/YYYY) agar reset otomatis tiap minggu baru
+  terakhirDitagihkanPada?: string; // ISO timestamp
+  terakhirDitagihkanTanggal?: string; // DD/MM/YYYY WIB
+  terakhirDitagihkanJam?: string; // HH:mm:ss WIB
+  terakhirDitagihkanFormat?: 'PDF' | 'JPG' | 'PNG' | 'MANUAL';
+}
+
+export interface TagihanPiutangMitraLiveRow {
+  id: string;
+  idMitra: string;
+  kodeMitra: string;
+  namaMitra: string;
+  roleMitra: RoleMitra;
+  telepon: string;
+  alamat: string;
+  fotoMitra?: string;
+  hariTagihan: string;
+  catatan: string;
+  nominalTargetMingguan: number;
+  urutan: number;
+  ditambahkanPada: string;
+  ditambahkanTanggal: string;
+  saldoPiutangSaatIni: number; // Real-time piutang bersih yg perlu ditagihkan = max(0, saldoPiutangKotor - saldoTitipan)
+  saldoPiutangKotor: number; // Total bon kotor sebelum dikurangi titipan
+  kasbonBarang: number;
+  kasbonUang: number;
+  nominalNotaNgunci: number;
+  saldoTitipan: number;
+  statusTagihan: 'LUNAS' | 'BELUM_LUNAS';
+  keteranganStatus: string;
+  sudahBayarMingguIni: boolean;
+  totalBayarMingguIni: number;
+  jumlahBayarMingguIni: number;
+  sudahDitagihkanMingguIni: boolean;
+  terakhirDitagihkanTanggal?: string;
+  terakhirDitagihkanJam?: string;
+  terakhirDitagihkanFormat?: 'PDF' | 'JPG' | 'PNG' | 'MANUAL';
+  pembayaranTerakhir: {
+    idTransaksi: string;
+    tanggal: string;
+    jam: string;
+    nominal: number;
+    metode: string;
+    rekeningTujuan: string;
+    keterangan: string;
+  } | null;
+}
+
+export interface TagihanPiutangMitraSummary {
+  generatedAt: string;
+  hariIniLabel: string;
+  periodeMingguIniLabel: string;
+  totalMitraTerdaftar: number;
+  jumlahBelumLunas: number;
+  jumlahLunas: number;
+  jumlahSudahBayarMingguIni: number;
+  jumlahSudahDitagihkanMingguIni: number;
+  totalSaldoPiutangTersisa: number;
+  totalBayarMingguIni: number;
+  items: TagihanPiutangMitraLiveRow[];
+}
+
 
 

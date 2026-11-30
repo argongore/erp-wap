@@ -489,7 +489,7 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
       >
         <div
           id="printable-rekap-gaji-container"
-          className="bg-zinc-100 rounded-2xl w-full max-w-6xl my-auto max-h-[95vh] flex flex-col border border-zinc-300 shadow-2xl overflow-hidden text-zinc-900"
+          className="bg-zinc-100 dark:bg-slate-800 rounded-2xl w-full max-w-6xl my-auto max-h-[95vh] flex flex-col border border-zinc-300 dark:border-slate-700 shadow-2xl overflow-hidden text-zinc-900 dark:text-slate-100"
         >
           {/* Top Action Bar */}
           <div className="no-print-rekap-gaji px-4 sm:px-5 py-3.5 bg-zinc-900 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-3 shrink-0">
@@ -571,16 +571,16 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
           </div>
 
           {/* Filter & Layout Controls */}
-          <div className="no-print-rekap-gaji bg-white border-b border-zinc-200 px-4 sm:px-5 py-3.5 space-y-3 shrink-0">
+          <div className="no-print-rekap-gaji bg-white dark:bg-slate-900 border-b border-zinc-200 dark:border-slate-700/80 px-4 sm:px-5 py-3.5 space-y-3 shrink-0">
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-6 gap-2.5 text-xs">
               {/* Periode Bulan & Tahun */}
               <div className="flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                <Calendar className="w-3.5 h-3.5 text-zinc-500 dark:text-slate-400 shrink-0" />
                 <select
                   value={modalBulan}
                   onChange={(e) => handleChangePeriod(Number(e.target.value), modalTahun)}
                   disabled={loadingPeriod}
-                  className="w-full px-2 py-1.5 border border-zinc-300 rounded-lg text-xs font-semibold bg-white"
+                  className="w-full px-2 py-1.5 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900"
                 >
                   {BULAN_OPTIONS.map((b) => (
                     <option key={b.value} value={b.value}>
@@ -592,7 +592,7 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
                   value={modalTahun}
                   onChange={(e) => handleChangePeriod(modalBulan, Number(e.target.value))}
                   disabled={loadingPeriod}
-                  className="px-2 py-1.5 border border-zinc-300 rounded-lg text-xs font-semibold bg-white"
+                  className="px-2 py-1.5 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900"
                 >
                   {TAHUN_OPTIONS.map((y) => (
                     <option key={y} value={y}>
@@ -609,7 +609,7 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
                   onChange={(e) =>
                     setFilter((prev) => ({ ...prev, scope: e.target.value as RekapGajiScopeFilter }))
                   }
-                  className="w-full px-2.5 py-1.5 border border-zinc-300 rounded-lg text-xs font-medium bg-white"
+                  className="w-full px-2.5 py-1.5 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-medium bg-white dark:bg-slate-900"
                   title="Cakupan karyawan yang ditampilkan"
                 >
                   <option value="WITH_ACTIVITY">Aktif Kerja / Punya Bon / Saldo</option>
@@ -624,7 +624,7 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
                 <select
                   value={filter.divisi}
                   onChange={(e) => setFilter((prev) => ({ ...prev, divisi: e.target.value }))}
-                  className="w-full px-2.5 py-1.5 border border-zinc-300 rounded-lg text-xs font-medium bg-white"
+                  className="w-full px-2.5 py-1.5 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-medium bg-white dark:bg-slate-900"
                 >
                   <option value="ALL">Semua Divisi</option>
                   {DAFTAR_DIVISI.map((d) => (
@@ -640,7 +640,7 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
                 <select
                   value={filter.karyawanId}
                   onChange={(e) => setFilter((prev) => ({ ...prev, karyawanId: e.target.value }))}
-                  className="w-full px-2.5 py-1.5 border border-zinc-300 rounded-lg text-xs font-medium bg-white"
+                  className="w-full px-2.5 py-1.5 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-medium bg-white dark:bg-slate-900"
                 >
                   <option value="ALL">Semua Karyawan ({activeRekap.items.length})</option>
                   {activeRekap.items.map((k) => (
@@ -659,7 +659,7 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
                   value={filter.searchTerm}
                   onChange={(e) => setFilter((prev) => ({ ...prev, searchTerm: e.target.value }))}
                   placeholder="Cari nama / pekerjaan..."
-                  className="w-full pl-7 pr-2.5 py-1.5 border border-zinc-300 rounded-lg text-xs"
+                  className="w-full pl-7 pr-2.5 py-1.5 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs"
                 />
               </div>
 
@@ -668,7 +668,7 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
                 <select
                   value={orientation}
                   onChange={(e) => setOrientation(e.target.value as 'landscape' | 'portrait')}
-                  className="w-full px-2.5 py-1.5 border border-zinc-300 rounded-lg text-xs font-semibold bg-white"
+                  className="w-full px-2.5 py-1.5 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900"
                 >
                   <option value="landscape">A4 Landscape (Disarankan)</option>
                   <option value="portrait">A4 Portrait</option>
@@ -677,7 +677,7 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
             </div>
 
             {/* Checkboxes + Status */}
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-700 pt-1 border-t border-zinc-100">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-700 dark:text-slate-200 pt-1 border-t border-zinc-100 dark:border-slate-800">
               <div className="flex flex-wrap items-center gap-3.5">
                 <label className="inline-flex items-center gap-1.5 cursor-pointer font-medium">
                   <input
@@ -701,7 +701,7 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
                   <span>Ringkasan Patokan Gaji</span>
                 </label>
 
-                <label className="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-emerald-900">
+                <label className="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-emerald-900 dark:text-emerald-200">
                   <input
                     type="checkbox"
                     checked={includeDetailPekerjaan}
@@ -734,13 +734,13 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
 
               <div className="flex items-center gap-3">
                 {loadingPeriod && (
-                  <span className="text-sky-700 font-semibold">Memuat periode...</span>
+                  <span className="text-sky-700 dark:text-sky-300 font-semibold">Memuat periode...</span>
                 )}
                 {pdfFeedback && (
-                  <span className="font-semibold text-emerald-700">{pdfFeedback}</span>
+                  <span className="font-semibold text-emerald-700 dark:text-emerald-300">{pdfFeedback}</span>
                 )}
                 {printWarning && (
-                  <span className="font-semibold text-amber-800 flex items-center gap-1">
+                  <span className="font-semibold text-amber-800 dark:text-amber-300 flex items-center gap-1">
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                     <span>{printWarning}</span>
                   </span>
@@ -753,7 +753,7 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
           <div className="flex-1 overflow-y-auto p-3 sm:p-5">
             <div
               id="printable-rekap-gaji"
-              className={`bg-white mx-auto border border-zinc-300 shadow-sm p-4 sm:p-6 text-zinc-900 ${
+              className={`bg-white dark:bg-slate-900 mx-auto border border-zinc-300 dark:border-slate-700 shadow-sm p-4 sm:p-6 text-zinc-900 dark:text-slate-100 ${
                 orientation === 'landscape' ? 'max-w-[1060px]' : 'max-w-[780px]'
               }`}
             >
@@ -763,83 +763,83 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
                   <img
                     src={activeProfil.logoUrl || DEFAULT_PT_LOGO_URL}
                     alt={activeProfil.namaPerusahaan}
-                    className="w-12 h-12 rounded-lg bg-black object-contain border border-zinc-300 shrink-0"
+                    className="w-12 h-12 rounded-lg bg-black object-contain border border-zinc-300 dark:border-slate-700 shrink-0"
                   />
                   <div>
-                    <h3 className="text-sm sm:text-base font-black tracking-tight text-zinc-900 uppercase">
+                    <h3 className="text-sm sm:text-base font-black tracking-tight text-zinc-900 dark:text-slate-100 uppercase">
                       {activeProfil.namaPerusahaan}
                     </h3>
-                    <p className="text-[11px] text-zinc-600">{activeProfil.alamat}</p>
-                    <p className="text-[10px] text-zinc-500">
+                    <p className="text-[11px] text-zinc-600 dark:text-slate-300">{activeProfil.alamat}</p>
+                    <p className="text-[10px] text-zinc-500 dark:text-slate-400">
                       {activeProfil.telepon} · {activeProfil.email}
                     </p>
                   </div>
                 </div>
 
                 <div className="text-left sm:text-right shrink-0">
-                  <div className="text-xs sm:text-sm font-black uppercase tracking-wide text-zinc-900">
+                  <div className="text-xs sm:text-sm font-black uppercase tracking-wide text-zinc-900 dark:text-slate-100">
                     REKAPITULASI GAJI &amp; DETAIL PEKERJAAN
                   </div>
-                  <div className="text-[11px] font-bold text-emerald-800">
+                  <div className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
                     PATOKAN PENGGAJIAN: {patokanLabel.toUpperCase()}
                   </div>
-                  <div className="text-[10.5px] font-mono text-zinc-600">
+                  <div className="text-[10.5px] font-mono text-zinc-600 dark:text-slate-300">
                     Dicetak: {tglCetak} ({jamCetak} WIB) · {computedRows.length} Karyawan
                   </div>
                 </div>
               </div>
 
               {/* Filter Banner */}
-              <div className="mt-3 px-3 py-2 bg-zinc-50 border border-zinc-200 rounded-lg text-[11px] font-semibold text-zinc-700">
+              <div className="mt-3 px-3 py-2 bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 rounded-lg text-[11px] font-semibold text-zinc-700 dark:text-slate-200">
                 {filterDescription}
               </div>
 
               {/* 4 Summary Cards */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-3">
-                <div className="p-2.5 rounded-lg border border-emerald-300 bg-emerald-50/70">
-                  <div className="text-[9px] font-bold text-emerald-900 uppercase">
+                <div className="p-2.5 rounded-lg border border-emerald-300 dark:border-emerald-700/80 bg-emerald-50/70 dark:bg-emerald-950/40">
+                  <div className="text-[9px] font-bold text-emerald-900 dark:text-emerald-200 uppercase">
                     Total Gaji Kotor ({activeRekap.periodeBulan})
                   </div>
-                  <div className="font-mono font-black text-xs sm:text-sm text-emerald-950 tabular-nums mt-0.5">
+                  <div className="font-mono font-black text-xs sm:text-sm text-emerald-950 dark:text-emerald-200 tabular-nums mt-0.5">
                     {formatRupiah(summaryStats.totalGajiKotor)}
                   </div>
-                  <div className="text-[9.5px] text-emerald-800">
+                  <div className="text-[9.5px] text-emerald-800 dark:text-emerald-300">
                     {summaryStats.totalHari} Hari Kerja ({summaryStats.totalLogs} Pekerjaan)
                   </div>
                 </div>
 
-                <div className="p-2.5 rounded-lg border border-amber-300 bg-amber-50/70">
-                  <div className="text-[9px] font-bold text-amber-900 uppercase">
+                <div className="p-2.5 rounded-lg border border-amber-300 dark:border-amber-700/80 bg-amber-50/70 dark:bg-amber-950/40">
+                  <div className="text-[9px] font-bold text-amber-900 dark:text-amber-200 uppercase">
                     Upah Belum Cair (Pending BON)
                   </div>
-                  <div className="font-mono font-black text-xs sm:text-sm text-amber-950 tabular-nums mt-0.5">
+                  <div className="font-mono font-black text-xs sm:text-sm text-amber-950 dark:text-amber-200 tabular-nums mt-0.5">
                     {formatRupiah(summaryStats.totalBelumCair)}
                   </div>
-                  <div className="text-[9.5px] text-amber-800">
+                  <div className="text-[9.5px] text-amber-800 dark:text-amber-300">
                     {computedRows.filter((r) => r.hakUpahBelumCair > 0).length} Karyawan belum dicairkan
                   </div>
                 </div>
 
-                <div className="p-2.5 rounded-lg border border-rose-300 bg-rose-50/70">
-                  <div className="text-[9px] font-bold text-rose-900 uppercase">
+                <div className="p-2.5 rounded-lg border border-rose-300 dark:border-rose-700/80 bg-rose-50/70 dark:bg-rose-950/40">
+                  <div className="text-[9px] font-bold text-rose-900 dark:text-rose-200 uppercase">
                     Total Sisa Bon Aktif
                   </div>
-                  <div className="font-mono font-black text-xs sm:text-sm text-rose-900 tabular-nums mt-0.5">
+                  <div className="font-mono font-black text-xs sm:text-sm text-rose-900 dark:text-rose-200 tabular-nums mt-0.5">
                     {formatRupiah(summaryStats.totalBon)}
                   </div>
-                  <div className="text-[9.5px] text-rose-800">
+                  <div className="text-[9.5px] text-rose-800 dark:text-rose-300">
                     Kasbon Uang + Produk Barang
                   </div>
                 </div>
 
-                <div className="p-2.5 rounded-lg border border-sky-300 bg-sky-50/70">
-                  <div className="text-[9px] font-bold text-sky-900 uppercase">
+                <div className="p-2.5 rounded-lg border border-sky-300 dark:border-sky-700/80 bg-sky-50/70 dark:bg-sky-950/40">
+                  <div className="text-[9px] font-bold text-sky-900 dark:text-sky-200 uppercase">
                     Patokan Cair ({patokanLabel})
                   </div>
-                  <div className="font-mono font-black text-xs sm:text-sm text-sky-950 tabular-nums mt-0.5">
+                  <div className="font-mono font-black text-xs sm:text-sm text-sky-950 dark:text-sky-200 tabular-nums mt-0.5">
                     {formatRupiah(summaryStats.totalPatokanBersihSiapCair)}
                   </div>
-                  <div className="text-[9.5px] text-sky-800">
+                  <div className="text-[9.5px] text-sky-800 dark:text-sky-300">
                     Estimasi bersih siap dibayar
                   </div>
                 </div>
@@ -848,14 +848,14 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
               {/* Section I: Ringkasan Patokan Penggajian */}
               {includeRingkasan && (
                 <div className="mt-4">
-                  <h4 className="text-xs font-black uppercase tracking-wide text-zinc-900 mb-1.5 flex items-center gap-1.5">
-                    <Users className="w-3.5 h-3.5 text-zinc-700" />
+                  <h4 className="text-xs font-black uppercase tracking-wide text-zinc-900 dark:text-slate-100 mb-1.5 flex items-center gap-1.5">
+                    <Users className="w-3.5 h-3.5 text-zinc-700 dark:text-slate-200" />
                     <span>
                       I. Ringkasan Patokan Penggajian Karyawan ({patokanLabel})
                     </span>
                   </h4>
 
-                  <div className="overflow-x-auto border border-zinc-300 rounded-lg">
+                  <div className="overflow-x-auto border border-zinc-300 dark:border-slate-700 rounded-lg">
                     <table className="w-full text-[11px] text-left border-collapse">
                       <thead className="bg-zinc-900 text-white uppercase text-[9.5px] tracking-wider">
                         <tr>
@@ -870,10 +870,10 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
                           <th className="py-2 px-2.5 text-right">PATOKAN BERSIH</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-zinc-200">
+                      <tbody className="divide-y divide-zinc-200 dark:divide-slate-700/80">
                         {computedRows.length === 0 ? (
                           <tr>
-                            <td colSpan={9} className="py-6 text-center text-zinc-500 italic">
+                            <td colSpan={9} className="py-6 text-center text-zinc-500 dark:text-slate-400 italic">
                               Tidak ada data karyawan sesuai filter yang dipilih.
                             </td>
                           </tr>
@@ -883,37 +883,37 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
                             return (
                               <tr
                                 key={emp.item.idKaryawan}
-                                className={idx % 2 === 1 ? 'bg-zinc-50/70' : 'bg-white'}
+                                className={idx % 2 === 1 ? 'bg-zinc-50/70 dark:bg-slate-800/60' : 'bg-white dark:bg-slate-900'}
                               >
-                                <td className="py-1.5 px-2 text-center font-mono text-zinc-500 border-r border-zinc-200">
+                                <td className="py-1.5 px-2 text-center font-mono text-zinc-500 dark:text-slate-400 border-r border-zinc-200 dark:border-slate-700/80">
                                   {idx + 1}
                                 </td>
-                                <td className="py-1.5 px-2.5 border-r border-zinc-200">
-                                  <div className="font-bold text-zinc-900">{emp.item.nama}</div>
-                                  <div className="text-[9.5px] font-mono text-zinc-500">
+                                <td className="py-1.5 px-2.5 border-r border-zinc-200 dark:border-slate-700/80">
+                                  <div className="font-bold text-zinc-900 dark:text-slate-100">{emp.item.nama}</div>
+                                  <div className="text-[9.5px] font-mono text-zinc-500 dark:text-slate-400">
                                     {emp.item.nik} · {emp.item.jabatan}
                                   </div>
                                 </td>
-                                <td className="py-1.5 px-2 border-r border-zinc-200 text-zinc-700">
+                                <td className="py-1.5 px-2 border-r border-zinc-200 dark:border-slate-700/80 text-zinc-700 dark:text-slate-200">
                                   {divAktif}
                                 </td>
-                                <td className="py-1.5 px-2 text-center font-mono border-r border-zinc-200 whitespace-nowrap">
+                                <td className="py-1.5 px-2 text-center font-mono border-r border-zinc-200 dark:border-slate-700/80 whitespace-nowrap">
                                   <div className="font-bold">{emp.totalHariDitampilkan} Hr</div>
-                                  <div className="text-[9px] text-zinc-500">
+                                  <div className="text-[9px] text-zinc-500 dark:text-slate-400">
                                     ({emp.pekerjaanList.length} Log)
                                   </div>
                                 </td>
-                                <td className="py-1.5 px-2.5 text-right font-mono font-bold text-emerald-800 border-r border-zinc-200 whitespace-nowrap">
+                                <td className="py-1.5 px-2.5 text-right font-mono font-bold text-emerald-800 dark:text-emerald-300 border-r border-zinc-200 dark:border-slate-700/80 whitespace-nowrap">
                                   {formatRupiah(emp.totalGajiKotorDisplayed)}
                                 </td>
-                                <td className="py-1.5 px-2.5 text-right font-mono font-semibold text-amber-800 border-r border-zinc-200 whitespace-nowrap">
+                                <td className="py-1.5 px-2.5 text-right font-mono font-semibold text-amber-800 dark:text-amber-300 border-r border-zinc-200 dark:border-slate-700/80 whitespace-nowrap">
                                   {emp.hakUpahBelumCair > 0 ? formatRupiah(emp.hakUpahBelumCair) : '-'}
                                 </td>
-                                <td className="py-1.5 px-2.5 text-right font-mono text-rose-800 border-r border-zinc-200 whitespace-nowrap">
+                                <td className="py-1.5 px-2.5 text-right font-mono text-rose-800 dark:text-rose-300 border-r border-zinc-200 dark:border-slate-700/80 whitespace-nowrap">
                                   {emp.totalSisaBon > 0 ? (
                                     <div>
                                       <div className="font-semibold">{formatRupiah(emp.totalSisaBon)}</div>
-                                      <div className="text-[9px] text-zinc-500">
+                                      <div className="text-[9px] text-zinc-500 dark:text-slate-400">
                                         U:{formatRupiah(emp.sisaBonUang).replace('Rp ', '')} | B:
                                         {formatRupiah(emp.sisaBonBarang).replace('Rp ', '')}
                                       </div>
@@ -922,22 +922,22 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
                                     '-'
                                   )}
                                 </td>
-                                <td className="py-1.5 px-2.5 text-right font-mono text-purple-800 border-r border-zinc-200 whitespace-nowrap">
+                                <td className="py-1.5 px-2.5 text-right font-mono text-purple-800 dark:text-purple-300 border-r border-zinc-200 dark:border-slate-700/80 whitespace-nowrap">
                                   {emp.titipPanen > 0 ? formatRupiah(emp.titipPanen) : '-'}
                                 </td>
                                 <td className="py-1.5 px-2.5 text-right font-mono font-bold whitespace-nowrap">
                                   {emp.patokanBersihAwalBulan > 0 ? (
-                                    <span className="text-sky-800">
+                                    <span className="text-sky-800 dark:text-sky-300">
                                       CAIR: {formatRupiah(emp.patokanBersihAwalBulan)}
                                     </span>
                                   ) : emp.patokanBersihAwalBulan < 0 ? (
-                                    <span className="text-rose-700">
+                                    <span className="text-rose-700 dark:text-rose-300">
                                       MIN BON: -{formatRupiah(Math.abs(emp.patokanBersihAwalBulan))}
                                     </span>
                                   ) : emp.hakUpahBelumCair === 0 && emp.totalGajiKotorDisplayed > 0 ? (
-                                    <span className="text-emerald-700">SUDAH CAIR</span>
+                                    <span className="text-emerald-700 dark:text-emerald-300">SUDAH CAIR</span>
                                   ) : (
-                                    <span className="text-zinc-500">IMPAS Rp 0</span>
+                                    <span className="text-zinc-500 dark:text-slate-400">IMPAS Rp 0</span>
                                   )}
                                 </td>
                               </tr>
@@ -946,27 +946,27 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
                         )}
                       </tbody>
                       {computedRows.length > 0 && (
-                        <tfoot className="bg-zinc-100 border-t-2 border-zinc-900 font-bold text-[11px]">
+                        <tfoot className="bg-zinc-100 dark:bg-slate-800 border-t-2 border-zinc-900 font-bold text-[11px]">
                           <tr>
-                            <td colSpan={3} className="py-2 px-2.5 text-right uppercase border-r border-zinc-300">
+                            <td colSpan={3} className="py-2 px-2.5 text-right uppercase border-r border-zinc-300 dark:border-slate-700">
                               TOTAL ({computedRows.length} KARYAWAN) :
                             </td>
-                            <td className="py-2 px-2 text-center font-mono border-r border-zinc-300 whitespace-nowrap">
+                            <td className="py-2 px-2 text-center font-mono border-r border-zinc-300 dark:border-slate-700 whitespace-nowrap">
                               {summaryStats.totalHari} Hr
                             </td>
-                            <td className="py-2 px-2.5 text-right font-mono text-emerald-900 border-r border-zinc-300 whitespace-nowrap">
+                            <td className="py-2 px-2.5 text-right font-mono text-emerald-900 dark:text-emerald-200 border-r border-zinc-300 dark:border-slate-700 whitespace-nowrap">
                               {formatRupiah(summaryStats.totalGajiKotor)}
                             </td>
-                            <td className="py-2 px-2.5 text-right font-mono text-amber-900 border-r border-zinc-300 whitespace-nowrap">
+                            <td className="py-2 px-2.5 text-right font-mono text-amber-900 dark:text-amber-200 border-r border-zinc-300 dark:border-slate-700 whitespace-nowrap">
                               {formatRupiah(summaryStats.totalBelumCair)}
                             </td>
-                            <td className="py-2 px-2.5 text-right font-mono text-rose-900 border-r border-zinc-300 whitespace-nowrap">
+                            <td className="py-2 px-2.5 text-right font-mono text-rose-900 dark:text-rose-200 border-r border-zinc-300 dark:border-slate-700 whitespace-nowrap">
                               {formatRupiah(summaryStats.totalBon)}
                             </td>
-                            <td className="py-2 px-2.5 text-right font-mono text-purple-900 border-r border-zinc-300 whitespace-nowrap">
+                            <td className="py-2 px-2.5 text-right font-mono text-purple-900 dark:text-purple-200 border-r border-zinc-300 dark:border-slate-700 whitespace-nowrap">
                               {formatRupiah(summaryStats.totalTitip)}
                             </td>
-                            <td className="py-2 px-2.5 text-right font-mono text-sky-900 whitespace-nowrap">
+                            <td className="py-2 px-2.5 text-right font-mono text-sky-900 dark:text-sky-200 whitespace-nowrap">
                               {summaryStats.totalNetKeseluruhan < 0
                                 ? `-${formatRupiah(Math.abs(summaryStats.totalNetKeseluruhan))}`
                                 : formatRupiah(summaryStats.totalNetKeseluruhan)}
@@ -982,8 +982,8 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
               {/* Section II: Rincian Detail Pekerjaan Per Karyawan */}
               {includeDetailPekerjaan && computedRows.length > 0 && (
                 <div className="mt-5 space-y-4">
-                  <h4 className="text-xs font-black uppercase tracking-wide text-zinc-900 flex items-center gap-1.5">
-                    <Briefcase className="w-3.5 h-3.5 text-zinc-700" />
+                  <h4 className="text-xs font-black uppercase tracking-wide text-zinc-900 dark:text-slate-100 flex items-center gap-1.5">
+                    <Briefcase className="w-3.5 h-3.5 text-zinc-700 dark:text-slate-200" />
                     <span>
                       {includeRingkasan ? 'II. ' : ''}Rincian Detail Pekerjaan Harian per Karyawan ({activeRekap.periodeBulan})
                     </span>
@@ -996,19 +996,19 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
                     return (
                       <div
                         key={`job-${emp.item.idKaryawan}`}
-                        className="employee-job-card border border-zinc-300 rounded-lg overflow-hidden"
+                        className="employee-job-card border border-zinc-300 dark:border-slate-700 rounded-lg overflow-hidden"
                       >
                         {/* Employee Header Banner */}
-                        <div className="px-3 py-2 bg-zinc-100 border-b border-zinc-300 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                        <div className="px-3 py-2 bg-zinc-100 dark:bg-slate-800 border-b border-zinc-300 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
                           <div>
-                            <div className="text-xs font-black text-zinc-900">
+                            <div className="text-xs font-black text-zinc-900 dark:text-slate-100">
                               {idx + 1}. {emp.item.nama.toUpperCase()}{' '}
-                              <span className="font-mono font-semibold text-zinc-600">
+                              <span className="font-mono font-semibold text-zinc-600 dark:text-slate-300">
                                 ({emp.item.nik})
                               </span>{' '}
-                              — <span className="text-zinc-700">{divAktif}</span>
+                              — <span className="text-zinc-700 dark:text-slate-200">{divAktif}</span>
                             </div>
-                            <div className="text-[10px] text-zinc-600">
+                            <div className="text-[10px] text-zinc-600 dark:text-slate-300">
                               {emp.item.jabatan} · Hari Kerja: {emp.totalHariDitampilkan} Hari (
                               {emp.pekerjaanList.length} Catatan Pekerjaan)
                             </div>
@@ -1018,10 +1018,10 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
                             <div
                               className={`font-black ${
                                 emp.patokanBersihAwalBulan > 0
-                                  ? 'text-emerald-800'
+                                  ? 'text-emerald-800 dark:text-emerald-300'
                                   : emp.patokanBersihAwalBulan < 0
-                                  ? 'text-rose-700'
-                                  : 'text-zinc-700'
+                                  ? 'text-rose-700 dark:text-rose-300'
+                                  : 'text-zinc-700 dark:text-slate-200'
                               }`}
                             >
                               {emp.patokanBersihAwalBulan > 0
@@ -1030,7 +1030,7 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
                                 ? `Sisa Hutang Bon: ${formatRupiah(Math.abs(emp.patokanBersihAwalBulan))}`
                                 : 'Status: Lunas / Impas'}
                             </div>
-                            <div className="text-[10px] text-zinc-600">
+                            <div className="text-[10px] text-zinc-600 dark:text-slate-300">
                               Kotor: {formatRupiah(emp.totalGajiKotorDisplayed)} · Pending:{' '}
                               {formatRupiah(emp.hakUpahBelumCair)} · Bon:{' '}
                               {formatRupiah(emp.totalSisaBon)}
@@ -1072,7 +1072,7 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
                                   <th className="py-1.5 px-2">KETERANGAN / CATATAN</th>
                                 </tr>
                               </thead>
-                              <tbody className="divide-y divide-zinc-200">
+                              <tbody className="divide-y divide-zinc-200 dark:divide-slate-700/80">
                                 {emp.pekerjaanList.map((log, lIdx) => {
                                   const tglLabel =
                                     log.hariTanggal ||
@@ -1094,66 +1094,66 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
                                   return (
                                     <tr
                                       key={log.id}
-                                      className={lIdx % 2 === 1 ? 'bg-zinc-50/70' : 'bg-white'}
+                                      className={lIdx % 2 === 1 ? 'bg-zinc-50/70 dark:bg-slate-800/60' : 'bg-white dark:bg-slate-900'}
                                     >
-                                      <td className="py-1.5 px-2 text-center font-mono text-zinc-500 border-r border-zinc-200">
+                                      <td className="py-1.5 px-2 text-center font-mono text-zinc-500 dark:text-slate-400 border-r border-zinc-200 dark:border-slate-700/80">
                                         {lIdx + 1}
                                       </td>
-                                      <td className="py-1.5 px-2 font-mono border-r border-zinc-200 whitespace-nowrap">
-                                        <div className="font-bold text-zinc-900">{tglLabel}</div>
-                                        <div className="text-[9px] text-zinc-500">{log.tanggal}</div>
+                                      <td className="py-1.5 px-2 font-mono border-r border-zinc-200 dark:border-slate-700/80 whitespace-nowrap">
+                                        <div className="font-bold text-zinc-900 dark:text-slate-100">{tglLabel}</div>
+                                        <div className="text-[9px] text-zinc-500 dark:text-slate-400">{log.tanggal}</div>
                                       </td>
-                                      <td className="py-1.5 px-2 border-r border-zinc-200 whitespace-nowrap text-zinc-700 font-semibold">
+                                      <td className="py-1.5 px-2 border-r border-zinc-200 dark:border-slate-700/80 whitespace-nowrap text-zinc-700 dark:text-slate-200 font-semibold">
                                         {log.divisiKode || log.divisi}
                                       </td>
-                                      <td className="py-1.5 px-2.5 border-r border-zinc-200 font-medium text-zinc-900">
+                                      <td className="py-1.5 px-2.5 border-r border-zinc-200 dark:border-slate-700/80 font-medium text-zinc-900 dark:text-slate-100">
                                         {buildDetailPekerjaanText(log)}
                                       </td>
-                                      <td className="py-1.5 px-1.5 text-center font-mono border-r border-zinc-200">
+                                      <td className="py-1.5 px-1.5 text-center font-mono border-r border-zinc-200 dark:border-slate-700/80">
                                         {qty}
                                       </td>
-                                      <td className="py-1.5 px-2 text-right font-mono border-r border-zinc-200 whitespace-nowrap">
+                                      <td className="py-1.5 px-2 text-right font-mono border-r border-zinc-200 dark:border-slate-700/80 whitespace-nowrap">
                                         {tarif > 0 ? formatRupiah(tarif) : '-'}
                                       </td>
-                                      <td className="py-1.5 px-2 text-right font-mono border-r border-zinc-200 whitespace-nowrap text-amber-800">
+                                      <td className="py-1.5 px-2 text-right font-mono border-r border-zinc-200 dark:border-slate-700/80 whitespace-nowrap text-amber-800 dark:text-amber-300">
                                         {lembur > 0 ? formatRupiah(lembur) : '-'}
                                       </td>
-                                      <td className="py-1.5 px-2 text-right font-mono font-bold text-emerald-800 border-r border-zinc-200 whitespace-nowrap">
+                                      <td className="py-1.5 px-2 text-right font-mono font-bold text-emerald-800 dark:text-emerald-300 border-r border-zinc-200 dark:border-slate-700/80 whitespace-nowrap">
                                         {formatRupiah(total)}
                                       </td>
-                                      <td className="py-1.5 px-2 text-center border-r border-zinc-200 whitespace-nowrap">
+                                      <td className="py-1.5 px-2 text-center border-r border-zinc-200 dark:border-slate-700/80 whitespace-nowrap">
                                         <span
                                           className={`text-[9px] font-black px-1.5 py-0.5 rounded ${
                                             isBon
-                                              ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                                              : 'bg-sky-100 text-sky-900 border border-sky-300'
+                                              ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700/80'
+                                              : 'bg-sky-100 dark:bg-sky-900/40 text-sky-900 dark:text-sky-200 border border-sky-300 dark:border-sky-700/80'
                                           }`}
                                         >
                                           {isBon ? 'BON (BLM CAIR)' : 'LUNAS (CAIR)'}
                                         </span>
                                       </td>
-                                      <td className="py-1.5 px-2 text-zinc-600">
+                                      <td className="py-1.5 px-2 text-zinc-600 dark:text-slate-300">
                                         {buildRekapCatatanText(log)}
                                       </td>
                                     </tr>
                                   );
                                 })}
                               </tbody>
-                              <tfoot className="bg-zinc-100 border-t border-zinc-400 font-bold text-[10.5px]">
+                              <tfoot className="bg-zinc-100 dark:bg-slate-800 border-t border-zinc-400 font-bold text-[10.5px]">
                                 <tr>
                                   <td
                                     colSpan={6}
-                                    className="py-1.5 px-2.5 text-right uppercase border-r border-zinc-300"
+                                    className="py-1.5 px-2.5 text-right uppercase border-r border-zinc-300 dark:border-slate-700"
                                   >
                                     Subtotal Pekerjaan {emp.item.nama} ({emp.pekerjaanList.length}{' '}
                                     Log) :
                                   </td>
-                                  <td className="py-1.5 px-2 text-right font-mono text-amber-900 border-r border-zinc-300 whitespace-nowrap">
+                                  <td className="py-1.5 px-2 text-right font-mono text-amber-900 dark:text-amber-200 border-r border-zinc-300 dark:border-slate-700 whitespace-nowrap">
                                     {emp.totalLemburDisplayed > 0
                                       ? formatRupiah(emp.totalLemburDisplayed)
                                       : '-'}
                                   </td>
-                                  <td className="py-1.5 px-2 text-right font-mono text-emerald-900 border-r border-zinc-300 whitespace-nowrap">
+                                  <td className="py-1.5 px-2 text-right font-mono text-emerald-900 dark:text-emerald-200 border-r border-zinc-300 dark:border-slate-700 whitespace-nowrap">
                                     {formatRupiah(emp.totalGajiKotorDisplayed)}
                                   </td>
                                   <td colSpan={2} className="py-1.5 px-2 text-center font-mono">
@@ -1166,7 +1166,7 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
                             </table>
                           </div>
                         ) : (
-                          <div className="px-3 py-2 text-[10.5px] text-zinc-500 italic">
+                          <div className="px-3 py-2 text-[10.5px] text-zinc-500 dark:text-slate-400 italic">
                             Tidak ada catatan pekerjaan pada filter ini.
                           </div>
                         )}
@@ -1175,7 +1175,7 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
                         {includeDetailBon &&
                           ((emp.item.rincianBonBarang?.length || 0) > 0 ||
                             (emp.item.rincianBonUang?.length || 0) > 0) && (
-                            <div className="px-3 py-2 bg-rose-50 border-t border-rose-200 text-[10px] text-rose-900 space-y-0.5">
+                            <div className="px-3 py-2 bg-rose-50 dark:bg-rose-950/40 border-t border-rose-200 dark:border-rose-800/70 text-[10px] text-rose-900 dark:text-rose-200 space-y-0.5">
                               <div className="font-bold">Rincian Bon Aktif:</div>
                               {(emp.item.rincianBonBarang || []).map((bb) => (
                                 <div key={bb.noPenjualan}>
@@ -1204,18 +1204,18 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
 
               {/* Signature Block */}
               {includeTandaTangan && (
-                <div className="mt-6 grid grid-cols-2 gap-8 text-center text-[11px] text-zinc-700 pt-2">
+                <div className="mt-6 grid grid-cols-2 gap-8 text-center text-[11px] text-zinc-700 dark:text-slate-200 pt-2">
                   <div>
                     <div>Disiapkan Oleh,</div>
                     <div className="h-12" />
-                    <div className="font-bold text-zinc-900 border-t border-zinc-400 inline-block px-8 pt-1">
+                    <div className="font-bold text-zinc-900 dark:text-slate-100 border-t border-zinc-400 inline-block px-8 pt-1">
                       ADMIN / KASIR PAYROLL
                     </div>
                   </div>
                   <div>
                     <div>Mengetahui / Pimpinan,</div>
                     <div className="h-12" />
-                    <div className="font-bold text-zinc-900 border-t border-zinc-400 inline-block px-8 pt-1">
+                    <div className="font-bold text-zinc-900 dark:text-slate-100 border-t border-zinc-400 inline-block px-8 pt-1">
                       {activeProfil.penanggungJawab.toUpperCase()}
                     </div>
                   </div>

@@ -183,12 +183,12 @@ export const StokBarangView: React.FC<Props> = ({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <div className="flex items-center space-x-2">
-            <h1 className="text-xl font-bold text-zinc-900 tracking-tight">Stok Barang Toko &amp; Harga Fleksibel</h1>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-teal-100 text-teal-800 border border-teal-300">
+            <h1 className="text-xl font-bold text-zinc-900 dark:text-slate-100 tracking-tight">Stok Barang Toko &amp; Harga Fleksibel</h1>
+            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-teal-100 dark:bg-teal-900/40 text-teal-800 dark:text-teal-300 border border-teal-300 dark:border-teal-700/80">
               HARGA FLEKSIBEL
             </span>
           </div>
-          <p className="text-xs text-zinc-500 mt-0.5">
+          <p className="text-xs text-zinc-500 dark:text-slate-400 mt-0.5">
             Monitoring fisik gudang, batasan minimum, serta penyesuaian harga jual kasir sewaktu-waktu
           </p>
         </div>
@@ -198,7 +198,7 @@ export const StokBarangView: React.FC<Props> = ({
             <button
               type="button"
               onClick={onNavigateToAuditStok}
-              className="flex items-center space-x-1.5 px-3 py-1.5 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+              className="flex items-center space-x-1.5 px-3 py-1.5 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/40 hover:bg-teal-100 dark:hover:bg-teal-900/60 border border-teal-200 dark:border-teal-800/70 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
             >
               <ClipboardCheck className="w-3.5 h-3.5" />
               <span>Audit Stok &amp; Cek Riil</span>
@@ -211,30 +211,30 @@ export const StokBarangView: React.FC<Props> = ({
               placeholder="Cari barang / kode..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs border border-zinc-200 rounded-lg focus:ring-1 focus:ring-teal-500"
+              className="w-full pl-8 pr-3 py-1.5 text-xs border border-zinc-200 dark:border-slate-700/80 rounded-lg focus:ring-1 focus:ring-teal-500"
             />
           </div>
         </div>
       </div>
 
       {successMsg && (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 flex items-center space-x-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+        <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 rounded-lg text-xs text-emerald-800 dark:text-emerald-300 flex items-center space-x-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
           <span>{successMsg}</span>
         </div>
       )}
       {errorMsg && (
-        <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-800 flex items-center space-x-2">
-          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+        <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-lg text-xs text-rose-800 dark:text-rose-300 flex items-center space-x-2">
+          <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
 
       {/* Table */}
-      <div className="bg-white rounded-xl border border-zinc-200 shadow-2xs overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 shadow-2xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left border-collapse">
-            <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-600 font-semibold uppercase tracking-wider text-[10px]">
+            <thead className="bg-zinc-50 dark:bg-slate-800/60 border-b border-zinc-200 dark:border-slate-700/80 text-zinc-600 dark:text-slate-300 font-semibold uppercase tracking-wider text-[10px]">
               <tr>
                 <th className="py-3 px-4">KODE</th>
                 <th className="py-3 px-4">NAMA PRODUK</th>
@@ -247,7 +247,7 @@ export const StokBarangView: React.FC<Props> = ({
                 <th className="py-3 px-4 text-center">AKSI / KONTROL</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100 text-zinc-800">
+            <tbody className="divide-y divide-zinc-100 dark:divide-slate-800 text-zinc-800 dark:text-slate-100">
               {filteredStok.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="py-8 text-center text-zinc-400">
@@ -266,58 +266,58 @@ export const StokBarangView: React.FC<Props> = ({
                   return (
                     <tr
                       key={item.kode}
-                      className={`hover:bg-zinc-50/80 transition-colors ${
-                        isMinus ? 'bg-rose-50/40' : isLow ? 'bg-amber-50/30' : ''
+                      className={`hover:bg-zinc-50/80 dark:hover:bg-slate-800/80 transition-colors ${
+                        isMinus ? 'bg-rose-50/40 dark:bg-rose-950/40' : isLow ? 'bg-amber-50/30 dark:bg-amber-950/40' : ''
                       }`}
                     >
-                      <td className="py-3 px-4 font-mono font-bold text-zinc-900">{item.kode}</td>
-                      <td className="py-3 px-4 font-semibold text-zinc-900">{item.namaProduk}</td>
-                      <td className="py-3 px-4 text-center text-zinc-600">{item.satuan}</td>
+                      <td className="py-3 px-4 font-mono font-bold text-zinc-900 dark:text-slate-100">{item.kode}</td>
+                      <td className="py-3 px-4 font-semibold text-zinc-900 dark:text-slate-100">{item.namaProduk}</td>
+                      <td className="py-3 px-4 text-center text-zinc-600 dark:text-slate-300">{item.satuan}</td>
                       <td className="py-3 px-4 text-right font-bold text-sm">
                         {isAlatJasa ? (
-                          <span className="text-xs font-semibold text-sky-700">Tanpa Stok</span>
+                          <span className="text-xs font-semibold text-sky-700 dark:text-sky-300">Tanpa Stok</span>
                         ) : (
                           <span
                             className={
                               isMinus
-                                ? 'text-rose-700 font-mono tabular-nums'
+                                ? 'text-rose-700 dark:text-rose-300 font-mono tabular-nums'
                                 : isLow
-                                ? 'text-amber-700 font-mono tabular-nums'
-                                : 'text-zinc-900 font-mono tabular-nums'
+                                ? 'text-amber-700 dark:text-amber-300 font-mono tabular-nums'
+                                : 'text-zinc-900 dark:text-slate-100 font-mono tabular-nums'
                             }
                           >
                             {item.stok.toLocaleString('id-ID')}
                           </span>
                         )}
                       </td>
-                      <td className="py-3 px-4 text-right font-mono font-bold text-emerald-800 whitespace-nowrap">
+                      <td className="py-3 px-4 text-right font-mono font-bold text-emerald-800 dark:text-emerald-300 whitespace-nowrap">
                         {formatRupiah(hj)}
                       </td>
-                      <td className="py-3 px-4 text-right font-mono text-zinc-500 whitespace-nowrap">
+                      <td className="py-3 px-4 text-right font-mono text-zinc-500 dark:text-slate-400 whitespace-nowrap">
                         {formatRupiah(hb)}
                       </td>
                       <td className="py-3 px-4 text-center">
                         {isAlatJasa ? (
-                          <span className="text-[11px] font-semibold text-sky-700 whitespace-nowrap">
+                          <span className="text-[11px] font-semibold text-sky-700 dark:text-sky-300 whitespace-nowrap">
                             TANPA STOK
                           </span>
                         ) : isMinus ? (
-                          <span className="inline-flex items-center space-x-1 text-[10px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300">
+                          <span className="inline-flex items-center space-x-1 text-[10px] font-bold px-2 py-0.5 rounded bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-700/80">
                             <AlertTriangle className="w-3 h-3" />
                             <span>MINUS (KURANG)</span>
                           </span>
                         ) : isLow ? (
-                          <span className="inline-flex items-center space-x-1 text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200">
+                          <span className="inline-flex items-center space-x-1 text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70">
                             <AlertTriangle className="w-3 h-3" />
                             <span>MENIPIS</span>
                           </span>
                         ) : (
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300">
                             AMAN
                           </span>
                         )}
                       </td>
-                      <td className="py-3 px-4 text-center text-[11px] text-zinc-500 whitespace-nowrap">
+                      <td className="py-3 px-4 text-center text-[11px] text-zinc-500 dark:text-slate-400 whitespace-nowrap">
                         {formatTanggalIndo(item.updateTerakhir)}
                       </td>
                       <td className="py-3 px-4 text-center whitespace-nowrap">
@@ -325,10 +325,10 @@ export const StokBarangView: React.FC<Props> = ({
                           <button
                             type="button"
                             onClick={() => handleOpenPriceModal(item)}
-                            className="flex items-center space-x-1 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded border border-emerald-200 transition-colors cursor-pointer shadow-2xs"
+                            className="flex items-center space-x-1 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded border border-emerald-200 dark:border-emerald-800/70 transition-colors cursor-pointer shadow-2xs"
                             title="Edit nama, satuan, harga jual, harga rekanan, dan HPP produk ini"
                           >
-                            <Tag className="w-3 h-3 text-emerald-600" />
+                            <Tag className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                             <span>Edit Produk</span>
                           </button>
                           {!isAlatJasa && (
@@ -341,7 +341,7 @@ export const StokBarangView: React.FC<Props> = ({
                                 setAdjustQty('');
                                 setAdjustReason('');
                               }}
-                              className="flex items-center space-x-1 px-2 py-1 text-[11px] font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 rounded border border-teal-200 transition-colors cursor-pointer shadow-2xs"
+                              className="flex items-center space-x-1 px-2 py-1 text-[11px] font-semibold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/40 hover:bg-teal-100 dark:hover:bg-teal-900/60 rounded border border-teal-200 dark:border-teal-800/70 transition-colors cursor-pointer shadow-2xs"
                               title="Koreksi jumlah stok fisik"
                             >
                               <ArrowUpDown className="w-3 h-3" />
@@ -362,7 +362,7 @@ export const StokBarangView: React.FC<Props> = ({
       {/* Modal Adjust Stock */}
       {selectedItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden border border-zinc-200 animate-in fade-in">
+          <div className="bg-white dark:bg-slate-900 rounded-xl shadow-xl w-full max-w-md overflow-hidden border border-zinc-200 dark:border-slate-700/80 animate-in fade-in">
             <div className="p-4 bg-teal-800 text-white font-bold text-sm flex justify-between items-center">
               <span>Koreksi / Penyesuaian Stok Gudang</span>
               <button onClick={() => setSelectedItem(null)} className="text-teal-200 hover:text-white cursor-pointer">
@@ -370,16 +370,16 @@ export const StokBarangView: React.FC<Props> = ({
               </button>
             </div>
             <form onSubmit={handleAdjust} className="p-5 space-y-4 text-xs">
-              <div className="p-3 bg-zinc-50 border border-zinc-200 rounded-lg">
-                <div className="font-semibold text-zinc-900 text-sm">{selectedItem.namaProduk}</div>
-                <div className="text-zinc-500 font-mono text-[11px] mt-0.5">Kode: {selectedItem.kode}</div>
-                <div className="text-zinc-700 mt-1">
-                  Stok Fisik Saat Ini: <strong className="font-mono text-zinc-900">{selectedItem.stok} {selectedItem.satuan}</strong>
+              <div className="p-3 bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 rounded-lg">
+                <div className="font-semibold text-zinc-900 dark:text-slate-100 text-sm">{selectedItem.namaProduk}</div>
+                <div className="text-zinc-500 dark:text-slate-400 font-mono text-[11px] mt-0.5">Kode: {selectedItem.kode}</div>
+                <div className="text-zinc-700 dark:text-slate-200 mt-1">
+                  Stok Fisik Saat Ini: <strong className="font-mono text-zinc-900 dark:text-slate-100">{selectedItem.stok} {selectedItem.satuan}</strong>
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">Arah Penyesuaian</label>
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Arah Penyesuaian</label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -387,7 +387,7 @@ export const StokBarangView: React.FC<Props> = ({
                     className={`py-2 text-center rounded-lg font-bold border transition-colors cursor-pointer ${
                       adjustType === 'MASUK'
                         ? 'bg-emerald-600 text-white border-emerald-600'
-                        : 'bg-zinc-100 text-zinc-700 border-zinc-300'
+                        : 'bg-zinc-100 dark:bg-slate-800 text-zinc-700 dark:text-slate-200 border-zinc-300 dark:border-slate-700'
                     }`}
                   >
                     + STOK MASUK
@@ -398,7 +398,7 @@ export const StokBarangView: React.FC<Props> = ({
                     className={`py-2 text-center rounded-lg font-bold border transition-colors cursor-pointer ${
                       adjustType === 'KELUAR'
                         ? 'bg-rose-600 text-white border-rose-600'
-                        : 'bg-zinc-100 text-zinc-700 border-zinc-300'
+                        : 'bg-zinc-100 dark:bg-slate-800 text-zinc-700 dark:text-slate-200 border-zinc-300 dark:border-slate-700'
                     }`}
                   >
                     - STOK KELUAR / SUSUT
@@ -407,7 +407,7 @@ export const StokBarangView: React.FC<Props> = ({
               </div>
 
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Jumlah Satuan ({selectedItem.satuan}) <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -416,27 +416,27 @@ export const StokBarangView: React.FC<Props> = ({
                   min={1}
                   value={adjustQty}
                   onChange={(e) => setAdjustQty(e.target.value)}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-1 focus:ring-teal-600 font-mono text-sm"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-teal-600 font-mono text-sm"
                   placeholder="0"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">Alasan Penyesuaian</label>
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Alasan Penyesuaian</label>
                 <input
                   type="text"
                   value={adjustReason}
                   onChange={(e) => setAdjustReason(e.target.value)}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-1 focus:ring-teal-600"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-teal-600"
                   placeholder="Cth: Opname bulanan, kemasan rusak, barang retur"
                 />
               </div>
 
-              <div className="flex justify-end space-x-2 pt-2 border-t border-zinc-200">
+              <div className="flex justify-end space-x-2 pt-2 border-t border-zinc-200 dark:border-slate-700/80">
                 <button
                   type="button"
                   onClick={() => setSelectedItem(null)}
-                  className="px-4 py-2 text-zinc-600 hover:bg-zinc-100 rounded-lg font-semibold cursor-pointer"
+                  className="px-4 py-2 text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded-lg font-semibold cursor-pointer"
                 >
                   Batal
                 </button>
@@ -456,7 +456,7 @@ export const StokBarangView: React.FC<Props> = ({
       {/* Modal Flexible Price Change */}
       {editingPriceItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden border border-zinc-200 animate-in fade-in">
+          <div className="bg-white dark:bg-slate-900 rounded-xl shadow-2xl w-full max-w-md overflow-hidden border border-zinc-200 dark:border-slate-700/80 animate-in fade-in">
             <div className="p-4 bg-emerald-800 text-white font-bold text-sm flex justify-between items-center">
               <div className="flex items-center space-x-2">
                 <Tag className="w-4 h-4 text-emerald-300" />
@@ -471,15 +471,15 @@ export const StokBarangView: React.FC<Props> = ({
             </div>
 
             <form onSubmit={handleSavePrice} className="p-5 space-y-3.5 text-xs">
-              <div className="p-2.5 bg-emerald-50 border border-emerald-100 rounded-lg flex items-center justify-between">
-                <span className="text-[11px] text-zinc-600 font-semibold">Kode Produk:</span>
-                <span className="font-mono font-bold text-zinc-900 bg-white px-2 py-0.5 rounded border border-emerald-200">
+              <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-900/60 rounded-lg flex items-center justify-between">
+                <span className="text-[11px] text-zinc-600 dark:text-slate-300 font-semibold">Kode Produk:</span>
+                <span className="font-mono font-bold text-zinc-900 dark:text-slate-100 bg-white dark:bg-slate-900 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800/70">
                   {editingPriceItem.kode}
                 </span>
               </div>
 
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Nama Produk <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -487,13 +487,13 @@ export const StokBarangView: React.FC<Props> = ({
                   required
                   value={formNama}
                   onChange={(e) => setFormNama(e.target.value)}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-emerald-500 font-bold text-zinc-900"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 font-bold text-zinc-900 dark:text-slate-100"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1">
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Satuan <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -501,11 +501,11 @@ export const StokBarangView: React.FC<Props> = ({
                     required
                     value={formSatuan}
                     onChange={(e) => setFormSatuan(e.target.value)}
-                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-emerald-500 font-semibold text-zinc-900 uppercase"
+                    className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 font-semibold text-zinc-900 dark:text-slate-100 uppercase"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1">
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Minimum Stok
                   </label>
                   <input
@@ -514,14 +514,14 @@ export const StokBarangView: React.FC<Props> = ({
                     disabled={editingPriceItem.isAlatJasa}
                     value={formMinimum}
                     onChange={(e) => setFormMinimum(e.target.value)}
-                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-emerald-500 font-mono"
+                    className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 font-mono"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1">
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Harga Jual Kasir (Rp) <span className="text-rose-500">*</span>
                   </label>
                   <div className="relative">
@@ -532,18 +532,18 @@ export const StokBarangView: React.FC<Props> = ({
                       min={0}
                       value={formHargaJual}
                       onChange={(e) => setFormHargaJual(e.target.value)}
-                      className="w-full pl-8 pr-2.5 py-1.5 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-emerald-500 font-mono font-bold text-zinc-900"
+                      className="w-full pl-8 pr-2.5 py-1.5 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 font-mono font-bold text-zinc-900 dark:text-slate-100"
                     />
                   </div>
                   {Number(formHargaJual) > 0 && (
-                    <div className="text-[10px] text-emerald-700 font-medium mt-0.5">
+                    <div className="text-[10px] text-emerald-700 dark:text-emerald-300 font-medium mt-0.5">
                       {formatRupiah(Number(formHargaJual))}
                     </div>
                   )}
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1">
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Harga Khusus Rekanan (Rp)
                   </label>
                   <div className="relative">
@@ -553,11 +553,11 @@ export const StokBarangView: React.FC<Props> = ({
                       min={0}
                       value={formHargaRekanan}
                       onChange={(e) => setFormHargaRekanan(e.target.value)}
-                      className="w-full pl-8 pr-2.5 py-1.5 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-emerald-500 font-mono font-bold text-amber-900"
+                      className="w-full pl-8 pr-2.5 py-1.5 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 font-mono font-bold text-amber-900 dark:text-amber-200"
                     />
                   </div>
                   {Number(formHargaRekanan) > 0 && (
-                    <div className="text-[10px] text-amber-700 font-medium mt-0.5">
+                    <div className="text-[10px] text-amber-700 dark:text-amber-300 font-medium mt-0.5">
                       {formatRupiah(Number(formHargaRekanan))}
                     </div>
                   )}
@@ -565,7 +565,7 @@ export const StokBarangView: React.FC<Props> = ({
               </div>
 
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Harga Beli / HPP Modal (Rp)
                 </label>
                 <div className="relative">
@@ -575,26 +575,26 @@ export const StokBarangView: React.FC<Props> = ({
                     min={0}
                     value={formHargaBeli}
                     onChange={(e) => setFormHargaBeli(e.target.value)}
-                    className="w-full pl-9 pr-3 py-1.5 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-emerald-500 font-mono text-zinc-900"
+                    className="w-full pl-9 pr-3 py-1.5 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 font-mono text-zinc-900 dark:text-slate-100"
                   />
                 </div>
               </div>
 
               {Number(formHargaJual) > 0 && Number(formHargaBeli) > 0 && (
-                <div className="p-2.5 bg-zinc-50 border border-zinc-200 rounded-lg flex items-center justify-between text-[11px]">
-                  <span className="text-zinc-600">Estimasi Margin Laba Kotor:</span>
-                  <span className="font-mono font-bold text-emerald-700">
+                <div className="p-2.5 bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 rounded-lg flex items-center justify-between text-[11px]">
+                  <span className="text-zinc-600 dark:text-slate-300">Estimasi Margin Laba Kotor:</span>
+                  <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300">
                     +{formatRupiah(Number(formHargaJual) - Number(formHargaBeli))} (
                     {(((Number(formHargaJual) - Number(formHargaBeli)) / Number(formHargaJual)) * 100).toFixed(1)}%)
                   </span>
                 </div>
               )}
 
-              <div className="flex justify-end space-x-2 pt-3 border-t border-zinc-200">
+              <div className="flex justify-end space-x-2 pt-3 border-t border-zinc-200 dark:border-slate-700/80">
                 <button
                   type="button"
                   onClick={() => setEditingPriceItem(null)}
-                  className="px-4 py-2 text-zinc-600 hover:bg-zinc-100 rounded-lg font-semibold cursor-pointer"
+                  className="px-4 py-2 text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded-lg font-semibold cursor-pointer"
                 >
                   Batal
                 </button>

@@ -53,10 +53,10 @@ const FuzzyNameWarningCardInner: React.FC<FuzzyNameWarningCardProps> = ({
         hasHighRisk
           ? isDark
             ? 'bg-rose-950/40 border-rose-600/70'
-            : 'bg-rose-50/90 border-rose-300'
+            : 'bg-rose-50/90 dark:bg-rose-950/40 border-rose-300 dark:border-rose-700/80'
           : isDark
           ? 'bg-amber-950/30 border-amber-600/60'
-          : 'bg-amber-50/90 border-amber-300'
+          : 'bg-amber-50/90 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700/80'
       }`}
     >
       {/* Header Banner */}
@@ -65,10 +65,10 @@ const FuzzyNameWarningCardInner: React.FC<FuzzyNameWarningCardProps> = ({
           hasHighRisk
             ? isDark
               ? 'bg-rose-900/60 border-rose-800/80 text-rose-200'
-              : 'bg-rose-100/90 border-rose-200 text-rose-950'
+              : 'bg-rose-100/90 dark:bg-rose-900/40 border-rose-200 dark:border-rose-800/70 text-rose-950 dark:text-rose-200'
             : isDark
             ? 'bg-amber-900/50 border-amber-800/70 text-amber-200'
-            : 'bg-amber-100/90 border-amber-200 text-amber-950'
+            : 'bg-amber-100/90 dark:bg-amber-900/40 border-amber-200 dark:border-amber-800/70 text-amber-950 dark:text-amber-200'
         }`}
       >
         <div className="flex items-start space-x-2 min-w-0 flex-1">
@@ -104,7 +104,7 @@ const FuzzyNameWarningCardInner: React.FC<FuzzyNameWarningCardProps> = ({
             className={`text-[10px] px-2.5 py-1 rounded-lg font-semibold border cursor-pointer transition-colors shrink-0 ${
               isDark
                 ? 'bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border-zinc-600'
-                : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
+                : 'bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700'
             }`}
             title="Abaikan jika orang ini memang individu yang berbeda"
           >
@@ -125,21 +125,21 @@ const FuzzyNameWarningCardInner: React.FC<FuzzyNameWarningCardProps> = ({
                 idx === 0 && isHighRiskDuplicate
                   ? isDark
                     ? 'bg-rose-900/30 border-rose-500/80'
-                    : 'bg-white border-rose-400'
+                    : 'bg-white dark:bg-slate-900 border-rose-400'
                   : isDark
                   ? 'bg-zinc-900/90 border-zinc-700/80'
-                  : 'bg-white border-slate-200'
+                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700/80'
               }`}
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="space-y-1 min-w-0">
                   <div className="flex items-center flex-wrap gap-1.5 text-xs">
-                    <span className={`font-bold ${isDark ? 'text-zinc-100' : 'text-slate-900'}`}>
+                    <span className={`font-bold ${isDark ? 'text-zinc-100' : 'text-slate-900 dark:text-slate-100'}`}>
                       {mitra.nama}
                     </span>
                     <span
                       className={`text-[10px] font-mono ${
-                        isDark ? 'text-zinc-400' : 'text-slate-500'
+                        isDark ? 'text-zinc-400' : 'text-slate-500 dark:text-slate-400'
                       }`}
                     >
                       ({mitra.kode} · {roleLabel(mitra)} · {similarity}% cocok)
@@ -152,10 +152,10 @@ const FuzzyNameWarningCardInner: React.FC<FuzzyNameWarningCardProps> = ({
                         isHighRiskDuplicate
                           ? isDark
                             ? 'text-rose-300 font-semibold'
-                            : 'text-rose-700 font-semibold'
+                            : 'text-rose-700 dark:text-rose-300 font-semibold'
                           : isDark
                           ? 'text-amber-300'
-                          : 'text-amber-700'
+                          : 'text-amber-700 dark:text-amber-300'
                       }`}
                     >
                       {highlightReason}
@@ -163,7 +163,7 @@ const FuzzyNameWarningCardInner: React.FC<FuzzyNameWarningCardProps> = ({
                     {mitra.telepon && mitra.telepon !== '-' && (
                       <span
                         className={`inline-flex items-center space-x-1 font-mono ${
-                          isDark ? 'text-zinc-400' : 'text-slate-600'
+                          isDark ? 'text-zinc-400' : 'text-slate-600 dark:text-slate-300'
                         }`}
                       >
                         <Phone className="w-3 h-3 opacity-70" />
@@ -173,7 +173,7 @@ const FuzzyNameWarningCardInner: React.FC<FuzzyNameWarningCardProps> = ({
                     {mitra.alamat && mitra.alamat !== '-' && (
                       <span
                         className={`inline-flex items-center space-x-1 ${
-                          isDark ? 'text-zinc-400' : 'text-slate-600'
+                          isDark ? 'text-zinc-400' : 'text-slate-600 dark:text-slate-300'
                         }`}
                       >
                         <MapPin className="w-3 h-3 opacity-70" />
@@ -202,7 +202,7 @@ const FuzzyNameWarningCardInner: React.FC<FuzzyNameWarningCardProps> = ({
                       className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border cursor-pointer transition-colors whitespace-nowrap ${
                         isDark
                           ? 'bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border-zinc-600'
-                          : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300'
+                          : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700'
                       }`}
                       title={`Ubah ketikan menjadi "${mitra.nama}"`}
                     >
@@ -220,11 +220,11 @@ const FuzzyNameWarningCardInner: React.FC<FuzzyNameWarningCardProps> = ({
         className={`px-3 py-1.5 rounded-b-xl text-[10px] flex items-center justify-between border-t ${
           isDark
             ? 'bg-zinc-950/60 border-zinc-800/80 text-zinc-400'
-            : 'bg-slate-50 border-slate-200 text-slate-500'
+            : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700/80 text-slate-500 dark:text-slate-400'
         }`}
       >
         <span className="flex items-center gap-1.5">
-          <Info className="w-3 h-3 text-emerald-600 shrink-0" />
+          <Info className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
           <span>
             Deteksi otomatis ejaan mirip (misal <strong>Wiwid ≈ Wiwit</strong>, <strong>Budi ≈ Budy</strong>). Geser daftar ke atas/bawah atau kiri/kanan bila panjang.
           </span>

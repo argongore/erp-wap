@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Lock, Delete, ArrowRight, Eye, EyeOff, ShieldCheck, Clock } from 'lucide-react';
+import { Lock, Delete, ArrowRight, Eye, EyeOff, ShieldCheck, Clock, Sun, Moon } from 'lucide-react';
 import { api } from '../../api/client.ts';
 import { DEFAULT_PT_LOGO_URL } from '../../server/types.ts';
 import { PWAInstallButton } from '../common/PWAInstallButton.tsx';
+import { useAppTheme } from '../../utils/theme.ts';
 
 export type AuthenticatedRole = 'BOS' | 'KASIR';
 
@@ -25,6 +26,7 @@ export const PinAccessGate: React.FC<PinAccessGateProps> = ({
   loggedOutNotice = false,
   onAuthenticated,
 }) => {
+  const { isDark, toggleTheme } = useAppTheme();
   const [companyName, setCompanyName] = useState(defaultCompanyName);
   const [badanHukum, setBadanHukum] = useState(defaultBadanHukum);
   const [logoUrl, setLogoUrl] = useState(defaultLogoUrl);
@@ -151,32 +153,43 @@ export const PinAccessGate: React.FC<PinAccessGateProps> = ({
   const keypadDigits = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
   return (
-    <div className="bos-scroll-root h-dvh w-full overflow-y-auto overflow-x-hidden overscroll-y-contain bg-slate-50 flex flex-col justify-between px-4 py-6 sm:py-10 font-sans text-slate-900">
+    <div className="bos-scroll-root h-dvh w-full overflow-y-auto overflow-x-hidden overscroll-y-contain bg-slate-50 dark:bg-slate-950 flex flex-col justify-between px-4 py-6 sm:py-10 font-sans text-slate-900 dark:text-slate-100">
       <div className="w-full max-w-md mx-auto my-auto">
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-7 shadow-xs">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 rounded-2xl p-5 sm:p-7 shadow-xs">
           {/* Brand Identity */}
-          <div className="flex items-center space-x-3 pb-4 border-b border-slate-100">
-            <img
-              src={logoUrl || DEFAULT_PT_LOGO_URL}
-              alt={companyName}
-              className="w-12 h-12 rounded-xl bg-black object-contain border border-slate-200 shrink-0"
-            />
-            <div className="min-w-0">
-              <h1 className="text-base sm:text-lg font-bold tracking-tight text-slate-900 truncate">
-                {companyName}
-              </h1>
-              <p className="text-xs text-slate-500 truncate">
-                {preferBosHint
-                  ? 'Portal Pantauan Pimpinan · Akses Langsung dengan Sandi'
-                  : `${badanHukum} · Gerbang Sandi Sistem`}
-              </p>
+          <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center space-x-3 min-w-0">
+              <img
+                src={logoUrl || DEFAULT_PT_LOGO_URL}
+                alt={companyName}
+                className="w-12 h-12 rounded-xl bg-black object-contain border border-slate-200 dark:border-slate-700/80 shrink-0"
+              />
+              <div className="min-w-0">
+                <h1 className="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 truncate">
+                  {companyName}
+                </h1>
+                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                  {preferBosHint
+                    ? 'Portal Pantauan Pimpinan · Akses Langsung dengan Sandi'
+                    : `${badanHukum} · Gerbang Sandi Sistem`}
+                </p>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-200 transition-colors cursor-pointer shrink-0"
+              title={isDark ? 'Ganti ke Tema Terang' : 'Ganti ke Tema Gelap'}
+              aria-label={isDark ? 'Ganti ke Tema Terang' : 'Ganti ke Tema Gelap'}
+            >
+              {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+            </button>
           </div>
 
           {/* 1-Hour Session Expiry Banner */}
           {sessionExpiredNotice && (
-            <div className="mt-4 px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2">
-              <Clock className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+            <div className="mt-4 px-3.5 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
+              <Clock className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
               <span className="leading-relaxed">
                 Waktu akses sudah <strong>lebih dari 1 jam</strong>. Silakan masukkan sandi kembali untuk membuka tampilan.
               </span>
@@ -185,8 +198,8 @@ export const PinAccessGate: React.FC<PinAccessGateProps> = ({
 
           {/* Safe Logout Confirmation Banner */}
           {loggedOutNotice && !sessionExpiredNotice && (
-            <div className="mt-4 px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 flex items-start gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+            <div className="mt-4 px-3.5 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 text-xs text-emerald-950 dark:text-emerald-200 flex items-start gap-2">
+              <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-300 shrink-0 mt-0.5" />
               <span className="leading-relaxed">
                 Anda telah <strong>keluar dari aplikasi</strong> dengan aman. Silakan masukkan sandi untuk masuk kembali.
               </span>
@@ -196,20 +209,20 @@ export const PinAccessGate: React.FC<PinAccessGateProps> = ({
           {/* Instruction */}
           <div className="pt-4 pb-3.5">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
-                <Lock className="w-3.5 h-3.5 text-emerald-700" />
+              <label className="text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300" />
                 <span>Masukkan Sandi Akses</span>
               </label>
               <button
                 type="button"
                 onClick={() => setShowDigits((prev) => !prev)}
-                className="min-h-8 px-2 -mr-2 text-xs text-slate-500 hover:text-slate-800 flex items-center gap-1 cursor-pointer"
+                className="min-h-8 px-2 -mr-2 text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 flex items-center gap-1 cursor-pointer"
               >
                 {showDigits ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                 <span>{showDigits ? 'Sembunyikan' : 'Lihat Sandi'}</span>
               </button>
             </div>
-            <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
               Masukkan <strong>Sandi Bos</strong> untuk masuk ke <strong>Tampilan Bos</strong>, atau{' '}
               <strong>Sandi Admin</strong> untuk masuk ke <strong>Tampilan Admin</strong>.
             </p>
@@ -218,8 +231,8 @@ export const PinAccessGate: React.FC<PinAccessGateProps> = ({
           {/* Sandi Display Box */}
           <div className="mb-4">
             <div
-              className={`h-14 rounded-xl border px-4 flex items-center justify-center bg-slate-50/80 transition-colors ${
-                errorMsg ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200'
+              className={`h-14 rounded-xl border px-4 flex items-center justify-center bg-slate-50/80 dark:bg-slate-800/60 transition-colors ${
+                errorMsg ? 'border-rose-300 dark:border-rose-700/80 bg-rose-50/40 dark:bg-rose-950/40' : 'border-slate-200 dark:border-slate-700/80'
               }`}
             >
               {pin.length === 0 ? (
@@ -227,7 +240,7 @@ export const PinAccessGate: React.FC<PinAccessGateProps> = ({
                   Ketik sandi Bos atau sandi Admin
                 </span>
               ) : showDigits ? (
-                <span className="font-mono text-2xl font-bold tracking-[0.35em] text-slate-900 tabular-nums">
+                <span className="font-mono text-2xl font-bold tracking-[0.35em] text-slate-900 dark:text-slate-100 tabular-nums">
                   {pin}
                 </span>
               ) : (
@@ -243,7 +256,7 @@ export const PinAccessGate: React.FC<PinAccessGateProps> = ({
             </div>
 
             {errorMsg && (
-              <p className="mt-2 text-xs font-medium text-rose-700 text-center">{errorMsg}</p>
+              <p className="mt-2 text-xs font-medium text-rose-700 dark:text-rose-300 text-center">{errorMsg}</p>
             )}
           </div>
 
@@ -255,7 +268,7 @@ export const PinAccessGate: React.FC<PinAccessGateProps> = ({
                 type="button"
                 disabled={submitting}
                 onClick={() => appendDigit(d)}
-                className="h-13 rounded-xl bg-slate-50 hover:bg-slate-100 active:bg-slate-200 border border-slate-200/80 font-mono text-lg font-bold text-slate-900 tabular-nums transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-600"
+                className="h-13 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700/80 border border-slate-200/80 dark:border-slate-700/80 font-mono text-lg font-bold text-slate-900 dark:text-slate-100 tabular-nums transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-600"
               >
                 {d}
               </button>
@@ -268,7 +281,7 @@ export const PinAccessGate: React.FC<PinAccessGateProps> = ({
                 setPin('');
                 setErrorMsg('');
               }}
-              className="h-13 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-600 disabled:opacity-40 transition-colors cursor-pointer"
+              className="h-13 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-slate-600 dark:text-slate-300 disabled:opacity-40 transition-colors cursor-pointer"
             >
               Ulangi
             </button>
@@ -277,7 +290,7 @@ export const PinAccessGate: React.FC<PinAccessGateProps> = ({
               type="button"
               disabled={submitting}
               onClick={() => appendDigit('0')}
-              className="h-13 rounded-xl bg-slate-50 hover:bg-slate-100 active:bg-slate-200 border border-slate-200/80 font-mono text-lg font-bold text-slate-900 tabular-nums transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-600"
+              className="h-13 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700/80 border border-slate-200/80 dark:border-slate-700/80 font-mono text-lg font-bold text-slate-900 dark:text-slate-100 tabular-nums transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-600"
             >
               0
             </button>
@@ -287,7 +300,7 @@ export const PinAccessGate: React.FC<PinAccessGateProps> = ({
               disabled={submitting || pin.length === 0}
               onClick={removeLastDigit}
               aria-label="Hapus satu digit"
-              className="h-13 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-700 disabled:opacity-40 transition-colors cursor-pointer"
+              className="h-13 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 flex items-center justify-center text-slate-700 dark:text-slate-200 disabled:opacity-40 transition-colors cursor-pointer"
             >
               <Delete className="w-5 h-5" />
             </button>
@@ -299,7 +312,7 @@ export const PinAccessGate: React.FC<PinAccessGateProps> = ({
               type="button"
               disabled={submitting || pin.length < 4}
               onClick={() => void handleVerify()}
-              className="w-full h-12 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-200 disabled:text-slate-400 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="w-full h-12 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <span>{submitting ? 'Memverifikasi Sandi...' : 'Masuk ke Sistem'}</span>
               {!submitting && <ArrowRight className="w-4 h-4" />}
@@ -311,7 +324,7 @@ export const PinAccessGate: React.FC<PinAccessGateProps> = ({
               logoUrl={logoUrl || DEFAULT_PT_LOGO_URL}
             />
 
-            <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500 text-center">
+            <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 text-center">
               <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
               <span>Jeda keamanan otomatis: wajib input sandi ulang setelah lebih dari 1 jam</span>
             </div>
@@ -319,8 +332,8 @@ export const PinAccessGate: React.FC<PinAccessGateProps> = ({
         </div>
       </div>
 
-      <footer className="text-center text-xs text-slate-500 pt-5 flex items-center justify-center gap-1.5">
-        <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+      <footer className="text-center text-xs text-slate-500 dark:text-slate-400 pt-5 flex items-center justify-center gap-1.5">
+        <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300 shrink-0" />
         <span>
           {dbConnecting
             ? 'Menyambungkan database Cloud PostgreSQL otomatis...'

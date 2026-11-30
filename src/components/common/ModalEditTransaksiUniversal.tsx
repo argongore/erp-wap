@@ -1139,7 +1139,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 backdrop-blur-xs p-4 overflow-y-auto">
-      <div className="bg-white border border-zinc-200 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col text-zinc-900 overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-700/80 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col text-zinc-900 dark:text-slate-100 overflow-hidden">
         {/* Header */}
         <div className="px-5 py-4 bg-zinc-900 text-white flex items-start justify-between gap-3 border-b border-zinc-800">
           <div className="min-w-0">
@@ -1170,14 +1170,14 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
 
         {/* Body */}
         {loading ? (
-          <div className="p-10 flex flex-col items-center justify-center space-y-2.5 text-xs text-zinc-600">
-            <RefreshCw className="w-6 h-6 animate-spin text-emerald-700" />
+          <div className="p-10 flex flex-col items-center justify-center space-y-2.5 text-xs text-zinc-600 dark:text-slate-300">
+            <RefreshCw className="w-6 h-6 animate-spin text-emerald-700 dark:text-emerald-300" />
             <span className="font-semibold">Memuat rincian transaksi &amp; saldo terkait...</span>
           </div>
         ) : loadError ? (
           <div className="p-6 space-y-4 text-xs">
-            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-start gap-2.5">
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+            <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-300 flex items-start gap-2.5">
+              <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
               <div>
                 <p className="font-bold">Gagal membuka detail transaksi</p>
                 <p className="mt-0.5">{loadError}</p>
@@ -1197,47 +1197,47 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
           <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto flex flex-col">
             <div className="p-5 space-y-4 text-xs flex-1 overflow-y-auto">
               {saveError && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-300 flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                   <span>{saveError}</span>
                 </div>
               )}
 
               {saveSuccess && (
-                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-start gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-300 flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                   <span className="font-semibold">{saveSuccess}</span>
                 </div>
               )}
 
               {/* Live Comparison Summary Card */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3.5 bg-zinc-50 border border-zinc-200 rounded-xl">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3.5 bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 rounded-xl">
                 <div className="min-w-0">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 block">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-slate-400 block">
                     Nominal Awal
                   </span>
                   <div
-                    className="text-sm font-bold font-mono tabular-nums text-zinc-700 truncate whitespace-nowrap mt-0.5"
+                    className="text-sm font-bold font-mono tabular-nums text-zinc-700 dark:text-slate-200 truncate whitespace-nowrap mt-0.5"
                     title={formatRupiah(oldNominal)}
                   >
                     {formatRupiahSingkat(oldNominal)}
                   </div>
-                  <div className="text-[10px] font-mono tabular-nums text-zinc-500 truncate">
+                  <div className="text-[10px] font-mono tabular-nums text-zinc-500 dark:text-slate-400 truncate">
                     {formatRupiah(oldNominal)}
                   </div>
                 </div>
 
                 <div className="min-w-0">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 block">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-slate-400 block">
                     Nominal Koreksi Baru
                   </span>
                   <div
-                    className="text-sm font-bold font-mono tabular-nums text-emerald-800 truncate whitespace-nowrap mt-0.5"
+                    className="text-sm font-bold font-mono tabular-nums text-emerald-800 dark:text-emerald-300 truncate whitespace-nowrap mt-0.5"
                     title={formatRupiah(liveNominalBaru)}
                   >
                     {formatRupiahSingkat(liveNominalBaru)}
                   </div>
-                  <div className="text-[10px] font-mono tabular-nums text-emerald-700 truncate">
+                  <div className="text-[10px] font-mono tabular-nums text-emerald-700 dark:text-emerald-300 truncate">
                     {formatRupiah(liveNominalBaru)}
                   </div>
                 </div>
@@ -1245,19 +1245,19 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                 {((jenis === 'PEMBELIAN_HASIL_BUMI' && !isNonPhysicalHasilBumi) ||
                   jenis === 'PENJUALAN_HASIL_BUMI') ? (
                   <div className="col-span-2 sm:col-span-1 min-w-0">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 block">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-slate-400 block">
                       Efek Stok Gudang
                     </span>
-                    <div className="text-sm font-bold font-mono tabular-nums text-zinc-900 truncate whitespace-nowrap mt-0.5">
+                    <div className="text-sm font-bold font-mono tabular-nums text-zinc-900 dark:text-slate-100 truncate whitespace-nowrap mt-0.5">
                       {oldKg.toLocaleString('id-ID')} → {computedBeratBersih.toLocaleString('id-ID')} Kg
                     </div>
                     <div
                       className={`text-[10px] font-mono tabular-nums font-semibold ${
                         selisihKgGudang > 0
-                          ? 'text-emerald-700'
+                          ? 'text-emerald-700 dark:text-emerald-300'
                           : selisihKgGudang < 0
-                          ? 'text-amber-700'
-                          : 'text-zinc-500'
+                          ? 'text-amber-700 dark:text-amber-300'
+                          : 'text-zinc-500 dark:text-slate-400'
                       }`}
                     >
                       {selisihKgGudang > 0
@@ -1269,23 +1269,23 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                   </div>
                 ) : (
                   <div className="col-span-2 sm:col-span-1 min-w-0">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 block">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-slate-400 block">
                       Selisih Nominal
                     </span>
                     <div
                       className={`text-sm font-bold font-mono tabular-nums truncate whitespace-nowrap mt-0.5 ${
                         liveNominalBaru - oldNominal === 0
-                          ? 'text-zinc-600'
+                          ? 'text-zinc-600 dark:text-slate-300'
                           : liveNominalBaru - oldNominal > 0
-                          ? 'text-sky-700'
-                          : 'text-amber-700'
+                          ? 'text-sky-700 dark:text-sky-300'
+                          : 'text-amber-700 dark:text-amber-300'
                       }`}
                       title={formatRupiah(liveNominalBaru - oldNominal)}
                     >
                       {liveNominalBaru - oldNominal > 0 ? '+' : ''}
                       {formatRupiahSingkat(liveNominalBaru - oldNominal)}
                     </div>
-                    <div className="text-[10px] text-zinc-500 truncate">
+                    <div className="text-[10px] text-zinc-500 dark:text-slate-400 truncate">
                       Sinkron otomatis ke buku kas, mitra &amp; stok
                     </div>
                   </div>
@@ -1295,8 +1295,8 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
               {/* Tanggal & Pihak Terkait */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1 flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 text-zinc-500" />
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1 flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-zinc-500 dark:text-slate-400" />
                     <span>Tanggal Transaksi</span>
                   </label>
                   <div className="grid grid-cols-2 gap-2">
@@ -1308,14 +1308,14 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                           setTanggalDmy(isoToDmyDate(e.target.value));
                         }
                       }}
-                      className="w-full px-2.5 py-2 border border-zinc-300 rounded-lg font-mono text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                      className="w-full px-2.5 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600"
                     />
                     <input
                       type="text"
                       value={tanggalDmy}
                       onChange={(e) => setTanggalDmy(e.target.value)}
                       placeholder="DD/MM/YYYY"
-                      className="w-full px-2.5 py-2 border border-zinc-300 rounded-lg font-mono text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                      className="w-full px-2.5 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600"
                     />
                   </div>
                 </div>
@@ -1329,17 +1329,17 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                   jenis === 'BRILINK') && (
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="font-semibold text-zinc-700">
+                      <label className="font-semibold text-zinc-700 dark:text-slate-200">
                         Nama Mitra / Pihak Terkait
                       </label>
-                      <div className="flex items-center gap-1 p-0.5 bg-zinc-100 rounded-md">
+                      <div className="flex items-center gap-1 p-0.5 bg-zinc-100 dark:bg-slate-800 rounded-md">
                         <button
                           type="button"
                           onClick={() => setModePihak('MITRA')}
                           className={`px-2 py-0.5 rounded text-[10px] font-semibold cursor-pointer ${
                             modePihak === 'MITRA'
-                              ? 'bg-white text-zinc-900 shadow-2xs'
-                              : 'text-zinc-600 hover:text-zinc-900'
+                              ? 'bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 shadow-2xs'
+                              : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
                           }`}
                         >
                           Mitra Terdaftar
@@ -1349,8 +1349,8 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                           onClick={() => setModePihak('MANUAL')}
                           className={`px-2 py-0.5 rounded text-[10px] font-semibold cursor-pointer ${
                             modePihak === 'MANUAL'
-                              ? 'bg-white text-zinc-900 shadow-2xs'
-                              : 'text-zinc-600 hover:text-zinc-900'
+                              ? 'bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 shadow-2xs'
+                              : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
                           }`}
                         >
                           Ketik Nama Bebas
@@ -1367,7 +1367,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                             const found = activeMitras.find((m) => m.id === e.target.value);
                             if (found) setNamaMitraManual(found.nama);
                           }}
-                          className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-semibold text-xs bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                          className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-semibold text-xs bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600"
                         >
                           {activeMitras.map((m) => (
                             <option key={m.id} value={m.id}>
@@ -1382,7 +1382,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                         value={namaMitraManual}
                         onChange={(e) => setNamaMitraManual(e.target.value)}
                         placeholder="Ketik nama petani / pembeli / pengirim / nasabah..."
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600"
                       />
                     )}
                   </div>
@@ -1390,7 +1390,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
 
                 {(jenis === 'BAYAR_BON' || jenis === 'PENCAIRAN_TITIPAN') && (
                   <div>
-                    <label className="block font-semibold text-zinc-700 mb-1">
+                    <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                       Nama Mitra Terkait (Dapat Diubah)
                     </label>
                     <select
@@ -1400,7 +1400,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                         const found = activeMitras.find((m) => m.id === e.target.value);
                         if (found) setNamaMitraManual(found.nama);
                       }}
-                      className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-semibold text-xs bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                      className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-semibold text-xs bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600"
                     >
                       {activeMitras.map((m) => (
                         <option key={m.id} value={m.id}>
@@ -1413,7 +1413,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
 
                 {(jenis === 'UPAH_HARIAN' || jenis === 'PENGGAJIAN') && (
                   <div>
-                    <label className="block font-semibold text-zinc-700 mb-1">
+                    <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                       Nama Karyawan (Dapat Diubah)
                     </label>
                     {activeKaryawans.length > 0 ? (
@@ -1425,7 +1425,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                             const found = activeKaryawans.find((k) => k.id === e.target.value);
                             if (found) setNamaKaryawanManual(found.nama);
                           }}
-                          className="w-full px-2.5 py-2 border border-zinc-300 rounded-lg font-semibold text-xs bg-white"
+                          className="w-full px-2.5 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-semibold text-xs bg-white dark:bg-slate-900"
                         >
                           {activeKaryawans.map((k) => (
                             <option key={k.id} value={k.id}>
@@ -1438,7 +1438,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                           value={namaKaryawanManual}
                           onChange={(e) => setNamaKaryawanManual(e.target.value)}
                           placeholder="Nama di slip / catatan"
-                          className="w-full px-2.5 py-2 border border-zinc-300 rounded-lg text-xs font-medium"
+                          className="w-full px-2.5 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-medium"
                         />
                       </div>
                     ) : (
@@ -1447,7 +1447,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                         value={namaKaryawanManual}
                         onChange={(e) => setNamaKaryawanManual(e.target.value)}
                         placeholder="Nama karyawan..."
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-xs font-semibold"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-semibold"
                       />
                     )}
                   </div>
@@ -1458,13 +1458,13 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                   SECTION 0: NOTA SILANG (MITRA ⇄ ANAK PERUSAHAAN / SESAMA MITRA)
               ================================================================= */}
               {jenis === 'NOTA_SILANG' && (
-                <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/40 space-y-3.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200/70 pb-2.5">
-                    <div className="flex items-center gap-2 font-bold text-emerald-950">
-                      <ArrowLeftRight className="w-4 h-4 text-emerald-700" />
+                <div className="p-4 rounded-xl border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/40 dark:bg-emerald-950/40 space-y-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200/70 dark:border-emerald-800/70 pb-2.5">
+                    <div className="flex items-center gap-2 font-bold text-emerald-950 dark:text-emerald-200">
+                      <ArrowLeftRight className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
                       <span>Koreksi Pihak &amp; Keranjang Nota Silang</span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-1 p-1 bg-white border border-emerald-200 rounded-lg">
+                    <div className="flex flex-wrap items-center gap-1 p-1 bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/70 rounded-lg">
                       <button
                         type="button"
                         onClick={() => {
@@ -1477,7 +1477,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                         className={`px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer ${
                           modeNotaSilang === 'ANAK_PERUSAHAAN'
                             ? 'bg-indigo-700 text-white'
-                            : 'text-zinc-700 hover:bg-zinc-100'
+                            : 'text-zinc-700 dark:text-slate-200 hover:bg-zinc-100 dark:hover:bg-slate-800'
                         }`}
                       >
                         Bon: Mitra ⇄ Anak Perusahaan
@@ -1499,7 +1499,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                         className={`px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer ${
                           modeNotaSilang === 'BAYAR_LUNAS_KAS_PT'
                             ? 'bg-emerald-700 text-white'
-                            : 'text-zinc-700 hover:bg-zinc-100'
+                            : 'text-zinc-700 dark:text-slate-200 hover:bg-zinc-100 dark:hover:bg-slate-800'
                         }`}
                       >
                         Bayar Lunas → Kas PT
@@ -1519,7 +1519,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                         className={`px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer ${
                           modeNotaSilang === 'PROYEK_BERSAMA'
                             ? 'bg-violet-700 text-white'
-                            : 'text-zinc-700 hover:bg-zinc-100'
+                            : 'text-zinc-700 dark:text-slate-200 hover:bg-zinc-100 dark:hover:bg-slate-800'
                         }`}
                       >
                         Proyek Bersama (Sinkron DP)
@@ -1533,7 +1533,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                         className={`px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer ${
                           modeNotaSilang === 'SESAMA_MITRA'
                             ? 'bg-amber-600 text-white'
-                            : 'text-zinc-700 hover:bg-zinc-100'
+                            : 'text-zinc-700 dark:text-slate-200 hover:bg-zinc-100 dark:hover:bg-slate-800'
                         }`}
                       >
                         Opsi: Sesama Mitra
@@ -1544,7 +1544,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="block font-semibold text-zinc-700">
+                        <label className="block font-semibold text-zinc-700 dark:text-slate-200">
                           {modeNotaSilang === 'PROYEK_BERSAMA'
                             ? 'Akun Proyek / Bangunan'
                             : modeNotaSilang === 'BAYAR_LUNAS_KAS_PT'
@@ -1552,14 +1552,14 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                             : 'Mitra Pengambil (+Bon ke PT)'}
                         </label>
                         {modeNotaSilang === 'BAYAR_LUNAS_KAS_PT' && (
-                          <div className="inline-flex rounded border border-emerald-200 bg-white p-0.5 text-[10px]">
+                          <div className="inline-flex rounded border border-emerald-200 dark:border-emerald-800/70 bg-white dark:bg-slate-900 p-0.5 text-[10px]">
                             <button
                               type="button"
                               onClick={() => setModePihak('MANUAL')}
                               className={`px-1.5 py-0.5 rounded font-bold cursor-pointer ${
                                 modePihak === 'MANUAL'
                                   ? 'bg-emerald-700 text-white'
-                                  : 'text-zinc-600'
+                                  : 'text-zinc-600 dark:text-slate-300'
                               }`}
                             >
                               Umum
@@ -1570,7 +1570,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                               className={`px-1.5 py-0.5 rounded font-bold cursor-pointer ${
                                 modePihak === 'MITRA'
                                   ? 'bg-emerald-700 text-white'
-                                  : 'text-zinc-600'
+                                  : 'text-zinc-600 dark:text-slate-300'
                               }`}
                             >
                               Mitra
@@ -1584,13 +1584,13 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                           value={namaMitraManual}
                           onChange={(e) => setNamaMitraManual(e.target.value)}
                           placeholder="Nama Customer Umum..."
-                          className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-semibold"
+                          className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
                         />
                       ) : (
                         <select
                           value={idMitra}
                           onChange={(e) => setIdMitra(e.target.value)}
-                          className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-semibold"
+                          className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
                         >
                           {activeMitras.map((m) => (
                             <option key={m.id} value={m.id}>
@@ -1602,7 +1602,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                     </div>
 
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         {modeNotaSilang === 'PROYEK_BERSAMA'
                           ? 'Anak Perusahaan (Otomatis Lunas Sinkron)'
                           : modeNotaSilang === 'SESAMA_MITRA'
@@ -1612,7 +1612,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                       <select
                         value={idMitraAnakPerusahaan}
                         onChange={(e) => setIdMitraAnakPerusahaan(e.target.value)}
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-semibold"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
                       >
                         {(modeNotaSilang === 'SESAMA_MITRA'
                           ? activeMitras.filter((m) => m.id !== idMitra)
@@ -1626,7 +1626,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                     </div>
 
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         No. Nota Toko (Opsional)
                       </label>
                       <input
@@ -1634,20 +1634,20 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                         value={noNotaToko}
                         onChange={(e) => setNoNotaToko(e.target.value)}
                         placeholder="Misal: 16581"
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-mono"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-mono"
                       />
                     </div>
                   </div>
 
                   {modeNotaSilang === 'PROYEK_BERSAMA' && (
-                    <div className="p-3 rounded-xl bg-violet-50 border border-violet-200 space-y-2">
-                      <label className="block font-semibold text-violet-950">
+                    <div className="p-3 rounded-xl bg-violet-50 dark:bg-violet-950/40 border border-violet-200 dark:border-violet-800/70 space-y-2">
+                      <label className="block font-semibold text-violet-950 dark:text-violet-200">
                         Status Pencatatan di Buku Proyek (Nota DP Otomatis Lunas Sinkron · Rp 0 Hutang)
                       </label>
                       <select
                         value={metode === 'SINKRON' ? 'SINKRON' : 'KASBON'}
                         onChange={(e) => setMetode(e.target.value)}
-                        className="w-full px-3 py-2 border border-violet-300 rounded-lg bg-white font-bold text-violet-950"
+                        className="w-full px-3 py-2 border border-violet-300 dark:border-violet-700/80 rounded-lg bg-white dark:bg-slate-900 font-bold text-violet-950 dark:text-violet-200"
                       >
                         <option value="KASBON">
                           AKUMULASI BIAYA PROYEK (Masuk Saldo Berjalan bersama Toko WAP)
@@ -1660,9 +1660,9 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                   )}
 
                   {modeNotaSilang === 'BAYAR_LUNAS_KAS_PT' && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-white border border-emerald-200">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/70">
                       <div>
-                        <label className="block font-semibold text-emerald-900 mb-1">
+                        <label className="block font-semibold text-emerald-900 dark:text-emerald-200 mb-1">
                           Metode Pembayaran Lunas
                         </label>
                         <select
@@ -1676,14 +1676,14 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                               setRekeningTujuan(activeBankAccounts[0].kode);
                             }
                           }}
-                          className="w-full px-3 py-2 border border-emerald-300 rounded-lg bg-white font-bold"
+                          className="w-full px-3 py-2 border border-emerald-300 dark:border-emerald-700/80 rounded-lg bg-white dark:bg-slate-900 font-bold"
                         >
                           <option value="TUNAI">TUNAI / CASH KASIR</option>
                           <option value="TRANSFER">TRANSFER BANK PT</option>
                         </select>
                       </div>
                       <div>
-                        <label className="block font-semibold text-emerald-900 mb-1">
+                        <label className="block font-semibold text-emerald-900 dark:text-emerald-200 mb-1">
                           Rekening Tujuan Kas / Bank PT
                         </label>
                         <select
@@ -1693,7 +1693,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                             setRekeningTujuan(rk);
                             setMetode(rk === 'KAS01' ? 'TUNAI' : 'TRANSFER');
                           }}
-                          className="w-full px-3 py-2 border border-emerald-300 rounded-lg bg-white font-bold"
+                          className="w-full px-3 py-2 border border-emerald-300 dark:border-emerald-700/80 rounded-lg bg-white dark:bg-slate-900 font-bold"
                         >
                           {activeRealAccounts
                             .filter(
@@ -1715,7 +1715,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                   )}
 
                   <div className="flex items-center justify-between pt-1">
-                    <span className="font-bold text-zinc-800">Rincian Barang Nota Silang</span>
+                    <span className="font-bold text-zinc-800 dark:text-slate-100">Rincian Barang Nota Silang</span>
                     <button
                       type="button"
                       onClick={handleAddLineItem}
@@ -1739,11 +1739,11 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                       return (
                         <div
                           key={`nsl-row-${idx}`}
-                          className="p-3 rounded-xl bg-white border border-zinc-200 space-y-2.5 shadow-xs"
+                          className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-700/80 space-y-2.5 shadow-xs"
                         >
                           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
                             <div className="sm:col-span-5">
-                              <label className="block text-[10px] font-semibold text-zinc-500 mb-1">
+                              <label className="block text-[10px] font-semibold text-zinc-500 dark:text-slate-400 mb-1">
                                 Nama Barang
                               </label>
                               <input
@@ -1757,11 +1757,11 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                                   )
                                 }
                                 placeholder="Contoh: PRIMAKUAT 1 LITER"
-                                className="w-full px-2.5 py-1.5 border border-zinc-300 rounded-lg font-medium text-xs"
+                                className="w-full px-2.5 py-1.5 border border-zinc-300 dark:border-slate-700 rounded-lg font-medium text-xs"
                               />
                             </div>
                             <div className="sm:col-span-3">
-                              <label className="block text-[10px] font-semibold text-zinc-500 mb-1">
+                              <label className="block text-[10px] font-semibold text-zinc-500 dark:text-slate-400 mb-1">
                                 Qty &amp; Satuan
                               </label>
                               <div className="flex gap-1">
@@ -1777,7 +1777,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                                       )
                                     )
                                   }
-                                  className="w-1/2 px-2 py-1.5 border border-zinc-300 rounded-lg font-mono tabular-nums font-bold text-right text-xs"
+                                  className="w-1/2 px-2 py-1.5 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums font-bold text-right text-xs"
                                 />
                                 <input
                                   type="text"
@@ -1789,7 +1789,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                                       )
                                     )
                                   }
-                                  className="w-1/2 px-1.5 py-1.5 border border-zinc-300 rounded-lg font-mono text-[11px] uppercase text-xs"
+                                  className="w-1/2 px-1.5 py-1.5 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono text-[11px] uppercase text-xs"
                                 />
                               </div>
                             </div>
@@ -1798,7 +1798,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                                 <button
                                   type="button"
                                   onClick={() => handleRemoveLineItem(idx)}
-                                  className="p-1.5 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                                  className="p-1.5 text-zinc-400 hover:text-rose-600 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-lg cursor-pointer"
                                   title="Hapus baris"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -1808,9 +1808,9 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                           </div>
 
                           {/* Dual pricing: Harga Asli DP Parabot vs Markup vs Tagihan Mitra */}
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 border-t border-zinc-100 bg-zinc-50/70 p-2 rounded-lg">
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 border-t border-zinc-100 dark:border-slate-800 bg-zinc-50/70 dark:bg-slate-800/60 p-2 rounded-lg">
                             <div>
-                              <label className="block text-[10px] font-bold text-zinc-600 mb-0.5">
+                              <label className="block text-[10px] font-bold text-zinc-600 dark:text-slate-300 mb-0.5">
                                 1. Harga Asli Toko/DPP (Rp)
                               </label>
                               <input
@@ -1834,15 +1834,15 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                                     )
                                   );
                                 }}
-                                className="w-full px-2 py-1 border border-zinc-300 rounded bg-white font-mono font-bold text-zinc-800 text-xs text-right"
+                                className="w-full px-2 py-1 border border-zinc-300 dark:border-slate-700 rounded bg-white dark:bg-slate-900 font-mono font-bold text-zinc-800 dark:text-slate-100 text-xs text-right"
                               />
-                              <span className="block text-[9px] text-zinc-500 mt-0.5">
+                              <span className="block text-[9px] text-zinc-500 dark:text-slate-400 mt-0.5">
                                 Hutang PT: {formatRupiahSingkat(subBeli)}
                               </span>
                             </div>
 
                             <div>
-                              <label className="block text-[10px] font-bold text-emerald-700 mb-0.5">
+                              <label className="block text-[10px] font-bold text-emerald-700 dark:text-emerald-300 mb-0.5">
                                 2. +Markup Margin PT (Rp)
                               </label>
                               <input
@@ -1866,15 +1866,15 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                                     )
                                   );
                                 }}
-                                className="w-full px-2 py-1 border border-emerald-300 rounded bg-emerald-50/50 font-mono font-bold text-emerald-800 text-xs text-right"
+                                className="w-full px-2 py-1 border border-emerald-300 dark:border-emerald-700/80 rounded bg-emerald-50/50 dark:bg-emerald-950/40 font-mono font-bold text-emerald-800 dark:text-emerald-300 text-xs text-right"
                               />
-                              <span className="block text-[9px] text-emerald-600 mt-0.5 font-semibold">
+                              <span className="block text-[9px] text-emerald-600 dark:text-emerald-400 mt-0.5 font-semibold">
                                 Laba PT: +{formatRupiahSingkat(subMargin)}
                               </span>
                             </div>
 
                             <div>
-                              <label className="block text-[10px] font-bold text-blue-700 mb-0.5">
+                              <label className="block text-[10px] font-bold text-blue-700 dark:text-blue-300 mb-0.5">
                                 3. =Harga Tagihan Mitra (Rp)
                               </label>
                               <input
@@ -1898,9 +1898,9 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                                     )
                                   );
                                 }}
-                                className="w-full px-2 py-1 border border-blue-300 rounded bg-blue-50/50 font-mono font-bold text-blue-900 text-xs text-right"
+                                className="w-full px-2 py-1 border border-blue-300 dark:border-blue-700/80 rounded bg-blue-50/50 dark:bg-blue-950/40 font-mono font-bold text-blue-900 dark:text-blue-200 text-xs text-right"
                               />
-                              <span className="block text-[9px] text-blue-700 mt-0.5 font-semibold">
+                              <span className="block text-[9px] text-blue-700 dark:text-blue-300 mt-0.5 font-semibold">
                                 Piutang Mitra: {formatRupiahSingkat(subJual)}
                               </span>
                             </div>
@@ -1961,14 +1961,14 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
               ================================================================= */}
               {((jenis === 'PEMBELIAN_HASIL_BUMI' && !isNonPhysicalHasilBumi) ||
                 jenis === 'PENJUALAN_HASIL_BUMI') && (
-                <div className="p-4 rounded-xl border border-zinc-200 bg-white space-y-3.5">
-                  <div className="flex items-center justify-between border-b border-zinc-100 pb-2">
-                    <div className="flex items-center gap-2 font-bold text-zinc-900">
-                      <Scale className="w-4 h-4 text-amber-700" />
+                <div className="p-4 rounded-xl border border-zinc-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 space-y-3.5">
+                  <div className="flex items-center justify-between border-b border-zinc-100 dark:border-slate-800 pb-2">
+                    <div className="flex items-center gap-2 font-bold text-zinc-900 dark:text-slate-100">
+                      <Scale className="w-4 h-4 text-amber-700 dark:text-amber-300" />
                       <span>Koreksi Tonase Timbangan &amp; Harga Komoditas</span>
                     </div>
                     {selectedKomoditasObj && (
-                      <span className="text-[11px] font-mono text-zinc-600">
+                      <span className="text-[11px] font-mono text-zinc-600 dark:text-slate-300">
                         Stok Gudang Saat Ini: <strong>{selectedKomoditasObj.stok.toLocaleString('id-ID')} Kg</strong>
                       </span>
                     )}
@@ -1976,13 +1976,13 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         Komoditas Hasil Bumi
                       </label>
                       <select
                         value={komoditasKode}
                         onChange={(e) => setKomoditasKode(e.target.value)}
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-semibold bg-white"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-semibold bg-white dark:bg-slate-900"
                       >
                         {masters.stokHasilBumiList.map((k) => (
                           <option key={k.kode} value={k.kode}>
@@ -1994,7 +1994,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
 
                     {jenis === 'PENJUALAN_HASIL_BUMI' ? (
                       <div>
-                        <label className="block font-semibold text-zinc-700 mb-1">
+                        <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                           Nomor Surat Jalan / DO (Opsional)
                         </label>
                         <input
@@ -2002,12 +2002,12 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                           value={noSuratJalan}
                           onChange={(e) => setNoSuratJalan(e.target.value)}
                           placeholder="Contoh: DO-WAP-001"
-                          className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-mono"
+                          className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono"
                         />
                       </div>
                     ) : (
                       <div className="flex flex-col justify-end gap-1.5">
-                        <label className="flex items-center gap-2 px-3 py-2 rounded-lg border border-amber-200 bg-amber-50/70 w-full cursor-pointer">
+                        <label className="flex items-center gap-2 px-3 py-2 rounded-lg border border-amber-200 dark:border-amber-800/70 bg-amber-50/70 dark:bg-amber-950/40 w-full cursor-pointer">
                           <input
                             type="checkbox"
                             checked={isBelumPutusHarga}
@@ -2019,21 +2019,21 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                                 setIsTitipNonFisik(false);
                               }
                             }}
-                            className="rounded border-amber-400 text-amber-700"
+                            className="rounded border-amber-400 text-amber-700 dark:text-amber-300"
                           />
-                          <span className="text-[11px] font-semibold text-amber-950">
+                          <span className="text-[11px] font-semibold text-amber-950 dark:text-amber-200">
                             Belum Putus Harga (Titip Timbang Mengambang)
                           </span>
                         </label>
                         {isBelumPutusHarga && (
-                          <label className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-100/70 w-full cursor-pointer">
+                          <label className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-amber-300 dark:border-amber-700/80 bg-amber-100/70 dark:bg-amber-900/40 w-full cursor-pointer">
                             <input
                               type="checkbox"
                               checked={isTitipNonFisik}
                               onChange={(e) => setIsTitipNonFisik(e.target.checked)}
-                              className="rounded border-amber-500 text-amber-800"
+                              className="rounded border-amber-500 text-amber-800 dark:text-amber-300"
                             />
-                            <span className="text-[11px] font-semibold text-amber-950">
+                            <span className="text-[11px] font-semibold text-amber-950 dark:text-amber-200">
                               Titip Lama / Non-Fisik (Barang fisik sudah tidak ada di gudang)
                             </span>
                           </label>
@@ -2044,7 +2044,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         Berat Kotor / Bruto (Kg)
                       </label>
                       <input
@@ -2053,12 +2053,12 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                         min="0"
                         value={beratKotorInput}
                         onChange={(e) => setBeratKotorInput(e.target.value)}
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-mono tabular-nums font-bold text-zinc-900"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums font-bold text-zinc-900 dark:text-slate-100"
                       />
                     </div>
 
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         Potongan Rafaksi (%)
                       </label>
                       <input
@@ -2069,16 +2069,16 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                         disabled={useManualNetto}
                         value={rafaksiInput}
                         onChange={(e) => setRafaksiInput(e.target.value)}
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-mono tabular-nums disabled:bg-zinc-100 disabled:text-zinc-400"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums disabled:bg-zinc-100 dark:disabled:bg-slate-800 disabled:text-zinc-400 dark:disabled:text-slate-500"
                       />
                     </div>
 
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="font-semibold text-zinc-700">
+                        <label className="font-semibold text-zinc-700 dark:text-slate-200">
                           Berat Bersih (Kg)
                         </label>
-                        <label className="flex items-center gap-1 text-[10px] text-zinc-600 cursor-pointer">
+                        <label className="flex items-center gap-1 text-[10px] text-zinc-600 dark:text-slate-300 cursor-pointer">
                           <input
                             type="checkbox"
                             checked={useManualNetto}
@@ -2099,10 +2099,10 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                           min="0"
                           value={beratBersihManualInput}
                           onChange={(e) => setBeratBersihManualInput(e.target.value)}
-                          className="w-full px-3 py-2 border border-emerald-500 rounded-lg font-mono tabular-nums font-bold text-emerald-900 bg-emerald-50/40"
+                          className="w-full px-3 py-2 border border-emerald-500 rounded-lg font-mono tabular-nums font-bold text-emerald-900 dark:text-emerald-200 bg-emerald-50/40 dark:bg-emerald-950/40"
                         />
                       ) : (
-                        <div className="px-3 py-2 bg-zinc-100 border border-zinc-200 rounded-lg font-mono tabular-nums font-bold text-zinc-900">
+                        <div className="px-3 py-2 bg-zinc-100 dark:bg-slate-800 border border-zinc-200 dark:border-slate-700/80 rounded-lg font-mono tabular-nums font-bold text-zinc-900 dark:text-slate-100">
                           {computedBeratBersih.toLocaleString('id-ID')} Kg
                         </div>
                       )}
@@ -2123,18 +2123,18 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                         ? Math.round((susutJhb / computedBeratBersih) * 10000) / 100
                         : null;
                     return (
-                      <div className="p-3 rounded-xl bg-sky-50/80 border border-sky-200 space-y-2">
+                      <div className="p-3 rounded-xl bg-sky-50/80 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70 space-y-2">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
                             <div className="flex items-center justify-between mb-1">
-                              <label className="font-semibold text-sky-950">
+                              <label className="font-semibold text-sky-950 dark:text-sky-200">
                                 Tonase Akhir Buyer / Pabrik (Kg)
                               </label>
                               <div className="flex items-center gap-2 text-[10px]">
                                 <button
                                   type="button"
                                   onClick={() => setTonaseAkhirJhbInput(String(computedBeratBersih))}
-                                  className="font-semibold text-sky-700 hover:underline cursor-pointer"
+                                  className="font-semibold text-sky-700 dark:text-sky-300 hover:underline cursor-pointer"
                                 >
                                   = Muat Awal
                                 </button>
@@ -2142,7 +2142,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                                   <button
                                     type="button"
                                     onClick={() => setTonaseAkhirJhbInput('')}
-                                    className="font-semibold text-zinc-500 hover:text-rose-700 hover:underline cursor-pointer"
+                                    className="font-semibold text-zinc-500 dark:text-slate-400 hover:text-rose-700 dark:hover:text-rose-300 hover:underline cursor-pointer"
                                   >
                                     Kosongkan
                                   </button>
@@ -2156,23 +2156,23 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                               placeholder={`Kosongkan jika = ${computedBeratBersih.toLocaleString('id-ID')} Kg`}
                               value={tonaseAkhirJhbInput}
                               onChange={(e) => setTonaseAkhirJhbInput(e.target.value)}
-                              className="w-full px-3 py-2 border border-sky-300 bg-white rounded-lg font-mono tabular-nums font-bold text-sky-950 focus:outline-none focus:border-sky-600"
+                              className="w-full px-3 py-2 border border-sky-300 dark:border-sky-700/80 bg-white dark:bg-slate-900 rounded-lg font-mono tabular-nums font-bold text-sky-950 dark:text-sky-200 focus:outline-none focus:border-sky-600"
                             />
                           </div>
 
                           <div>
-                            <label className="block font-semibold text-sky-950 mb-1">
+                            <label className="block font-semibold text-sky-950 dark:text-sky-200 mb-1">
                               Susut / Selisih Perjalanan
                             </label>
                             <div
                               className={`px-3 py-2 rounded-lg border font-mono tabular-nums font-bold ${
                                 susutJhb === null
-                                  ? 'bg-white border-zinc-200 text-zinc-400 font-sans font-normal'
+                                  ? 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 text-zinc-400 font-sans font-normal'
                                   : susutJhb > 0
-                                    ? 'bg-amber-50 border-amber-300 text-amber-900'
+                                    ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700/80 text-amber-900 dark:text-amber-200'
                                     : susutJhb < 0
-                                      ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
-                                      : 'bg-white border-zinc-200 text-zinc-700'
+                                      ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700/80 text-emerald-900 dark:text-emerald-200'
+                                      : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 text-zinc-700 dark:text-slate-200'
                               }`}
                             >
                               {susutJhb === null
@@ -2185,7 +2185,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                             </div>
                           </div>
                         </div>
-                        <p className="text-[10px] text-sky-900 leading-snug">
+                        <p className="text-[10px] text-sky-900 dark:text-sky-200 leading-snug">
                           Jika Tonase Akhir diisi, total tagihan omzet/piutang ke buyer dihitung dari{' '}
                           <strong>Tonase Akhir × Harga Jual/Kg</strong>, sedangkan pengurang stok gudang tetap menggunakan Berat Bersih Muat Awal ({computedBeratBersih.toLocaleString('id-ID')} Kg).
                         </p>
@@ -2195,7 +2195,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         {jenis === 'PENJUALAN_HASIL_BUMI'
                           ? 'Harga Jual per Kg (Rp)'
                           : 'Harga Beli per Kg (Rp)'}
@@ -2206,20 +2206,20 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                         min="0"
                         value={hargaPerKgInput}
                         onChange={(e) => setHargaPerKgInput(e.target.value)}
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-mono tabular-nums font-bold text-zinc-900"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums font-bold text-zinc-900 dark:text-slate-100"
                       />
                     </div>
 
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         Total Nilai Transaksi Otomatis{' '}
                         {jenis === 'PENJUALAN_HASIL_BUMI' && Number(tonaseAkhirJhbInput) > 0 && (
-                          <span className="text-[10px] text-sky-700 font-semibold">
+                          <span className="text-[10px] text-sky-700 dark:text-sky-300 font-semibold">
                             (Basis: Tonase Akhir)
                           </span>
                         )}
                       </label>
-                      <div className="px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-lg font-mono tabular-nums font-bold text-emerald-900">
+                      <div className="px-3 py-2 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 rounded-lg font-mono tabular-nums font-bold text-emerald-900 dark:text-emerald-200">
                         {formatRupiah(liveNominalBaru)}
                       </div>
                     </div>
@@ -2231,10 +2231,10 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                   SECTION B: MULTI-ITEM BARANG (PENJUALAN TOKO & KULAKAN BARANG)
               ================================================================= */}
               {(jenis === 'PENJUALAN' || jenis === 'PEMBELIAN_BARANG') && (
-                <div className="p-4 rounded-xl border border-zinc-200 bg-white space-y-3.5">
-                  <div className="flex items-center justify-between border-b border-zinc-100 pb-2">
-                    <div className="flex items-center gap-2 font-bold text-zinc-900">
-                      <Package className="w-4 h-4 text-emerald-700" />
+                <div className="p-4 rounded-xl border border-zinc-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 space-y-3.5">
+                  <div className="flex items-center justify-between border-b border-zinc-100 dark:border-slate-800 pb-2">
+                    <div className="flex items-center gap-2 font-bold text-zinc-900 dark:text-slate-100">
+                      <Package className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
                       <span>
                         {isRekapNotaBarang
                           ? 'Koreksi Nama & Nominal Rekapan Nota Pembelian'
@@ -2255,7 +2255,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
 
                   {jenis === 'PEMBELIAN_BARANG' && (
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         No. Faktur / Nota Pemasok
                       </label>
                       <input
@@ -2263,7 +2263,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                         value={noFakturSupplier}
                         onChange={(e) => setNoFakturSupplier(e.target.value)}
                         placeholder="Nomor faktur supplier..."
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-mono"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono"
                       />
                     </div>
                   )}
@@ -2271,7 +2271,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                   {isRekapNotaBarang ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block font-semibold text-zinc-700 mb-1">
+                        <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                           Nama / Deskripsi Rekapan Nota
                         </label>
                         <input
@@ -2284,11 +2284,11 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                               )
                             )
                           }
-                          className="w-full px-3 py-2 border border-zinc-300 rounded-lg"
+                          className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg"
                         />
                       </div>
                       <div>
-                        <label className="block font-semibold text-zinc-700 mb-1">
+                        <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                           Total Nominal Rekapan (Rp)
                         </label>
                         <input
@@ -2296,7 +2296,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                           min="0"
                           value={nominalInput}
                           onChange={(e) => setNominalInput(e.target.value)}
-                          className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-mono tabular-nums font-bold"
+                          className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums font-bold"
                         />
                       </div>
                     </div>
@@ -2314,11 +2314,11 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                         return (
                           <div
                             key={`${it.kodeProduk}-${idx}`}
-                            className="p-3 rounded-xl bg-zinc-50 border border-zinc-200 space-y-2"
+                            className="p-3 rounded-xl bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 space-y-2"
                           >
                             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
                               <div className="sm:col-span-5">
-                                <label className="block text-[10px] font-semibold text-zinc-500 mb-1">
+                                <label className="block text-[10px] font-semibold text-zinc-500 dark:text-slate-400 mb-1">
                                   Pilih Master Produk ({stokRef ? `Stok: ${stokRef.stok} ${stokRef.satuan}` : 'Manual'})
                                 </label>
                                 <select
@@ -2328,7 +2328,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                                       : 'CUSTOM-ITEM'
                                   }
                                   onChange={(e) => handleProductRowChange(idx, e.target.value)}
-                                  className="w-full px-2.5 py-1.5 border border-zinc-300 rounded-lg bg-white font-semibold text-xs"
+                                  className="w-full px-2.5 py-1.5 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold text-xs"
                                 >
                                   <option value="CUSTOM-ITEM">— Ketik Nama Barang Manual —</option>
                                   {Array.from(
@@ -2363,7 +2363,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                               </div>
 
                               <div className="sm:col-span-2">
-                                <label className="block text-[10px] font-semibold text-zinc-500 mb-1">
+                                <label className="block text-[10px] font-semibold text-zinc-500 dark:text-slate-400 mb-1">
                                   Qty ({it.satuan})
                                 </label>
                                 <input
@@ -2378,12 +2378,12 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                                       )
                                     );
                                   }}
-                                  className="w-full px-2.5 py-1.5 border border-zinc-300 rounded-lg bg-white font-mono tabular-nums font-bold text-right"
+                                  className="w-full px-2.5 py-1.5 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-mono tabular-nums font-bold text-right"
                                 />
                               </div>
 
                               <div className="sm:col-span-3">
-                                <label className="block text-[10px] font-semibold text-zinc-500 mb-1">
+                                <label className="block text-[10px] font-semibold text-zinc-500 dark:text-slate-400 mb-1">
                                   {jenis === 'PEMBELIAN_BARANG'
                                     ? 'Harga Modal / Satuan (Rp)'
                                     : 'Harga Jual / Satuan (Rp)'}
@@ -2400,7 +2400,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                                       )
                                     )
                                   }
-                                  className="w-full px-2.5 py-1.5 border border-zinc-300 rounded-lg bg-white font-mono tabular-nums font-bold text-right"
+                                  className="w-full px-2.5 py-1.5 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-mono tabular-nums font-bold text-right"
                                 />
                               </div>
 
@@ -2408,7 +2408,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                                 <div className="text-right min-w-0">
                                   <span className="block text-[10px] text-zinc-400">Subtotal</span>
                                   <span
-                                    className="font-mono tabular-nums font-bold text-zinc-900 text-[11px] truncate block"
+                                    className="font-mono tabular-nums font-bold text-zinc-900 dark:text-slate-100 text-[11px] truncate block"
                                     title={formatRupiah(rowSub)}
                                   >
                                     {formatRupiahSingkat(rowSub)}
@@ -2418,7 +2418,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                                   <button
                                     type="button"
                                     onClick={() => handleRemoveLineItem(idx)}
-                                    className="p-1.5 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                                    className="p-1.5 text-zinc-400 hover:text-rose-600 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-lg cursor-pointer"
                                     title="Hapus baris barang"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
@@ -2428,7 +2428,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                             </div>
 
                             {/* Editable Nama Barang & Satuan di Nota */}
-                            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-1 border-t border-zinc-200/70">
+                            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-1 border-t border-zinc-200/70 dark:border-slate-700/80">
                               <div className="sm:col-span-9">
                                 <input
                                   type="text"
@@ -2441,7 +2441,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                                     )
                                   }
                                   placeholder="Nama barang di nota (fleksibel dapat diubah)..."
-                                  className="w-full px-2.5 py-1 border border-zinc-200 rounded-md bg-white text-[11px] font-medium"
+                                  className="w-full px-2.5 py-1 border border-zinc-200 dark:border-slate-700/80 rounded-md bg-white dark:bg-slate-900 text-[11px] font-medium"
                                 />
                               </div>
                               <div className="sm:col-span-3">
@@ -2456,7 +2456,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                                     )
                                   }
                                   placeholder="Satuan"
-                                  className="w-full px-2.5 py-1 border border-zinc-200 rounded-md bg-white text-[11px] font-mono uppercase"
+                                  className="w-full px-2.5 py-1 border border-zinc-200 dark:border-slate-700/80 rounded-md bg-white dark:bg-slate-900 text-[11px] font-mono uppercase"
                                 />
                               </div>
                             </div>
@@ -2475,16 +2475,16 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                 <div
                   className={`p-4 rounded-xl border space-y-3.5 ${
                     kelompokPengeluaran === 'INVENTARIS'
-                      ? 'border-emerald-300 bg-emerald-50/40'
-                      : 'border-amber-300 bg-amber-50/40'
+                      ? 'border-emerald-300 dark:border-emerald-700/80 bg-emerald-50/40 dark:bg-emerald-950/40'
+                      : 'border-amber-300 dark:border-amber-700/80 bg-amber-50/40 dark:bg-amber-950/40'
                   }`}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/70 pb-2.5">
-                    <div className="flex items-center gap-2 font-bold text-zinc-900">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/70 dark:border-slate-700/80 pb-2.5">
+                    <div className="flex items-center gap-2 font-bold text-zinc-900 dark:text-slate-100">
                       {kelompokPengeluaran === 'INVENTARIS' ? (
-                        <Truck className="w-4 h-4 text-emerald-700" />
+                        <Truck className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
                       ) : (
-                        <Flame className="w-4 h-4 text-amber-700" />
+                        <Flame className="w-4 h-4 text-amber-700 dark:text-amber-300" />
                       )}
                       <span>
                         {kelompokPengeluaran === 'INVENTARIS'
@@ -2493,14 +2493,14 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-1 p-1 bg-white border border-zinc-200 rounded-lg">
+                    <div className="flex items-center gap-1 p-1 bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-700/80 rounded-lg">
                       <button
                         type="button"
                         onClick={() => setKelompokPengeluaran('INVENTARIS')}
                         className={`px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer ${
                           kelompokPengeluaran === 'INVENTARIS'
                             ? 'bg-emerald-600 text-white'
-                            : 'text-zinc-700 hover:bg-zinc-100'
+                            : 'text-zinc-700 dark:text-slate-200 hover:bg-zinc-100 dark:hover:bg-slate-800'
                         }`}
                       >
                         Hijau: Inventaris (1–16)
@@ -2511,7 +2511,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                         className={`px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer ${
                           kelompokPengeluaran === 'BIASA'
                             ? 'bg-amber-500 text-zinc-950'
-                            : 'text-zinc-700 hover:bg-zinc-100'
+                            : 'text-zinc-700 dark:text-slate-200 hover:bg-zinc-100 dark:hover:bg-slate-800'
                         }`}
                       >
                         Oranye: Biasa (17–24)
@@ -2521,7 +2521,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         Pilih dari 24 Item Pengeluaran
                       </label>
                       <select
@@ -2540,7 +2540,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                             setKelompokPengeluaran(resolveKelompokItemPengeluaran(e.target.value));
                           }
                         }}
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-bold"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-bold"
                       >
                         <optgroup label="HIJAU (1-16): PENGELUARAN INVENTARIS">
                           {allPengeluaranItems
@@ -2572,19 +2572,19 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                     </div>
 
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         Nama Item Pengeluaran
                       </label>
                       <input
                         type="text"
                         value={kategoriBiaya}
                         onChange={(e) => setKategoriBiaya(e.target.value)}
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-semibold"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
                       />
                     </div>
 
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         Arah Pencatatan (+/-)
                       </label>
                       <div className="grid grid-cols-2 gap-1.5">
@@ -2594,7 +2594,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                           className={`py-2 rounded-lg font-bold text-xs border cursor-pointer ${
                             arahMutasi === 'TAMBAH'
                               ? 'bg-zinc-900 text-white border-zinc-900'
-                              : 'bg-white text-zinc-700 border-zinc-300'
+                              : 'bg-white dark:bg-slate-900 text-zinc-700 dark:text-slate-200 border-zinc-300 dark:border-slate-700'
                           }`}
                         >
                           + Tambah
@@ -2605,7 +2605,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                           className={`py-2 rounded-lg font-bold text-xs border cursor-pointer ${
                             arahMutasi === 'KURANG'
                               ? 'bg-emerald-700 text-white border-emerald-700'
-                              : 'bg-white text-zinc-700 border-zinc-300'
+                              : 'bg-white dark:bg-slate-900 text-zinc-700 dark:text-slate-200 border-zinc-300 dark:border-slate-700'
                           }`}
                         >
                           − Kurangi
@@ -2617,7 +2617,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                   {/* Kalkulator Qty x Harga Satuan Opsional + Nominal */}
                   <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         Qty (Opsional)
                       </label>
                       <input
@@ -2629,11 +2629,11 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                           handlePengeluaranQtyOrHargaChange(e.target.value, hargaSatuanPengeluaranInput)
                         }
                         placeholder="Misal: 2"
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-mono tabular-nums"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-mono tabular-nums"
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         Satuan (Opsional)
                       </label>
                       <input
@@ -2641,11 +2641,11 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                         value={satuanPengeluaranInput}
                         onChange={(e) => setSatuanPengeluaranInput(e.target.value)}
                         placeholder="LITER / PCS"
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-mono uppercase"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-mono uppercase"
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         Harga Satuan (Rp)
                       </label>
                       <input
@@ -2656,11 +2656,11 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                           handlePengeluaranQtyOrHargaChange(qtyPengeluaranInput, e.target.value)
                         }
                         placeholder="Opsional"
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-mono tabular-nums"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-mono tabular-nums"
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         Total Nominal (Rp)
                       </label>
                       <input
@@ -2668,18 +2668,18 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                         min="1"
                         value={nominalInput}
                         onChange={(e) => setNominalInput(e.target.value)}
-                        className="w-full px-3 py-2 border border-zinc-900 rounded-lg bg-white font-mono tabular-nums font-bold text-zinc-900"
+                        className="w-full px-3 py-2 border border-zinc-900 rounded-lg bg-white dark:bg-slate-900 font-mono tabular-nums font-bold text-zinc-900 dark:text-slate-100"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">Divisi</label>
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Divisi</label>
                       <select
                         value={divisi}
                         onChange={(e) => setDivisi(e.target.value)}
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-semibold"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
                       >
                         {allDivisiOptions.map((d) => (
                           <option key={d} value={d}>
@@ -2689,13 +2689,13 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                       </select>
                     </div>
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         Rekening Sumber Dana
                       </label>
                       <select
                         value={rekeningSumber}
                         onChange={(e) => setRekeningSumber(e.target.value)}
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-semibold"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
                       >
                         {activeRealAccounts.map((r) => (
                           <option key={r.kode} value={r.kode}>
@@ -2709,7 +2709,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                       </select>
                     </div>
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         Oleh / Driver / Penerima
                       </label>
                       <input
@@ -2717,20 +2717,20 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                         value={penerima}
                         onChange={(e) => setPenerima(e.target.value)}
                         placeholder="Nama sopir / petugas..."
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900"
                       />
                     </div>
                   </div>
 
                   {(masters.inventarisList || []).length > 0 && (
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         Tautkan ke Unit Master Inventaris PT (Opsional)
                       </label>
                       <select
                         value={idInventaris}
                         onChange={(e) => setIdInventaris(e.target.value)}
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-semibold"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
                       >
                         <option value="">— Tidak Ditautkan Spesifik —</option>
                         {(masters.inventarisList || []).map((inv) => (
@@ -2748,7 +2748,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                   SECTION C2: UANG MASUK (+) & BRILINK
               ================================================================= */}
               {jenis === 'UANG_MASUK' && (
-                <div className="p-4 rounded-xl border border-zinc-200 bg-white space-y-3.5">
+                <div className="p-4 rounded-xl border border-zinc-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 space-y-3.5">
                   {record?.noPenjualanHasilBumi && (() => {
                     const beratAwal = Number(record.beratMuatKg) || 0;
                     const tAkhir = Math.max(0, Number(tonaseAkhirUmInput) || 0);
@@ -2762,8 +2762,8 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                         ? Math.round((susut / beratAwal) * 10000) / 100
                         : null;
                     return (
-                      <div className="p-3 rounded-lg bg-sky-50 border border-sky-200 space-y-2.5">
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-sky-950">
+                      <div className="p-3 rounded-lg bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70 space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-sky-950 dark:text-sky-200">
                           <span>
                             Ref Nota Muat Hasil Bumi: {record.noPenjualanHasilBumi}{' '}
                             {record.komoditasNama ? `(${record.komoditasNama})` : ''}
@@ -2774,7 +2774,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                           <div>
-                            <label className="block text-[11px] font-semibold text-sky-950 mb-1">
+                            <label className="block text-[11px] font-semibold text-sky-950 dark:text-sky-200 mb-1">
                               Tonase Akhir (Kg)
                             </label>
                             <input
@@ -2792,11 +2792,11 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                                   setNominalInput(String(Math.round(kg * hrg)));
                                 }
                               }}
-                              className="w-full px-2.5 py-1.5 border border-sky-300 bg-white rounded-lg font-mono tabular-nums font-bold text-sky-950"
+                              className="w-full px-2.5 py-1.5 border border-sky-300 dark:border-sky-700/80 bg-white dark:bg-slate-900 rounded-lg font-mono tabular-nums font-bold text-sky-950 dark:text-sky-200"
                             />
                           </div>
                           <div>
-                            <label className="block text-[11px] font-semibold text-sky-950 mb-1">
+                            <label className="block text-[11px] font-semibold text-sky-950 dark:text-sky-200 mb-1">
                               Harga Deal / Kg (Rp)
                             </label>
                             <input
@@ -2814,20 +2814,20 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                                   setNominalInput(String(Math.round(kg * hrg)));
                                 }
                               }}
-                              className="w-full px-2.5 py-1.5 border border-sky-300 bg-white rounded-lg font-mono tabular-nums font-bold text-emerald-900"
+                              className="w-full px-2.5 py-1.5 border border-sky-300 dark:border-sky-700/80 bg-white dark:bg-slate-900 rounded-lg font-mono tabular-nums font-bold text-emerald-900 dark:text-emerald-200"
                             />
                           </div>
                           <div>
-                            <label className="block text-[11px] font-semibold text-sky-950 mb-1">
+                            <label className="block text-[11px] font-semibold text-sky-950 dark:text-sky-200 mb-1">
                               Susut Perjalanan
                             </label>
                             <div
                               className={`px-2.5 py-1.5 rounded-lg border font-mono font-bold text-xs ${
                                 susut === null
-                                  ? 'bg-white border-zinc-200 text-zinc-400'
+                                  ? 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 text-zinc-400'
                                   : susut > 0
-                                    ? 'bg-amber-50 border-amber-300 text-amber-900'
-                                    : 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                                    ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700/80 text-amber-900 dark:text-amber-200'
+                                    : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700/80 text-emerald-900 dark:text-emerald-200'
                               }`}
                             >
                               {susut === null
@@ -2841,7 +2841,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                           </div>
                         </div>
                         {hPerKg > 0 && (tAkhir > 0 || beratAwal > 0) && (
-                          <div className="text-[11px] font-mono text-sky-900">
+                          <div className="text-[11px] font-mono text-sky-900 dark:text-sky-200">
                             Kalkulasi: {(tAkhir > 0 ? tAkhir : beratAwal).toLocaleString('id-ID')} Kg ×{' '}
                             {formatRupiah(hPerKg)}/Kg ={' '}
                             <strong>
@@ -2855,22 +2855,22 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         Kategori Uang Masuk
                       </label>
                       <input
                         type="text"
                         value={kategoriBiaya}
                         onChange={(e) => setKategoriBiaya(e.target.value)}
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-medium"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-medium"
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">Divisi</label>
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Divisi</label>
                       <select
                         value={divisi}
                         onChange={(e) => setDivisi(e.target.value)}
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-semibold"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
                       >
                         {allDivisiOptions.map((d) => (
                           <option key={d} value={d}>
@@ -2880,7 +2880,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                       </select>
                     </div>
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         Nominal Uang Masuk (Rp)
                       </label>
                       <input
@@ -2901,20 +2901,20 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                             }
                           }
                         }}
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-mono tabular-nums font-bold text-emerald-900"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums font-bold text-emerald-900 dark:text-emerald-200"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         Metode Penerimaan
                       </label>
                       <select
                         value={metode}
                         onChange={(e) => setMetode(e.target.value)}
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-semibold"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
                       >
                         <option value="TUNAI">TUNAI (Masuk Kas Tunai KAS01)</option>
                         <option value="TRANSFER">TRANSFER BANK PT</option>
@@ -2928,13 +2928,13 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                     </div>
                     {metode === 'TRANSFER' && (
                       <div>
-                        <label className="block font-semibold text-zinc-700 mb-1">
+                        <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                           Rekening Bank Tujuan (Masuk)
                         </label>
                         <select
                           value={rekeningTujuan}
                           onChange={(e) => setRekeningTujuan(e.target.value)}
-                          className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-semibold"
+                          className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
                         >
                           {activeBankAccounts.map((b) => (
                             <option key={b.kode} value={b.kode}>
@@ -2949,29 +2949,29 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
               )}
 
               {jenis === 'BRILINK' && (
-                <div className="p-4 rounded-xl border border-zinc-200 bg-white space-y-3.5">
-                  <div className="flex items-center justify-between border-b border-zinc-100 pb-2">
-                    <div className="flex items-center gap-2 font-bold text-zinc-900">
-                      <Landmark className="w-4 h-4 text-sky-700" />
+                <div className="p-4 rounded-xl border border-zinc-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 space-y-3.5">
+                  <div className="flex items-center justify-between border-b border-zinc-100 dark:border-slate-800 pb-2">
+                    <div className="flex items-center gap-2 font-bold text-zinc-900 dark:text-slate-100">
+                      <Landmark className="w-4 h-4 text-sky-700 dark:text-sky-300" />
                       <span>Koreksi Transaksi BRILink (Admin &amp; Mutasi Pokok)</span>
                     </div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         Jenis Transaksi BRILink
                       </label>
                       <select
                         value={jenisBrilink}
                         onChange={(e) => setJenisBrilink(e.target.value as JenisTransaksiBrilink)}
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-semibold"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
                       >
                         <option value="TARIK_TUNAI">Uang Masuk (+) Adm Tarik Tunai</option>
                         <option value="TUKAR_CASH">Uang Keluar (-) Adm Tukar Cash PT</option>
                       </select>
                     </div>
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         Nominal Biaya Admin (Rp)
                       </label>
                       <input
@@ -2979,11 +2979,11 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                         min="1"
                         value={nominalInput}
                         onChange={(e) => setNominalInput(e.target.value)}
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-mono tabular-nums font-bold"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums font-bold"
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         Nominal Dana Pokok (Rp)
                       </label>
                       <input
@@ -2991,20 +2991,20 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                         min="0"
                         value={nominalPokokInput}
                         onChange={(e) => setNominalPokokInput(e.target.value)}
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-mono tabular-nums font-bold"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums font-bold"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         Rekening Biaya Admin
                       </label>
                       <select
                         value={rekeningAdmin}
                         onChange={(e) => setRekeningAdmin(e.target.value)}
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-semibold"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
                       >
                         {activeRealAccounts.map((r) => (
                           <option key={r.kode} value={r.kode}>
@@ -3015,13 +3015,13 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                     </div>
                     {Number(nominalPokokInput) > 0 && (
                       <div>
-                        <label className="block font-semibold text-zinc-700 mb-1">
+                        <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                           Rekening Bank Mutasi Pokok
                         </label>
                         <select
                           value={rekeningBank}
                           onChange={(e) => setRekeningBank(e.target.value)}
-                          className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-semibold"
+                          className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
                         >
                           {activeBankAccounts.map((b) => (
                             <option key={b.kode} value={b.kode}>
@@ -3032,11 +3032,11 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                       </div>
                     )}
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">Divisi</label>
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Divisi</label>
                       <select
                         value={divisi}
                         onChange={(e) => setDivisi(e.target.value)}
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-semibold"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
                       >
                         {allDivisiOptions.map((d) => (
                           <option key={d} value={d}>
@@ -3053,12 +3053,12 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                   SECTION C3: UPAH HARIAN & PENGGAJIAN KARYAWAN
               ================================================================= */}
               {jenis === 'UPAH_HARIAN' && (
-                <div className="p-4 rounded-xl border border-zinc-200 bg-white space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-zinc-100">
+                <div className="p-4 rounded-xl border border-zinc-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-zinc-100 dark:border-slate-800">
                     <div>
-                      <span className="text-xs font-bold text-zinc-800">Rincian Upah &amp; Status Kehadiran</span>
+                      <span className="text-xs font-bold text-zinc-800 dark:text-slate-100">Rincian Upah &amp; Status Kehadiran</span>
                       {record?.idPayrollSettlement && (
-                        <span className="ml-2 text-[10px] font-mono text-sky-700 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded">
+                        <span className="ml-2 text-[10px] font-mono text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70 px-1.5 py-0.5 rounded">
                           Slip: {record.idPayrollSettlement}
                         </span>
                       )}
@@ -3074,7 +3074,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                         setKeterangan('LIBUR');
                         setKetUpah('LUNAS');
                       }}
-                      className="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-600 text-sky-700 hover:text-white border border-sky-200 hover:border-sky-600 text-[11px] font-bold transition-colors cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-600 text-sky-700 dark:text-sky-300 hover:text-white border border-sky-200 dark:border-sky-800/70 hover:border-sky-600 text-[11px] font-bold transition-colors cursor-pointer"
                       title="Otomatis ubah menjadi LIBUR (Rp 0) dan status LUNAS agar tidak terhitung BON"
                     >
                       Tandai Tidak Masuk / Libur (Rp 0 &amp; LUNAS)
@@ -3083,11 +3083,11 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">Divisi Kerja</label>
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Divisi Kerja</label>
                       <select
                         value={divisi}
                         onChange={(e) => setDivisi(e.target.value)}
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-semibold"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
                       >
                         {allDivisiOptions.map((d) => (
                           <option key={d} value={d}>
@@ -3097,19 +3097,19 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                       </select>
                     </div>
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">Item Pekerjaan</label>
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Item Pekerjaan</label>
                       <input
                         type="text"
                         value={itemKerja}
                         onChange={(e) => setItemKerja(e.target.value)}
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">Kuantiti / Hari</label>
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Kuantiti / Hari</label>
                       <input
                         type="text"
                         inputMode="decimal"
@@ -3125,11 +3125,11 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                           }
                         }}
                         placeholder="Contoh: 1 atau 1,5"
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-mono tabular-nums font-bold"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums font-bold"
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">Tarif Upah Satuan (Rp)</label>
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Tarif Upah Satuan (Rp)</label>
                       <input
                         type="number"
                         min="0"
@@ -3144,11 +3144,11 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                             setKetUpah('LUNAS');
                           }
                         }}
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-mono tabular-nums font-bold"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums font-bold"
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">Uang Makan / Lembur (Rp)</label>
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Uang Makan / Lembur (Rp)</label>
                       <input
                         type="number"
                         min="0"
@@ -3163,14 +3163,14 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                             setKetUpah('LUNAS');
                           }
                         }}
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-mono tabular-nums font-bold"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums font-bold"
                       />
                     </div>
                   </div>
 
                   {/* Status KET (BON vs LUNAS) */}
-                  <div className="p-3 rounded-lg bg-zinc-50 border border-zinc-200 space-y-2">
-                    <label className="block font-semibold text-zinc-700">
+                  <div className="p-3 rounded-lg bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 space-y-2">
+                    <label className="block font-semibold text-zinc-700 dark:text-slate-200">
                       Status Pembayaran / KET (Rekap Gaji)
                     </label>
                     <div className="grid grid-cols-2 gap-2">
@@ -3180,11 +3180,11 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                         className={`px-3 py-2 rounded-lg border text-xs font-bold transition-all cursor-pointer text-left ${
                           ketUpah === 'BON'
                             ? 'bg-amber-500 text-zinc-950 border-amber-600 shadow-xs'
-                            : 'bg-white text-zinc-600 border-zinc-300 hover:bg-amber-50'
+                            : 'bg-white dark:bg-slate-900 text-zinc-600 dark:text-slate-300 border-zinc-300 dark:border-slate-700 hover:bg-amber-50 dark:hover:bg-amber-950/60'
                         }`}
                       >
                         <div>BON (Belum Cair)</div>
-                        <div className={`text-[10px] font-normal mt-0.5 ${ketUpah === 'BON' ? 'text-zinc-900' : 'text-zinc-500'}`}>
+                        <div className={`text-[10px] font-normal mt-0.5 ${ketUpah === 'BON' ? 'text-zinc-900 dark:text-slate-100' : 'text-zinc-500 dark:text-slate-400'}`}>
                           Masuk akumulasi hak upah berjalan
                         </div>
                       </button>
@@ -3194,44 +3194,44 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                         className={`px-3 py-2 rounded-lg border text-xs font-bold transition-all cursor-pointer text-left ${
                           ketUpah === 'LUNAS'
                             ? 'bg-sky-600 text-white border-sky-700 shadow-xs'
-                            : 'bg-white text-zinc-600 border-zinc-300 hover:bg-sky-50'
+                            : 'bg-white dark:bg-slate-900 text-zinc-600 dark:text-slate-300 border-zinc-300 dark:border-slate-700 hover:bg-sky-50 dark:hover:bg-sky-950/60'
                         }`}
                       >
                         <div>LUNAS (Sudah Cair / Libur Rp 0)</div>
-                        <div className={`text-[10px] font-normal mt-0.5 ${ketUpah === 'LUNAS' ? 'text-sky-100' : 'text-zinc-500'}`}>
+                        <div className={`text-[10px] font-normal mt-0.5 ${ketUpah === 'LUNAS' ? 'text-sky-100' : 'text-zinc-500 dark:text-slate-400'}`}>
                           Tidak dihitung BON / sudah selesai
                         </div>
                       </button>
                     </div>
                     {liveNominalBaru === 0 && ketUpah === 'BON' && (
-                      <div className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1.5 font-medium">
+                      <div className="text-[11px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 rounded-md px-2.5 py-1.5 font-medium">
                         Total upah bernilai Rp 0 namun status masih <strong>BON</strong>. Pilih <strong>LUNAS</strong> jika karyawan libur / tidak masuk agar tidak terhitung BON.
                       </div>
                     )}
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-zinc-700 mb-1">Catatan Khusus Kerja</label>
+                    <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Catatan Khusus Kerja</label>
                     <input
                       type="text"
                       value={catatanKerja}
                       onChange={(e) => setCatatanKerja(e.target.value)}
                       placeholder="e.g. MBL ARYA, SAKIT, LIBUR..."
-                      className="w-full px-3 py-2 border border-zinc-300 rounded-lg"
+                      className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg"
                     />
                   </div>
                 </div>
               )}
 
               {jenis === 'PENGGAJIAN' && (
-                <div className="p-4 rounded-xl border border-zinc-200 bg-white space-y-3">
+                <div className="p-4 rounded-xl border border-zinc-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">Divisi Pembayar</label>
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Divisi Pembayar</label>
                       <select
                         value={divisi}
                         onChange={(e) => setDivisi(e.target.value)}
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-semibold"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
                       >
                         {allDivisiOptions.map((d) => (
                           <option key={d} value={d}>
@@ -3241,65 +3241,65 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                       </select>
                     </div>
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">Periode Bulan</label>
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Periode Bulan</label>
                       <input
                         type="text"
                         value={periodeBulan}
                         onChange={(e) => setPeriodeBulan(e.target.value)}
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">Gaji Pokok (Rp)</label>
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Gaji Pokok (Rp)</label>
                       <input
                         type="number"
                         min="0"
                         value={gajiPokokInput}
                         onChange={(e) => setGajiPokokInput(e.target.value)}
-                        className="w-full px-2.5 py-2 border border-zinc-300 rounded-lg font-mono tabular-nums font-bold"
+                        className="w-full px-2.5 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums font-bold"
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">Tunjangan (Rp)</label>
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Tunjangan (Rp)</label>
                       <input
                         type="number"
                         min="0"
                         value={tunjanganInput}
                         onChange={(e) => setTunjanganInput(e.target.value)}
-                        className="w-full px-2.5 py-2 border border-zinc-300 rounded-lg font-mono tabular-nums font-bold"
+                        className="w-full px-2.5 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums font-bold"
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">Bonus (Rp)</label>
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Bonus (Rp)</label>
                       <input
                         type="number"
                         min="0"
                         value={bonusInput}
                         onChange={(e) => setBonusInput(e.target.value)}
-                        className="w-full px-2.5 py-2 border border-zinc-300 rounded-lg font-mono tabular-nums font-bold"
+                        className="w-full px-2.5 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums font-bold"
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">Potong Bon (Rp)</label>
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Potong Bon (Rp)</label>
                       <input
                         type="number"
                         min="0"
                         value={potonganKasbonInput}
                         onChange={(e) => setPotonganKasbonInput(e.target.value)}
-                        className="w-full px-2.5 py-2 border border-zinc-300 rounded-lg font-mono tabular-nums font-bold text-rose-700"
+                        className="w-full px-2.5 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums font-bold text-rose-700 dark:text-rose-300"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-zinc-700 mb-1">Rekening Sumber Pencairan Gaji</label>
+                    <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Rekening Sumber Pencairan Gaji</label>
                     <select
                       value={rekeningSumber}
                       onChange={(e) => setRekeningSumber(e.target.value)}
-                      className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-semibold"
+                      className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
                     >
                       {activeRealAccounts.map((r) => (
                         <option key={r.kode} value={r.kode}>
@@ -3319,15 +3319,15 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                 jenis === 'PENCAIRAN_TITIPAN' ||
                 jenis === 'TRANSFER_REKENING' ||
                 isNonPhysicalHasilBumi) && (
-                <div className="p-4 rounded-xl border border-zinc-200 bg-white space-y-3.5">
+                <div className="p-4 rounded-xl border border-zinc-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 space-y-3.5">
                   {jenis === 'TRANSFER_REKENING' && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block font-semibold text-zinc-700 mb-1">Rekening Sumber (Keluar)</label>
+                        <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Rekening Sumber (Keluar)</label>
                         <select
                           value={rekeningSumber}
                           onChange={(e) => setRekeningSumber(e.target.value)}
-                          className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-semibold"
+                          className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
                         >
                           {activeRealAccounts.map((r) => (
                             <option key={r.kode} value={r.kode}>
@@ -3337,11 +3337,11 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                         </select>
                       </div>
                       <div>
-                        <label className="block font-semibold text-zinc-700 mb-1">Rekening Tujuan (Masuk)</label>
+                        <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Rekening Tujuan (Masuk)</label>
                         <select
                           value={rekeningTujuan}
                           onChange={(e) => setRekeningTujuan(e.target.value)}
-                          className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-semibold"
+                          className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
                         >
                           {activeRealAccounts.map((r) => (
                             <option key={r.kode} value={r.kode}>
@@ -3354,7 +3354,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                   )}
 
                   <div>
-                    <label className="block font-semibold text-zinc-700 mb-1">
+                    <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                       Nominal Transaksi (Rp)
                     </label>
                     <input
@@ -3363,28 +3363,28 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                       min="1"
                       value={nominalInput}
                       onChange={(e) => setNominalInput(e.target.value)}
-                      className="w-full px-3 py-2.5 border border-zinc-300 rounded-lg font-mono tabular-nums text-sm font-bold text-zinc-900"
+                      className="w-full px-3 py-2.5 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums text-sm font-bold text-zinc-900 dark:text-slate-100"
                     />
                   </div>
 
                   {jenis === 'KASBON_UANG' && Boolean(record.isNotaLalu || record.rekeningSumber === 'BON01') && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block font-semibold text-zinc-700 mb-1">Nomor Nota Fisik Lalu</label>
+                        <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Nomor Nota Fisik Lalu</label>
                         <input
                           type="text"
                           value={noNotaLalu}
                           onChange={(e) => setNoNotaLalu(e.target.value)}
-                          className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-mono"
+                          className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono"
                         />
                       </div>
                       <div>
-                        <label className="block font-semibold text-zinc-700 mb-1">Rincian Barang Nota Lalu</label>
+                        <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Rincian Barang Nota Lalu</label>
                         <input
                           type="text"
                           value={rincianBarangNotaLalu}
                           onChange={(e) => setRincianBarangNotaLalu(e.target.value)}
-                          className="w-full px-3 py-2 border border-zinc-300 rounded-lg"
+                          className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg"
                         />
                       </div>
                     </div>
@@ -3408,19 +3408,19 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                 (jenis === 'PENCAIRAN_TITIPAN' &&
                   record.metodePembayaran !== 'KOMPENSASI_BON' &&
                   !record.isKompensasiBon)) && (
-                <div className="p-4 rounded-xl border border-zinc-200 bg-white space-y-3">
-                  <div className="flex items-center gap-2 font-bold text-zinc-900">
-                    <Wallet className="w-4 h-4 text-zinc-700" />
+                <div className="p-4 rounded-xl border border-zinc-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 space-y-3">
+                  <div className="flex items-center gap-2 font-bold text-zinc-900 dark:text-slate-100">
+                    <Wallet className="w-4 h-4 text-zinc-700 dark:text-slate-200" />
                     <span>Metode Pembayaran &amp; Rekening</span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">Metode Bayar / Pembukuan</label>
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Metode Bayar / Pembukuan</label>
                       <select
                         value={metode}
                         onChange={(e) => setMetode(e.target.value)}
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-semibold"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
                       >
                         <option value="TUNAI">TUNAI (Kas Tunai KAS01)</option>
                         <option value="TRANSFER">TRANSFER BANK</option>
@@ -3449,7 +3449,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
 
                     {metode === 'TRANSFER' && (
                       <div>
-                        <label className="block font-semibold text-zinc-700 mb-1">
+                        <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                           {jenis === 'PENJUALAN' ||
                           jenis === 'PENJUALAN_HASIL_BUMI' ||
                           jenis === 'BAYAR_BON'
@@ -3475,7 +3475,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                               setRekeningSumber(e.target.value);
                             }
                           }}
-                          className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-semibold"
+                          className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
                         >
                           {activeBankAccounts.map((b) => (
                             <option key={b.kode} value={b.kode}>
@@ -3488,13 +3488,13 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
 
                     {jenis === 'PENJUALAN' && metode === 'PEMAKAIAN_PENGELUARAN' && (
                       <div>
-                        <label className="block font-semibold text-zinc-700 mb-1">
+                        <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                           Item Pengeluaran Tujuan
                         </label>
                         <select
                           value={kategoriBiaya}
                           onChange={(e) => setKategoriBiaya(e.target.value)}
-                          className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-semibold"
+                          className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
                         >
                           {allPengeluaranItems.map((m) => (
                             <option key={m.id} value={m.nama}>
@@ -3511,14 +3511,14 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                     jenis === 'PENJUALAN_HASIL_BUMI' ||
                     jenis === 'PEMBELIAN_BARANG' ||
                     jenis === 'PEMBELIAN_HASIL_BUMI') && (
-                    <div className="pt-2 border-t border-zinc-100">
-                      <label className="block font-semibold text-zinc-700 mb-1">
+                    <div className="pt-2 border-t border-zinc-100 dark:border-slate-800">
+                      <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         Divisi Usaha Terkait
                       </label>
                       <select
                         value={divisi}
                         onChange={(e) => setDivisi(e.target.value)}
-                        className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-semibold"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
                       >
                         {allDivisiOptions.map((d) => (
                           <option key={d} value={d}>
@@ -3532,14 +3532,14 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
               )}
 
               {jenis === 'PEMBELIAN_HASIL_BUMI' && (isNonPhysicalHasilBumi || isBelumPutusHarga) && (
-                <div className="p-4 rounded-xl border border-zinc-200 bg-white space-y-2">
-                  <label className="block font-semibold text-zinc-700 mb-1">
+                <div className="p-4 rounded-xl border border-zinc-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 space-y-2">
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Divisi Usaha Terkait
                   </label>
                   <select
                     value={divisi}
                     onChange={(e) => setDivisi(e.target.value)}
-                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-semibold"
+                    className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
                   >
                     {allDivisiOptions.map((d) => (
                       <option key={d} value={d}>
@@ -3552,7 +3552,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
 
               {/* Keterangan / Catatan */}
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   {jenis === 'UPAH_HARIAN'
                     ? 'Uraian Keterangan Pekerjaan (Tampil di Keterangan / Catatan)'
                     : 'Keterangan / Catatan Transaksi'}
@@ -3562,19 +3562,19 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                   value={keterangan}
                   onChange={(e) => setKeterangan(e.target.value)}
                   placeholder="Tambahkan catatan koreksi atau keterangan transaksi..."
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600"
                 />
               </div>
             </div>
 
             {/* Inline Konfirmasi Hapus Transaksi */}
             {confirmDeleteOpen && (
-              <div className="px-5 py-3.5 bg-rose-50 border-t border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <div className="px-5 py-3.5 bg-rose-50 dark:bg-rose-950/40 border-t border-rose-200 dark:border-rose-800/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                 <div className="space-y-0.5">
-                  <div className="font-bold text-rose-900">
+                  <div className="font-bold text-rose-900 dark:text-rose-200">
                     Hapus permanen transaksi <span className="font-mono">{resolvedId || transactionId}</span>?
                   </div>
-                  <p className="text-[11px] text-rose-800">
+                  <p className="text-[11px] text-rose-800 dark:text-rose-300">
                     Seluruh mutasi saldo kas/bank, stok gudang, serta piutang/titipan mitra terkait akan dikembalikan otomatis.
                   </p>
                 </div>
@@ -3583,7 +3583,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                     type="button"
                     disabled={deleting || saving}
                     onClick={() => setConfirmDeleteOpen(false)}
-                    className="px-3.5 py-2 rounded-lg border border-rose-300 bg-white hover:bg-rose-100 text-rose-900 font-semibold text-xs cursor-pointer"
+                    className="px-3.5 py-2 rounded-lg border border-rose-300 dark:border-rose-700/80 bg-white dark:bg-slate-900 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-900 dark:text-rose-200 font-semibold text-xs cursor-pointer"
                   >
                     Batal Hapus
                   </button>
@@ -3617,19 +3617,19 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
             )}
 
             {/* Footer */}
-            <div className="px-5 py-3.5 bg-zinc-50 border-t border-zinc-200 flex flex-wrap items-center justify-between gap-3">
+            <div className="px-5 py-3.5 bg-zinc-50 dark:bg-slate-800/60 border-t border-zinc-200 dark:border-slate-700/80 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <button
                   type="button"
                   disabled={saving || deleting}
                   onClick={() => setConfirmDeleteOpen((prev) => !prev)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white font-bold text-xs transition-colors disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-rose-200 dark:border-rose-800/70 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-600 text-rose-700 dark:text-rose-300 hover:text-white font-bold text-xs transition-colors disabled:opacity-50 cursor-pointer"
                   title="Hapus transaksi ini dan kembalikan mutasi saldo/stok otomatis"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Hapus Transaksi</span>
                 </button>
-                <span className="hidden md:inline text-[11px] text-zinc-500">
+                <span className="hidden md:inline text-[11px] text-zinc-500 dark:text-slate-400">
                   Perubahan/penghapusan otomatis menyinkronkan stok, rekening mitra &amp; saldo kas/bank.
                 </span>
               </div>
@@ -3638,7 +3638,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                   type="button"
                   disabled={saving || deleting}
                   onClick={onClose}
-                  className="px-4 py-2 rounded-lg border border-zinc-300 bg-white hover:bg-zinc-100 text-zinc-700 font-semibold text-xs cursor-pointer"
+                  className="px-4 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-zinc-100 dark:hover:bg-slate-800 text-zinc-700 dark:text-slate-200 font-semibold text-xs cursor-pointer"
                 >
                   Batal
                 </button>

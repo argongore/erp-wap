@@ -720,32 +720,32 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
   return (
     <div className="space-y-5">
       {/* Header & Filter Bar */}
-      <div className="bg-white rounded-xl border border-zinc-200 p-5 space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-zinc-200">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 p-5 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-zinc-200 dark:border-slate-700/80">
           <div className="space-y-1">
-            <div className="text-xs font-medium text-zinc-500">
+            <div className="text-xs font-medium text-zinc-500 dark:text-slate-400">
               Komparasi Modal Beli · Penjualan Keluar · Uang Masuk Penjualan · {periodeDescription}
             </div>
-            <h2 className="text-lg font-bold text-zinc-900 tracking-tight">
+            <h2 className="text-lg font-bold text-zinc-900 dark:text-slate-100 tracking-tight">
               Analisa Modal &amp; Profitabilitas Hasil Bumi per Komoditas
             </h2>
-            <p className="text-xs text-zinc-600 max-w-3xl leading-relaxed">
+            <p className="text-xs text-zinc-600 dark:text-slate-300 max-w-3xl leading-relaxed">
               Membandingkan modal pembelian yang sudah terjual (HPP) terhadap realisasi penjualan &amp; pencairan{' '}
-              <strong className="text-zinc-900">Uang Masuk</strong> untuk mendeteksi komoditas yang{' '}
-              <strong className="text-emerald-700">Profit</strong> atau{' '}
-              <strong className="text-rose-700">Junam (Rugi)</strong>, sambil memisahkan modal yang masih berjalan di gudang dan muatan yang belum cair.
+              <strong className="text-zinc-900 dark:text-slate-100">Uang Masuk</strong> untuk mendeteksi komoditas yang{' '}
+              <strong className="text-emerald-700 dark:text-emerald-300">Profit</strong> atau{' '}
+              <strong className="text-rose-700 dark:text-rose-300">Junam (Rugi)</strong>, sambil memisahkan modal yang masih berjalan di gudang dan muatan yang belum cair.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <div className="inline-flex items-center p-0.5 bg-zinc-100 rounded-lg border border-zinc-200 text-xs">
+            <div className="inline-flex items-center p-0.5 bg-zinc-100 dark:bg-slate-800 rounded-lg border border-zinc-200 dark:border-slate-700/80 text-xs">
               <button
                 type="button"
                 onClick={() => setPeriodeMode('SEMUA')}
                 className={`px-3 py-1.5 rounded-md font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   periodeMode === 'SEMUA'
-                    ? 'bg-white text-zinc-900 shadow-2xs'
-                    : 'text-zinc-600 hover:text-zinc-900'
+                    ? 'bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 shadow-2xs'
+                    : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
                 }`}
               >
                 Semua Periode
@@ -755,8 +755,8 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
                 onClick={() => setPeriodeMode('BULAN_INI')}
                 className={`px-3 py-1.5 rounded-md font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   periodeMode === 'BULAN_INI'
-                    ? 'bg-white text-zinc-900 shadow-2xs'
-                    : 'text-zinc-600 hover:text-zinc-900'
+                    ? 'bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 shadow-2xs'
+                    : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
                 }`}
               >
                 Bulan Ini
@@ -766,8 +766,8 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
                 onClick={() => setPeriodeMode('PILIH_BULAN')}
                 className={`px-3 py-1.5 rounded-md font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   periodeMode === 'PILIH_BULAN'
-                    ? 'bg-white text-zinc-900 shadow-2xs'
-                    : 'text-zinc-600 hover:text-zinc-900'
+                    ? 'bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 shadow-2xs'
+                    : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
                 }`}
               >
                 Pilih Bulan
@@ -775,11 +775,11 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
             </div>
 
             {periodeMode === 'PILIH_BULAN' && (
-              <div className="flex items-center gap-1.5 bg-zinc-50 border border-zinc-200 rounded-lg px-2.5 py-1.5 text-xs">
+              <div className="flex items-center gap-1.5 bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 rounded-lg px-2.5 py-1.5 text-xs">
                 <select
                   value={filterBulan}
                   onChange={(e) => setFilterBulan(Number(e.target.value))}
-                  className="bg-transparent font-semibold text-zinc-800 focus:outline-none cursor-pointer"
+                  className="bg-transparent font-semibold text-zinc-800 dark:text-slate-100 focus:outline-none cursor-pointer"
                 >
                   {NAMA_BULAN.map((nama, idx) => (
                     <option key={nama} value={idx + 1}>
@@ -790,7 +790,7 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
                 <select
                   value={filterTahun}
                   onChange={(e) => setFilterTahun(Number(e.target.value))}
-                  className="bg-transparent font-mono font-semibold text-zinc-800 focus:outline-none cursor-pointer"
+                  className="bg-transparent font-mono font-semibold text-zinc-800 dark:text-slate-100 focus:outline-none cursor-pointer"
                 >
                   {availableYears.map((yr) => (
                     <option key={yr} value={yr}>
@@ -804,7 +804,7 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
             <button
               type="button"
               onClick={handleExportCsv}
-              className="px-3.5 py-1.5 rounded-lg border border-zinc-300 bg-white hover:bg-zinc-50 text-zinc-800 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              className="px-3.5 py-1.5 rounded-lg border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-zinc-50 dark:hover:bg-slate-800/80 text-zinc-800 dark:text-slate-100 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Unduh CSV</span>
@@ -813,19 +813,19 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
         </div>
 
         {/* 4-Column Executive KPI Strip (Single-Elevation Hairline Grid) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-zinc-200 border border-zinc-200 rounded-xl bg-zinc-50/50">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-zinc-200 dark:divide-slate-700/80 border border-zinc-200 dark:border-slate-700/80 rounded-xl bg-zinc-50/50 dark:bg-slate-800/60">
           {/* KPI 1: Total Modal Dipakai */}
           <div className="p-4 space-y-1.5">
-            <div className="text-xs font-semibold text-zinc-500">
+            <div className="text-xs font-semibold text-zinc-500 dark:text-slate-400">
               Total Modal Beli Dipakai
             </div>
             <div
-              className="text-xl font-bold font-mono tabular-nums text-zinc-900"
+              className="text-xl font-bold font-mono tabular-nums text-zinc-900 dark:text-slate-100"
               title={formatRupiah(summary.totalModalDipakai)}
             >
               {formatRupiah(summary.totalModalDipakai)}
             </div>
-            <div className="text-[11px] text-zinc-600 font-mono tabular-nums">
+            <div className="text-[11px] text-zinc-600 dark:text-slate-300 font-mono tabular-nums">
               Terjual: {formatRupiahSingkat(summary.totalModalTerjual)} · Berjalan:{' '}
               {formatRupiahSingkat(summary.totalModalBerjalan)}
             </div>
@@ -833,16 +833,16 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
 
           {/* KPI 2: Realisasi Penjualan & Uang Masuk */}
           <div className="p-4 space-y-1.5">
-            <div className="text-xs font-semibold text-zinc-500">
+            <div className="text-xs font-semibold text-zinc-500 dark:text-slate-400">
               Realisasi Penjualan &amp; Uang Masuk
             </div>
             <div
-              className="text-xl font-bold font-mono tabular-nums text-sky-900"
+              className="text-xl font-bold font-mono tabular-nums text-sky-900 dark:text-sky-200"
               title={formatRupiah(summary.totalRealisasiPenjualan)}
             >
               {formatRupiah(summary.totalRealisasiPenjualan)}
             </div>
-            <div className="text-[11px] text-zinc-600 font-mono tabular-nums">
+            <div className="text-[11px] text-zinc-600 dark:text-slate-300 font-mono tabular-nums">
               Via Uang Masuk: {formatRupiahSingkat(summary.totalUangMasukLinked)}
               {summary.totalPiutangBuyer > 0
                 ? ` · Piutang: ${formatRupiahSingkat(summary.totalPiutangBuyer)}`
@@ -853,16 +853,16 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
           {/* KPI 3: Laba / Rugi Realisasi */}
           <div className="p-4 space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-zinc-500">
+              <span className="text-xs font-semibold text-zinc-500 dark:text-slate-400">
                 Profit / Junam Realisasi
               </span>
               <span
                 className={`text-[11px] font-bold font-mono tabular-nums ${
                   summary.totalProfitRealisasi > 0
-                    ? 'text-emerald-700'
+                    ? 'text-emerald-700 dark:text-emerald-300'
                     : summary.totalProfitRealisasi < 0
-                      ? 'text-rose-700'
-                      : 'text-zinc-500'
+                      ? 'text-rose-700 dark:text-rose-300'
+                      : 'text-zinc-500 dark:text-slate-400'
                 }`}
               >
                 {summary.totalProfitRealisasi > 0
@@ -875,17 +875,17 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
             <div
               className={`text-xl font-bold font-mono tabular-nums ${
                 summary.totalProfitRealisasi > 0
-                  ? 'text-emerald-700'
+                  ? 'text-emerald-700 dark:text-emerald-300'
                   : summary.totalProfitRealisasi < 0
-                    ? 'text-rose-700'
-                    : 'text-zinc-900'
+                    ? 'text-rose-700 dark:text-rose-300'
+                    : 'text-zinc-900 dark:text-slate-100'
               }`}
               title={formatRupiah(summary.totalProfitRealisasi)}
             >
               {summary.totalProfitRealisasi > 0 ? '+' : ''}
               {formatRupiah(summary.totalProfitRealisasi)}
             </div>
-            <div className="text-[11px] text-zinc-600">
+            <div className="text-[11px] text-zinc-600 dark:text-slate-300">
               {summary.profitCount} komoditas profit · {summary.junamCount} junam ·{' '}
               {summary.pendingCount} menunggu cair
             </div>
@@ -893,16 +893,16 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
 
           {/* KPI 4: Modal Sedang Berjalan */}
           <div className="p-4 space-y-1.5">
-            <div className="text-xs font-semibold text-zinc-500">
+            <div className="text-xs font-semibold text-zinc-500 dark:text-slate-400">
               Modal Sedang Berjalan (Stok + Muat)
             </div>
             <div
-              className="text-xl font-bold font-mono tabular-nums text-amber-800"
+              className="text-xl font-bold font-mono tabular-nums text-amber-800 dark:text-amber-300"
               title={formatRupiah(summary.totalModalBerjalan)}
             >
               {formatRupiah(summary.totalModalBerjalan)}
             </div>
-            <div className="text-[11px] text-zinc-600 font-mono tabular-nums">
+            <div className="text-[11px] text-zinc-600 dark:text-slate-300 font-mono tabular-nums">
               Gudang: {formatKg(summary.totalStokReadyKg)} Kg (
               {formatRupiahSingkat(summary.totalModalGudang)})
               {summary.totalModalMuatPending > 0
@@ -915,7 +915,7 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
         {/* Filter & Sort Controls */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-1">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center p-0.5 bg-zinc-100 rounded-lg border border-zinc-200 text-xs">
+            <div className="inline-flex items-center p-0.5 bg-zinc-100 dark:bg-slate-800 rounded-lg border border-zinc-200 dark:border-slate-700/80 text-xs">
               {(
                 [
                   { id: 'SEMUA', label: `Semua (${rows.length})` },
@@ -930,8 +930,8 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
                   onClick={() => setStatusFilter(tab.id)}
                   className={`px-3 py-1.5 rounded-md font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     statusFilter === tab.id
-                      ? 'bg-white text-zinc-900 shadow-2xs'
-                      : 'text-zinc-600 hover:text-zinc-900'
+                      ? 'bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 shadow-2xs'
+                      : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
                   }`}
                 >
                   {tab.label}
@@ -948,14 +948,14 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari komoditas..."
-                className="pl-8 pr-3 py-1.5 text-xs rounded-lg border border-zinc-300 bg-white text-zinc-900 focus:outline-none focus:border-zinc-900 w-48"
+                className="pl-8 pr-3 py-1.5 text-xs rounded-lg border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 focus:outline-none focus:border-zinc-900 w-48"
               />
             </div>
 
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortKey)}
-              className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-zinc-300 bg-white text-zinc-800 focus:outline-none focus:border-zinc-900 cursor-pointer"
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-zinc-800 dark:text-slate-100 focus:outline-none focus:border-zinc-900 cursor-pointer"
             >
               <option value="PROFIT_DESC">Urutkan: Profit Tertinggi</option>
               <option value="PROFIT_ASC">Urutkan: Junam / Terendah Dulu</option>
@@ -968,17 +968,17 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
       </div>
 
       {/* Tabel Utama Komparasi Profitabilitas per Komoditas */}
-      <div className="bg-white rounded-xl border border-zinc-200 overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-zinc-50/70">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-zinc-200 dark:border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-zinc-50/70 dark:bg-slate-800/60">
           <div>
-            <h3 className="text-sm font-bold text-zinc-900">
+            <h3 className="text-sm font-bold text-zinc-900 dark:text-slate-100">
               Komparasi Modal vs Penjualan &amp; Uang Masuk per Komoditas
             </h3>
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-zinc-500 dark:text-slate-400">
               Klik baris komoditas untuk membuka rincian per kloter muat, uang masuk, dan modal stok gudang
             </p>
           </div>
-          <div className="text-xs text-zinc-500 font-mono tabular-nums">
+          <div className="text-xs text-zinc-500 dark:text-slate-400 font-mono tabular-nums">
             Menampilkan {filteredRows.length} dari {rows.length} komoditas
           </div>
         </div>
@@ -986,7 +986,7 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left border-collapse">
             <thead>
-              <tr className="bg-zinc-50 border-b border-zinc-200 text-zinc-600 font-semibold text-[11px]">
+              <tr className="bg-zinc-50 dark:bg-slate-800/60 border-b border-zinc-200 dark:border-slate-700/80 text-zinc-600 dark:text-slate-300 font-semibold text-[11px]">
                 <th className="py-3 px-4 min-w-[210px]">Komoditas &amp; Rata Harga</th>
                 <th className="py-3 px-4 text-right min-w-[140px]">Total Modal Dipakai</th>
                 <th className="py-3 px-4 text-right min-w-[145px]">Modal Terjual (HPP)</th>
@@ -996,10 +996,10 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
                 <th className="py-3 px-3 text-center w-12">Rinci</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-200">
+            <tbody className="divide-y divide-zinc-200 dark:divide-slate-700/80">
               {filteredRows.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-zinc-500">
+                  <td colSpan={7} className="py-12 text-center text-zinc-500 dark:text-slate-400">
                     Tidak ada komoditas yang sesuai filter pencarian atau status saat ini.
                   </td>
                 </tr>
@@ -1020,7 +1020,7 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
                       <tr
                         onClick={() => setExpandedKode(isExpanded ? null : row.kode)}
                         className={`transition-colors cursor-pointer ${
-                          isExpanded ? 'bg-zinc-50' : 'hover:bg-zinc-50/70'
+                          isExpanded ? 'bg-zinc-50 dark:bg-slate-800/60' : 'hover:bg-zinc-50/70 dark:hover:bg-slate-800/80'
                         }`}
                       >
                         {/* Kolom 1: Komoditas + Rata-rata Beli vs Jual + Mini Visual Bar */}
@@ -1028,16 +1028,16 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
                           <div className="flex items-start gap-2">
                             <span className="mt-0.5 text-zinc-400 shrink-0">
                               {isExpanded ? (
-                                <ChevronDown className="w-4 h-4 text-zinc-700" />
+                                <ChevronDown className="w-4 h-4 text-zinc-700 dark:text-slate-200" />
                               ) : (
                                 <ChevronRight className="w-4 h-4" />
                               )}
                             </span>
                             <div className="min-w-0 flex-1 space-y-1">
-                              <div className="font-bold text-zinc-900 text-xs truncate">
+                              <div className="font-bold text-zinc-900 dark:text-slate-100 text-xs truncate">
                                 {row.nama}
                               </div>
-                              <div className="text-[11px] text-zinc-500 font-mono tabular-nums">
+                              <div className="text-[11px] text-zinc-500 dark:text-slate-400 font-mono tabular-nums">
                                 {row.kode} · Beli {formatRupiahSingkat(row.rataHargaBeliPerKg)}/Kg
                                 {row.rataHargaJualPerKg > 0
                                   ? ` · Jual ${formatRupiahSingkat(row.rataHargaJualPerKg)}/Kg`
@@ -1047,14 +1047,14 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
                               {(row.modalTerjualRealisasiRp > 0 ||
                                 row.totalRealisasiPenjualanRp > 0) && (
                                 <div className="space-y-1 pt-1 max-w-[200px]">
-                                  <div className="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden">
+                                  <div className="h-1.5 w-full bg-zinc-100 dark:bg-slate-800 rounded-full overflow-hidden">
                                     <div
                                       className="h-full bg-zinc-400 rounded-full"
                                       style={{ width: `${Math.max(4, modalBarPct)}%` }}
                                       title={`Modal HPP Terjual: ${formatRupiah(row.modalTerjualRealisasiRp)}`}
                                     />
                                   </div>
-                                  <div className="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden">
+                                  <div className="h-1.5 w-full bg-zinc-100 dark:bg-slate-800 rounded-full overflow-hidden">
                                     <div
                                       className={`h-full rounded-full ${
                                         row.profitRealisasiRp >= 0
@@ -1074,16 +1074,16 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
                         {/* Kolom 2: Total Modal Dipakai */}
                         <td className="py-3.5 px-4 text-right align-top font-mono tabular-nums">
                           <div
-                            className="font-bold text-zinc-900"
+                            className="font-bold text-zinc-900 dark:text-slate-100"
                             title={formatRupiah(row.totalModalDipakaiRp)}
                           >
                             {formatRupiah(row.totalModalDipakaiRp)}
                           </div>
-                          <div className="text-[11px] text-zinc-500 mt-0.5">
+                          <div className="text-[11px] text-zinc-500 dark:text-slate-400 mt-0.5">
                             {formatKg(row.stokAwalKg + row.beliPutusKg)} Kg masuk
                           </div>
                           {row.beliBelumPutusKg > 0 && (
-                            <div className="text-[10px] text-amber-700 mt-0.5">
+                            <div className="text-[10px] text-amber-700 dark:text-amber-300 mt-0.5">
                               +{formatKg(row.beliBelumPutusKg)} Kg belum putus beli
                             </div>
                           )}
@@ -1092,17 +1092,17 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
                         {/* Kolom 3: Modal Terjual (HPP) */}
                         <td className="py-3.5 px-4 text-right align-top font-mono tabular-nums">
                           <div
-                            className="font-semibold text-zinc-800"
+                            className="font-semibold text-zinc-800 dark:text-slate-100"
                             title={formatRupiah(row.modalTerjualRealisasiRp)}
                           >
                             {formatRupiah(row.modalTerjualRealisasiRp)}
                           </div>
-                          <div className="text-[11px] text-zinc-500 mt-0.5">
+                          <div className="text-[11px] text-zinc-500 dark:text-slate-400 mt-0.5">
                             {formatKg(row.terjualRealisasiKg)} Kg cair/deal
                           </div>
                           {row.tonaseAkhirRealisasiKg > 0 &&
                             Math.abs(row.tonaseAkhirRealisasiKg - row.terjualRealisasiKg) >= 0.1 && (
-                              <div className="text-[10px] text-zinc-500 mt-0.5">
+                              <div className="text-[10px] text-zinc-500 dark:text-slate-400 mt-0.5">
                                 Akhir: {formatKg(row.tonaseAkhirRealisasiKg)} Kg
                               </div>
                             )}
@@ -1111,16 +1111,16 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
                         {/* Kolom 4: Modal Sedang Berjalan */}
                         <td className="py-3.5 px-4 text-right align-top font-mono tabular-nums">
                           <div
-                            className="font-semibold text-amber-900"
+                            className="font-semibold text-amber-900 dark:text-amber-200"
                             title={formatRupiah(row.totalModalBerjalanRp)}
                           >
                             {formatRupiah(row.totalModalBerjalanRp)}
                           </div>
-                          <div className="text-[11px] text-zinc-600 mt-0.5">
+                          <div className="text-[11px] text-zinc-600 dark:text-slate-300 mt-0.5">
                             Gudang: {formatKg(row.stokReadyKg)} Kg
                           </div>
                           {row.modalMuatMenungguCairRp > 0 && (
-                            <div className="text-[10px] text-sky-700 font-semibold mt-0.5">
+                            <div className="text-[10px] text-sky-700 dark:text-sky-300 font-semibold mt-0.5">
                               Muat belum cair: {formatRupiahSingkat(row.modalMuatMenungguCairRp)} (
                               {formatKg(row.muatMenungguCairKg)} Kg)
                             </div>
@@ -1130,16 +1130,16 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
                         {/* Kolom 5: Penjualan & Uang Masuk */}
                         <td className="py-3.5 px-4 text-right align-top font-mono tabular-nums">
                           <div
-                            className="font-bold text-sky-900"
+                            className="font-bold text-sky-900 dark:text-sky-200"
                             title={formatRupiah(row.totalRealisasiPenjualanRp)}
                           >
                             {formatRupiah(row.totalRealisasiPenjualanRp)}
                           </div>
-                          <div className="text-[11px] text-zinc-500 mt-0.5">
+                          <div className="text-[11px] text-zinc-500 dark:text-slate-400 mt-0.5">
                             {row.notaMuatCount} muat · {row.uangMasukTxCount} uang masuk
                           </div>
                           {row.totalPiutangBuyerRp > 0 && (
-                            <div className="text-[10px] text-amber-700 mt-0.5">
+                            <div className="text-[10px] text-amber-700 dark:text-amber-300 mt-0.5">
                               Sisa piutang: {formatRupiahSingkat(row.totalPiutangBuyerRp)}
                             </div>
                           )}
@@ -1149,36 +1149,36 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
                         <td className="py-3.5 px-4 text-right align-top font-mono tabular-nums">
                           {row.verdict === 'PROFIT' ? (
                             <div>
-                              <div className="font-bold text-emerald-700 inline-flex items-center justify-end gap-1">
+                              <div className="font-bold text-emerald-700 dark:text-emerald-300 inline-flex items-center justify-end gap-1">
                                 <TrendingUp className="w-3.5 h-3.5 shrink-0" />
                                 <span>+{formatRupiah(row.profitRealisasiRp)}</span>
                               </div>
-                              <div className="text-[11px] font-semibold text-emerald-700 mt-0.5">
+                              <div className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 mt-0.5">
                                 PROFIT · +{row.marginRealisasiPct}%
                               </div>
                             </div>
                           ) : row.verdict === 'JUNAM' ? (
                             <div>
-                              <div className="font-bold text-rose-700 inline-flex items-center justify-end gap-1">
+                              <div className="font-bold text-rose-700 dark:text-rose-300 inline-flex items-center justify-end gap-1">
                                 <TrendingDown className="w-3.5 h-3.5 shrink-0" />
                                 <span>{formatRupiah(row.profitRealisasiRp)}</span>
                               </div>
-                              <div className="text-[11px] font-semibold text-rose-700 mt-0.5">
+                              <div className="text-[11px] font-semibold text-rose-700 dark:text-rose-300 mt-0.5">
                                 JUNAM / RUGI · {row.marginRealisasiPct}%
                               </div>
                             </div>
                           ) : row.verdict === 'IMPAS' ? (
                             <div>
-                              <div className="font-semibold text-zinc-700">Rp 0</div>
-                              <div className="text-[11px] text-zinc-500 mt-0.5">IMPAS · 0%</div>
+                              <div className="font-semibold text-zinc-700 dark:text-slate-200">Rp 0</div>
+                              <div className="text-[11px] text-zinc-500 dark:text-slate-400 mt-0.5">IMPAS · 0%</div>
                             </div>
                           ) : row.verdict === 'MENUNGGU_CAIR' ? (
                             <div>
-                              <div className="font-semibold text-sky-800 inline-flex items-center justify-end gap-1">
+                              <div className="font-semibold text-sky-800 dark:text-sky-300 inline-flex items-center justify-end gap-1">
                                 <Clock className="w-3.5 h-3.5 shrink-0" />
                                 <span>Belum Cair</span>
                               </div>
-                              <div className="text-[11px] text-zinc-500 mt-0.5">
+                              <div className="text-[11px] text-zinc-500 dark:text-slate-400 mt-0.5">
                                 {row.notaMenungguCairCount > 0
                                   ? `${row.notaMenungguCairCount} muat tunggu uang masuk`
                                   : 'Stok masih di gudang'}
@@ -1197,7 +1197,7 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
                               e.stopPropagation();
                               setExpandedKode(isExpanded ? null : row.kode);
                             }}
-                            className="p-1.5 rounded-md text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/70 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-md text-zinc-500 dark:text-slate-400 hover:text-zinc-900 dark:hover:text-slate-100 hover:bg-zinc-200/70 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                             title="Lihat rincian per nota muat & uang masuk"
                           >
                             {isExpanded ? (
@@ -1211,27 +1211,27 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
 
                       {/* Detail Expanded Row */}
                       {isExpanded && (
-                        <tr className="bg-zinc-50/80">
-                          <td colSpan={7} className="p-4 sm:p-5 border-t border-zinc-200">
+                        <tr className="bg-zinc-50/80 dark:bg-slate-800/60">
+                          <td colSpan={7} className="p-4 sm:p-5 border-t border-zinc-200 dark:border-slate-700/80">
                             <div className="space-y-4">
                               {/* Ringkasan Formula Modal vs Penjualan untuk Komoditas Ini */}
-                              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-zinc-200">
-                                <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs font-mono tabular-nums text-zinc-700">
+                              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-zinc-200 dark:border-slate-700/80">
+                                <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs font-mono tabular-nums text-zinc-700 dark:text-slate-200">
                                   <span>
                                     Stok Awal:{' '}
-                                    <strong className="text-zinc-900">
+                                    <strong className="text-zinc-900 dark:text-slate-100">
                                       {formatKg(row.stokAwalKg)} Kg ({formatRupiah(row.modalStokAwalRp)})
                                     </strong>
                                   </span>
                                   <span>
                                     Beli Petani:{' '}
-                                    <strong className="text-zinc-900">
+                                    <strong className="text-zinc-900 dark:text-slate-100">
                                       {formatKg(row.beliPutusKg)} Kg ({formatRupiah(row.beliPutusRp)})
                                     </strong>
                                   </span>
                                   <span>
                                     Gudang Ready:{' '}
-                                    <strong className="text-amber-900">
+                                    <strong className="text-amber-900 dark:text-amber-200">
                                       {formatKg(row.stokReadyKg)} Kg @{' '}
                                       {formatRupiah(row.rataModalGudangPerKg)}/Kg ={' '}
                                       {formatRupiah(row.modalStokGudangRp)}
@@ -1242,7 +1242,7 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
                                   <button
                                     type="button"
                                     onClick={() => onSelectKomoditas(row.kode)}
-                                    className="px-3 py-1.5 rounded-lg border border-zinc-300 bg-white hover:bg-zinc-100 text-zinc-800 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                                    className="px-3 py-1.5 rounded-lg border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-zinc-100 dark:hover:bg-slate-800 text-zinc-800 dark:text-slate-100 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                                   >
                                     <Scale className="w-3.5 h-3.5" />
                                     <span>Buka Buku Mutasi {row.nama}</span>
@@ -1252,16 +1252,16 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
 
                               {/* Daftar Rincian Kloter Muat & Uang Masuk */}
                               {row.saleDetails.length === 0 ? (
-                                <div className="py-5 text-center text-xs text-zinc-500 bg-white rounded-lg border border-zinc-200">
+                                <div className="py-5 text-center text-xs text-zinc-500 dark:text-slate-400 bg-white dark:bg-slate-900 rounded-lg border border-zinc-200 dark:border-slate-700/80">
                                   Belum ada nota muat keluar atau pencairan uang masuk untuk{' '}
-                                  <strong className="text-zinc-800">{row.nama}</strong> pada periode ini.
+                                  <strong className="text-zinc-800 dark:text-slate-100">{row.nama}</strong> pada periode ini.
                                 </div>
                               ) : (
-                                <div className="bg-white rounded-lg border border-zinc-200 overflow-hidden">
+                                <div className="bg-white dark:bg-slate-900 rounded-lg border border-zinc-200 dark:border-slate-700/80 overflow-hidden">
                                   <div className="overflow-x-auto">
                                     <table className="w-full text-xs text-left border-collapse">
                                       <thead>
-                                        <tr className="bg-zinc-100/80 border-b border-zinc-200 text-zinc-600 font-semibold text-[11px]">
+                                        <tr className="bg-zinc-100/80 dark:bg-slate-800/80 border-b border-zinc-200 dark:border-slate-700/80 text-zinc-600 dark:text-slate-300 font-semibold text-[11px]">
                                           <th className="py-2.5 px-3">No Nota / Sumber</th>
                                           <th className="py-2.5 px-3">Tanggal</th>
                                           <th className="py-2.5 px-3">Pembeli / Eksportir</th>
@@ -1272,40 +1272,40 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
                                           <th className="py-2.5 px-3 text-right">Status / Aksi</th>
                                         </tr>
                                       </thead>
-                                      <tbody className="divide-y divide-zinc-200 font-mono tabular-nums">
+                                      <tbody className="divide-y divide-zinc-200 dark:divide-slate-700/80 font-mono tabular-nums">
                                         {row.saleDetails.map((d) => (
-                                          <tr key={`${d.source}-${d.id}`} className="hover:bg-zinc-50/70">
+                                          <tr key={`${d.source}-${d.id}`} className="hover:bg-zinc-50/70 dark:hover:bg-slate-800/80">
                                             <td className="py-2.5 px-3">
-                                              <div className="font-bold text-zinc-900">{d.id}</div>
-                                              <div className="text-[10px] font-sans text-zinc-500">
+                                              <div className="font-bold text-zinc-900 dark:text-slate-100">{d.id}</div>
+                                              <div className="text-[10px] font-sans text-zinc-500 dark:text-slate-400">
                                                 {d.metodeLabel}
                                                 {d.noSuratJalan ? ` · DO: ${d.noSuratJalan}` : ''}
                                               </div>
                                             </td>
-                                            <td className="py-2.5 px-3 text-zinc-700 whitespace-nowrap">
+                                            <td className="py-2.5 px-3 text-zinc-700 dark:text-slate-200 whitespace-nowrap">
                                               {d.tanggal}
                                             </td>
-                                            <td className="py-2.5 px-3 font-sans font-semibold text-zinc-800">
+                                            <td className="py-2.5 px-3 font-sans font-semibold text-zinc-800 dark:text-slate-100">
                                               {d.pembeli}
                                             </td>
-                                            <td className="py-2.5 px-3 text-right text-zinc-800">
+                                            <td className="py-2.5 px-3 text-right text-zinc-800 dark:text-slate-100">
                                               <div>{formatKg(d.beratMuatKg)} Kg</div>
                                               {d.tonaseAkhirKg > 0 &&
                                                 d.tonaseAkhirKg !== d.beratMuatKg && (
-                                                  <div className="text-[10px] text-emerald-700">
+                                                  <div className="text-[10px] text-emerald-700 dark:text-emerald-300">
                                                     Akhir: {formatKg(d.tonaseAkhirKg)} Kg
                                                   </div>
                                                 )}
                                             </td>
-                                            <td className="py-2.5 px-3 text-right text-zinc-700">
+                                            <td className="py-2.5 px-3 text-right text-zinc-700 dark:text-slate-200">
                                               {formatRupiah(d.modalHppRp)}
                                             </td>
-                                            <td className="py-2.5 px-3 text-right font-semibold text-sky-900">
+                                            <td className="py-2.5 px-3 text-right font-semibold text-sky-900 dark:text-sky-200">
                                               {d.isMenungguCair
                                                 ? 'Rp 0'
                                                 : formatRupiah(d.realisasiPenjualanRp)}
                                               {d.uangMasukIds.length > 0 && (
-                                                <div className="text-[10px] font-sans font-normal text-zinc-500">
+                                                <div className="text-[10px] font-sans font-normal text-zinc-500 dark:text-slate-400">
                                                   {d.uangMasukIds.join(', ')}
                                                 </div>
                                               )}
@@ -1319,10 +1319,10 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
                                                 <span
                                                   className={
                                                     d.profitRp > 0
-                                                      ? 'text-emerald-700'
+                                                      ? 'text-emerald-700 dark:text-emerald-300'
                                                       : d.profitRp < 0
-                                                        ? 'text-rose-700'
-                                                        : 'text-zinc-600'
+                                                        ? 'text-rose-700 dark:text-rose-300'
+                                                        : 'text-zinc-600 dark:text-slate-300'
                                                   }
                                                 >
                                                   {d.profitRp > 0 ? '+' : ''}
@@ -1343,7 +1343,7 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
                                                   <span>Input Uang Masuk</span>
                                                 </button>
                                               ) : (
-                                                <span className="text-[11px] text-zinc-500">
+                                                <span className="text-[11px] text-zinc-500 dark:text-slate-400">
                                                   {d.piutangRp > 0
                                                     ? `Piutang ${formatRupiahSingkat(d.piutangRp)}`
                                                     : 'Tercatat'}
@@ -1414,10 +1414,10 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
 
       {/* Catatan Uang Masuk Penjualan Hasil Bumi yang Belum Terhubung ke Komoditas Tertentu */}
       {unmatchedUangMasuk.length > 0 && (
-        <div className="bg-white rounded-xl border border-amber-300 overflow-hidden">
-          <div className="px-5 py-3.5 bg-amber-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-amber-300 dark:border-amber-700/80 overflow-hidden">
+          <div className="px-5 py-3.5 bg-amber-50/70 dark:bg-amber-950/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="space-y-0.5">
-              <div className="text-xs font-bold text-amber-950">
+              <div className="text-xs font-bold text-amber-950 dark:text-amber-200">
                 Uang Masuk Penjualan Hasil Bumi Belum Terhubung ke Komoditas Spesifik (
                 {unmatchedUangMasuk.length} transaksi · Total{' '}
                 <span className="font-mono tabular-nums">
@@ -1425,23 +1425,23 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
                 </span>
                 )
               </div>
-              <p className="text-[11px] text-amber-900">
+              <p className="text-[11px] text-amber-900 dark:text-amber-200">
                 Transaksi Uang Masuk ini berkategori Penjualan Hasil Bumi tetapi belum memilih Nota Muat atau nama komoditas, sehingga belum masuk hitungan per komoditas di atas.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setShowUnmatchedUm((prev) => !prev)}
-              className="px-3 py-1.5 rounded-lg border border-amber-300 bg-white hover:bg-amber-100 text-amber-950 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg border border-amber-300 dark:border-amber-700/80 bg-white dark:bg-slate-900 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-950 dark:text-amber-200 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             >
               {showUnmatchedUm ? 'Sembunyikan Daftar' : 'Lihat Daftar'}
             </button>
           </div>
           {showUnmatchedUm && (
-            <div className="overflow-x-auto border-t border-amber-200">
+            <div className="overflow-x-auto border-t border-amber-200 dark:border-amber-800/70">
               <table className="w-full text-xs text-left border-collapse">
                 <thead>
-                  <tr className="bg-zinc-50 border-b border-zinc-200 text-zinc-600 font-semibold text-[11px]">
+                  <tr className="bg-zinc-50 dark:bg-slate-800/60 border-b border-zinc-200 dark:border-slate-700/80 text-zinc-600 dark:text-slate-300 font-semibold text-[11px]">
                     <th className="py-2.5 px-4">ID Transaksi</th>
                     <th className="py-2.5 px-4">Tanggal</th>
                     <th className="py-2.5 px-4">Pengirim / Buyer</th>
@@ -1449,23 +1449,23 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
                     <th className="py-2.5 px-4 text-right">Nominal</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-200">
+                <tbody className="divide-y divide-zinc-200 dark:divide-slate-700/80">
                   {unmatchedUangMasuk.map((um) => (
-                    <tr key={um.idTransaksi} className="hover:bg-zinc-50">
-                      <td className="py-2.5 px-4 font-mono font-semibold text-zinc-900">
+                    <tr key={um.idTransaksi} className="hover:bg-zinc-50 dark:hover:bg-slate-800/80">
+                      <td className="py-2.5 px-4 font-mono font-semibold text-zinc-900 dark:text-slate-100">
                         {um.idTransaksi}
                       </td>
-                      <td className="py-2.5 px-4 font-mono tabular-nums text-zinc-600 whitespace-nowrap">
+                      <td className="py-2.5 px-4 font-mono tabular-nums text-zinc-600 dark:text-slate-300 whitespace-nowrap">
                         {um.tanggal}
                       </td>
-                      <td className="py-2.5 px-4 font-semibold text-zinc-800">
+                      <td className="py-2.5 px-4 font-semibold text-zinc-800 dark:text-slate-100">
                         {um.namaPengirim || um.pengirim || '-'}
                       </td>
-                      <td className="py-2.5 px-4 text-zinc-600">
-                        <span className="font-semibold text-zinc-800">{um.kategori}</span> ·{' '}
+                      <td className="py-2.5 px-4 text-zinc-600 dark:text-slate-300">
+                        <span className="font-semibold text-zinc-800 dark:text-slate-100">{um.kategori}</span> ·{' '}
                         {um.keterangan}
                       </td>
-                      <td className="py-2.5 px-4 text-right font-mono tabular-nums font-bold text-emerald-700">
+                      <td className="py-2.5 px-4 text-right font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-300">
                         {formatRupiah(um.nominal)}
                       </td>
                     </tr>

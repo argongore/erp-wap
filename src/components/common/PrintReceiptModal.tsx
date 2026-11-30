@@ -223,7 +223,7 @@ export const PrintReceiptModal: React.FC<Props> = ({
 
   return (
     <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white text-zinc-900 w-full max-w-md rounded-xl shadow-2xl overflow-hidden border border-zinc-200 animate-in fade-in zoom-in duration-150 my-auto">
+      <div className="bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 w-full max-w-md rounded-xl shadow-2xl overflow-hidden border border-zinc-200 dark:border-slate-700/80 animate-in fade-in zoom-in duration-150 my-auto">
         {/* Header Bar */}
         <div className="flex items-center justify-between px-4 py-3 bg-emerald-800 text-white">
           <div className="flex items-center space-x-2 min-w-0">
@@ -248,13 +248,13 @@ export const PrintReceiptModal: React.FC<Props> = ({
         </div>
 
         {/* Fast Mode Toggle Strip (Opt-in so cashier speed is never interrupted) */}
-        <div className="px-4 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 text-[11px]">
-          <label className="flex items-center gap-2 cursor-pointer select-none text-slate-700">
+        <div className="px-4 py-2 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700/80 flex items-center justify-between gap-2 text-[11px]">
+          <label className="flex items-center gap-2 cursor-pointer select-none text-slate-700 dark:text-slate-200">
             <input
               type="checkbox"
               checked={settings.fastModeSkipPopup}
               onChange={(e) => updateSetting({ fastModeSkipPopup: e.target.checked })}
-              className="rounded border-slate-300 text-emerald-700 focus:ring-emerald-600 cursor-pointer"
+              className="rounded border-slate-300 dark:border-slate-700 text-emerald-700 dark:text-emerald-300 focus:ring-emerald-600 cursor-pointer"
             />
             <span className="inline-flex items-center gap-1 font-semibold">
               <Zap className="w-3.5 h-3.5 text-amber-500 shrink-0" />
@@ -264,60 +264,60 @@ export const PrintReceiptModal: React.FC<Props> = ({
         </div>
 
         {/* Thermal 80mm Paper Preview Area */}
-        <div className="p-4 bg-slate-100/90 max-h-[58vh] overflow-y-auto flex justify-center">
+        <div className="p-4 bg-slate-100/90 dark:bg-slate-800/90 max-h-[58vh] overflow-y-auto flex justify-center">
           <div
             id="printable-receipt"
-            className={`bg-white text-black font-mono shadow-sm border border-dashed border-zinc-300 px-4 py-4 text-[11px] leading-snug space-y-2.5 ${
+            className={`bg-white dark:bg-slate-900 text-black dark:text-slate-100 font-mono shadow-sm border border-dashed border-zinc-300 dark:border-slate-700 px-4 py-4 text-[11px] leading-snug space-y-2.5 ${
               settings.paperWidthMm === 58 ? 'w-[250px]' : 'w-[320px]'
             }`}
           >
             {/* Company Brand */}
-            <div className="text-center border-b border-dashed border-zinc-800 pb-2.5 space-y-0.5">
-              <h1 className="text-[13px] font-black tracking-tight text-black uppercase leading-tight">
+            <div className="text-center border-b border-dashed border-zinc-800 dark:border-slate-600 pb-2.5 space-y-0.5">
+              <h1 className="text-[13px] font-black tracking-tight text-black dark:text-slate-100 uppercase leading-tight">
                 {companyName}
               </h1>
-              <p className="text-[10px] text-zinc-700 leading-tight">{companyTagline}</p>
-              <p className="text-[9.5px] text-zinc-600 leading-tight">{companyContact}</p>
+              <p className="text-[10px] text-zinc-700 dark:text-slate-200 leading-tight">{companyTagline}</p>
+              <p className="text-[9.5px] text-zinc-600 dark:text-slate-300 leading-tight">{companyContact}</p>
             </div>
 
             {/* Receipt Title */}
-            <div className="text-center border-b border-dashed border-zinc-800 pb-2">
-              <div className="font-black text-xs uppercase tracking-wide text-black">
+            <div className="text-center border-b border-dashed border-zinc-800 dark:border-slate-600 pb-2">
+              <div className="font-black text-xs uppercase tracking-wide text-black dark:text-slate-100">
                 {receipt.title || 'BUKTI TRANSAKSI'}
               </div>
-              {receipt.subtitle && <div className="text-[10px] text-zinc-700">{receipt.subtitle}</div>}
+              {receipt.subtitle && <div className="text-[10px] text-zinc-700 dark:text-slate-200">{receipt.subtitle}</div>}
             </div>
 
             {/* Metadata */}
             <div className="space-y-0.5 text-[10.5px]">
               <div className="flex justify-between gap-2">
-                <span className="text-zinc-600">No. Trx</span>
-                <span className="font-bold text-black text-right">{noTx}</span>
+                <span className="text-zinc-600 dark:text-slate-300">No. Trx</span>
+                <span className="font-bold text-black dark:text-slate-100 text-right">{noTx}</span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-zinc-600">Waktu</span>
-                <span className="text-black text-right">
+                <span className="text-zinc-600 dark:text-slate-300">Waktu</span>
+                <span className="text-black dark:text-slate-100 text-right">
                   {receipt.tanggal || '-'} {receipt.jam || ''} WIB
                 </span>
               </div>
               {pihak && (
                 <div className="flex justify-between gap-2">
-                  <span className="text-zinc-600">{mitraLabel}</span>
-                  <span className="font-bold text-black text-right truncate max-w-[180px]">
+                  <span className="text-zinc-600 dark:text-slate-300">{mitraLabel}</span>
+                  <span className="font-bold text-black dark:text-slate-100 text-right truncate max-w-[180px]">
                     {pihak}
                   </span>
                 </div>
               )}
               <div className="flex justify-between gap-2">
-                <span className="text-zinc-600">Kasir</span>
-                <span className="text-black text-right">{kasir}</span>
+                <span className="text-zinc-600 dark:text-slate-300">Kasir</span>
+                <span className="text-black dark:text-slate-100 text-right">{kasir}</span>
               </div>
             </div>
 
             {/* Table Items if available (Penjualan / Kulakan / Rincian Harian Gaji) */}
             {itemsList.length > 0 && (
-              <div className="border-t border-dashed border-zinc-800 pt-2 space-y-1.5">
-                <div className="flex justify-between text-[10px] font-bold text-black border-b border-dotted border-zinc-500 pb-1">
+              <div className="border-t border-dashed border-zinc-800 dark:border-slate-600 pt-2 space-y-1.5">
+                <div className="flex justify-between text-[10px] font-bold text-black dark:text-slate-100 border-b border-dotted border-zinc-500 dark:border-slate-600 pb-1">
                   <span>{itemsHeaderLeft}</span>
                   <span>{itemsHeaderRight}</span>
                 </div>
@@ -338,10 +338,10 @@ export const PrintReceiptModal: React.FC<Props> = ({
                       : formatRupiah(subtot);
                   return (
                     <div key={idx} className="space-y-0.5">
-                      <div className="font-bold text-black break-words">{it.nama || '-'}</div>
-                      <div className="flex justify-between gap-2 text-[10px] text-zinc-800">
+                      <div className="font-bold text-black dark:text-slate-100 break-words">{it.nama || '-'}</div>
+                      <div className="flex justify-between gap-2 text-[10px] text-zinc-800 dark:text-slate-100">
                         <span className="break-words">{leftDetail}</span>
-                        <span className="font-bold text-black whitespace-nowrap">
+                        <span className="font-bold text-black dark:text-slate-100 whitespace-nowrap">
                           {rightSubtotal}
                         </span>
                       </div>
@@ -353,7 +353,7 @@ export const PrintReceiptModal: React.FC<Props> = ({
 
             {/* Detail Rows */}
             {detailRowsList.length > 0 && (
-              <div className="border-t border-dashed border-zinc-800 pt-2 space-y-1">
+              <div className="border-t border-dashed border-zinc-800 dark:border-slate-600 pt-2 space-y-1">
                 {detailRowsList.map((row, i) => {
                   const valStr =
                     typeof row.value === 'number' ? formatRupiah(row.value) : String(row.value ?? '-');
@@ -362,9 +362,9 @@ export const PrintReceiptModal: React.FC<Props> = ({
                       key={i}
                       className={`flex justify-between items-start gap-2 ${
                         row.isTotal
-                          ? 'border-y border-black py-1.5 my-1 text-xs font-black text-black'
-                          : 'text-[10.5px] text-zinc-800'
-                      } ${row.highlight ? 'font-bold text-black' : ''}`}
+                          ? 'border-y border-black dark:border-slate-500 py-1.5 my-1 text-xs font-black text-black dark:text-slate-100'
+                          : 'text-[10.5px] text-zinc-800 dark:text-slate-100'
+                      } ${row.highlight ? 'font-bold text-black dark:text-slate-100' : ''}`}
                     >
                       <span className="break-words">{row.label || '-'}</span>
                       <span className="text-right whitespace-nowrap font-bold">{valStr}</span>
@@ -375,7 +375,7 @@ export const PrintReceiptModal: React.FC<Props> = ({
             )}
 
             {!hasExplicitTotalRow && typeof receipt.total === 'number' && (
-              <div className="border-y border-black py-1.5 flex justify-between text-xs font-black text-black">
+              <div className="border-y border-black dark:border-slate-500 py-1.5 flex justify-between text-xs font-black text-black dark:text-slate-100">
                 <span>TOTAL</span>
                 <span>{formatRupiah(receipt.total)}</span>
               </div>
@@ -383,27 +383,27 @@ export const PrintReceiptModal: React.FC<Props> = ({
 
             {/* Notes */}
             {receipt.catatan && (
-              <div className="border-t border-dotted border-zinc-500 pt-1.5 text-[10px] text-zinc-800 break-words">
+              <div className="border-t border-dotted border-zinc-500 dark:border-slate-600 pt-1.5 text-[10px] text-zinc-800 dark:text-slate-100 break-words">
                 <span className="font-bold">Ket:</span> {receipt.catatan}
               </div>
             )}
 
             {/* Attached Receipt Image (screen preview only, excluded from thermal paper) */}
             {receipt.fotoNota && (
-              <div className="no-print bg-amber-50/70 p-2 rounded border border-amber-200 space-y-1 font-sans">
+              <div className="no-print bg-amber-50/70 dark:bg-amber-950/40 p-2 rounded border border-amber-200 dark:border-amber-800/70 space-y-1 font-sans">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold text-amber-900">Foto Nota Fisik:</span>
+                  <span className="text-[10px] font-bold text-amber-900 dark:text-amber-200">Foto Nota Fisik:</span>
                   <button
                     type="button"
                     onClick={() => setShowPhotoModal(true)}
-                    className="text-[10px] text-amber-800 font-bold underline cursor-pointer"
+                    className="text-[10px] text-amber-800 dark:text-amber-300 font-bold underline cursor-pointer"
                   >
                     Perbesar
                   </button>
                 </div>
                 <div
                   onClick={() => setShowPhotoModal(true)}
-                  className="max-h-28 overflow-hidden rounded border border-amber-300 bg-white flex items-center justify-center cursor-zoom-in"
+                  className="max-h-28 overflow-hidden rounded border border-amber-300 dark:border-amber-700/80 bg-white dark:bg-slate-900 flex items-center justify-center cursor-zoom-in"
                 >
                   <img
                     src={receipt.fotoNota}
@@ -416,35 +416,35 @@ export const PrintReceiptModal: React.FC<Props> = ({
 
             {/* Signatures */}
             {settings.includeSignatures && (
-              <div className="pt-2 grid grid-cols-2 gap-2 text-center text-[9.5px] text-zinc-700 border-t border-dashed border-zinc-800">
+              <div className="pt-2 grid grid-cols-2 gap-2 text-center text-[9.5px] text-zinc-700 dark:text-slate-200 border-t border-dashed border-zinc-800 dark:border-slate-600">
                 <div>
                   <p>Kasir</p>
                   <div className="h-9" />
-                  <p className="font-bold text-black truncate">({kasir})</p>
+                  <p className="font-bold text-black dark:text-slate-100 truncate">({kasir})</p>
                 </div>
                 <div>
                   <p>{signatureRightLabel}</p>
                   <div className="h-9" />
-                  <p className="font-bold text-black truncate">({pihak || 'Tanda Tangan'})</p>
+                  <p className="font-bold text-black dark:text-slate-100 truncate">({pihak || 'Tanda Tangan'})</p>
                 </div>
               </div>
             )}
 
-            <div className="text-center text-[9px] text-zinc-500 pt-1.5 border-t border-dotted border-zinc-400">
+            <div className="text-center text-[9px] text-zinc-500 dark:text-slate-400 pt-1.5 border-t border-dotted border-zinc-400 dark:border-slate-600">
               Terima kasih · ERP Wijaya Agro ({settings.paperWidthMm}mm)
             </div>
           </div>
         </div>
 
         {/* Collapsible Optional Thermal Printer Settings (Bluetooth / RawBT / Paper Size) */}
-        <div className="border-t border-zinc-200 bg-white">
+        <div className="border-t border-zinc-200 dark:border-slate-700/80 bg-white dark:bg-slate-900">
           <button
             type="button"
             onClick={() => setShowPrinterOptions((v) => !v)}
-            className="w-full px-4 py-2 flex items-center justify-between text-[11px] font-semibold text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50 transition-colors cursor-pointer"
+            className="w-full px-4 py-2 flex items-center justify-between text-[11px] font-semibold text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100 hover:bg-zinc-50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer"
           >
             <span className="inline-flex items-center gap-1.5">
-              <SlidersHorizontal className="w-3.5 h-3.5 text-zinc-500" />
+              <SlidersHorizontal className="w-3.5 h-3.5 text-zinc-500 dark:text-slate-400" />
               <span>
                 Opsi Printer Thermal ({settings.paperWidthMm}mm
                 {btPrinterName ? ` · BT: ${btPrinterName}` : ''})
@@ -458,17 +458,17 @@ export const PrintReceiptModal: React.FC<Props> = ({
           </button>
 
           {showPrinterOptions && (
-            <div className="px-4 pb-3 pt-1 space-y-2.5 bg-zinc-50/70 border-t border-zinc-100 text-[11px]">
+            <div className="px-4 pb-3 pt-1 space-y-2.5 bg-zinc-50/70 dark:bg-slate-800/60 border-t border-zinc-100 dark:border-slate-800 text-[11px]">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-zinc-600 font-medium">Lebar Kertas:</span>
-                <div className="inline-flex rounded-md border border-zinc-300 overflow-hidden bg-white">
+                <span className="text-zinc-600 dark:text-slate-300 font-medium">Lebar Kertas:</span>
+                <div className="inline-flex rounded-md border border-zinc-300 dark:border-slate-700 overflow-hidden bg-white dark:bg-slate-900">
                   <button
                     type="button"
                     onClick={() => updateSetting({ paperWidthMm: 80 })}
                     className={`px-2.5 py-1 text-[11px] font-bold cursor-pointer transition-colors ${
                       settings.paperWidthMm === 80
                         ? 'bg-emerald-700 text-white'
-                        : 'text-zinc-700 hover:bg-zinc-100'
+                        : 'text-zinc-700 dark:text-slate-200 hover:bg-zinc-100 dark:hover:bg-slate-800'
                     }`}
                   >
                     80mm (Default)
@@ -476,10 +476,10 @@ export const PrintReceiptModal: React.FC<Props> = ({
                   <button
                     type="button"
                     onClick={() => updateSetting({ paperWidthMm: 58 })}
-                    className={`px-2.5 py-1 text-[11px] font-bold cursor-pointer transition-colors border-l border-zinc-300 ${
+                    className={`px-2.5 py-1 text-[11px] font-bold cursor-pointer transition-colors border-l border-zinc-300 dark:border-slate-700 ${
                       settings.paperWidthMm === 58
                         ? 'bg-emerald-700 text-white'
-                        : 'text-zinc-700 hover:bg-zinc-100'
+                        : 'text-zinc-700 dark:text-slate-200 hover:bg-zinc-100 dark:hover:bg-slate-800'
                     }`}
                   >
                     58mm
@@ -487,13 +487,13 @@ export const PrintReceiptModal: React.FC<Props> = ({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 text-zinc-700">
+              <div className="flex flex-wrap items-center gap-3 text-zinc-700 dark:text-slate-200">
                 <label className="inline-flex items-center gap-1.5 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={settings.includeSignatures}
                     onChange={(e) => updateSetting({ includeSignatures: e.target.checked })}
-                    className="rounded border-zinc-300 text-emerald-700 cursor-pointer"
+                    className="rounded border-zinc-300 dark:border-slate-700 text-emerald-700 dark:text-emerald-300 cursor-pointer"
                   />
                   <span>Kolom Tanda Tangan</span>
                 </label>
@@ -502,7 +502,7 @@ export const PrintReceiptModal: React.FC<Props> = ({
                     type="checkbox"
                     checked={settings.autoCutEscPos}
                     onChange={(e) => updateSetting({ autoCutEscPos: e.target.checked })}
-                    className="rounded border-zinc-300 text-emerald-700 cursor-pointer"
+                    className="rounded border-zinc-300 dark:border-slate-700 text-emerald-700 dark:text-emerald-300 cursor-pointer"
                   />
                   <span>Auto-Cut (ESC/POS)</span>
                 </label>
@@ -513,7 +513,7 @@ export const PrintReceiptModal: React.FC<Props> = ({
                   type="button"
                   disabled={printingBt}
                   onClick={handlePrintBluetooth}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-800 font-semibold text-[11px] cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-sky-300 dark:border-sky-700/80 bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-sky-800 dark:text-sky-300 font-semibold text-[11px] cursor-pointer disabled:opacity-50"
                   title={
                     isWebBluetoothSupported()
                       ? 'Cetak langsung tanpa dialog print via Bluetooth Thermal (ESC/POS)'
@@ -538,7 +538,7 @@ export const PrintReceiptModal: React.FC<Props> = ({
                       setBtPrinterName(null);
                       setPrintNotice('Koneksi Bluetooth printer diputus.');
                     }}
-                    className="px-2 py-1.5 rounded-md border border-zinc-300 bg-white hover:bg-zinc-100 text-zinc-600 text-[10px] font-semibold cursor-pointer"
+                    className="px-2 py-1.5 rounded-md border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-zinc-100 dark:hover:bg-slate-800 text-zinc-600 dark:text-slate-300 text-[10px] font-semibold cursor-pointer"
                   >
                     Putus BT
                   </button>
@@ -547,7 +547,7 @@ export const PrintReceiptModal: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={handlePrintRawBt}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-violet-300 bg-violet-50 hover:bg-violet-100 text-violet-800 font-semibold text-[11px] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-violet-300 dark:border-violet-700/80 bg-violet-50 dark:bg-violet-950/40 hover:bg-violet-100 dark:hover:bg-violet-900/60 text-violet-800 dark:text-violet-300 font-semibold text-[11px] cursor-pointer"
                   title="Kirim langsung perintah ESC/POS 80mm ke aplikasi RawBT (HP Android)"
                 >
                   <Smartphone className="w-3.5 h-3.5" />
@@ -590,27 +590,27 @@ export const PrintReceiptModal: React.FC<Props> = ({
         )}
 
         {printError && (
-          <div className="px-4 py-2 bg-amber-50 border-t border-amber-200 text-[11px] text-amber-800 flex items-center space-x-2">
-            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+          <div className="px-4 py-2 bg-amber-50 dark:bg-amber-950/40 border-t border-amber-200 dark:border-amber-800/70 text-[11px] text-amber-800 dark:text-amber-300 flex items-center space-x-2">
+            <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
             <span>{printError}</span>
           </div>
         )}
 
         {printNotice && !printError && (
-          <div className="px-4 py-2 bg-emerald-50 border-t border-emerald-200 text-[11px] text-emerald-800 flex items-center space-x-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <div className="px-4 py-2 bg-emerald-50 dark:bg-emerald-950/40 border-t border-emerald-200 dark:border-emerald-800/70 text-[11px] text-emerald-800 dark:text-emerald-300 flex items-center space-x-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span>{printNotice}</span>
           </div>
         )}
 
         {/* Action Buttons — Printing is strictly optional */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-zinc-50 border-t border-zinc-200">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-zinc-50 dark:bg-slate-800/60 border-t border-zinc-200 dark:border-slate-700/80">
           <button
             type="button"
             onClick={handleCopyReceipt}
-            className="flex items-center space-x-1.5 px-2.5 py-1.5 text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 rounded-md transition-colors cursor-pointer"
+            className="flex items-center space-x-1.5 px-2.5 py-1.5 text-xs font-medium text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-md transition-colors cursor-pointer"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copied ? 'Tersalin!' : 'Salin WA'}</span>
           </button>
 
@@ -619,10 +619,10 @@ export const PrintReceiptModal: React.FC<Props> = ({
               type="button"
               disabled={printingThermal}
               onClick={handlePrintThermal}
-              className="flex items-center space-x-1.5 px-3 py-2 text-xs font-bold text-zinc-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-md transition-colors cursor-pointer disabled:opacity-50"
+              className="flex items-center space-x-1.5 px-3 py-2 text-xs font-bold text-zinc-900 dark:text-slate-100 bg-amber-100 dark:bg-amber-900/40 hover:bg-amber-200 dark:hover:bg-amber-800/60 border border-amber-300 dark:border-amber-700/80 rounded-md transition-colors cursor-pointer disabled:opacity-50"
               title={`Cetak struk ukuran ${settings.paperWidthMm}mm ke printer thermal (opsional)`}
             >
-              <Printer className="w-4 h-4 text-amber-900" />
+              <Printer className="w-4 h-4 text-amber-900 dark:text-amber-200" />
               <span>{printingThermal ? 'Menyiapkan...' : `Cetak ${settings.paperWidthMm}mm`}</span>
             </button>
 

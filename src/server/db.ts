@@ -49,6 +49,7 @@ import type {
   AuditStokOpnameLog,
   RekapCtrContract,
   RekapCtrPartaiRow,
+  TagihanPiutangMitraItem,
 } from './types.ts';
 import { getDefaultRekapCtrContracts } from '../utils/rekapCtrHelper.ts';
 import { supabaseSyncEngine } from './supabase.ts';
@@ -84,6 +85,7 @@ export interface DatabaseSchema {
   masterItemPengeluaran?: MasterItemPengeluaran[];
   suratJalan?: InvoiceSuratJalanRecord[];
   rekapCtr?: RekapCtrContract[];
+  tagihanPiutangMitra?: TagihanPiutangMitraItem[];
   deletedHasilBumiKodes?: string[];
   deletedMasterPengeluaranNames?: string[];
   deletedProdukKodes?: string[];
@@ -646,6 +648,7 @@ export function getDefaultDatabase(): DatabaseSchema {
     masterItemPengeluaran: [],
     suratJalan: [],
     rekapCtr: getDefaultRekapCtrContracts(),
+    tagihanPiutangMitra: [],
     dismissedRekapCtrRefs: [],
     deletedTransactionIds: [],
     auditStokLogs: [],
@@ -720,6 +723,7 @@ class DatabaseManager {
           masterItemPengeluaran: Array.isArray(parsed.masterItemPengeluaran) ? parsed.masterItemPengeluaran : [],
           suratJalan: Array.isArray(parsed.suratJalan) ? parsed.suratJalan : [],
           rekapCtr: Array.isArray(parsed.rekapCtr) ? parsed.rekapCtr : [],
+          tagihanPiutangMitra: Array.isArray(parsed.tagihanPiutangMitra) ? parsed.tagihanPiutangMitra : [],
           deletedHasilBumiKodes: Array.isArray(parsed.deletedHasilBumiKodes) ? parsed.deletedHasilBumiKodes : [],
           deletedMasterPengeluaranNames: Array.isArray(parsed.deletedMasterPengeluaranNames)
             ? parsed.deletedMasterPengeluaranNames
@@ -864,6 +868,7 @@ class DatabaseManager {
           }
         }
 
+        this.recoverTagihanPiutangFromAuditLogs(merged);
         return merged;
       }
     } catch (err) {
@@ -973,6 +978,7 @@ class DatabaseManager {
     for (const g of db.penggajian || []) pushId(g?.id);
     for (const sj of db.suratJalan || []) pushId(sj?.noInvoice || sj?.id);
     for (const ctr of db.rekapCtr || []) pushId(ctr?.id || (ctr?.noUrut ? `CTR-${ctr.noUrut}` : ''));
+    for (const tgh of db.tagihanPiutangMitra || []) pushId(tgh?.id);
     for (const inv of db.inventaris || []) pushId(inv?.id || inv?.kode);
     return ids;
   }
@@ -1009,6 +1015,7 @@ class DatabaseManager {
     db.penggajian = keepIfNotDeleted(db.penggajian, (g) => g?.id);
     db.suratJalan = keepIfNotDeleted(db.suratJalan, (sj) => sj?.noInvoice || sj?.id);
     db.rekapCtr = keepIfNotDeleted(db.rekapCtr, (ctr) => ctr?.id || (ctr?.noUrut ? `CTR-${ctr.noUrut}` : ''));
+    db.tagihanPiutangMitra = keepIfNotDeleted(db.tagihanPiutangMitra, (tgh) => tgh?.id);
     db.inventaris = keepIfNotDeleted(db.inventaris, (inv) => inv?.id || inv?.kode);
   }
 
@@ -1333,6 +1340,130 @@ class DatabaseManager {
       (c) => c.id || `CTR-${c.noUrut}`,
       txMergeOpts
     ).sort((a, b) => (a.noUrut || 0) - (b.noUrut || 0));
+
+    // ANTI-WIPE GUARD for Tagihan Piutang Mitra:
+    // Older deployed app builds do not have `tagihanPiutangMitra` in their schema and may push
+    // `MAIN_DATABASE` with `tagihanPiutangMitra === undefined` or `[]`.
+    // Because intentional admin removals ALWAYS write a `TGH-...` tombstone into `deletedTransactionIds`,
+    // we NEVER let an incoming snapshot without tombstones wipe existing `tagihanPiutangMitra` entries.
+    const existingTagihan = Array.isArray(this.db.tagihanPiutangMitra) ? this.db.tagihanPiutangMitra : [];
+    const incomingTagihan = Array.isArray(incoming.tagihanPiutangMitra) ? incoming.tagihanPiutangMitra : null;
+    const rawMergedTagihan =
+      incomingTagihan === null
+        ? existingTagihan.filter((t) => {
+            const norm = this.normalizeTombstoneId(t?.id);
+            return Boolean(norm) && !deletedTxSet.has(norm);
+          })
+        : this.mergeListById(existingTagihan, incomingTagihan, (t) => t.id, {
+            authoritativeCloud: false,
+            deletedSet: deletedTxSet,
+          });
+
+    // Deduplicate by idMitra (keep most recently updated record) & preserve stable urutan
+    const tagihanByMitra = new Map<string, TagihanPiutangMitraItem>();
+    const getTagihanTime = (t: TagihanPiutangMitraItem): number =>
+      new Date(t.updateTerakhir || t.terakhirDitagihkanPada || t.ditambahkanPada || 0).getTime() || 0;
+    for (const item of rawMergedTagihan) {
+      if (!item || !item.id) continue;
+      const key = String(item.idMitra || item.id).trim();
+      const prev = tagihanByMitra.get(key);
+      if (!prev || getTagihanTime(item) > getTagihanTime(prev)) {
+        tagihanByMitra.set(key, item);
+      }
+    }
+    this.db.tagihanPiutangMitra = Array.from(tagihanByMitra.values()).sort(
+      (a, b) => (a.urutan ?? 9999) - (b.urutan ?? 9999)
+    );
+  }
+
+  /**
+   * Self-healing recovery for Tagihan Piutang Mitra:
+   * If `tagihanPiutangMitra` was wiped to empty by an older deployed app instance while
+   * `LOG-TGH-ADD-*` entries still exist in `auditLogs` (and were NOT tombstoned by admin removal),
+   * automatically reconstruct them with their exact original IDs, order, and timestamps.
+   */
+  private recoverTagihanPiutangFromAuditLogs(db: DatabaseSchema): number {
+    if (Array.isArray(db.tagihanPiutangMitra) && db.tagihanPiutangMitra.length > 0) {
+      return 0;
+    }
+    if (!Array.isArray(db.auditLogs) || db.auditLogs.length === 0) {
+      return 0;
+    }
+
+    const deletedSet = new Set(
+      (db.deletedTransactionIds || []).map((id) => this.normalizeTombstoneId(id)).filter(Boolean)
+    );
+
+    const normalizeName = (s: string) =>
+      String(s || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    const addLogs = db.auditLogs
+      .filter(
+        (l) =>
+          l &&
+          String(l.id || '').startsWith('LOG-TGH-ADD-') &&
+          String(l.idTransaksi || '').startsWith('TGH-') &&
+          String(l.detail || '').includes('Menambahkan 1 mitra ke Daftar Tagihan Piutang')
+      )
+      .slice()
+      .sort((a, b) => new Date(a.timestamp || 0).getTime() - new Date(b.timestamp || 0).getTime());
+
+    if (addLogs.length === 0) {
+      return 0;
+    }
+
+    const recovered: TagihanPiutangMitraItem[] = [];
+    const seenMitraIds = new Set<string>();
+    const seenTghIds = new Set<string>();
+    let urutan = 1;
+
+    for (const log of addLogs) {
+      const tghId = String(log.idTransaksi || '').trim();
+      const normTghId = this.normalizeTombstoneId(tghId);
+      if (!tghId || seenTghIds.has(normTghId) || deletedSet.has(normTghId)) {
+        continue;
+      }
+
+      const detailMatch = String(log.detail || '').match(/:\s*(.+)$/);
+      const namaMitra = detailMatch ? detailMatch[1].trim() : '';
+      if (!namaMitra) continue;
+
+      const normNama = normalizeName(namaMitra);
+      const mitra = (db.mitra || []).find((m) => normalizeName(m.nama) === normNama);
+      if (!mitra || seenMitraIds.has(mitra.id)) {
+        continue;
+      }
+
+      const hariMatch = String(log.detail || '').match(/\(([^)]+)\)\s*:/);
+      const hariTagihan = hariMatch ? hariMatch[1].trim().toUpperCase() || 'SENIN' : 'SENIN';
+
+      recovered.push({
+        id: tghId,
+        idMitra: mitra.id,
+        namaMitraSnapshot: mitra.nama,
+        hariTagihan,
+        urutan: urutan++,
+        ditambahkanPada: log.timestamp || getWIBDateTime().iso,
+        ditambahkanTanggal: log.tanggal || getWIBDateTime().tanggal,
+        ditambahkanOleh: log.user || 'Admin/Kasir',
+        updateTerakhir: log.timestamp || getWIBDateTime().iso,
+      });
+
+      seenMitraIds.add(mitra.id);
+      seenTghIds.add(normTghId);
+    }
+
+    if (recovered.length > 0) {
+      db.tagihanPiutangMitra = recovered;
+      console.log(
+        `[DatabaseManager] Auto-recovered ${recovered.length} Tagihan Piutang Mitra entries from auditLogs.`
+      );
+    }
+    return recovered.length;
   }
 
   /**
@@ -1346,6 +1477,7 @@ class DatabaseManager {
     this.isWriting = true;
     try {
       this.applyIncomingSnapshot(incoming, { authoritativeCloud: true });
+      this.recoverTagihanPiutangFromAuditLogs(this.db);
       this.reconcileRelationalIntegrity();
       this.synchronizeVirtualAccounts();
       this.saveDirect(this.db);
@@ -4577,6 +4709,12 @@ class DatabaseManager {
     }
     this.isWriting = true;
     let result!: T;
+    // Simpan snapshot atomik sebelum mutasi: jika terjadi error/gagal validasi di tengah transaksi,
+    // seluruh perubahan in-memory WAJIB di-rollback agar saldo rekening/stok tidak pernah rusak/nyangkut.
+    const preTxSnapshot: DatabaseSchema =
+      typeof structuredClone === 'function'
+        ? structuredClone(this.db)
+        : JSON.parse(JSON.stringify(this.db));
     try {
       const beforeIds = this.collectTrackedTransactionIds(this.db);
       result = action(this.db);
@@ -4628,6 +4766,10 @@ class DatabaseManager {
       this.synchronizeVirtualAccounts();
       this.saveDirect(this.db);
       supabaseSyncEngine.markLocalMutation(this.db, { allowOverwrite: true });
+    } catch (txErr) {
+      // ATOMIC ROLLBACK: kembalikan state memori ke kondisi sebelum transaksi dimulai
+      this.db = preTxSnapshot;
+      throw txErr;
     } finally {
       this.isWriting = false;
     }

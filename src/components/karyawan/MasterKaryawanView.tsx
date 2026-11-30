@@ -43,6 +43,7 @@ import {
   NamaDivisi,
   Rekening,
   TransaksiPenggajian,
+  resolveDivisiKode,
 } from '../../server/types.ts';
 import { formatRupiah, formatRupiahSingkat } from '../../utils/format.ts';
 import { RekapitulasiPayrollBulananTable } from './RekapitulasiPayrollBulananTable.tsx';
@@ -393,8 +394,7 @@ export const MasterKaryawanView: React.FC<MasterKaryawanViewProps> = ({
     const namaBulanSingkat = ['JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN', 'JUL', 'AGU', 'SEP', 'OKT', 'NOV', 'DES'][Number(m) - 1];
     const hariTanggal = `${namaHari} ${d} ${namaBulanSingkat}`;
 
-    const divObj = DAFTAR_DIVISI.find((item) => item.nama === inputDivisi);
-    const divisiKode = divObj ? divObj.kodeRekening.replace('REK-', '') : 'GWA';
+    const divisiKode = resolveDivisiKode(inputDivisi);
 
     const [byY, byM, byD] = (inputTanggalBayar || inputTanggal).split('-');
     const formattedTanggalBayar = byY && byM && byD ? `${byD}/${byM}/${byY}` : formattedTanggal;

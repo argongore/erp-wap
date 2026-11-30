@@ -193,7 +193,7 @@ export const ModalProfilDivisi: React.FC<ModalProfilDivisiProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
-      <div className="w-full max-w-xl rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden text-slate-900 font-sans my-6">
+      <div className="w-full max-w-xl rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden text-slate-900 dark:text-slate-100 font-sans my-6">
         {/* Header */}
         <div className="px-5 py-4 bg-slate-950 text-white flex items-center justify-between gap-3">
           <div className="flex items-center space-x-3 min-w-0">
@@ -225,8 +225,8 @@ export const ModalProfilDivisi: React.FC<ModalProfilDivisiProps> = ({
 
         <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4 text-xs">
           {/* Mode Switcher: Pilih Divisi vs Tambah Divisi Baru */}
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
-            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl">
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
               <button
                 type="button"
                 onClick={() => {
@@ -239,8 +239,8 @@ export const ModalProfilDivisi: React.FC<ModalProfilDivisiProps> = ({
                 }}
                 className={`px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${
                   mode === 'EDIT'
-                    ? 'bg-white text-slate-900 shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                 }`}
               >
                 Edit Profil &amp; Logo ({divisiList.length} Divisi)
@@ -258,8 +258,8 @@ export const ModalProfilDivisi: React.FC<ModalProfilDivisiProps> = ({
                 }}
                 className={`px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
                   mode === 'ADD'
-                    ? 'bg-white text-emerald-800 shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-slate-900 text-emerald-800 dark:text-emerald-300 shadow-2xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                 }`}
               >
                 <Plus className="w-3.5 h-3.5" />
@@ -269,15 +269,15 @@ export const ModalProfilDivisi: React.FC<ModalProfilDivisiProps> = ({
           </div>
 
           {successMsg && (
-            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-start gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 text-emerald-900 dark:text-emerald-200 flex items-start gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
               <span>{successMsg}</span>
             </div>
           )}
 
           {errorMsg && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-300 flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
               <span>{errorMsg}</span>
             </div>
           )}
@@ -285,8 +285,8 @@ export const ModalProfilDivisi: React.FC<ModalProfilDivisiProps> = ({
           {/* Selector Divisi atau Input Nama Divisi Baru */}
           {mode === 'EDIT' ? (
             <div>
-              <label className="block font-semibold text-slate-700 mb-1.5 flex items-center gap-1.5">
-                <Layers className="w-3.5 h-3.5 text-slate-500" />
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1.5 flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                 <span>Pilih Unit Divisi</span>
               </label>
               <select
@@ -296,7 +296,7 @@ export const ModalProfilDivisi: React.FC<ModalProfilDivisiProps> = ({
                   setSuccessMsg('');
                   applyDivisiSelection(e.target.value, divisiList);
                 }}
-                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl font-bold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full px-3.5 py-2.5 border border-slate-300 dark:border-slate-700 rounded-xl font-bold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600"
               >
                 {divisiList.map((d) => (
                   <option key={d.id} value={d.nama}>
@@ -320,8 +320,8 @@ export const ModalProfilDivisi: React.FC<ModalProfilDivisiProps> = ({
                         }}
                         className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer ${
                           active
-                            ? 'bg-emerald-50 border-emerald-600 text-emerald-900'
-                            : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-600 text-emerald-900 dark:text-emerald-200'
+                            : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
                         }`}
                       >
                         <DivisiLogoAvatar namaDivisi={d.nama} logoUrl={d.logoUrl} size="xs" />
@@ -334,8 +334,8 @@ export const ModalProfilDivisi: React.FC<ModalProfilDivisiProps> = ({
             </div>
           ) : (
             <div>
-              <label className="block font-semibold text-slate-700 mb-1.5">
-                Nama Divisi Baru <span className="text-rose-600">*</span>
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                Nama Divisi Baru <span className="text-rose-600 dark:text-rose-400">*</span>
               </label>
               <input
                 type="text"
@@ -343,30 +343,30 @@ export const ModalProfilDivisi: React.FC<ModalProfilDivisiProps> = ({
                 value={namaBaru}
                 onChange={(e) => setNamaBaru(e.target.value)}
                 placeholder="Contoh: BRILink Wijaya / Divisi Penggilingan"
-                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full px-3.5 py-2.5 border border-slate-300 dark:border-slate-700 rounded-xl font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
           )}
 
           {/* Logo Divisi Upload Area */}
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3.5">
                 {logoUrl ? (
                   <img
                     src={logoUrl}
                     alt={`Logo ${activeDisplayName}`}
-                    className="w-16 h-16 rounded-2xl object-contain bg-black border border-slate-300 shrink-0"
+                    className="w-16 h-16 rounded-2xl object-contain bg-black border border-slate-300 dark:border-slate-700 shrink-0"
                   />
                 ) : (
                   <DivisiLogoAvatar namaDivisi={activeDisplayName} size="lg" />
                 )}
 
                 <div className="space-y-1">
-                  <div className="font-bold text-slate-900 text-xs sm:text-sm">
+                  <div className="font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">
                     Logo Divisi: {activeDisplayName}
                   </div>
-                  <p className="text-[11px] text-slate-500 leading-relaxed">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
                     Unggah logo khusus divisi ini (PNG / JPG). Logo langsung tampil di kartu Divisi Admin dan Portal Pimpinan (Bos).
                   </p>
                 </div>
@@ -414,9 +414,9 @@ export const ModalProfilDivisi: React.FC<ModalProfilDivisiProps> = ({
                 type="button"
                 disabled={uploadingLogo}
                 onClick={() => cameraInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 font-semibold transition-colors cursor-pointer"
               >
-                <Camera className="w-3.5 h-3.5 text-slate-600" />
+                <Camera className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
                 <span>Kamera</span>
               </button>
 
@@ -424,7 +424,7 @@ export const ModalProfilDivisi: React.FC<ModalProfilDivisiProps> = ({
                 type="button"
                 disabled={uploadingLogo}
                 onClick={() => setLogoUrl(DEFAULT_PT_LOGO_URL)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold transition-colors cursor-pointer"
               >
                 <span>Gunakan Logo PT Induk</span>
               </button>
@@ -433,7 +433,7 @@ export const ModalProfilDivisi: React.FC<ModalProfilDivisiProps> = ({
                 <button
                   type="button"
                   onClick={() => setLogoUrl('')}
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-semibold transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800/70 text-rose-700 dark:text-rose-300 font-semibold transition-colors cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Hapus Logo</span>
@@ -445,8 +445,8 @@ export const ModalProfilDivisi: React.FC<ModalProfilDivisiProps> = ({
           {/* Penanggung Jawab & Deskripsi */}
           <div className="grid grid-cols-1 gap-3.5">
             <div>
-              <label className="block font-semibold text-slate-700 mb-1 flex items-center gap-1.5">
-                <UserCheck className="w-3.5 h-3.5 text-slate-500" />
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1 flex items-center gap-1.5">
+                <UserCheck className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                 <span>Penanggung Jawab (PJ) Divisi</span>
               </label>
               <input
@@ -454,13 +454,13 @@ export const ModalProfilDivisi: React.FC<ModalProfilDivisiProps> = ({
                 value={penanggungJawab}
                 onChange={(e) => setPenanggungJawab(e.target.value)}
                 placeholder="Nama Koordinator / Kepala Operasional Divisi"
-                className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full px-3.5 py-2 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1 flex items-center gap-1.5">
-                <FileText className="w-3.5 h-3.5 text-slate-500" />
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1 flex items-center gap-1.5">
+                <FileText className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                 <span>Deskripsi Profil &amp; Lingkup Kerja Divisi</span>
               </label>
               <textarea
@@ -468,16 +468,16 @@ export const ModalProfilDivisi: React.FC<ModalProfilDivisiProps> = ({
                 value={deskripsi}
                 onChange={(e) => setDeskripsi(e.target.value)}
                 placeholder="Keterangan unit usaha / operasional divisi..."
-                className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full px-3.5 py-2 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-700/80">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold transition-colors cursor-pointer"
             >
               Tutup
             </button>

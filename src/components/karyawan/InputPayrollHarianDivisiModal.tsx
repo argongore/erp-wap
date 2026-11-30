@@ -29,6 +29,7 @@ import {
   TransaksiPenggajian,
   TANPA_DIVISI_VALUE,
   isTanpaDivisi,
+  resolveDivisiKode,
 } from '../../server/types.ts';
 import { formatRupiah } from '../../utils/format.ts';
 import {
@@ -211,12 +212,7 @@ export const InputPayrollHarianDivisiModal: React.FC<InputPayrollHarianDivisiMod
     const namaBulanSingkat = ['JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN', 'JUL', 'AGU', 'SEP', 'OKT', 'NOV', 'DES'][Number(m) - 1];
     const hariTanggal = `${namaHari} ${d} ${namaBulanSingkat}`;
 
-    const divObj = DAFTAR_DIVISI.find((item) => item.nama === divisi);
-    const divisiKode = isTanpaDivisi(divisi)
-      ? 'NON-DIV'
-      : divObj
-      ? divObj.kodeRekening.replace('REK-', '')
-      : 'GWA';
+    const divisiKode = resolveDivisiKode(divisi);
 
     const [byY, byM, byD] = (tanggalBayar || tanggalKerja).split('-');
     const formattedTanggalBayar = byY && byM && byD ? `${byD}/${byM}/${byY}` : formattedTanggal;

@@ -505,7 +505,7 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/60 backdrop-blur-xs overflow-y-auto">
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden my-auto">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden my-auto">
         {/* Top Modal Header */}
         <div className="px-5 sm:px-6 py-4 bg-zinc-950 text-white border-b border-zinc-800 flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
@@ -543,13 +543,13 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5 bg-slate-50/70">
+        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5 bg-slate-50/70 dark:bg-slate-800/60">
           {/* Status Kesiapan Data & Cache Darurat Anti-Hang */}
           <div
             className={`rounded-2xl border p-4 ${
               isEmergencyMode
-                ? 'bg-amber-50/90 border-amber-300 text-amber-950'
-                : 'bg-white border-slate-200 text-slate-900'
+                ? 'bg-amber-50/90 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700/80 text-amber-950 dark:text-amber-200'
+                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-slate-100'
             }`}
           >
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -557,8 +557,8 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
                 <div
                   className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${
                     isEmergencyMode
-                      ? 'bg-amber-100 border-amber-300 text-amber-800'
-                      : 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                      ? 'bg-amber-100 dark:bg-amber-900/40 border-amber-300 dark:border-amber-700/80 text-amber-800 dark:text-amber-300'
+                      : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300'
                   }`}
                 >
                   {isEmergencyMode ? (
@@ -577,15 +577,15 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
                         : 'Snapshot Data Real-Time Siap Di-Backup'}
                     </span>
                     <span className="text-slate-300">·</span>
-                    <span className="font-mono tabular-nums text-emerald-700">
+                    <span className="font-mono tabular-nums text-emerald-700 dark:text-emerald-300">
                       {totalRecords.toLocaleString('id-ID')} Total Record
                     </span>
                     <span className="text-slate-300">·</span>
-                    <span className="font-mono tabular-nums text-slate-600">
+                    <span className="font-mono tabular-nums text-slate-600 dark:text-slate-300">
                       {preparedTabs.length || 21} Sheet Lengkap
                     </span>
                   </div>
-                  <p className="text-xs text-slate-600 leading-relaxed">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                     {serverErrorNote ||
                       (emergencyMeta
                         ? `Cache Darurat Otomatis di perangkat ini tersimpan pada ${emergencyMeta.savedAtLabel}. Jika sewaktu-waktu terjadi hang atau maintenance, Anda tetap dapat mengunduh Excel / melarikan data ke Google Spreadsheet dari perangkat ini.`
@@ -597,23 +597,23 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
 
             {/* Key Financial Verification Strip inside Backup */}
             {activeBundle && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-3.5 pt-3.5 border-t border-slate-200/80 text-xs">
-                <div className="bg-slate-50 rounded-xl px-3 py-2 border border-slate-200/80">
-                  <div className="text-[11px] text-slate-500">Total Kas &amp; Bank PT</div>
-                  <div className="font-mono tabular-nums font-bold text-slate-900 mt-0.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-3.5 pt-3.5 border-t border-slate-200/80 dark:border-slate-700/80 text-xs">
+                <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl px-3 py-2 border border-slate-200/80 dark:border-slate-700/80">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">Total Kas &amp; Bank PT</div>
+                  <div className="font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100 mt-0.5">
                     {formatRupiah(summaryMetrics.likuiditasKasBank)}
                   </div>
                 </div>
-                <div className="bg-slate-50 rounded-xl px-3 py-2 border border-slate-200/80">
-                  <div className="text-[11px] text-slate-500">Total Rekening Mitra / Nota Supplier</div>
-                  <div className="font-mono tabular-nums font-bold text-emerald-800 mt-0.5">
+                <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl px-3 py-2 border border-slate-200/80 dark:border-slate-700/80">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">Total Rekening Mitra / Nota Supplier</div>
+                  <div className="font-mono tabular-nums font-bold text-emerald-800 dark:text-emerald-300 mt-0.5">
                     {formatRupiah(summaryMetrics.uangKitaDiMitra)}
                   </div>
                   <div className="text-[10px] text-slate-400 mt-0.5">Piutang − Hutang (Tanpa Ngunci)</div>
                 </div>
-                <div className="bg-slate-50 rounded-xl px-3 py-2 border border-slate-200/80">
-                  <div className="text-[11px] text-slate-500">3. Nominal Nota Ngunci</div>
-                  <div className="font-mono tabular-nums font-bold text-rose-700 mt-0.5">
+                <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl px-3 py-2 border border-slate-200/80 dark:border-slate-700/80">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">3. Nominal Nota Ngunci</div>
+                  <div className="font-mono tabular-nums font-bold text-rose-700 dark:text-rose-300 mt-0.5">
                     {formatRupiah(summaryMetrics.nominalNotaKunci)}
                   </div>
                   <div className="text-[10px] text-slate-400 mt-0.5">Berkurang otomatis jika dibayar</div>
@@ -624,15 +624,15 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
 
           {/* Feedback Banners */}
           {errorBanner && (
-            <div className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs text-rose-900 flex items-start justify-between gap-3">
+            <div className="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 px-4 py-3 text-xs text-rose-900 dark:text-rose-200 flex items-start justify-between gap-3">
               <div className="flex items-start gap-2.5">
-                <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                 <span className="font-medium leading-relaxed">{errorBanner}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setErrorBanner('')}
-                className="text-rose-500 hover:text-rose-800 cursor-pointer shrink-0"
+                className="text-rose-500 hover:text-rose-800 dark:hover:text-rose-300 cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -640,15 +640,15 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
           )}
 
           {successBanner && (
-            <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs text-emerald-950 flex items-start justify-between gap-3">
+            <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 px-4 py-3 text-xs text-emerald-950 dark:text-emerald-200 flex items-start justify-between gap-3">
               <div className="flex items-start gap-2.5">
-                <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                 <span className="font-semibold leading-relaxed">{successBanner}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setSuccessBanner('')}
-                className="text-emerald-600 hover:text-emerald-900 cursor-pointer shrink-0"
+                className="text-emerald-600 dark:text-emerald-400 hover:text-emerald-900 dark:hover:text-emerald-300 cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -658,7 +658,7 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
           {/* ===================================================================== */}
           {/* OPSI UTAMA 1: LARIKAN LANGSUNG KE GOOGLE SHEETS (CLOUD SPREADSHEET)   */}
           {/* ===================================================================== */}
-          <div className="bg-white rounded-2xl border border-emerald-200/90 shadow-2xs overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-emerald-200/90 dark:border-emerald-800/70 shadow-2xs overflow-hidden">
             <div className="px-5 py-4 bg-emerald-950 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <div className="text-[11px] font-mono uppercase tracking-wider text-emerald-300">
@@ -675,7 +675,7 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
                   type="button"
                   onClick={handleGoogleLogin}
                   disabled={isSigningInGoogle}
-                  className="inline-flex items-center gap-3 px-4 py-2 rounded-lg bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-800 border border-slate-300 shadow-2xs text-xs sm:text-sm font-medium transition-colors cursor-pointer disabled:opacity-60 self-start sm:self-center"
+                  className="inline-flex items-center gap-3 px-4 py-2 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80 active:bg-slate-100 dark:active:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 shadow-2xs text-xs sm:text-sm font-medium transition-colors cursor-pointer disabled:opacity-60 self-start sm:self-center"
                 >
                   <svg
                     version="1.1"
@@ -722,8 +722,8 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
 
             <div className="p-5 space-y-4">
               {needsAuth && (
-                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="text-xs text-slate-700 leading-relaxed">
+                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
                     Hubungkan akun Google Anda terlebih dahulu agar sistem dapat membuat atau memperbarui file{' '}
                     <strong>Google Spreadsheet</strong> langsung di akun Google Anda (dengan izin pengguna).
                   </div>
@@ -731,7 +731,7 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
                     type="button"
                     onClick={handleGoogleLogin}
                     disabled={isSigningInGoogle}
-                    className="inline-flex items-center justify-center gap-2.5 px-4 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 shadow-2xs text-xs font-semibold transition-colors cursor-pointer shrink-0"
+                    className="inline-flex items-center justify-center gap-2.5 px-4 py-2 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 shadow-2xs text-xs font-semibold transition-colors cursor-pointer shrink-0"
                   >
                     <svg
                       version="1.1"
@@ -763,7 +763,7 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
               )}
 
               {/* Mode Switcher: Buat File Baru vs Update Link Spreadsheet Tetap */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
                 <button
                   type="button"
                   onClick={() => {
@@ -772,8 +772,8 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
                   }}
                   className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer text-left sm:text-center ${
                     sheetMode === 'NEW'
-                      ? 'bg-white text-slate-900 shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                   }`}
                 >
                   1. Buat File Google Spreadsheet Baru
@@ -786,8 +786,8 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
                   }}
                   className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer text-left sm:text-center ${
                     sheetMode === 'EXISTING'
-                      ? 'bg-white text-slate-900 shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                   }`}
                 >
                   2. Update ke Link Spreadsheet Tetap
@@ -797,7 +797,7 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
               {sheetMode === 'NEW' ? (
                 <div className="space-y-3">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
                       Judul File Google Spreadsheet Baru
                     </label>
                     <input
@@ -805,11 +805,11 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
                       value={customSheetTitle}
                       onChange={(e) => setCustomSheetTitle(e.target.value)}
                       placeholder="BACKUP FULL PT WIJAYA AGRO PERKASA..."
-                      className="w-full px-3.5 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-emerald-600"
+                      className="w-full px-3.5 py-2 text-xs sm:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
                     />
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       Membuat file baru di Google Sheets Anda berisi 21 tab rapi (Rekening, Saldo Mitra, Nota Kunci, Stok, Kasir, Gaji, Audit).
                     </p>
                     <button
@@ -828,7 +828,7 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
               ) : (
                 <div className="space-y-3">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
                       Link URL atau ID Google Spreadsheet Tujuan
                     </label>
                     <div className="flex flex-col sm:flex-row gap-2">
@@ -840,7 +840,7 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
                           setPendingOverwriteConfirm(null);
                         }}
                         placeholder="Tempel link https://docs.google.com/spreadsheets/d/... di sini"
-                        className="flex-1 px-3.5 py-2 text-xs font-mono bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-emerald-600"
+                        className="flex-1 px-3.5 py-2 text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
                       />
                       <button
                         type="button"
@@ -866,7 +866,7 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
 
                   {savedHistory.length > 0 && (
                     <div className="space-y-1.5">
-                      <div className="text-[11px] font-semibold text-slate-500">
+                      <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                         Riwayat Spreadsheet Backup Terakhir di Perangkat Ini:
                       </div>
                       <div className="flex flex-wrap gap-1.5">
@@ -880,8 +880,8 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
                             }}
                             className={`px-2.5 py-1 rounded-lg border text-xs transition-colors cursor-pointer truncate max-w-xs ${
                               extractGoogleSpreadsheetId(targetSpreadsheetInput) === item.spreadsheetId
-                                ? 'bg-emerald-50 border-emerald-300 text-emerald-900 font-semibold'
-                                : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                                ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700/80 text-emerald-900 dark:text-emerald-200 font-semibold'
+                                : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
                             }`}
                             title={`${item.title} — Sinkron terakhir: ${item.lastSyncedAt}`}
                           >
@@ -894,10 +894,10 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
 
                   {/* Explicit Confirmation Dialog BEFORE Overwriting Existing Google Sheet */}
                   {pendingOverwriteConfirm && (
-                    <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 space-y-3">
+                    <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/80 space-y-3">
                       <div className="flex items-start gap-2.5">
-                        <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-                        <div className="space-y-1 text-xs text-amber-950">
+                        <AlertTriangle className="w-5 h-5 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
+                        <div className="space-y-1 text-xs text-amber-950 dark:text-amber-200">
                           <div className="font-bold text-sm">
                             Konfirmasi Perbarui &amp; Timpa Isi Google Spreadsheet?
                           </div>
@@ -905,7 +905,7 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
                             Anda akan menimpa dan memperbarui <strong>{pendingOverwriteConfirm.sheetCount} tab backup ERP</strong>{' '}
                             ({pendingOverwriteConfirm.totalRecords.toLocaleString('id-ID')} total record data terbaru) ke dalam file Google Spreadsheet berikut:
                           </p>
-                          <div className="p-2.5 rounded-lg bg-white border border-amber-200 font-mono text-xs text-slate-800 space-y-0.5">
+                          <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800/70 font-mono text-xs text-slate-800 dark:text-slate-100 space-y-0.5">
                             <div>
                               <strong>Judul File:</strong> {pendingOverwriteConfirm.metadata.title}
                             </div>
@@ -922,7 +922,7 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
                         <button
                           type="button"
                           onClick={() => setPendingOverwriteConfirm(null)}
-                          className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-semibold cursor-pointer"
+                          className="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer"
                         >
                           Batal
                         </button>
@@ -941,23 +941,23 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
 
               {/* Live Progress Indicator */}
               {isExportingSheets && exportProgressText && (
-                <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-center gap-3 text-xs text-emerald-950">
-                  <RefreshCw className="w-4 h-4 text-emerald-700 animate-spin shrink-0" />
+                <div className="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 flex items-center gap-3 text-xs text-emerald-950 dark:text-emerald-200">
+                  <RefreshCw className="w-4 h-4 text-emerald-700 dark:text-emerald-300 animate-spin shrink-0" />
                   <span className="font-semibold">{exportProgressText}</span>
                 </div>
               )}
 
               {/* Result Link Card (Created or Updated Google Sheet) */}
               {(sheetsResult || savedTarget) && (
-                <div className="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-2.5">
+                <div className="p-4 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 space-y-2.5">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
-                      <div className="text-xs font-bold text-emerald-950">
+                      <div className="text-xs font-bold text-emerald-950 dark:text-emerald-200">
                         {sheetsResult
                           ? 'Google Spreadsheet Berhasil Tersinkron!'
                           : `Spreadsheet Backup Terakhir (${savedTarget?.lastSyncedAt})`}
                       </div>
-                      <div className="text-xs text-slate-700 font-medium truncate">
+                      <div className="text-xs text-slate-700 dark:text-slate-200 font-medium truncate">
                         {sheetsResult?.title || savedTarget?.title}
                       </div>
                     </div>
@@ -978,12 +978,12 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
                             (sheetsResult?.spreadsheetUrl || savedTarget?.spreadsheetUrl) ?? ''
                           )
                         }
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
                       >
                         {copiedUrl ? (
-                          <Check className="w-3.5 h-3.5 text-emerald-600" />
+                          <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                         ) : (
-                          <Copy className="w-3.5 h-3.5 text-slate-500" />
+                          <Copy className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                         )}
                         <span>{copiedUrl ? 'Link Tersalin' : 'Salin Link'}</span>
                       </button>
@@ -999,15 +999,15 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
           {/* ===================================================================== */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* OPSI 2: Unduh File Spreadsheet Excel (.xlsx) 21-Sheet */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between space-y-4">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-5 flex flex-col justify-between space-y-4">
               <div className="space-y-1.5">
-                <div className="text-[11px] font-mono uppercase tracking-wider text-emerald-700 font-semibold">
+                <div className="text-[11px] font-mono uppercase tracking-wider text-emerald-700 dark:text-emerald-300 font-semibold">
                   Jalur 2 · Tanpa Internet / Anti-Hang
                 </div>
-                <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
                   Unduh Full Spreadsheet Excel (.xlsx)
                 </h3>
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                   Menghasilkan file <strong>.xlsx 21 Sheet lengkap</strong> langsung dari browser Anda. Tetap berfungsi penuh meskipun server sedang hang atau maintenance, dan siap dibuka di Microsoft Excel / Google Drive.
                 </p>
               </div>
@@ -1024,7 +1024,7 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
                 {!isEmergencyMode && (
                   <a
                     href="/api/database/backup-xlsx"
-                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
                     title="Unduh langsung dari endpoint server"
                   >
                     <span>Link Server</span>
@@ -1034,15 +1034,15 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
             </div>
 
             {/* OPSI 3: Full JSON Backup & Restore (Termasuk Bukti Foto Nota) */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between space-y-4">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-5 flex flex-col justify-between space-y-4">
               <div className="space-y-1.5">
-                <div className="text-[11px] font-mono uppercase tracking-wider text-sky-700 font-semibold">
+                <div className="text-[11px] font-mono uppercase tracking-wider text-sky-700 dark:text-sky-300 font-semibold">
                   Jalur 3 · Arsip Sistem Utuh 100% + Foto
                 </div>
-                <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
                   Cadangan &amp; Pemulihan Database (.json)
                 </h3>
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                   Menyimpan seluruh struktur asli sistem beserta <strong>foto bukti nota &amp; foto karyawan</strong> untuk pemulihan instan 1-klik ke server kapan saja setelah selesai maintenance.
                 </p>
               </div>
@@ -1051,14 +1051,14 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
                   type="button"
                   onClick={handleDownloadJson}
                   disabled={loadingBundle || !activeBundle}
-                  className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                  className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  <Database className="w-4 h-4 text-sky-600" />
+                  <Database className="w-4 h-4 text-sky-600 dark:text-sky-400" />
                   <span>Unduh Full JSON</span>
                 </button>
                 {allowRestore && (
-                  <label className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-xs font-semibold transition-colors cursor-pointer">
-                    <Upload className="w-4 h-4 text-sky-700" />
+                  <label className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/60 border border-sky-200 dark:border-sky-800/70 text-sky-900 dark:text-sky-200 text-xs font-semibold transition-colors cursor-pointer">
+                    <Upload className="w-4 h-4 text-sky-700 dark:text-sky-300" />
                     <span>Pulihkan JSON</span>
                     <input
                       type="file"
@@ -1074,10 +1074,10 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
 
           {/* Explicit Confirmation Dialog BEFORE Restoring JSON Database */}
           {pendingRestoreFile && (
-            <div className="p-4 rounded-2xl bg-rose-50 border border-rose-300 space-y-3">
+            <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-700/80 space-y-3">
               <div className="flex items-start gap-2.5">
-                <AlertTriangle className="w-5 h-5 text-rose-700 shrink-0 mt-0.5" />
-                <div className="space-y-1 text-xs text-rose-950">
+                <AlertTriangle className="w-5 h-5 text-rose-700 dark:text-rose-300 shrink-0 mt-0.5" />
+                <div className="space-y-1 text-xs text-rose-950 dark:text-rose-200">
                   <div className="font-bold text-sm">
                     Konfirmasi Pemulihan Penuh Database Sistem dari File JSON?
                   </div>
@@ -1095,7 +1095,7 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
                   type="button"
                   onClick={() => setPendingRestoreFile(null)}
                   disabled={isRestoringJson}
-                  className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-semibold cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer"
                 >
                   Batal
                 </button>
@@ -1112,41 +1112,41 @@ export const ModalBackupFullSpreadsheet: React.FC<ModalBackupFullSpreadsheetProp
           )}
 
           {/* Daftar Rincian 21 Tab Spreadsheet yang Dibackup */}
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 overflow-hidden">
             <button
               type="button"
               onClick={() => setShowTabBreakdown((prev) => !prev)}
-              className="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 transition-colors cursor-pointer"
+              className="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer"
             >
               <div>
-                <div className="text-xs font-bold text-slate-900">
+                <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
                   Rincian {preparedTabs.length || 21} Sheet di Dalam Backup Spreadsheet
                 </div>
-                <div className="text-[11px] text-slate-500">
+                <div className="text-[11px] text-slate-500 dark:text-slate-400">
                   Klik untuk melihat daftar lengkap tab dan jumlah baris tiap modul yang dilarikan ke Spreadsheet
                 </div>
               </div>
               {showTabBreakdown ? (
-                <ChevronUp className="w-4 h-4 text-slate-500 shrink-0" />
+                <ChevronUp className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
               ) : (
-                <ChevronDown className="w-4 h-4 text-slate-500 shrink-0" />
+                <ChevronDown className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
               )}
             </button>
 
             {showTabBreakdown && (
-              <div className="border-t border-slate-100 divide-y divide-slate-100 max-h-64 overflow-y-auto">
+              <div className="border-t border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 max-h-64 overflow-y-auto">
                 {preparedTabs.map((tab) => (
                   <div
                     key={tab.sheetName}
                     className="px-5 py-2.5 flex items-center justify-between gap-3 text-xs"
                   >
                     <div className="min-w-0">
-                      <div className="font-mono font-bold text-slate-900 truncate">
+                      <div className="font-mono font-bold text-slate-900 dark:text-slate-100 truncate">
                         {tab.sheetName}
                       </div>
-                      <div className="text-[11px] text-slate-500 truncate">{tab.description}</div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{tab.description}</div>
                     </div>
-                    <span className="font-mono tabular-nums font-semibold text-emerald-800 shrink-0">
+                    <span className="font-mono tabular-nums font-semibold text-emerald-800 dark:text-emerald-300 shrink-0">
                       {tab.rows.length.toLocaleString('id-ID')} baris
                     </span>
                   </div>

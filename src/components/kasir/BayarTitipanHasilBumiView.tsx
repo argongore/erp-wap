@@ -610,10 +610,10 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-zinc-900 tracking-tight">
+          <h1 className="text-xl font-bold text-zinc-900 dark:text-slate-100 tracking-tight">
             Pembayaran Titipan Hasil Bumi &amp; Kliring Bon Mitra
           </h1>
-          <p className="text-xs text-zinc-500 mt-0.5">
+          <p className="text-xs text-zinc-500 dark:text-slate-400 mt-0.5">
             Tampilkan posisi Hutang/Piutang bersih sebelum kliring — mitra bebas ambil uang titipan dulu tanpa potong bon, atau kliring angsur/lunasi bon saat pembayaran.
           </p>
         </div>
@@ -634,7 +634,7 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
               onRefresh();
               loadHistory();
             }}
-            className="text-xs font-medium px-3 py-1.5 bg-white hover:bg-zinc-50 border border-zinc-200 rounded-lg text-zinc-700 shadow-2xs cursor-pointer"
+            className="text-xs font-medium px-3 py-1.5 bg-white dark:bg-slate-900 hover:bg-zinc-50 dark:hover:bg-slate-800/80 border border-zinc-200 dark:border-slate-700/80 rounded-lg text-zinc-700 dark:text-slate-200 shadow-2xs cursor-pointer"
           >
             Muat Ulang Data
           </button>
@@ -644,46 +644,46 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
       {/* Summary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 min-w-0 overflow-hidden">
-          <div className="flex items-center justify-between gap-2 text-xs text-amber-900 font-semibold mb-1 min-w-0">
+          <div className="flex items-center justify-between gap-2 text-xs text-amber-900 dark:text-amber-200 font-semibold mb-1 min-w-0">
             <span className="truncate">Total Saldo Titipan Aktif</span>
-            <Wheat className="w-4 h-4 text-amber-700 shrink-0" />
+            <Wheat className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" />
           </div>
           <div
-            className="text-2xl font-black text-amber-950 font-mono tabular-nums truncate whitespace-nowrap"
+            className="text-2xl font-black text-amber-950 dark:text-amber-200 font-mono tabular-nums truncate whitespace-nowrap"
             title={formatRupiah(grandTotalTitipAktif)}
           >
             {formatRupiahSingkat(grandTotalTitipAktif)}
           </div>
-          <div className="text-[11px] text-amber-800 mt-1 truncate">
+          <div className="text-[11px] text-amber-800 dark:text-amber-300 mt-1 truncate">
             Selisih Hutang Bersih PT: {formatRupiahSingkat(grandTotalSelisihHutang)}
           </div>
         </div>
 
         <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 min-w-0 overflow-hidden">
-          <div className="flex items-center justify-between gap-2 text-xs text-emerald-800 font-semibold mb-1 min-w-0">
+          <div className="flex items-center justify-between gap-2 text-xs text-emerald-800 dark:text-emerald-300 font-semibold mb-1 min-w-0">
             <span className="truncate">Kas Kasir Bersih Tersedia</span>
-            <Wallet className="w-4 h-4 text-emerald-600 shrink-0" />
+            <Wallet className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
           </div>
           <div
-            className="text-2xl font-black text-emerald-950 font-mono tabular-nums truncate whitespace-nowrap"
+            className="text-2xl font-black text-emerald-950 dark:text-emerald-200 font-mono tabular-nums truncate whitespace-nowrap"
             title={formatRupiah(rekeningList.find((r) => r.kode === 'KAS01')?.saldoSaatIni || 0)}
           >
             {formatRupiahSingkat(rekeningList.find((r) => r.kode === 'KAS01')?.saldoSaatIni || 0)}
           </div>
-          <div className="text-[11px] text-emerald-700 mt-1 truncate">
+          <div className="text-[11px] text-emerald-700 dark:text-emerald-300 mt-1 truncate">
             Siap untuk penyerahan uang tunai di kasir
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-zinc-100 border border-zinc-200 min-w-0 overflow-hidden">
-          <div className="flex items-center justify-between gap-2 text-xs text-zinc-700 font-semibold mb-1 min-w-0">
+        <div className="p-4 rounded-xl bg-zinc-100 dark:bg-slate-800 border border-zinc-200 dark:border-slate-700/80 min-w-0 overflow-hidden">
+          <div className="flex items-center justify-between gap-2 text-xs text-zinc-700 dark:text-slate-200 font-semibold mb-1 min-w-0">
             <span className="truncate">Mitra Memiliki Saldo Titipan</span>
-            <UserCheck className="w-4 h-4 text-zinc-600 shrink-0" />
+            <UserCheck className="w-4 h-4 text-zinc-600 dark:text-slate-300 shrink-0" />
           </div>
-          <div className="text-2xl font-black text-zinc-950 font-mono tabular-nums truncate whitespace-nowrap">
+          <div className="text-2xl font-black text-zinc-950 dark:text-slate-50 font-mono tabular-nums truncate whitespace-nowrap">
             {activeTitipPartnerCount} Mitra
           </div>
-          <div className="text-[11px] text-zinc-600 mt-1 truncate">
+          <div className="text-[11px] text-zinc-600 dark:text-slate-300 mt-1 truncate">
             Bisa ambil uang dulu atau kliring potong bon
           </div>
         </div>
@@ -692,27 +692,27 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
       {/* Main Grid: Form Left, Table Right */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Form: Form Pembayaran PT ke Mitra */}
-        <div className="lg:col-span-5 bg-white rounded-xl border border-zinc-200 p-5 shadow-2xs space-y-4">
-          <div className="border-b border-zinc-100 pb-3">
-            <h2 className="text-sm font-bold text-zinc-900 flex items-center gap-2">
-              <HandCoins className="w-4 h-4 text-amber-600" />
+        <div className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 p-5 shadow-2xs space-y-4">
+          <div className="border-b border-zinc-100 dark:border-slate-800 pb-3">
+            <h2 className="text-sm font-bold text-zinc-900 dark:text-slate-100 flex items-center gap-2">
+              <HandCoins className="w-4 h-4 text-amber-600 dark:text-amber-400" />
               <span>Formulir Pengambilan Titipan &amp; Kliring Pembayaran</span>
             </h2>
-            <p className="text-[11px] text-zinc-500 mt-0.5">
+            <p className="text-[11px] text-zinc-500 dark:text-slate-400 mt-0.5">
               Pilih ambil uang dulu (piutang tetap) atau potong/angsur bon saat pembayaran
             </p>
           </div>
 
           {successMsg && (
-            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-900 flex items-start space-x-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+            <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 rounded-lg text-xs text-emerald-900 dark:text-emerald-200 flex items-start space-x-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
               <span>{successMsg}</span>
             </div>
           )}
 
           {errorMsg && (
-            <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-800 flex items-start space-x-2">
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+            <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-lg text-xs text-rose-800 dark:text-rose-300 flex items-start space-x-2">
+              <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
               <span>{errorMsg}</span>
             </div>
           )}
@@ -720,7 +720,7 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
           <form onSubmit={handleSubmit} className="space-y-4 text-xs">
             {/* Pilih Mitra (dengan Fitur Search) */}
             <div>
-              <label className="block font-semibold text-zinc-700 mb-1">
+              <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                 Pilih Mitra Pemilik Titipan <span className="text-rose-500">*</span>
               </label>
               <SearchableMitraSelect
@@ -756,47 +756,47 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
 
             {/* Rincian Posisi Berjalan (Walaupun Belum Di-Kliring) */}
             {selectedMitra && (
-              <div className="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200 space-y-3">
+              <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-bold text-zinc-900">
+                  <span className="font-bold text-zinc-900 dark:text-slate-100">
                     Posisi Saldo {selectedMitra.nama} (Sebelum Kliring)
                   </span>
                   <button
                     type="button"
                     disabled={printingThermal}
                     onClick={handlePrintThermalSelectedMitra}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-amber-950 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-amber-950 dark:text-amber-200 bg-amber-100 dark:bg-amber-900/40 hover:bg-amber-200 dark:hover:bg-amber-800/60 border border-amber-300 dark:border-amber-700/80 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
                     title="Cetak struk thermal rincian Hutang (Titip) & Piutang (Bon) mitra ini"
                   >
-                    <Printer className="w-3 h-3 text-amber-800" />
+                    <Printer className="w-3 h-3 text-amber-800 dark:text-amber-300" />
                     <span>{printingThermal ? 'Memuat...' : 'Cetak Thermal'}</span>
                   </button>
                 </div>
 
-                <div className="p-3 rounded-lg bg-white border border-zinc-200 space-y-1.5 font-mono tabular-nums text-[11px]">
-                  <div className="flex justify-between text-zinc-600">
+                <div className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-700/80 space-y-1.5 font-mono tabular-nums text-[11px]">
+                  <div className="flex justify-between text-zinc-600 dark:text-slate-300">
                     <span className="font-sans">Saldo Titipan / Hasil Panen:</span>
-                    <span className="font-bold text-emerald-800">
+                    <span className="font-bold text-emerald-800 dark:text-emerald-300">
                       {formatRupiah(selectedMitraTitipanKotor)}
                     </span>
                   </div>
-                  <div className="flex justify-between text-zinc-600">
+                  <div className="flex justify-between text-zinc-600 dark:text-slate-300">
                     <span className="font-sans">Saldo Piutang / Bon Berjalan:</span>
-                    <span className="font-bold text-rose-800">
+                    <span className="font-bold text-rose-800 dark:text-rose-300">
                       {formatRupiah(selectedMitraBonAktif)}
                     </span>
                   </div>
-                  <div className="flex justify-between pt-1.5 border-t border-zinc-200">
-                    <span className="font-sans font-bold text-zinc-900">
+                  <div className="flex justify-between pt-1.5 border-t border-zinc-200 dark:border-slate-700/80">
+                    <span className="font-sans font-bold text-zinc-900 dark:text-slate-100">
                       Yang Harus Dibayar Saat Ini:
                     </span>
                     <span
                       className={`font-black text-sm ${
                         selectedSelisihHutangPt > 0
-                          ? 'text-emerald-800'
+                          ? 'text-emerald-800 dark:text-emerald-300'
                           : selectedSelisihPiutangMitra > 0
-                            ? 'text-rose-800'
-                            : 'text-zinc-800'
+                            ? 'text-rose-800 dark:text-rose-300'
+                            : 'text-zinc-800 dark:text-slate-100'
                       }`}
                     >
                       {selectedSelisihHutangPt > 0
@@ -811,17 +811,17 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
                 {/* Pilihan Mode Saat Mitra Memiliki Bon Aktif */}
                 {selectedMitraBonAktif > 0 && selectedMitraTitipanKotor > 0 && (
                   <div className="space-y-2.5 pt-1">
-                    <label className="block font-bold text-zinc-800">
+                    <label className="block font-bold text-zinc-800 dark:text-slate-100">
                       Pilih Opsi Proses Pembayaran:
                     </label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 p-1 bg-zinc-200/70 rounded-lg">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 p-1 bg-zinc-200/70 dark:bg-slate-700/80 rounded-lg">
                       <button
                         type="button"
                         onClick={() => handleSwitchMode('AMBIL_TANPA_POTONG_BON')}
                         className={`py-2 px-2.5 rounded-md font-bold text-[11px] transition-colors cursor-pointer ${
                           modeBayar === 'AMBIL_TANPA_POTONG_BON'
-                            ? 'bg-white text-emerald-900 shadow-2xs'
-                            : 'text-zinc-600 hover:text-zinc-900'
+                            ? 'bg-white dark:bg-slate-900 text-emerald-900 dark:text-emerald-200 shadow-2xs'
+                            : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
                         }`}
                       >
                         Ambil Uang Dulu (Tanpa Potong Bon)
@@ -831,8 +831,8 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
                         onClick={() => handleSwitchMode('KLIRING_DAN_BAYAR')}
                         className={`py-2 px-2.5 rounded-md font-bold text-[11px] transition-colors cursor-pointer ${
                           modeBayar === 'KLIRING_DAN_BAYAR'
-                            ? 'bg-white text-zinc-900 shadow-2xs'
-                            : 'text-zinc-600 hover:text-zinc-900'
+                            ? 'bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 shadow-2xs'
+                            : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
                         }`}
                       >
                         Kliring / Angsur Bon Saat Bayar
@@ -840,10 +840,10 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
                     </div>
 
                     {modeBayar === 'KLIRING_DAN_BAYAR' && (
-                      <div className="p-3 rounded-lg bg-white border border-zinc-200 space-y-2">
+                      <div className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-700/80 space-y-2">
                         <div className="flex flex-wrap items-center justify-between gap-1">
-                          <label className="font-bold text-zinc-800 flex items-center gap-1">
-                            <ArrowRightLeft className="w-3.5 h-3.5 text-zinc-700" />
+                          <label className="font-bold text-zinc-800 dark:text-slate-100 flex items-center gap-1">
+                            <ArrowRightLeft className="w-3.5 h-3.5 text-zinc-700 dark:text-slate-200" />
                             <span>Nominal Potong / Angsur Bon (Rp)</span>
                           </label>
                           <div className="flex flex-wrap gap-1">
@@ -855,7 +855,7 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
                                     setNominalPotongBonInput(String(selectedSelisihHutangPt));
                                     setNominalInput('0');
                                   }}
-                                  className="px-2 py-0.5 text-[10px] font-bold bg-emerald-50 text-emerald-900 border border-emerald-300 rounded hover:bg-emerald-100 cursor-pointer"
+                                  className="px-2 py-0.5 text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700/80 rounded hover:bg-emerald-100 dark:hover:bg-emerald-900/60 cursor-pointer"
                                 >
                                   Senilai Hutang ({formatRupiahSingkat(selectedSelisihHutangPt)})
                                 </button>
@@ -882,9 +882,9 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
                           max={selectedPotongBonMaks}
                           value={nominalPotongBonInput}
                           onChange={(e) => setNominalPotongBonInput(e.target.value)}
-                          className="w-full px-3 py-1.5 border border-zinc-300 rounded-lg font-mono tabular-nums font-bold text-zinc-900"
+                          className="w-full px-3 py-1.5 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono tabular-nums font-bold text-zinc-900 dark:text-slate-100"
                         />
-                        <div className="text-[10px] text-zinc-500">
+                        <div className="text-[10px] text-zinc-500 dark:text-slate-400">
                           Isi nominal bon yang ingin dipotong/diangsur dari titipan. Bila mitra hanya ingin kliring tanpa ambil uang lagi, isi uang diambil = 0.
                         </div>
                       </div>
@@ -897,7 +897,7 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
             {/* Nominal Uang Diambil / Dibayar PT ke Mitra */}
             <div>
               <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1">
-                <label className="font-semibold text-zinc-700">
+                <label className="font-semibold text-zinc-700 dark:text-slate-200">
                   Nominal Uang Diambil Mitra (Rp)
                 </label>
                 {selectedMitra && batasMaksAmbilUang > 0 && (
@@ -908,7 +908,7 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
                         <button
                           type="button"
                           onClick={() => setNominalInput(String(selectedSelisihHutangPt))}
-                          className="px-2 py-0.5 text-[10px] font-bold bg-emerald-50 text-emerald-900 border border-emerald-300 rounded hover:bg-emerald-100 cursor-pointer"
+                          className="px-2 py-0.5 text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700/80 rounded hover:bg-emerald-100 dark:hover:bg-emerald-900/60 cursor-pointer"
                         >
                           Senilai Hutang ({formatRupiahSingkat(selectedSelisihHutangPt)})
                         </button>
@@ -925,7 +925,7 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
                     <button
                       type="button"
                       onClick={() => setNominalInput(String(Math.round(batasMaksAmbilUang / 2)))}
-                      className="px-2 py-0.5 text-[10px] font-bold bg-white text-zinc-700 border border-zinc-300 rounded hover:bg-zinc-50 cursor-pointer"
+                      className="px-2 py-0.5 text-[10px] font-bold bg-white dark:bg-slate-900 text-zinc-700 dark:text-slate-200 border border-zinc-300 dark:border-slate-700 rounded hover:bg-zinc-50 dark:hover:bg-slate-800/80 cursor-pointer"
                     >
                       50%
                     </button>
@@ -943,13 +943,13 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
                   value={nominalInput}
                   onChange={(e) => setNominalInput(e.target.value)}
                   placeholder="0"
-                  className="w-full pl-9 pr-3 py-2 border border-zinc-300 rounded-lg focus:ring-1 focus:ring-zinc-900 font-mono tabular-nums font-bold text-sm text-zinc-900 disabled:bg-zinc-100 disabled:text-zinc-400"
+                  className="w-full pl-9 pr-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-zinc-900 font-mono tabular-nums font-bold text-sm text-zinc-900 dark:text-slate-100 disabled:bg-zinc-100 dark:disabled:bg-slate-800 disabled:text-zinc-400 dark:disabled:text-slate-500"
                 />
               </div>
               {selectedMitra && selectedMitraTitipanKotor > 0 && (
-                <div className="text-[11px] text-zinc-500 mt-1">
+                <div className="text-[11px] text-zinc-500 dark:text-slate-400 mt-1">
                   Maksimal uang titipan bisa diambil:{' '}
-                  <strong className="font-mono text-zinc-800">
+                  <strong className="font-mono text-zinc-800 dark:text-slate-100">
                     {formatRupiah(batasMaksAmbilUang)}
                   </strong>
                 </div>
@@ -997,9 +997,9 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
             {/* Sumber Dana & Metode */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">Sumber Kas / Bank PT</label>
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Sumber Kas / Bank PT</label>
                 {metode === 'SINKRON' || (parsedNominalFisik === 0 && parsedPotongBon > 0) ? (
-                  <div className="w-full px-3 py-2 border border-zinc-300 bg-zinc-100 text-zinc-700 rounded-lg font-mono font-bold text-xs">
+                  <div className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 bg-zinc-100 dark:bg-slate-800 text-zinc-700 dark:text-slate-200 rounded-lg font-mono font-bold text-xs">
                     NON-KAS (Rp 0 Uang Keluar)
                   </div>
                 ) : (
@@ -1015,7 +1015,7 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
                       }
                     }}
                     disabled={!selectedMitraId || selectedMitraTitipanKotor <= 0}
-                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-1 focus:ring-zinc-900 text-zinc-800 disabled:bg-zinc-100"
+                    className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-zinc-900 text-zinc-800 dark:text-slate-100 disabled:bg-zinc-100 dark:disabled:bg-slate-800"
                   >
                     {rekeningList
                       .filter((r) => !r.isVirtual && r.status === 'AKTIF')
@@ -1029,7 +1029,7 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
               </div>
 
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">Metode Bayar</label>
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Metode Bayar</label>
                 <select
                   value={metode}
                   onChange={(e) => {
@@ -1043,7 +1043,7 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
                     }
                   }}
                   disabled={!selectedMitraId || selectedMitraTitipanKotor <= 0}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-1 focus:ring-zinc-900 text-zinc-800 disabled:bg-zinc-100"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-zinc-900 text-zinc-800 dark:text-slate-100 disabled:bg-zinc-100 dark:disabled:bg-slate-800"
                 >
                   <option value="TUNAI">TUNAI (Kas Kasir - KAS01)</option>
                   <option value="TRANSFER">TRANSFER BANK (BNI / Rekening Bank PT)</option>
@@ -1055,19 +1055,19 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
             {/* Tanggal & Keterangan */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Tanggal Bayar
                 </label>
                 <input
                   type="date"
                   value={tanggalInput}
                   onChange={(e) => setTanggalInput(e.target.value)}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-1 focus:ring-zinc-900 text-zinc-800 font-mono"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-zinc-900 text-zinc-800 dark:text-slate-100 font-mono"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">Catatan / Keterangan</label>
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Catatan / Keterangan</label>
                 <input
                   type="text"
                   value={keterangan}
@@ -1077,7 +1077,7 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
                       ? 'Cth: Angsur bon & ambil sisa panen'
                       : 'Cth: Ambil uang titipan dulu untuk modal'
                   }
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-1 focus:ring-zinc-900 text-zinc-800"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-zinc-900 text-zinc-800 dark:text-slate-100"
                 />
               </div>
             </div>
@@ -1108,14 +1108,14 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
         </div>
 
         {/* Right Table: Riwayat Pembayaran Titipan */}
-        <div className="lg:col-span-7 bg-white rounded-xl border border-zinc-200 p-5 shadow-2xs space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-zinc-100 pb-3">
+        <div className="lg:col-span-7 bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 p-5 shadow-2xs space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-zinc-100 dark:border-slate-800 pb-3">
             <div>
-              <h2 className="text-sm font-bold text-zinc-900 flex items-center gap-2">
-                <Receipt className="w-4 h-4 text-zinc-700" />
+              <h2 className="text-sm font-bold text-zinc-900 dark:text-slate-100 flex items-center gap-2">
+                <Receipt className="w-4 h-4 text-zinc-700 dark:text-slate-200" />
                 <span>Riwayat Pengambilan Titipan &amp; Kliring Bon Mitra</span>
               </h2>
-              <p className="text-[11px] text-zinc-500">
+              <p className="text-[11px] text-zinc-500 dark:text-slate-400">
                 Histori uang titipan diambil mitra maupun potongan kliring bon
               </p>
             </div>
@@ -1127,14 +1127,14 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
                 placeholder="Cari mitra / nomor bukti..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 text-xs border border-zinc-200 rounded-lg focus:ring-1 focus:ring-amber-500"
+                className="w-full pl-8 pr-3 py-1.5 text-xs border border-zinc-200 dark:border-slate-700/80 rounded-lg focus:ring-1 focus:ring-amber-500"
               />
             </div>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left border-collapse">
-              <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-600 font-semibold uppercase text-[10px]">
+              <thead className="bg-zinc-50 dark:bg-slate-800/60 border-b border-zinc-200 dark:border-slate-700/80 text-zinc-600 dark:text-slate-300 font-semibold uppercase text-[10px]">
                 <tr>
                   <th className="py-2.5 px-3">TANGGAL</th>
                   <th className="py-2.5 px-3">NO. BUKTI</th>
@@ -1145,7 +1145,7 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
                   <th className="py-2.5 px-3 text-center">AKSI</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-100 text-zinc-800">
+              <tbody className="divide-y divide-zinc-100 dark:divide-slate-800 text-zinc-800 dark:text-slate-100">
                 {filteredHistory.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="py-8 text-center text-zinc-400">
@@ -1160,34 +1160,34 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
                       pt.rekeningSumber === 'SINKRON' ||
                       Boolean(pt.isKompensasiBon);
                     return (
-                      <tr key={pt.idPencairan} className="hover:bg-zinc-50/80 transition-colors">
-                        <td className="py-2.5 px-3 whitespace-nowrap text-zinc-600 font-mono tabular-nums">
+                      <tr key={pt.idPencairan} className="hover:bg-zinc-50/80 dark:hover:bg-slate-800/80 transition-colors">
+                        <td className="py-2.5 px-3 whitespace-nowrap text-zinc-600 dark:text-slate-300 font-mono tabular-nums">
                           <div>{pt.tanggal}</div>
                           <div className="text-[10px] text-zinc-400">{pt.jam}</div>
                         </td>
-                        <td className="py-2.5 px-3 font-mono font-bold text-zinc-900 whitespace-nowrap">
+                        <td className="py-2.5 px-3 font-mono font-bold text-zinc-900 dark:text-slate-100 whitespace-nowrap">
                           {pt.idPencairan}
                         </td>
-                        <td className="py-2.5 px-3 font-semibold text-zinc-900">
+                        <td className="py-2.5 px-3 font-semibold text-zinc-900 dark:text-slate-100">
                           <div>{pt.namaMitra}</div>
                           {(pt.nominalPotongBonOtomatis || 0) > 0 ? (
-                            <div className="text-[10px] text-cyan-800 font-medium">
+                            <div className="text-[10px] text-cyan-800 dark:text-cyan-300 font-medium">
                               Kliring potong bon {formatRupiahSingkat(pt.nominalPotongBonOtomatis || 0)}
                             </div>
                           ) : pt.keterangan ? (
-                            <div className="text-[10px] text-zinc-500 font-normal truncate max-w-[200px]">
+                            <div className="text-[10px] text-zinc-500 dark:text-slate-400 font-normal truncate max-w-[200px]">
                               {pt.keterangan}
                             </div>
                           ) : null}
                         </td>
-                        <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-amber-800 whitespace-nowrap">
+                        <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-amber-800 dark:text-amber-300 whitespace-nowrap">
                           {formatRupiah(pt.nominalPencairan)}
                         </td>
-                        <td className="py-2.5 px-3 text-right font-mono tabular-nums text-zinc-600 whitespace-nowrap">
+                        <td className="py-2.5 px-3 text-right font-mono tabular-nums text-zinc-600 dark:text-slate-300 whitespace-nowrap">
                           {formatRupiah(pt.saldoTitipanSisa)}
                         </td>
                         <td className="py-2.5 px-3 whitespace-nowrap">
-                          <span className="text-[11px] font-medium text-zinc-700">
+                          <span className="text-[11px] font-medium text-zinc-700 dark:text-slate-200">
                             {isPotongBon
                               ? 'Kliring Potong Bon'
                               : `${pt.rekeningSumber} · ${pt.metodePembayaran}`}
@@ -1198,7 +1198,7 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
                             <button
                               type="button"
                               onClick={() => setEditTxId(pt.idPencairan)}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-zinc-100 hover:bg-zinc-900 text-zinc-700 hover:text-white border border-zinc-200 text-[10px] font-semibold transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-900 text-zinc-700 dark:text-slate-200 hover:text-white border border-zinc-200 dark:border-slate-700/80 text-[10px] font-semibold transition-colors cursor-pointer"
                               title="Edit nominal pencairan atau rekening"
                             >
                               <Pencil className="w-3 h-3" />
@@ -1280,7 +1280,7 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
                                     )}`,
                                   })
                                 }
-                                className="p-1.5 text-zinc-600 hover:text-amber-800 hover:bg-amber-50 rounded transition-colors cursor-pointer"
+                                className="p-1.5 text-zinc-600 dark:text-slate-300 hover:text-amber-800 dark:hover:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/60 rounded transition-colors cursor-pointer"
                                 title="Cetak Kuitansi Pembayaran"
                               >
                                 <Printer className="w-3.5 h-3.5" />

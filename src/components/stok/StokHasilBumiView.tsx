@@ -949,10 +949,10 @@ export const StokHasilBumiView: React.FC<Props> = ({
       {/* Page Header */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-zinc-900 tracking-tight">
+          <h1 className="text-xl font-bold text-zinc-900 dark:text-slate-100 tracking-tight">
             Stok Gudang &amp; Ringkasan Bulanan Hasil Bumi
           </h1>
-          <p className="text-xs text-zinc-500 mt-0.5">
+          <p className="text-xs text-zinc-500 dark:text-slate-400 mt-0.5">
             Rekapitulasi volume komoditas masuk, volume terjual per bulan, dan sisa fisik Ready di gudang secara real-time
           </p>
         </div>
@@ -971,10 +971,10 @@ export const StokHasilBumiView: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => handleOpenDeleteHbModal()}
-              className="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300 font-semibold text-xs rounded-lg transition-colors flex items-center space-x-1.5 cursor-pointer"
+              className="px-3.5 py-2 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-700/80 font-semibold text-xs rounded-lg transition-colors flex items-center space-x-1.5 cursor-pointer"
               title="Hapus komoditas hasil bumi yang sudah tidak berjalan"
             >
-              <Trash2 className="w-4 h-4 text-rose-600" />
+              <Trash2 className="w-4 h-4 text-rose-600 dark:text-rose-400" />
               <span>Hapus Hasil Bumi</span>
             </button>
           )}
@@ -985,9 +985,9 @@ export const StokHasilBumiView: React.FC<Props> = ({
               setSelectedModalKode(selectedCardHb?.kode || undefined);
               setShowSaldoAwalModal(true);
             }}
-            className="px-3.5 py-2 bg-white hover:bg-amber-50 text-amber-900 border border-amber-300 font-semibold text-xs rounded-lg transition-colors flex items-center space-x-1.5 cursor-pointer"
+            className="px-3.5 py-2 bg-white dark:bg-slate-900 hover:bg-amber-50 dark:hover:bg-amber-950/60 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700/80 font-semibold text-xs rounded-lg transition-colors flex items-center space-x-1.5 cursor-pointer"
           >
-            <Pencil className="w-3.5 h-3.5 text-amber-700" />
+            <Pencil className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300" />
             <span>Input / Edit Stok Awal Gudang</span>
           </button>
 
@@ -1021,15 +1021,15 @@ export const StokHasilBumiView: React.FC<Props> = ({
       </div>
 
       {successBanner && (
-        <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center justify-between">
+        <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-300 text-xs flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span className="font-semibold">{successBanner}</span>
           </div>
           <button
             type="button"
             onClick={() => setSuccessBanner('')}
-            className="text-emerald-700 font-semibold hover:underline cursor-pointer"
+            className="text-emerald-700 dark:text-emerald-300 font-semibold hover:underline cursor-pointer"
           >
             Tutup
           </button>
@@ -1037,15 +1037,15 @@ export const StokHasilBumiView: React.FC<Props> = ({
       )}
 
       {actionError && (
-        <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between">
+        <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-300 text-xs flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
             <span>{actionError}</span>
           </div>
           <button
             type="button"
             onClick={() => setActionError('')}
-            className="text-rose-700 font-semibold hover:underline cursor-pointer"
+            className="text-rose-700 dark:text-rose-300 font-semibold hover:underline cursor-pointer"
           >
             Tutup
           </button>
@@ -1053,15 +1053,15 @@ export const StokHasilBumiView: React.FC<Props> = ({
       )}
 
       {/* Segmented Switcher: Stok & Buku Mutasi vs Analisa Profit & Modal Komoditas */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white rounded-xl border border-zinc-200 p-2">
-        <div className="inline-flex items-center p-1 bg-zinc-100 rounded-lg gap-1">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 p-2">
+        <div className="inline-flex items-center p-1 bg-zinc-100 dark:bg-slate-800 rounded-lg gap-1">
           <button
             type="button"
             onClick={() => setActivePageView('STOK_MUTASI')}
             className={`px-4 py-2 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               activePageView === 'STOK_MUTASI'
-                ? 'bg-white text-zinc-900 shadow-2xs'
-                : 'text-zinc-600 hover:text-zinc-900'
+                ? 'bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 shadow-2xs'
+                : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
             }`}
           >
             <Warehouse className="w-3.5 h-3.5" />
@@ -1073,14 +1073,14 @@ export const StokHasilBumiView: React.FC<Props> = ({
             className={`px-4 py-2 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               activePageView === 'ANALISA_PROFIT'
                 ? 'bg-zinc-900 text-white shadow-2xs'
-                : 'text-zinc-700 hover:text-zinc-900'
+                : 'text-zinc-700 dark:text-slate-200 hover:text-zinc-900 dark:hover:text-slate-100'
             }`}
           >
             <TrendingUp className="w-3.5 h-3.5" />
             <span>Analisa Modal vs Penjualan (Profit / Junam)</span>
           </button>
         </div>
-        <div className="text-[11px] text-zinc-500 px-2">
+        <div className="text-[11px] text-zinc-500 dark:text-slate-400 px-2">
           Terhubung otomatis dengan Pembelian, Muat Keluar &amp; Uang Masuk Penjualan
         </div>
       </div>
@@ -1103,25 +1103,25 @@ export const StokHasilBumiView: React.FC<Props> = ({
       {/* ========================================================================= */}
       {/* PANEL UTAMA: RINGKASAN STOK HASIL BUMI PER BULAN (TERJUAL VS READY GUDANG) */}
       {/* ========================================================================= */}
-      <div className="bg-white rounded-xl border border-zinc-200 p-5 space-y-4">
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-3 border-b border-zinc-100">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 p-5 space-y-4">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-3 border-b border-zinc-100 dark:border-slate-800">
           <div>
-            <h2 className="text-sm font-bold text-zinc-900">
+            <h2 className="text-sm font-bold text-zinc-900 dark:text-slate-100">
               Ringkasan Stok Hasil Bumi Bulanan — {NAMA_BULAN[bulan - 1]} {tahun}
             </h2>
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-zinc-500 dark:text-slate-400">
               Laporan berapa Kg hasil bumi yang masuk dari petani, berapa Kg yang dijual keluar, dan berapa Kg yang Ready di gudang
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Filter Bulan & Tahun */}
-            <div className="flex items-center space-x-1.5 bg-zinc-50 border border-zinc-200 rounded-lg px-2.5 py-1.5 text-xs">
+            <div className="flex items-center space-x-1.5 bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 rounded-lg px-2.5 py-1.5 text-xs">
               <Calendar className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
               <select
                 value={bulan}
                 onChange={(e) => setBulan(Number(e.target.value))}
-                className="bg-transparent font-semibold text-zinc-800 focus:outline-none cursor-pointer"
+                className="bg-transparent font-semibold text-zinc-800 dark:text-slate-100 focus:outline-none cursor-pointer"
               >
                 {NAMA_BULAN.map((nama, idx) => (
                   <option key={nama} value={idx + 1}>
@@ -1132,7 +1132,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
               <select
                 value={tahun}
                 onChange={(e) => setTahun(Number(e.target.value))}
-                className="bg-transparent font-mono font-semibold text-zinc-800 focus:outline-none cursor-pointer"
+                className="bg-transparent font-mono font-semibold text-zinc-800 dark:text-slate-100 focus:outline-none cursor-pointer"
               >
                 {(ringkasan?.daftarTahunTersedia?.length ? ringkasan.daftarTahunTersedia : [tahun]).map(
                   (yr) => (
@@ -1148,7 +1148,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
             <select
               value={kodeKomoditasFilter}
               onChange={(e) => setKodeKomoditasFilter(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg border border-zinc-200 bg-zinc-50 text-xs font-semibold text-zinc-800 focus:outline-none cursor-pointer"
+              className="px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-slate-700/80 bg-zinc-50 dark:bg-slate-800/60 text-xs font-semibold text-zinc-800 dark:text-slate-100 focus:outline-none cursor-pointer"
             >
               <option value="ALL">Semua Komoditas ({activeStokList.length})</option>
               {activeStokList.map((hb) => (
@@ -1159,14 +1159,14 @@ export const StokHasilBumiView: React.FC<Props> = ({
             </select>
 
             {/* Toggle Mode Tabel */}
-            <div className="inline-flex rounded-lg border border-zinc-200 bg-zinc-100 p-0.5 text-xs">
+            <div className="inline-flex rounded-lg border border-zinc-200 dark:border-slate-700/80 bg-zinc-100 dark:bg-slate-800 p-0.5 text-xs">
               <button
                 type="button"
                 onClick={() => setModeTabelRingkasan('PER_KOMODITAS')}
                 className={`px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
                   modeTabelRingkasan === 'PER_KOMODITAS'
-                    ? 'bg-white text-zinc-900 shadow-2xs'
-                    : 'text-zinc-600 hover:text-zinc-900'
+                    ? 'bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 shadow-2xs'
+                    : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
                 }`}
               >
                 Per Komoditas
@@ -1176,8 +1176,8 @@ export const StokHasilBumiView: React.FC<Props> = ({
                 onClick={() => setModeTabelRingkasan('PER_BULAN')}
                 className={`px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
                   modeTabelRingkasan === 'PER_BULAN'
-                    ? 'bg-white text-zinc-900 shadow-2xs'
-                    : 'text-zinc-600 hover:text-zinc-900'
+                    ? 'bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 shadow-2xs'
+                    : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
                 }`}
               >
                 Rekap 12 Bulan ({tahun})
@@ -1187,7 +1187,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
             <button
               type="button"
               onClick={handleExportCsv}
-              className="px-2.5 py-1.5 rounded-lg border border-zinc-200 hover:bg-zinc-50 text-zinc-700 text-xs font-semibold flex items-center space-x-1 cursor-pointer"
+              className="px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-slate-700/80 hover:bg-zinc-50 dark:hover:bg-slate-800/80 text-zinc-700 dark:text-slate-200 text-xs font-semibold flex items-center space-x-1 cursor-pointer"
               title="Unduh tabel ringkasan dalam format Excel/CSV"
             >
               <Download className="w-3.5 h-3.5" />
@@ -1199,22 +1199,22 @@ export const StokHasilBumiView: React.FC<Props> = ({
         {/* 4 Kartu KPI Ringkasan (Rupiah Singkat - Anti Melebihi Card) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           {/* Card 1: Ready di Gudang Saat Ini */}
-          <div className="min-w-0 overflow-hidden p-4 rounded-xl bg-emerald-50/50 border border-emerald-200">
-            <div className="flex items-center justify-between gap-2 text-emerald-900 mb-1.5 min-w-0">
+          <div className="min-w-0 overflow-hidden p-4 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70">
+            <div className="flex items-center justify-between gap-2 text-emerald-900 dark:text-emerald-200 mb-1.5 min-w-0">
               <span className="text-[11px] font-semibold uppercase tracking-wider truncate">
                 Ready di Gudang (Saat Ini)
               </span>
-              <Warehouse className="w-4 h-4 text-emerald-700 shrink-0" />
+              <Warehouse className="w-4 h-4 text-emerald-700 dark:text-emerald-300 shrink-0" />
             </div>
             <div
-              className="text-xl font-bold font-mono tabular-nums text-emerald-900 truncate whitespace-nowrap"
+              className="text-xl font-bold font-mono tabular-nums text-emerald-900 dark:text-emerald-200 truncate whitespace-nowrap"
               title={`${(ringkasan?.totalReadyGudangKg ?? totalReadyGudangKg).toLocaleString('id-ID')} Kg`}
             >
               {loadingRingkasan
                 ? '...'
                 : formatKgSingkat(ringkasan?.totalReadyGudangKg ?? totalReadyGudangKg)}
             </div>
-            <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-emerald-800/80 min-w-0">
+            <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-emerald-800/80 dark:text-emerald-300 min-w-0">
               <span
                 className="font-mono tabular-nums truncate"
                 title={`Nilai Modal Stok Ready: ${formatRupiah(ringkasan?.totalNilaiModalReadyGudang || 0)}`}
@@ -1228,22 +1228,22 @@ export const StokHasilBumiView: React.FC<Props> = ({
           </div>
 
           {/* Card 2: Terjual Bulan Ini */}
-          <div className="min-w-0 overflow-hidden p-4 rounded-xl bg-zinc-50 border border-zinc-200">
-            <div className="flex items-center justify-between gap-2 text-zinc-600 mb-1.5 min-w-0">
+          <div className="min-w-0 overflow-hidden p-4 rounded-xl bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80">
+            <div className="flex items-center justify-between gap-2 text-zinc-600 dark:text-slate-300 mb-1.5 min-w-0">
               <span className="text-[11px] font-semibold uppercase tracking-wider truncate">
                 Terjual ({NAMA_BULAN[bulan - 1]})
               </span>
-              <ArrowUpRight className="w-4 h-4 text-sky-700 shrink-0" />
+              <ArrowUpRight className="w-4 h-4 text-sky-700 dark:text-sky-300 shrink-0" />
             </div>
             <div
-              className="text-xl font-bold font-mono tabular-nums text-zinc-900 truncate whitespace-nowrap"
+              className="text-xl font-bold font-mono tabular-nums text-zinc-900 dark:text-slate-100 truncate whitespace-nowrap"
               title={`${(ringkasan?.terjualBulanIniKg || 0).toLocaleString('id-ID')} Kg`}
             >
               {loadingRingkasan ? '...' : formatKgSingkat(ringkasan?.terjualBulanIniKg || 0)}
             </div>
-            <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-zinc-500 min-w-0">
+            <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-zinc-500 dark:text-slate-400 min-w-0">
               <span
-                className="font-mono tabular-nums truncate font-semibold text-zinc-700"
+                className="font-mono tabular-nums truncate font-semibold text-zinc-700 dark:text-slate-200"
                 title={`Omzet Penjualan Bulan Ini: ${formatRupiah(ringkasan?.terjualBulanIniOmzet || 0)}`}
               >
                 Omzet: {formatRupiahSingkat(ringkasan?.terjualBulanIniOmzet || 0)}
@@ -1253,22 +1253,22 @@ export const StokHasilBumiView: React.FC<Props> = ({
           </div>
 
           {/* Card 3: Masuk Pembelian Bulan Ini */}
-          <div className="min-w-0 overflow-hidden p-4 rounded-xl bg-zinc-50 border border-zinc-200">
-            <div className="flex items-center justify-between gap-2 text-zinc-600 mb-1.5 min-w-0">
+          <div className="min-w-0 overflow-hidden p-4 rounded-xl bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80">
+            <div className="flex items-center justify-between gap-2 text-zinc-600 dark:text-slate-300 mb-1.5 min-w-0">
               <span className="text-[11px] font-semibold uppercase tracking-wider truncate">
                 Masuk Gudang ({NAMA_BULAN[bulan - 1]})
               </span>
-              <ArrowDownLeft className="w-4 h-4 text-amber-700 shrink-0" />
+              <ArrowDownLeft className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" />
             </div>
             <div
-              className="text-xl font-bold font-mono tabular-nums text-zinc-900 truncate whitespace-nowrap"
+              className="text-xl font-bold font-mono tabular-nums text-zinc-900 dark:text-slate-100 truncate whitespace-nowrap"
               title={`${(ringkasan?.masukBulanIniKg || 0).toLocaleString('id-ID')} Kg`}
             >
               {loadingRingkasan ? '...' : formatKgSingkat(ringkasan?.masukBulanIniKg || 0)}
             </div>
-            <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-zinc-500 min-w-0">
+            <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-zinc-500 dark:text-slate-400 min-w-0">
               <span
-                className="font-mono tabular-nums truncate font-semibold text-zinc-700"
+                className="font-mono tabular-nums truncate font-semibold text-zinc-700 dark:text-slate-200"
                 title={`Modal Pembelian Bulan Ini: ${formatRupiah(ringkasan?.masukBulanIniNominal || 0)}`}
               >
                 Modal: {formatRupiahSingkat(ringkasan?.masukBulanIniNominal || 0)}
@@ -1278,22 +1278,22 @@ export const StokHasilBumiView: React.FC<Props> = ({
           </div>
 
           {/* Card 4: Laba Bulan Ini & Posisi Akhir Bulan */}
-          <div className="min-w-0 overflow-hidden p-4 rounded-xl bg-zinc-50 border border-zinc-200">
-            <div className="flex items-center justify-between gap-2 text-zinc-600 mb-1.5 min-w-0">
+          <div className="min-w-0 overflow-hidden p-4 rounded-xl bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80">
+            <div className="flex items-center justify-between gap-2 text-zinc-600 dark:text-slate-300 mb-1.5 min-w-0">
               <span className="text-[11px] font-semibold uppercase tracking-wider truncate">
                 Laba Jual ({NAMA_BULAN[bulan - 1]})
               </span>
-              <Wheat className="w-4 h-4 text-emerald-700 shrink-0" />
+              <Wheat className="w-4 h-4 text-emerald-700 dark:text-emerald-300 shrink-0" />
             </div>
             <div
               className={`text-xl font-bold font-mono tabular-nums truncate whitespace-nowrap ${
-                (ringkasan?.terjualBulanIniLaba || 0) >= 0 ? 'text-emerald-700' : 'text-rose-700'
+                (ringkasan?.terjualBulanIniLaba || 0) >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'
               }`}
               title={formatRupiah(ringkasan?.terjualBulanIniLaba || 0)}
             >
               {loadingRingkasan ? '...' : formatRupiahSingkat(ringkasan?.terjualBulanIniLaba || 0)}
             </div>
-            <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-zinc-500 min-w-0">
+            <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-zinc-500 dark:text-slate-400 min-w-0">
               <span className="font-mono tabular-nums truncate">
                 Akhir {NAMA_BULAN[bulan - 1].slice(0, 3)}:{' '}
                 {(ringkasan?.stokAkhirBulanKg || 0).toLocaleString('id-ID')} Kg
@@ -1307,9 +1307,9 @@ export const StokHasilBumiView: React.FC<Props> = ({
 
         {/* Tabel Ringkasan Bulanan */}
         {modeTabelRingkasan === 'PER_KOMODITAS' ? (
-          <div className="overflow-x-auto border border-zinc-200 rounded-lg">
+          <div className="overflow-x-auto border border-zinc-200 dark:border-slate-700/80 rounded-lg">
             <table className="w-full text-xs text-left border-collapse">
-              <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-600 font-semibold uppercase tracking-wider text-[10px]">
+              <thead className="bg-zinc-50 dark:bg-slate-800/60 border-b border-zinc-200 dark:border-slate-700/80 text-zinc-600 dark:text-slate-300 font-semibold uppercase tracking-wider text-[10px]">
                 <tr>
                   <th className="py-3 px-3.5">Komoditas</th>
                   <th className="py-3 px-3 text-right">Awal Bulan</th>
@@ -1318,34 +1318,34 @@ export const StokHasilBumiView: React.FC<Props> = ({
                   <th className="py-3 px-3 text-right">Omzet Jual</th>
                   <th className="py-3 px-3 text-right">Laba Kotor</th>
                   <th className="py-3 px-3 text-right">Akhir Bulan</th>
-                  <th className="py-3 px-3.5 text-right bg-emerald-50/60 text-emerald-900">
+                  <th className="py-3 px-3.5 text-right bg-emerald-50/60 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200">
                     Ready di Gudang
                   </th>
                   <th className="py-3 px-3 text-center">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-200">
+              <tbody className="divide-y divide-zinc-200 dark:divide-slate-700/80">
                 {scopedKomoditasRows.map((it) => (
-                  <tr key={it.kode} className="hover:bg-zinc-50/80">
+                  <tr key={it.kode} className="hover:bg-zinc-50/80 dark:hover:bg-slate-800/80">
                     <td className="py-2.5 px-3.5">
-                      <div className="font-bold text-zinc-900">{it.nama}</div>
-                      <div className="text-[10px] font-mono text-zinc-500">
+                      <div className="font-bold text-zinc-900 dark:text-slate-100">{it.nama}</div>
+                      <div className="text-[10px] font-mono text-zinc-500 dark:text-slate-400">
                         {it.kode} · Modal Gudang:{' '}
                         <span title={formatRupiah(it.rataRataModalGudangPerKg)}>
                           {formatRupiahSingkat(it.rataRataModalGudangPerKg)}/{it.satuan}
                         </span>
                       </div>
                     </td>
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-zinc-600">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-zinc-600 dark:text-slate-300">
                       {it.stokAwalBulanKg.toLocaleString('id-ID')} {it.satuan}
                     </td>
                     <td className="py-2.5 px-3 text-right font-mono tabular-nums">
-                      <div className="font-semibold text-amber-800">
+                      <div className="font-semibold text-amber-800 dark:text-amber-300">
                         +{it.masukBulanIniKg.toLocaleString('id-ID')} {it.satuan}
                       </div>
                       {it.masukBulanIniNominal > 0 && (
                         <div
-                          className="text-[10px] text-zinc-500"
+                          className="text-[10px] text-zinc-500 dark:text-slate-400"
                           title={formatRupiah(it.masukBulanIniNominal)}
                         >
                           {formatRupiahSingkat(it.masukBulanIniNominal)}
@@ -1353,19 +1353,19 @@ export const StokHasilBumiView: React.FC<Props> = ({
                       )}
                     </td>
                     <td className="py-2.5 px-3 text-right font-mono tabular-nums">
-                      <div className="font-bold text-sky-800">
+                      <div className="font-bold text-sky-800 dark:text-sky-300">
                         {it.terjualBulanIniKg > 0
                           ? `-${it.terjualBulanIniKg.toLocaleString('id-ID')} ${it.satuan}`
                           : `0 ${it.satuan}`}
                       </div>
                       {it.notaJualBulanIniCount > 0 && (
-                        <div className="text-[10px] text-zinc-500">
+                        <div className="text-[10px] text-zinc-500 dark:text-slate-400">
                           {it.notaJualBulanIniCount} pengiriman
                         </div>
                       )}
                     </td>
                     <td
-                      className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-zinc-800"
+                      className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-zinc-800 dark:text-slate-100"
                       title={formatRupiah(it.terjualBulanIniOmzet)}
                     >
                       {formatRupiahSingkat(it.terjualBulanIniOmzet)}
@@ -1373,24 +1373,24 @@ export const StokHasilBumiView: React.FC<Props> = ({
                     <td
                       className={`py-2.5 px-3 text-right font-mono tabular-nums font-semibold ${
                         it.labaBulanIni > 0
-                          ? 'text-emerald-700'
+                          ? 'text-emerald-700 dark:text-emerald-300'
                           : it.labaBulanIni < 0
-                          ? 'text-rose-700'
+                          ? 'text-rose-700 dark:text-rose-300'
                           : 'text-zinc-400'
                       }`}
                       title={formatRupiah(it.labaBulanIni)}
                     >
                       {it.terjualBulanIniKg > 0 ? formatRupiahSingkat(it.labaBulanIni) : '-'}
                     </td>
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-zinc-800">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-zinc-800 dark:text-slate-100">
                       {it.stokAkhirBulanKg.toLocaleString('id-ID')} {it.satuan}
                     </td>
-                    <td className="py-2.5 px-3.5 text-right font-mono tabular-nums bg-emerald-50/40">
-                      <div className="font-bold text-emerald-900">
+                    <td className="py-2.5 px-3.5 text-right font-mono tabular-nums bg-emerald-50/40 dark:bg-emerald-950/40">
+                      <div className="font-bold text-emerald-900 dark:text-emerald-200">
                         {it.readyGudangSaatIniKg.toLocaleString('id-ID')} {it.satuan}
                       </div>
                       <div
-                        className="text-[10px] text-emerald-700"
+                        className="text-[10px] text-emerald-700 dark:text-emerald-300"
                         title={`Nilai Modal Ready: ${formatRupiah(it.nilaiModalReadyGudang)}`}
                       >
                         {formatRupiahSingkat(it.nilaiModalReadyGudang)}
@@ -1404,7 +1404,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                             setSelectedModalKode(it.kode);
                             setShowSaldoAwalModal(true);
                           }}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold bg-amber-50 hover:bg-amber-600 text-amber-900 hover:text-white border border-amber-200 transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-600 text-amber-900 dark:text-amber-200 hover:text-white border border-amber-200 dark:border-amber-800/70 transition-colors cursor-pointer"
                           title={`Edit Stok Awal Gudang & Modal Awal untuk ${it.nama}`}
                         >
                           <Pencil className="w-3 h-3" />
@@ -1413,7 +1413,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                         <button
                           type="button"
                           onClick={() => handleSelectCardKomoditas(it.kode)}
-                          className="px-2 py-1 rounded-md text-[11px] font-semibold bg-zinc-100 hover:bg-zinc-900 text-zinc-800 hover:text-white transition-colors cursor-pointer"
+                          className="px-2 py-1 rounded-md text-[11px] font-semibold bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-900 text-zinc-800 dark:text-slate-100 hover:text-white transition-colors cursor-pointer"
                           title="Lihat Buku Mutasi Gudang komoditas ini"
                         >
                           Mutasi
@@ -1431,7 +1431,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                         <button
                           type="button"
                           onClick={() => handleOpenDeleteHbModal(it.kode)}
-                          className="p-1.5 rounded-md text-zinc-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-md text-zinc-400 hover:text-rose-600 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/60 transition-colors cursor-pointer"
                           title="Hapus Hasil Bumi ini jika sudah tidak berjalan"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -1442,16 +1442,16 @@ export const StokHasilBumiView: React.FC<Props> = ({
                 ))}
               </tbody>
               {ringkasan && (
-                <tfoot className="bg-zinc-50 border-t-2 border-zinc-200 font-bold text-zinc-900">
+                <tfoot className="bg-zinc-50 dark:bg-slate-800/60 border-t-2 border-zinc-200 dark:border-slate-700/80 font-bold text-zinc-900 dark:text-slate-100">
                   <tr>
                     <td className="py-3 px-3.5">TOTAL RINGKASAN</td>
                     <td className="py-3 px-3 text-right font-mono tabular-nums">
                       {ringkasan.stokAwalBulanKg.toLocaleString('id-ID')} Kg
                     </td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums text-amber-800">
+                    <td className="py-3 px-3 text-right font-mono tabular-nums text-amber-800 dark:text-amber-300">
                       +{ringkasan.masukBulanIniKg.toLocaleString('id-ID')} Kg
                     </td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums text-sky-800">
+                    <td className="py-3 px-3 text-right font-mono tabular-nums text-sky-800 dark:text-sky-300">
                       {ringkasan.terjualBulanIniKg > 0
                         ? `-${ringkasan.terjualBulanIniKg.toLocaleString('id-ID')} Kg`
                         : '0 Kg'}
@@ -1464,7 +1464,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                     </td>
                     <td
                       className={`py-3 px-3 text-right font-mono tabular-nums ${
-                        ringkasan.terjualBulanIniLaba >= 0 ? 'text-emerald-700' : 'text-rose-700'
+                        ringkasan.terjualBulanIniLaba >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'
                       }`}
                       title={formatRupiah(ringkasan.terjualBulanIniLaba)}
                     >
@@ -1473,7 +1473,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                     <td className="py-3 px-3 text-right font-mono tabular-nums">
                       {ringkasan.stokAkhirBulanKg.toLocaleString('id-ID')} Kg
                     </td>
-                    <td className="py-3 px-3.5 text-right font-mono tabular-nums bg-emerald-100/60 text-emerald-900">
+                    <td className="py-3 px-3.5 text-right font-mono tabular-nums bg-emerald-100/60 dark:bg-emerald-900/40 text-emerald-900 dark:text-emerald-200">
                       {ringkasan.totalReadyGudangKg.toLocaleString('id-ID')} Kg
                     </td>
                     <td />
@@ -1484,9 +1484,9 @@ export const StokHasilBumiView: React.FC<Props> = ({
           </div>
         ) : (
           /* Mode Tabel 2: Rekap 12 Bulan Setahun (Januari - Desember) */
-          <div className="overflow-x-auto border border-zinc-200 rounded-lg">
+          <div className="overflow-x-auto border border-zinc-200 dark:border-slate-700/80 rounded-lg">
             <table className="w-full text-xs text-left border-collapse">
-              <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-600 font-semibold uppercase tracking-wider text-[10px]">
+              <thead className="bg-zinc-50 dark:bg-slate-800/60 border-b border-zinc-200 dark:border-slate-700/80 text-zinc-600 dark:text-slate-300 font-semibold uppercase tracking-wider text-[10px]">
                 <tr>
                   <th className="py-3 px-3.5">Bulan ({tahun})</th>
                   <th className="py-3 px-3 text-right">Stok Awal Bulan</th>
@@ -1495,12 +1495,12 @@ export const StokHasilBumiView: React.FC<Props> = ({
                   <th className="py-3 px-3 text-right">Terjual Keluar</th>
                   <th className="py-3 px-3 text-right">Omzet Penjualan</th>
                   <th className="py-3 px-3 text-right">Laba Kotor</th>
-                  <th className="py-3 px-3.5 text-right bg-emerald-50/60 text-emerald-900">
+                  <th className="py-3 px-3.5 text-right bg-emerald-50/60 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200">
                     Sisa / Ready Akhir Bulan
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-200">
+              <tbody className="divide-y divide-zinc-200 dark:divide-slate-700/80">
                 {(ringkasan?.rekapPerBulanTahunIni || []).map((m) => {
                   const isSelected = m.bulan === bulan;
                   return (
@@ -1508,34 +1508,34 @@ export const StokHasilBumiView: React.FC<Props> = ({
                       key={m.bulan}
                       onClick={() => setBulan(m.bulan)}
                       className={`cursor-pointer transition-colors ${
-                        isSelected ? 'bg-emerald-50/60 font-medium' : 'hover:bg-zinc-50/80'
+                        isSelected ? 'bg-emerald-50/60 dark:bg-emerald-950/40 font-medium' : 'hover:bg-zinc-50/80 dark:hover:bg-slate-800/80'
                       }`}
                     >
-                      <td className="py-2.5 px-3.5 font-semibold text-zinc-900 flex items-center space-x-2">
+                      <td className="py-2.5 px-3.5 font-semibold text-zinc-900 dark:text-slate-100 flex items-center space-x-2">
                         <span>{m.namaBulan}</span>
                         {m.isCurrentMonth && (
-                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300">
                             BULAN INI
                           </span>
                         )}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-zinc-600">
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-zinc-600 dark:text-slate-300">
                         {m.stokAwalKg.toLocaleString('id-ID')} Kg
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-amber-800 font-medium">
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-amber-800 dark:text-amber-300 font-medium">
                         {m.masukKg > 0 ? `+${m.masukKg.toLocaleString('id-ID')} Kg` : '0 Kg'}
                       </td>
                       <td
-                        className="py-2.5 px-3 text-right font-mono tabular-nums text-zinc-700"
+                        className="py-2.5 px-3 text-right font-mono tabular-nums text-zinc-700 dark:text-slate-200"
                         title={formatRupiah(m.masukNominal)}
                       >
                         {formatRupiahSingkat(m.masukNominal)}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-sky-800 font-semibold">
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-sky-800 dark:text-sky-300 font-semibold">
                         {m.terjualKg > 0 ? `-${m.terjualKg.toLocaleString('id-ID')} Kg` : '0 Kg'}
                       </td>
                       <td
-                        className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-zinc-800"
+                        className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-zinc-800 dark:text-slate-100"
                         title={formatRupiah(m.terjualOmzet)}
                       >
                         {formatRupiahSingkat(m.terjualOmzet)}
@@ -1543,16 +1543,16 @@ export const StokHasilBumiView: React.FC<Props> = ({
                       <td
                         className={`py-2.5 px-3 text-right font-mono tabular-nums font-semibold ${
                           m.terjualLaba > 0
-                            ? 'text-emerald-700'
+                            ? 'text-emerald-700 dark:text-emerald-300'
                             : m.terjualLaba < 0
-                            ? 'text-rose-700'
+                            ? 'text-rose-700 dark:text-rose-300'
                             : 'text-zinc-400'
                         }`}
                         title={formatRupiah(m.terjualLaba)}
                       >
                         {m.terjualKg > 0 ? formatRupiahSingkat(m.terjualLaba) : '-'}
                       </td>
-                      <td className="py-2.5 px-3.5 text-right font-mono tabular-nums font-bold text-emerald-900 bg-emerald-50/30">
+                      <td className="py-2.5 px-3.5 text-right font-mono tabular-nums font-bold text-emerald-900 dark:text-emerald-200 bg-emerald-50/30 dark:bg-emerald-950/40">
                         {m.stokAkhirKg.toLocaleString('id-ID')} Kg
                       </td>
                     </tr>
@@ -1569,11 +1569,11 @@ export const StokHasilBumiView: React.FC<Props> = ({
       {/* ========================================================================= */}
       <div className="space-y-2.5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div className="text-xs font-bold text-zinc-800">
+          <div className="text-xs font-bold text-zinc-800 dark:text-slate-100">
             Pilih Salah Satu Card Hasil Bumi untuk Menampilkan Rincian Buku Mutasi Gudang di Bawah:
           </div>
           {selectedCardHb && (
-            <div className="text-xs text-emerald-800 font-semibold">
+            <div className="text-xs text-emerald-800 dark:text-emerald-300 font-semibold">
               Aktif Ditampilkan: <strong>{selectedCardHb.nama}</strong> ({selectedCardHb.kode})
             </div>
           )}
@@ -1634,26 +1634,26 @@ export const StokHasilBumiView: React.FC<Props> = ({
               <div
                 key={hb.kode}
                 onClick={() => handleSelectCardKomoditas(hb.kode)}
-                className={`bg-white rounded-xl border p-4 space-y-2.5 flex flex-col justify-between min-w-0 overflow-hidden cursor-pointer transition-all ${
+                className={`bg-white dark:bg-slate-900 rounded-xl border p-4 space-y-2.5 flex flex-col justify-between min-w-0 overflow-hidden cursor-pointer transition-all ${
                   isSelectedCard
                     ? 'border-emerald-700 ring-2 ring-emerald-700/80 shadow-sm'
                     : isStokMinus
-                    ? 'border-rose-300 bg-rose-50/20 hover:border-rose-500'
+                    ? 'border-rose-300 dark:border-rose-700/80 bg-rose-50/20 hover:border-rose-500'
                     : isKopiTitip
-                    ? 'border-amber-300 bg-amber-50/20 hover:border-amber-500'
-                    : 'border-zinc-200 hover:border-emerald-500'
+                    ? 'border-amber-300 dark:border-amber-700/80 bg-amber-50/20 hover:border-amber-500'
+                    : 'border-zinc-200 dark:border-slate-700/80 hover:border-emerald-500'
                 }`}
               >
                 <div className="space-y-2.5 min-w-0">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[10px] font-bold text-zinc-600 truncate">
+                    <span className="font-mono text-[10px] font-bold text-zinc-600 dark:text-slate-300 truncate">
                       #{idx + 1} · {hb.kode}
                     </span>
                     <div className="flex items-center gap-1.5 shrink-0">
                       {isKopiTitip ? (
-                        <span className="text-[10px] font-bold text-amber-800">TITIP PANEN</span>
+                        <span className="text-[10px] font-bold text-amber-800 dark:text-amber-300">TITIP PANEN</span>
                       ) : (
-                        <Wheat className="w-4 h-4 text-amber-600" />
+                        <Wheat className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                       )}
                       <button
                         type="button"
@@ -1661,7 +1661,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                           e.stopPropagation();
                           handleOpenDeleteHbModal(hb.kode);
                         }}
-                        className="p-1 rounded text-zinc-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                        className="p-1 rounded text-zinc-400 hover:text-rose-600 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/60 transition-colors cursor-pointer"
                         title={`Hapus Hasil Bumi ${hb.nama} jika sudah tidak berjalan`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -1669,39 +1669,39 @@ export const StokHasilBumiView: React.FC<Props> = ({
                     </div>
                   </div>
 
-                  <div className="font-bold text-zinc-900 text-sm truncate">{hb.nama}</div>
+                  <div className="font-bold text-zinc-900 dark:text-slate-100 text-sm truncate">{hb.nama}</div>
 
                   {/* Ready di Gudang (Dual Tonase Sama Besar untuk Kopi Titip: Fisik Gudang vs Titip Lama Non-Fisik) */}
                   {showDualTitipTonnage ? (
                     <div className="grid grid-cols-2 gap-2 min-w-0">
                       <div
-                        className="p-2 rounded-lg bg-emerald-50/80 border border-emerald-200 min-w-0"
+                        className="p-2 rounded-lg bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 min-w-0"
                         title="Stok kopi titip yang barang fisiknya ADA di gudang kita saat ini"
                       >
-                        <span className="text-[9px] text-emerald-800 uppercase font-extrabold tracking-tight block truncate">
+                        <span className="text-[9px] text-emerald-800 dark:text-emerald-300 uppercase font-extrabold tracking-tight block truncate">
                           Fisik di Gudang
                         </span>
-                        <div className="text-xl font-bold font-mono tabular-nums text-emerald-900 tracking-tight truncate whitespace-nowrap leading-tight mt-0.5">
+                        <div className="text-xl font-bold font-mono tabular-nums text-emerald-900 dark:text-emerald-200 tracking-tight truncate whitespace-nowrap leading-tight mt-0.5">
                           {(hb.stok || 0).toLocaleString('id-ID')}{' '}
-                          <span className="text-[10px] font-semibold text-emerald-700">{hb.satuan}</span>
+                          <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">{hb.satuan}</span>
                         </div>
-                        <span className="text-[9px] text-emerald-700/90 font-medium block truncate mt-0.5">
+                        <span className="text-[9px] text-emerald-700/90 dark:text-emerald-300 font-medium block truncate mt-0.5">
                           Ada di gudang
                         </span>
                       </div>
 
                       <div
-                        className="p-2 rounded-lg bg-amber-50/90 border border-amber-300 min-w-0"
+                        className="p-2 rounded-lg bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/80 min-w-0"
                         title="Catatan kopi titip lama yang barang fisiknya SUDAH TIDAK ADA di gudang (tidak masuk hitungan stok fisik gudang)"
                       >
-                        <span className="text-[9px] text-amber-900 uppercase font-extrabold tracking-tight block truncate">
+                        <span className="text-[9px] text-amber-900 dark:text-amber-200 uppercase font-extrabold tracking-tight block truncate">
                           Titip Non-Fisik
                         </span>
-                        <div className="text-xl font-bold font-mono tabular-nums text-amber-900 tracking-tight truncate whitespace-nowrap leading-tight mt-0.5">
+                        <div className="text-xl font-bold font-mono tabular-nums text-amber-900 dark:text-amber-200 tracking-tight truncate whitespace-nowrap leading-tight mt-0.5">
                           {totalKgNonFisikAktif.toLocaleString('id-ID')}{' '}
-                          <span className="text-[10px] font-semibold text-amber-700">{hb.satuan}</span>
+                          <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-300">{hb.satuan}</span>
                         </div>
-                        <span className="text-[9px] text-amber-800/90 font-medium block truncate mt-0.5">
+                        <span className="text-[9px] text-amber-800/90 dark:text-amber-300 font-medium block truncate mt-0.5">
                           Lama / tdk di gudang
                         </span>
                       </div>
@@ -1709,32 +1709,32 @@ export const StokHasilBumiView: React.FC<Props> = ({
                   ) : (
                     <div className="min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10px] text-zinc-500 uppercase font-semibold block">
+                        <span className="text-[10px] text-zinc-500 dark:text-slate-400 uppercase font-semibold block">
                           {isStokMinus ? 'Stok Buku (Minus):' : 'Ready di Gudang:'}
                         </span>
                         {isStokMinus && (
-                          <span className="text-[9px] font-extrabold uppercase text-rose-700 bg-rose-100 border border-rose-200 px-1.5 py-0.5 rounded">
+                          <span className="text-[9px] font-extrabold uppercase text-rose-700 dark:text-rose-300 bg-rose-100 dark:bg-rose-900/40 border border-rose-200 dark:border-rose-800/70 px-1.5 py-0.5 rounded">
                             Minus Buku
                           </span>
                         )}
                       </div>
                       <div
                         className={`text-2xl font-bold font-mono tabular-nums tracking-tight truncate whitespace-nowrap ${
-                          isStokMinus ? 'text-rose-700' : 'text-emerald-800'
+                          isStokMinus ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-800 dark:text-emerald-300'
                         }`}
                       >
                         {hb.stok.toLocaleString('id-ID')}{' '}
-                        <span className="text-xs font-medium text-zinc-500">{hb.satuan}</span>
+                        <span className="text-xs font-medium text-zinc-500 dark:text-slate-400">{hb.satuan}</span>
                       </div>
                     </div>
                   )}
 
                   {/* Ringkasan Masuk vs Terjual & Modal Rata-rata */}
-                  <div className="p-2.5 bg-zinc-50 rounded-lg border border-zinc-200 space-y-1.5 text-xs min-w-0 overflow-hidden">
+                  <div className="p-2.5 bg-zinc-50 dark:bg-slate-800/60 rounded-lg border border-zinc-200 dark:border-slate-700/80 space-y-1.5 text-xs min-w-0 overflow-hidden">
                     <div className="flex items-center justify-between gap-2 text-[11px] min-w-0">
-                      <span className="text-zinc-600 font-medium shrink-0">Modal Rata-rata:</span>
+                      <span className="text-zinc-600 dark:text-slate-300 font-medium shrink-0">Modal Rata-rata:</span>
                       <span
-                        className="font-bold font-mono tabular-nums text-zinc-900 truncate whitespace-nowrap"
+                        className="font-bold font-mono tabular-nums text-zinc-900 dark:text-slate-100 truncate whitespace-nowrap"
                         title={
                           rataRataModalPerKg > 0
                             ? `${formatRupiah(rataRataModalPerKg)} / Kg`
@@ -1749,33 +1749,33 @@ export const StokHasilBumiView: React.FC<Props> = ({
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 text-[10px] text-zinc-500 pt-1 border-t border-zinc-200/80 min-w-0">
+                    <div className="flex items-center justify-between gap-2 text-[10px] text-zinc-500 dark:text-slate-400 pt-1 border-t border-zinc-200/80 dark:border-slate-700/80 min-w-0">
                       <span className="shrink-0">{showDualTitipTonnage ? 'Masuk Fisik Gudang:' : 'Total Masuk:'}</span>
-                      <span className="font-mono tabular-nums font-semibold text-zinc-800 truncate">
+                      <span className="font-mono tabular-nums font-semibold text-zinc-800 dark:text-slate-100 truncate">
                         {totalKgBeli.toLocaleString('id-ID')} Kg
                       </span>
                     </div>
 
                     {showDualTitipTonnage && (
-                      <div className="flex items-center justify-between gap-2 text-[10px] text-amber-800 min-w-0">
+                      <div className="flex items-center justify-between gap-2 text-[10px] text-amber-800 dark:text-amber-300 min-w-0">
                         <span className="shrink-0 font-medium">Total Catatan Titip:</span>
-                        <span className="font-mono tabular-nums font-bold text-amber-900 truncate">
+                        <span className="font-mono tabular-nums font-bold text-amber-900 dark:text-amber-200 truncate">
                           {totalKewajibanTitipKg.toLocaleString('id-ID')} Kg
                         </span>
                       </div>
                     )}
 
-                    <div className="flex items-center justify-between gap-2 text-[10px] text-zinc-500 min-w-0">
+                    <div className="flex items-center justify-between gap-2 text-[10px] text-zinc-500 dark:text-slate-400 min-w-0">
                       <span className="shrink-0">Total Terjual:</span>
-                      <span className="font-mono tabular-nums font-semibold text-sky-800 truncate">
+                      <span className="font-mono tabular-nums font-semibold text-sky-800 dark:text-sky-300 truncate">
                         {totalKgTerjual.toLocaleString('id-ID')} Kg
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 text-[10px] text-zinc-500 min-w-0">
+                    <div className="flex items-center justify-between gap-2 text-[10px] text-zinc-500 dark:text-slate-400 min-w-0">
                       <span className="shrink-0">Total Modal Beli:</span>
                       <span
-                        className="font-mono tabular-nums font-semibold text-zinc-800 truncate whitespace-nowrap"
+                        className="font-mono tabular-nums font-semibold text-zinc-800 dark:text-slate-100 truncate whitespace-nowrap"
                         title={formatRupiah(totalUangKeluar)}
                       >
                         {formatRupiahSingkat(totalUangKeluar)}
@@ -1783,18 +1783,18 @@ export const StokHasilBumiView: React.FC<Props> = ({
                     </div>
 
                     {cardLebihMuatKg > 0 && (
-                      <div className="flex items-center justify-between gap-2 text-[10px] text-amber-800 pt-1 border-t border-amber-200/80 min-w-0">
+                      <div className="flex items-center justify-between gap-2 text-[10px] text-amber-800 dark:text-amber-300 pt-1 border-t border-amber-200/80 dark:border-amber-800/70 min-w-0">
                         <span className="shrink-0 font-semibold">Lebih Muat / Minus Buku:</span>
-                        <span className="font-mono tabular-nums font-bold text-amber-900 truncate">
+                        <span className="font-mono tabular-nums font-bold text-amber-900 dark:text-amber-200 truncate">
                           +{cardLebihMuatKg.toLocaleString('id-ID')} Kg
                         </span>
                       </div>
                     )}
 
                     {cardSusutKg > 0 && (
-                      <div className="flex items-center justify-between gap-2 text-[10px] text-rose-700 pt-1 border-t border-rose-200/80 min-w-0">
+                      <div className="flex items-center justify-between gap-2 text-[10px] text-rose-700 dark:text-rose-300 pt-1 border-t border-rose-200/80 dark:border-rose-800/70 min-w-0">
                         <span className="shrink-0 font-semibold">Susut / Kurang Muat:</span>
-                        <span className="font-mono tabular-nums font-bold text-rose-800 truncate">
+                        <span className="font-mono tabular-nums font-bold text-rose-800 dark:text-rose-300 truncate">
                           -{cardSusutKg.toLocaleString('id-ID')} Kg
                         </span>
                       </div>
@@ -1802,7 +1802,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                   </div>
                 </div>
 
-                <div className="pt-2.5 border-t border-zinc-100 flex items-center justify-between gap-2 text-[11px]">
+                <div className="pt-2.5 border-t border-zinc-100 dark:border-slate-800 flex items-center justify-between gap-2 text-[11px]">
                   <button
                     type="button"
                     onClick={(e) => {
@@ -1810,10 +1810,10 @@ export const StokHasilBumiView: React.FC<Props> = ({
                       setSelectedModalKode(hb.kode);
                       setShowSaldoAwalModal(true);
                     }}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 font-semibold cursor-pointer truncate transition-colors"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 font-semibold cursor-pointer truncate transition-colors"
                     title={`Edit Stok Awal Gudang (${stokAwalKg.toLocaleString('id-ID')} Kg · ${formatTanggalIndo(hb.updateTerakhir)})`}
                   >
-                    <Pencil className="w-3 h-3 shrink-0 text-amber-700" />
+                    <Pencil className="w-3 h-3 shrink-0 text-amber-700 dark:text-amber-300" />
                     <span className="truncate">Edit Stok Awal ({stokAwalKg.toLocaleString('id-ID')} Kg)</span>
                   </button>
                   <button
@@ -1838,30 +1838,30 @@ export const StokHasilBumiView: React.FC<Props> = ({
       {/* REKAPAN SELISIH STOK & SUSUT ANTAR KOMODITAS (INDIKASI SALING MELENGKAPI) */}
       {/* ========================================================================= */}
       {rekapanSelisihAntarKomoditas.kkmRows.length > 0 && (
-        <div className="bg-white rounded-xl border border-amber-300/90 overflow-hidden shadow-2xs">
-          <div className="px-4 py-3 bg-amber-50/80 border-b border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-amber-300/90 dark:border-amber-700/80 overflow-hidden shadow-2xs">
+          <div className="px-4 py-3 bg-amber-50/80 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-800/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex items-start sm:items-center gap-2">
-              <Scale className="w-4 h-4 text-amber-700 shrink-0 mt-0.5 sm:mt-0" />
+              <Scale className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5 sm:mt-0" />
               <div>
-                <h2 className="text-sm font-bold text-zinc-900">
+                <h2 className="text-sm font-bold text-zinc-900 dark:text-slate-100">
                   Rekapan Selisih Stok &amp; Susut Antar Komoditas (Indikasi Saling Melengkapi)
                 </h2>
-                <p className="text-[11px] text-zinc-600">
+                <p className="text-[11px] text-zinc-600 dark:text-slate-300">
                   Membandingkan <strong>Lebih Muat / Minus Buku (+Kg)</strong> dengan <strong>Susut / Kurang Muat (-Kg)</strong> lintas grade Kulit Kayu Manis (STIK · KA · KB · KF) tanpa perlu memecah stok manual saat barang masih berjalan.
                 </p>
               </div>
             </div>
             <div className="text-right shrink-0">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-900 block">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-900 dark:text-amber-200 block">
                 Net Gabungan Kulit Kayu Manis
               </span>
               <span
                 className={`text-sm font-extrabold font-mono tabular-nums ${
                   rekapanSelisihAntarKomoditas.kkmNetSelisih > 0
-                    ? 'text-amber-800'
+                    ? 'text-amber-800 dark:text-amber-300'
                     : rekapanSelisihAntarKomoditas.kkmNetSelisih < 0
-                    ? 'text-rose-700'
-                    : 'text-emerald-700'
+                    ? 'text-rose-700 dark:text-rose-300'
+                    : 'text-emerald-700 dark:text-emerald-300'
                 }`}
               >
                 {rekapanSelisihAntarKomoditas.kkmNetSelisih > 0 ? '+' : ''}
@@ -1877,7 +1877,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-xs border-collapse">
               <thead>
-                <tr className="bg-zinc-50 border-b border-zinc-200 text-[10px] font-bold uppercase text-zinc-600">
+                <tr className="bg-zinc-50 dark:bg-slate-800/60 border-b border-zinc-200 dark:border-slate-700/80 text-[10px] font-bold uppercase text-zinc-600 dark:text-slate-300">
                   <th className="py-2.5 px-4 text-left">Komoditas / Grade</th>
                   <th className="py-2.5 px-3 text-right">Stok Ready Saat Ini</th>
                   <th className="py-2.5 px-3 text-right">Susut / Kurang (- Kg)</th>
@@ -1886,22 +1886,22 @@ export const StokHasilBumiView: React.FC<Props> = ({
                   <th className="py-2.5 px-4 text-left">Status / Indikasi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-200 font-mono tabular-nums">
+              <tbody className="divide-y divide-zinc-200 dark:divide-slate-700/80 font-mono tabular-nums">
                 {rekapanSelisihAntarKomoditas.kkmRows.map((row) => (
                   <tr
                     key={row.hb.kode}
                     onClick={() => handleSelectCardKomoditas(row.hb.kode)}
-                    className="hover:bg-amber-50/40 cursor-pointer transition-colors"
+                    className="hover:bg-amber-50/40 dark:hover:bg-amber-950/60 cursor-pointer transition-colors"
                   >
-                    <td className="py-2 px-4 font-sans font-semibold text-zinc-900">
-                      <span className="font-mono text-[10px] text-zinc-500 mr-1.5">
+                    <td className="py-2 px-4 font-sans font-semibold text-zinc-900 dark:text-slate-100">
+                      <span className="font-mono text-[10px] text-zinc-500 dark:text-slate-400 mr-1.5">
                         {row.hb.kode}
                       </span>
                       {row.hb.nama}
                     </td>
                     <td
                       className={`py-2 px-3 text-right font-bold ${
-                        row.stokReadyKg < 0 ? 'text-rose-700' : 'text-zinc-900'
+                        row.stokReadyKg < 0 ? 'text-rose-700 dark:text-rose-300' : 'text-zinc-900 dark:text-slate-100'
                       }`}
                     >
                       {row.stokReadyKg.toLocaleString('id-ID', {
@@ -1910,7 +1910,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                       })}{' '}
                       Kg
                     </td>
-                    <td className="py-2 px-3 text-right text-rose-700 font-semibold">
+                    <td className="py-2 px-3 text-right text-rose-700 dark:text-rose-300 font-semibold">
                       {row.totalSusutKurangKg > 0
                         ? `-${row.totalSusutKurangKg.toLocaleString('id-ID', {
                             minimumFractionDigits: 1,
@@ -1918,7 +1918,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                           })} Kg`
                         : '0,0 Kg'}
                     </td>
-                    <td className="py-2 px-3 text-right text-amber-800 font-semibold">
+                    <td className="py-2 px-3 text-right text-amber-800 dark:text-amber-300 font-semibold">
                       {row.totalLebihMuatKg > 0
                         ? `+${row.totalLebihMuatKg.toLocaleString('id-ID', {
                             minimumFractionDigits: 1,
@@ -1929,10 +1929,10 @@ export const StokHasilBumiView: React.FC<Props> = ({
                     <td
                       className={`py-2 px-3 text-right font-bold ${
                         row.netSelisihStokKg > 0
-                          ? 'text-amber-800'
+                          ? 'text-amber-800 dark:text-amber-300'
                           : row.netSelisihStokKg < 0
-                          ? 'text-rose-700'
-                          : 'text-zinc-500'
+                          ? 'text-rose-700 dark:text-rose-300'
+                          : 'text-zinc-500 dark:text-slate-400'
                       }`}
                     >
                       {row.netSelisihStokKg > 0 ? '+' : ''}
@@ -1944,15 +1944,15 @@ export const StokHasilBumiView: React.FC<Props> = ({
                     </td>
                     <td className="py-2 px-4 font-sans text-[11px]">
                       {row.totalLebihMuatKg > 0 ? (
-                        <span className="text-amber-900 font-semibold">
+                        <span className="text-amber-900 dark:text-amber-200 font-semibold">
                           Surplus Fisik / Buku Minus (Indikasi masuk dari grade lain)
                         </span>
                       ) : row.totalSusutKurangKg > 0 ? (
-                        <span className="text-rose-700 font-semibold">
+                        <span className="text-rose-700 dark:text-rose-300 font-semibold">
                           Susut / Kurang Muat (Bisa jadi pindah ke grade lain)
                         </span>
                       ) : (
-                        <span className="text-zinc-500">
+                        <span className="text-zinc-500 dark:text-slate-400">
                           Stok berjalan (belum ada selisih susut/lebih muat)
                         </span>
                       )}
@@ -1961,7 +1961,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                 ))}
 
                 {/* Baris Total Gabungan Keluarga Kulit Kayu Manis */}
-                <tr className="bg-amber-100/80 border-t-2 border-amber-400 font-bold text-zinc-950">
+                <tr className="bg-amber-100/80 dark:bg-amber-900/40 border-t-2 border-amber-400 font-bold text-zinc-950 dark:text-slate-50">
                   <td className="py-2.5 px-4 font-sans font-extrabold">
                     TOTAL GABUNGAN KULIT KAYU MANIS (STIK + KA + KB + KF)
                   </td>
@@ -1972,7 +1972,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                     })}{' '}
                     Kg
                   </td>
-                  <td className="py-2.5 px-3 text-right text-rose-800 font-extrabold">
+                  <td className="py-2.5 px-3 text-right text-rose-800 dark:text-rose-300 font-extrabold">
                     {rekapanSelisihAntarKomoditas.kkmTotalSusut > 0
                       ? `-${rekapanSelisihAntarKomoditas.kkmTotalSusut.toLocaleString('id-ID', {
                           minimumFractionDigits: 1,
@@ -1980,7 +1980,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                         })} Kg`
                       : '0,0 Kg'}
                   </td>
-                  <td className="py-2.5 px-3 text-right text-amber-900 font-extrabold">
+                  <td className="py-2.5 px-3 text-right text-amber-900 dark:text-amber-200 font-extrabold">
                     {rekapanSelisihAntarKomoditas.kkmTotalLebihMuat > 0
                       ? `+${rekapanSelisihAntarKomoditas.kkmTotalLebihMuat.toLocaleString('id-ID', {
                           minimumFractionDigits: 1,
@@ -1991,10 +1991,10 @@ export const StokHasilBumiView: React.FC<Props> = ({
                   <td
                     className={`py-2.5 px-3 text-right font-extrabold ${
                       rekapanSelisihAntarKomoditas.kkmNetSelisih > 0
-                        ? 'text-amber-900'
+                        ? 'text-amber-900 dark:text-amber-200'
                         : rekapanSelisihAntarKomoditas.kkmNetSelisih < 0
-                        ? 'text-rose-800'
-                        : 'text-emerald-800'
+                        ? 'text-rose-800 dark:text-rose-300'
+                        : 'text-emerald-800 dark:text-emerald-300'
                     }`}
                   >
                     {rekapanSelisihAntarKomoditas.kkmNetSelisih > 0 ? '+' : ''}
@@ -2007,19 +2007,19 @@ export const StokHasilBumiView: React.FC<Props> = ({
                   <td className="py-2.5 px-4 font-sans text-[11px] font-bold">
                     {rekapanSelisihAntarKomoditas.kkmTotalLebihMuat > 0 &&
                     rekapanSelisihAntarKomoditas.kkmTotalSusut > 0 ? (
-                      <span className="text-emerald-900">
+                      <span className="text-emerald-900 dark:text-emerald-200">
                         Saling Melengkapi! Surplus (+{rekapanSelisihAntarKomoditas.kkmTotalLebihMuat.toLocaleString('id-ID')} Kg) mengimbangi Susut (-{rekapanSelisihAntarKomoditas.kkmTotalSusut.toLocaleString('id-ID')} Kg)
                       </span>
                     ) : rekapanSelisihAntarKomoditas.kkmTotalLebihMuat > 0 ? (
-                      <span className="text-amber-950">
+                      <span className="text-amber-950 dark:text-amber-200">
                         Menunggu STIK / KA selesai habis muat untuk pembanding susut lintas grade
                       </span>
                     ) : rekapanSelisihAntarKomoditas.kkmTotalSusut > 0 ? (
-                      <span className="text-rose-800">
+                      <span className="text-rose-800 dark:text-rose-300">
                         Tercatat susut gabungan -{rekapanSelisihAntarKomoditas.kkmTotalSusut.toLocaleString('id-ID')} Kg
                       </span>
                     ) : (
-                      <span className="text-zinc-600 font-medium">
+                      <span className="text-zinc-600 dark:text-slate-300 font-medium">
                         Belum ada selisih susut maupun lebih muat yang tercatat
                       </span>
                     )}
@@ -2031,17 +2031,17 @@ export const StokHasilBumiView: React.FC<Props> = ({
                   <tr
                     key={row.hb.kode}
                     onClick={() => handleSelectCardKomoditas(row.hb.kode)}
-                    className="bg-zinc-50/70 hover:bg-zinc-100/70 cursor-pointer transition-colors"
+                    className="bg-zinc-50/70 dark:bg-slate-800/60 hover:bg-zinc-100/70 dark:hover:bg-slate-800 cursor-pointer transition-colors"
                   >
-                    <td className="py-2 px-4 font-sans font-semibold text-zinc-800">
-                      <span className="font-mono text-[10px] text-zinc-500 mr-1.5">
+                    <td className="py-2 px-4 font-sans font-semibold text-zinc-800 dark:text-slate-100">
+                      <span className="font-mono text-[10px] text-zinc-500 dark:text-slate-400 mr-1.5">
                         {row.hb.kode}
                       </span>
                       {row.hb.nama}
                     </td>
                     <td
                       className={`py-2 px-3 text-right font-bold ${
-                        row.stokReadyKg < 0 ? 'text-rose-700' : 'text-zinc-800'
+                        row.stokReadyKg < 0 ? 'text-rose-700 dark:text-rose-300' : 'text-zinc-800 dark:text-slate-100'
                       }`}
                     >
                       {row.stokReadyKg.toLocaleString('id-ID', {
@@ -2050,7 +2050,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                       })}{' '}
                       Kg
                     </td>
-                    <td className="py-2 px-3 text-right text-rose-700 font-semibold">
+                    <td className="py-2 px-3 text-right text-rose-700 dark:text-rose-300 font-semibold">
                       {row.totalSusutKurangKg > 0
                         ? `-${row.totalSusutKurangKg.toLocaleString('id-ID', {
                             minimumFractionDigits: 1,
@@ -2058,7 +2058,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                           })} Kg`
                         : '0,0 Kg'}
                     </td>
-                    <td className="py-2 px-3 text-right text-amber-800 font-semibold">
+                    <td className="py-2 px-3 text-right text-amber-800 dark:text-amber-300 font-semibold">
                       {row.totalLebihMuatKg > 0
                         ? `+${row.totalLebihMuatKg.toLocaleString('id-ID', {
                             minimumFractionDigits: 1,
@@ -2066,7 +2066,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                           })} Kg`
                         : '0,0 Kg'}
                     </td>
-                    <td className="py-2 px-3 text-right font-bold text-zinc-800">
+                    <td className="py-2 px-3 text-right font-bold text-zinc-800 dark:text-slate-100">
                       {row.netSelisihStokKg > 0 ? '+' : ''}
                       {row.netSelisihStokKg.toLocaleString('id-ID', {
                         minimumFractionDigits: 1,
@@ -2074,7 +2074,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                       })}{' '}
                       Kg
                     </td>
-                    <td className="py-2 px-4 font-sans text-[11px] text-zinc-600">
+                    <td className="py-2 px-4 font-sans text-[11px] text-zinc-600 dark:text-slate-300">
                       Komoditas di luar Kulit Kayu Manis
                     </td>
                   </tr>
@@ -2090,12 +2090,12 @@ export const StokHasilBumiView: React.FC<Props> = ({
       {/* ========================================================================= */}
       <div
         id="riwayat-mutasi-gudang-hb"
-        className="bg-white rounded-xl border border-zinc-200 overflow-hidden"
+        className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 overflow-hidden"
       >
-        <div className="px-4 py-3 border-b border-zinc-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="px-4 py-3 border-b border-zinc-200 dark:border-slate-700/80 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
-            <History className="w-4 h-4 text-zinc-700 shrink-0" />
-            <h2 className="text-sm font-bold text-zinc-900">
+            <History className="w-4 h-4 text-zinc-700 dark:text-slate-200 shrink-0" />
+            <h2 className="text-sm font-bold text-zinc-900 dark:text-slate-100">
               Riwayat Mutasi Gudang Hasil Bumi
             </h2>
             {activeHistoryTab === 'MUTASI_KOMODITAS' && activeStokList.length > 0 && (
@@ -2103,7 +2103,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                 <select
                   value={selectedCardHb?.kode || ''}
                   onChange={(e) => setSelectedCardKode(e.target.value)}
-                  className="px-2.5 py-1 rounded-lg border border-emerald-300 bg-emerald-50/70 text-xs font-bold text-emerald-950 focus:outline-none cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg border border-emerald-300 dark:border-emerald-700/80 bg-emerald-50/70 dark:bg-emerald-950/40 text-xs font-bold text-emerald-950 dark:text-emerald-200 focus:outline-none cursor-pointer"
                 >
                   {activeStokList.map((hb) => {
                     const nonFisikKgOpt =
@@ -2134,16 +2134,16 @@ export const StokHasilBumiView: React.FC<Props> = ({
                       setShowSaldoAwalModal(true);
                     }
                   }}
-                  className="px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                  className="px-2.5 py-1 rounded-lg border border-amber-300 dark:border-amber-700/80 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-900 dark:text-amber-200 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
                   title="Edit Stok Awal Gudang & Modal Awal komoditas ini"
                 >
-                  <Pencil className="w-3 h-3 text-amber-700" />
+                  <Pencil className="w-3 h-3 text-amber-700 dark:text-amber-300" />
                   <span>Edit Stok Awal</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleExportBukuMutasiCsv}
-                  className="px-2.5 py-1 rounded-lg border border-zinc-300 hover:bg-zinc-50 text-zinc-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg border border-zinc-300 dark:border-slate-700 hover:bg-zinc-50 dark:hover:bg-slate-800/80 text-zinc-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                   title="Unduh Buku Mutasi Komoditas ini ke CSV / Excel"
                 >
                   <Download className="w-3.5 h-3.5" />
@@ -2153,14 +2153,14 @@ export const StokHasilBumiView: React.FC<Props> = ({
             )}
           </div>
 
-          <div className="inline-flex flex-wrap rounded-lg border border-zinc-200 bg-zinc-100 p-0.5 text-xs">
+          <div className="inline-flex flex-wrap rounded-lg border border-zinc-200 dark:border-slate-700/80 bg-zinc-100 dark:bg-slate-800 p-0.5 text-xs">
             <button
               type="button"
               onClick={() => setActiveHistoryTab('MUTASI_KOMODITAS')}
               className={`px-3 py-1.5 rounded-md font-semibold transition-colors cursor-pointer ${
                 activeHistoryTab === 'MUTASI_KOMODITAS'
-                  ? 'bg-white text-zinc-900 shadow-2xs'
-                  : 'text-zinc-600 hover:text-zinc-900'
+                  ? 'bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 shadow-2xs'
+                  : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
               }`}
             >
               Buku Mutasi: {selectedCardHb?.nama || 'Pilih Card'}
@@ -2170,8 +2170,8 @@ export const StokHasilBumiView: React.FC<Props> = ({
               onClick={() => setActiveHistoryTab('PENJUALAN')}
               className={`px-3 py-1.5 rounded-md font-semibold transition-colors cursor-pointer ${
                 activeHistoryTab === 'PENJUALAN'
-                  ? 'bg-white text-zinc-900 shadow-2xs'
-                  : 'text-zinc-600 hover:text-zinc-900'
+                  ? 'bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 shadow-2xs'
+                  : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
               }`}
             >
               Semua Penjualan Keluar ({penjualanHasilBumiList.length})
@@ -2181,8 +2181,8 @@ export const StokHasilBumiView: React.FC<Props> = ({
               onClick={() => setActiveHistoryTab('PEMBELIAN')}
               className={`px-3 py-1.5 rounded-md font-semibold transition-colors cursor-pointer ${
                 activeHistoryTab === 'PEMBELIAN'
-                  ? 'bg-white text-zinc-900 shadow-2xs'
-                  : 'text-zinc-600 hover:text-zinc-900'
+                  ? 'bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 shadow-2xs'
+                  : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
               }`}
             >
               Semua Pembelian Masuk ({physicalPembelianList.length})
@@ -2194,7 +2194,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-xs border-collapse">
               <thead>
-                <tr className="bg-zinc-100 border-b border-zinc-400 text-zinc-800 font-bold uppercase text-[11px]">
+                <tr className="bg-zinc-100 dark:bg-slate-800 border-b border-zinc-400 text-zinc-800 dark:text-slate-100 font-bold uppercase text-[11px]">
                   <th className="py-2.5 px-3 text-left border-r border-zinc-400 min-w-[200px]">
                     Nama / Keterangan
                   </th>
@@ -2213,15 +2213,15 @@ export const StokHasilBumiView: React.FC<Props> = ({
                   <th className="py-2.5 px-3 text-center w-36">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="font-mono tabular-nums text-zinc-950">
+              <tbody className="font-mono tabular-nums text-zinc-950 dark:text-slate-50">
                 {bukuMutasiSelectedHb.length === 0 ? (
                   <tr>
                     <td
                       colSpan={6}
-                      className="py-10 text-center font-sans text-zinc-500 border-b border-zinc-200"
+                      className="py-10 text-center font-sans text-zinc-500 dark:text-slate-400 border-b border-zinc-200 dark:border-slate-700/80"
                     >
                       Belum ada mutasi pembelian masuk maupun muat keluar untuk{' '}
-                      <strong className="text-zinc-800">
+                      <strong className="text-zinc-800 dark:text-slate-100">
                         {selectedCardHb?.nama || 'Hasil Bumi ini'}
                       </strong>
                       .
@@ -2231,12 +2231,12 @@ export const StokHasilBumiView: React.FC<Props> = ({
                   bukuMutasiSelectedHb.map((row) => {
                     if (row.kind === 'SPACER') {
                       return (
-                        <tr key={row.key} className="bg-white border-b border-zinc-400 h-6">
+                        <tr key={row.key} className="bg-white dark:bg-slate-900 border-b border-zinc-400 h-6">
                           <td className="border-r border-zinc-400" />
                           <td className="border-r border-zinc-400" />
                           <td className="border-r border-zinc-400" />
                           <td className="border-r border-zinc-400" />
-                          <td className="py-1 px-3 text-right border-r border-zinc-400 text-zinc-500">
+                          <td className="py-1 px-3 text-right border-r border-zinc-400 text-zinc-500 dark:text-slate-400">
                             -
                           </td>
                           <td />
@@ -2250,37 +2250,37 @@ export const StokHasilBumiView: React.FC<Props> = ({
                           key={row.key}
                           className={
                             row.isTitipNonFisik
-                              ? 'bg-amber-50/70 hover:bg-amber-50 border-b border-zinc-300'
-                              : 'bg-white hover:bg-zinc-50 border-b border-zinc-300'
+                              ? 'bg-amber-50/70 dark:bg-amber-950/40 hover:bg-amber-50 dark:hover:bg-amber-950/60 border-b border-zinc-300 dark:border-slate-700'
+                              : 'bg-white dark:bg-slate-900 hover:bg-zinc-50 dark:hover:bg-slate-800/80 border-b border-zinc-300 dark:border-slate-700'
                           }
                         >
                           <td
-                            className={`py-1.5 px-3 font-sans font-medium text-zinc-950 border-r border-zinc-400 ${
+                            className={`py-1.5 px-3 font-sans font-medium text-zinc-950 dark:text-slate-50 border-r border-zinc-400 ${
                               row.showRpPrefix ? 'text-center uppercase' : 'text-left'
                             }`}
                           >
                             <div className={`flex items-center gap-1.5 flex-wrap ${row.showRpPrefix ? 'justify-center' : ''}`}>
                               <span>{row.nama}</span>
                               {row.isTitipNonFisik ? (
-                                <span className="px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-900 text-[9px] font-bold uppercase tracking-tight">
+                                <span className="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/40 border border-amber-300 dark:border-amber-700/80 text-amber-900 dark:text-amber-200 text-[9px] font-bold uppercase tracking-tight">
                                   Titip Lama · Non-Fisik
                                 </span>
                               ) : row.isBelumPutus ? (
-                                <span className="px-1.5 py-0.5 rounded bg-emerald-100 border border-emerald-300 text-emerald-900 text-[9px] font-bold uppercase tracking-tight">
+                                <span className="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/40 border border-emerald-300 dark:border-emerald-700/80 text-emerald-900 dark:text-emerald-200 text-[9px] font-bold uppercase tracking-tight">
                                   Fisik Gudang
                                 </span>
                               ) : null}
                             </div>
                           </td>
-                          <td className="py-1.5 px-3 text-right border-r border-zinc-400 text-zinc-900 whitespace-nowrap">
+                          <td className="py-1.5 px-3 text-right border-r border-zinc-400 text-zinc-900 dark:text-slate-100 whitespace-nowrap">
                             {row.tanggalDisplay}
                           </td>
-                          <td className="py-1.5 px-3 text-right border-r border-zinc-400 text-zinc-950">
+                          <td className="py-1.5 px-3 text-right border-r border-zinc-400 text-zinc-950 dark:text-slate-50">
                             {formatKgBukuMutasi(row.beratKg)}
                           </td>
-                          <td className="py-1.5 px-3 border-r border-zinc-400 text-zinc-950 whitespace-nowrap">
+                          <td className="py-1.5 px-3 border-r border-zinc-400 text-zinc-950 dark:text-slate-50 whitespace-nowrap">
                             {row.isBelumPutus && row.hargaPerKg === 0 ? (
-                              <span className="block text-right text-amber-800 font-sans text-[11px] font-semibold">
+                              <span className="block text-right text-amber-800 dark:text-amber-300 font-sans text-[11px] font-semibold">
                                 {row.isTitipNonFisik ? 'Titip Lama' : 'Titip'}
                               </span>
                             ) : row.showRpPrefix ? (
@@ -2294,9 +2294,9 @@ export const StokHasilBumiView: React.FC<Props> = ({
                               </div>
                             )}
                           </td>
-                          <td className="py-1.5 px-3 border-r border-zinc-400 text-zinc-950 whitespace-nowrap">
+                          <td className="py-1.5 px-3 border-r border-zinc-400 text-zinc-950 dark:text-slate-50 whitespace-nowrap">
                             {row.isBelumPutus && row.jumlahRp === 0 ? (
-                              <span className="block text-right text-amber-800 font-sans text-[11px]">
+                              <span className="block text-right text-amber-800 dark:text-amber-300 font-sans text-[11px]">
                                 Belum Putus
                               </span>
                             ) : row.showRpPrefix ? (
@@ -2318,7 +2318,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                                   setSelectedModalKode(selectedCardHb.kode);
                                   setShowSaldoAwalModal(true);
                                 }}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 hover:bg-amber-700 text-amber-900 hover:text-white border border-amber-300 text-[10px] font-semibold cursor-pointer transition-colors"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-700 text-amber-900 dark:text-amber-200 hover:text-white border border-amber-300 dark:border-amber-700/80 text-[10px] font-semibold cursor-pointer transition-colors"
                                 title={`Edit Stok Awal Gudang ${selectedCardHb.nama}`}
                               >
                                 <Pencil className="w-2.5 h-2.5" />
@@ -2333,7 +2333,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                                     jenis: 'PEMBELIAN_HASIL_BUMI',
                                   })
                                 }
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-zinc-100 hover:bg-zinc-900 text-zinc-700 hover:text-white border border-zinc-200 text-[10px] font-semibold cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-900 text-zinc-700 dark:text-slate-200 hover:text-white border border-zinc-200 dark:border-slate-700/80 text-[10px] font-semibold cursor-pointer"
                                 title={`Edit Nota ${row.txPurchase.noPembelian} (${row.tanggalAsli})`}
                               >
                                 <Pencil className="w-2.5 h-2.5" />
@@ -2351,10 +2351,10 @@ export const StokHasilBumiView: React.FC<Props> = ({
                           key={row.key}
                           className={
                             row.isMinusSummary
-                              ? 'bg-rose-200 text-rose-950 font-bold border-b border-rose-700'
+                              ? 'bg-rose-200 dark:bg-rose-900/60 text-rose-950 dark:text-rose-200 font-bold border-b border-rose-700'
                               : row.isNonFisikSummary
-                              ? 'bg-amber-200 text-amber-950 font-bold border-b border-amber-700'
-                              : 'bg-[#6AA84F] text-zinc-950 font-bold border-b border-zinc-700'
+                              ? 'bg-amber-200 dark:bg-amber-900/60 text-amber-950 dark:text-amber-200 font-bold border-b border-amber-700'
+                              : 'bg-[#6AA84F] text-zinc-950 dark:text-slate-50 font-bold border-b border-zinc-700'
                           }
                         >
                           <td className="py-1.5 px-3 font-sans font-bold text-center border-r border-zinc-700">
@@ -2384,7 +2384,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                               </div>
                             )}
                           </td>
-                          <td className="bg-white border-b border-zinc-200" />
+                          <td className="bg-white dark:bg-slate-900 border-b border-zinc-200 dark:border-slate-700/80" />
                         </tr>
                       );
                     }
@@ -2398,7 +2398,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                       return (
                         <tr
                           key={row.key}
-                          className="bg-[#FFFF00] text-zinc-950 font-bold border-b border-zinc-700"
+                          className="bg-[#FFFF00] text-zinc-950 dark:text-slate-50 font-bold border-b border-zinc-700"
                         >
                           <td className="py-1.5 px-3 font-sans font-bold text-center border-r border-zinc-700">
                             {row.label}
@@ -2421,7 +2421,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                               <span>{formatAngkaBukuMutasi(row.jumlahRp)}</span>
                             </div>
                           </td>
-                          <td className="py-1 px-2 text-center font-sans bg-white border-b border-zinc-200 whitespace-nowrap">
+                          <td className="py-1 px-2 text-center font-sans bg-white dark:bg-slate-900 border-b border-zinc-200 dark:border-slate-700/80 whitespace-nowrap">
                             {confirmVoidNo === j.noPenjualan ? (
                               <div className="inline-flex items-center gap-1">
                                 <button
@@ -2436,7 +2436,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                                   type="button"
                                   disabled={voidLoading}
                                   onClick={() => setConfirmVoidNo(null)}
-                                  className="px-2 py-0.5 rounded bg-zinc-200 text-zinc-700 text-[10px] font-bold cursor-pointer"
+                                  className="px-2 py-0.5 rounded bg-zinc-200 dark:bg-slate-700/80 text-zinc-700 dark:text-slate-200 text-[10px] font-bold cursor-pointer"
                                 >
                                   Batal
                                 </button>
@@ -2461,7 +2461,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                                       jenis: 'PENJUALAN_HASIL_BUMI',
                                     })
                                   }
-                                  className="p-1 rounded hover:bg-zinc-100 text-zinc-700 cursor-pointer"
+                                  className="p-1 rounded hover:bg-zinc-100 dark:hover:bg-slate-800 text-zinc-700 dark:text-slate-200 cursor-pointer"
                                   title="Edit Muat / Jual"
                                 >
                                   <Pencil className="w-3 h-3" />
@@ -2470,7 +2470,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                                   <button
                                     type="button"
                                     onClick={() => handleOpenReceipt(j)}
-                                    className="p-1 rounded hover:bg-zinc-100 text-zinc-700 cursor-pointer"
+                                    className="p-1 rounded hover:bg-zinc-100 dark:hover:bg-slate-800 text-zinc-700 dark:text-slate-200 cursor-pointer"
                                     title="Cetak Nota Muat"
                                   >
                                     <Printer className="w-3 h-3" />
@@ -2479,7 +2479,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                                 <button
                                   type="button"
                                   onClick={() => setConfirmVoidNo(j.noPenjualan)}
-                                  className="p-1 rounded hover:bg-rose-50 text-rose-600 cursor-pointer"
+                                  className="p-1 rounded hover:bg-rose-50 dark:hover:bg-rose-950/60 text-rose-600 dark:text-rose-400 cursor-pointer"
                                   title="Batalkan Muat"
                                 >
                                   <Trash2 className="w-3 h-3" />
@@ -2497,8 +2497,8 @@ export const StokHasilBumiView: React.FC<Props> = ({
                           key={row.key}
                           className={`${
                             row.isMinus
-                              ? 'bg-rose-200 text-rose-950'
-                              : 'bg-[#00B0F0] text-zinc-950'
+                              ? 'bg-rose-200 dark:bg-rose-900/60 text-rose-950 dark:text-rose-200'
+                              : 'bg-[#00B0F0] text-zinc-950 dark:text-slate-50'
                           } font-bold border-b border-zinc-700`}
                         >
                           <td className="py-1.5 px-3 font-sans font-bold text-center border-r border-zinc-700">
@@ -2526,7 +2526,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                               <span>{formatAngkaBukuMutasi(row.jumlahRp)}</span>
                             </div>
                           </td>
-                          <td className="bg-white border-b border-zinc-200" />
+                          <td className="bg-white dark:bg-slate-900 border-b border-zinc-200 dark:border-slate-700/80" />
                         </tr>
                       );
                     }
@@ -2535,7 +2535,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                       return (
                         <tr
                           key={row.key}
-                          className="bg-amber-300 text-amber-950 font-bold border-b border-zinc-700"
+                          className="bg-amber-300 text-amber-950 dark:text-amber-200 font-bold border-b border-zinc-700"
                         >
                           <td className="py-1.5 px-3 font-sans font-extrabold text-center border-r border-zinc-700">
                             {row.label || 'LEBIH MUAT / MINUS BUKU (INDIKASI GRADE LAIN)'}
@@ -2552,7 +2552,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                           <td className="py-1.5 px-3 border-r border-zinc-700 text-right">
                             -{formatKgBukuMutasi(row.beratKg)} Kg
                           </td>
-                          <td className="bg-white border-b border-zinc-200" />
+                          <td className="bg-white dark:bg-slate-900 border-b border-zinc-200 dark:border-slate-700/80" />
                         </tr>
                       );
                     }
@@ -2560,7 +2560,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                     return (
                       <tr
                         key={row.key}
-                        className="bg-[#FF0000] text-zinc-950 font-bold border-b border-zinc-700"
+                        className="bg-[#FF0000] text-zinc-950 dark:text-slate-50 font-bold border-b border-zinc-700"
                       >
                         <td className="py-1.5 px-3 font-sans font-bold text-center border-r border-zinc-700">
                           {row.label || 'SUSUT'}
@@ -2571,7 +2571,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                         </td>
                         <td className="py-1.5 px-3 border-r border-zinc-700" />
                         <td className="py-1.5 px-3 border-r border-zinc-700" />
-                        <td className="bg-white border-b border-zinc-200" />
+                        <td className="bg-white dark:bg-slate-900 border-b border-zinc-200 dark:border-slate-700/80" />
                       </tr>
                     );
                   })
@@ -2582,7 +2582,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
         ) : activeHistoryTab === 'PENJUALAN' ? (
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left border-collapse">
-              <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-600 font-semibold uppercase tracking-wider text-[10px]">
+              <thead className="bg-zinc-50 dark:bg-slate-800/60 border-b border-zinc-200 dark:border-slate-700/80 text-zinc-600 dark:text-slate-300 font-semibold uppercase tracking-wider text-[10px]">
                 <tr>
                   <th className="py-3 px-4">No Nota / DO</th>
                   <th className="py-3 px-4">Tanggal</th>
@@ -2597,12 +2597,12 @@ export const StokHasilBumiView: React.FC<Props> = ({
                   <th className="py-3 px-4 text-center">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-200">
+              <tbody className="divide-y divide-zinc-200 dark:divide-slate-700/80">
                 {penjualanHasilBumiList.length === 0 ? (
                   <tr>
-                    <td colSpan={11} className="py-10 text-center text-zinc-500">
+                    <td colSpan={11} className="py-10 text-center text-zinc-500 dark:text-slate-400">
                       Belum ada transaksi penjualan hasil bumi keluar gudang. Klik tombol{' '}
-                      <strong className="text-zinc-800">Jual / Kirim Hasil Bumi</strong> untuk mencatat pengiriman.
+                      <strong className="text-zinc-800 dark:text-slate-100">Jual / Kirim Hasil Bumi</strong> untuk mencatat pengiriman.
                     </td>
                   </tr>
                 ) : (
@@ -2616,50 +2616,50 @@ export const StokHasilBumiView: React.FC<Props> = ({
                     const sudahLunasUangMasuk = j.statusUangMasuk === 'LUNAS';
 
                     return (
-                      <tr key={j.noPenjualan} className="hover:bg-zinc-50/80">
+                      <tr key={j.noPenjualan} className="hover:bg-zinc-50/80 dark:hover:bg-slate-800/80">
                         <td className="py-3 px-4">
-                          <div className="font-mono font-bold text-zinc-900">{j.noPenjualan}</div>
+                          <div className="font-mono font-bold text-zinc-900 dark:text-slate-100">{j.noPenjualan}</div>
                           {j.noSuratJalan && (
-                            <div className="text-[10px] font-mono text-zinc-500">
+                            <div className="text-[10px] font-mono text-zinc-500 dark:text-slate-400">
                               DO: {j.noSuratJalan}
                             </div>
                           )}
                         </td>
-                        <td className="py-3 px-4 text-zinc-600 whitespace-nowrap font-mono tabular-nums">
+                        <td className="py-3 px-4 text-zinc-600 dark:text-slate-300 whitespace-nowrap font-mono tabular-nums">
                           {j.tanggal} <span className="text-[10px] text-zinc-400">{j.jam}</span>
                         </td>
-                        <td className="py-3 px-4 font-semibold text-zinc-800">
+                        <td className="py-3 px-4 font-semibold text-zinc-800 dark:text-slate-100">
                           {isBelumPutus ? `MUAT ${j.namaMitra.toUpperCase()}` : j.namaMitra}
                         </td>
-                        <td className="py-3 px-4 font-bold text-zinc-900">{j.komoditasNama}</td>
+                        <td className="py-3 px-4 font-bold text-zinc-900 dark:text-slate-100">{j.komoditasNama}</td>
                         <td className="py-3 px-4 text-right font-mono tabular-nums">
-                          <div className="font-bold text-sky-800">
+                          <div className="font-bold text-sky-800 dark:text-sky-300">
                             Awal: -{j.beratBersih.toLocaleString('id-ID')} Kg
                           </div>
                           {Number((j as any).tonaseAkhir) > 0 && (
-                            <div className="text-[10px] text-emerald-800 font-semibold">
+                            <div className="text-[10px] text-emerald-800 dark:text-emerald-300 font-semibold">
                               Akhir: {Number((j as any).tonaseAkhir).toLocaleString('id-ID')} Kg
                             </div>
                           )}
                           {Number((j as any).susutPerjalananKg) !== 0 &&
                             !Number.isNaN(Number((j as any).susutPerjalananKg)) && (
-                              <div className="text-[10px] text-amber-700 font-semibold">
+                              <div className="text-[10px] text-amber-700 dark:text-amber-300 font-semibold">
                                 Susut: {Number((j as any).susutPerjalananKg).toLocaleString('id-ID')} Kg
                               </div>
                             )}
                         </td>
                         <td
-                          className="py-3 px-4 text-right font-mono tabular-nums text-zinc-600"
+                          className="py-3 px-4 text-right font-mono tabular-nums text-zinc-600 dark:text-slate-300"
                           title={formatRupiah(j.modalRataRataPerKg)}
                         >
                           {formatRupiahSingkat(j.modalRataRataPerKg)}
                         </td>
                         <td
-                          className="py-3 px-4 text-right font-mono tabular-nums text-zinc-800"
+                          className="py-3 px-4 text-right font-mono tabular-nums text-zinc-800 dark:text-slate-100"
                           title={formatRupiah(j.hargaJualPerKg)}
                         >
                           {isBelumPutus && uangMasukCair <= 0 ? (
-                            <span className="text-sky-800 font-semibold">
+                            <span className="text-sky-800 dark:text-sky-300 font-semibold">
                               Rata2: {formatRupiahSingkat(j.modalRataRataPerKg)}
                             </span>
                           ) : (
@@ -2667,7 +2667,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                           )}
                         </td>
                         <td
-                          className="py-3 px-4 text-right font-mono tabular-nums font-bold text-zinc-900"
+                          className="py-3 px-4 text-right font-mono tabular-nums font-bold text-zinc-900 dark:text-slate-100"
                           title={
                             isBelumPutus
                               ? `Pengurang Stok: ${formatRupiah(nilaiPengurangStok)} | Uang Masuk: ${formatRupiah(uangMasukCair)}`
@@ -2676,12 +2676,12 @@ export const StokHasilBumiView: React.FC<Props> = ({
                         >
                           {isBelumPutus ? (
                             <div>
-                              <div className="text-zinc-900">
+                              <div className="text-zinc-900 dark:text-slate-100">
                                 {uangMasukCair > 0
                                   ? formatRupiahSingkat(uangMasukCair)
                                   : 'Rp 0 (Menunggu)'}
                               </div>
-                              <div className="text-[10px] font-normal text-zinc-500">
+                              <div className="text-[10px] font-normal text-zinc-500 dark:text-slate-400">
                                 Stok: -{formatRupiahSingkat(nilaiPengurangStok)}
                               </div>
                             </div>
@@ -2694,8 +2694,8 @@ export const StokHasilBumiView: React.FC<Props> = ({
                             isBelumPutus && uangMasukCair <= 0
                               ? 'text-zinc-400'
                               : j.labaKotor >= 0
-                              ? 'text-emerald-700'
-                              : 'text-rose-700'
+                              ? 'text-emerald-700 dark:text-emerald-300'
+                              : 'text-rose-700 dark:text-rose-300'
                           }`}
                           title={formatRupiah(j.labaKotor)}
                         >
@@ -2713,7 +2713,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                             <div className="space-y-0.5">
                               <div
                                 className={`text-[10px] font-bold ${
-                                  sudahLunasUangMasuk ? 'text-emerald-800' : 'text-amber-800'
+                                  sudahLunasUangMasuk ? 'text-emerald-800 dark:text-emerald-300' : 'text-amber-800 dark:text-amber-300'
                                 }`}
                               >
                                 {sudahLunasUangMasuk
@@ -2723,7 +2723,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                                   : 'MENUNGGU UANG MASUK'}
                               </div>
                               {j.divisi && (
-                                <div className="text-[10px] text-sky-800 font-semibold">
+                                <div className="text-[10px] text-sky-800 dark:text-sky-300 font-semibold">
                                   {j.divisi}
                                 </div>
                               )}
@@ -2733,19 +2733,19 @@ export const StokHasilBumiView: React.FC<Props> = ({
                               <span
                                 className={`text-[10px] font-bold ${
                                   j.statusPembayaran === 'LUNAS'
-                                    ? 'text-emerald-800'
-                                    : 'text-amber-800'
+                                    ? 'text-emerald-800 dark:text-emerald-300'
+                                    : 'text-amber-800 dark:text-amber-300'
                                 }`}
                               >
                                 {j.metodePembayaran} ({j.rekeningTujuan})
                               </span>
                               {j.metodePembayaran === 'PIUTANG' && (Number(j.sisaPiutang) || 0) > 0 && (
-                                <div className="text-[10px] font-mono font-bold text-amber-700 mt-0.5">
+                                <div className="text-[10px] font-mono font-bold text-amber-700 dark:text-amber-300 mt-0.5">
                                   Sisa Piutang: {formatRupiah(Number(j.sisaPiutang) || 0)}
                                 </div>
                               )}
                               {j.divisi && (
-                                <div className="text-[10px] text-sky-800 font-semibold mt-0.5">
+                                <div className="text-[10px] text-sky-800 dark:text-sky-300 font-semibold mt-0.5">
                                   {j.divisi}
                                 </div>
                               )}
@@ -2767,7 +2767,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                                 type="button"
                                 disabled={voidLoading}
                                 onClick={() => setConfirmVoidNo(null)}
-                                className="px-2 py-1 rounded bg-zinc-200 hover:bg-zinc-300 text-zinc-700 text-[10px] font-semibold cursor-pointer"
+                                className="px-2 py-1 rounded bg-zinc-200 dark:bg-slate-700/80 hover:bg-zinc-300 dark:hover:bg-slate-700 text-zinc-700 dark:text-slate-200 text-[10px] font-semibold cursor-pointer"
                               >
                                 Tidak
                               </button>
@@ -2793,7 +2793,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                                     jenis: 'PENJUALAN_HASIL_BUMI',
                                   })
                                 }
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded bg-zinc-100 hover:bg-zinc-900 text-zinc-700 hover:text-white border border-zinc-200 text-[10px] font-semibold cursor-pointer transition-colors"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-900 text-zinc-700 dark:text-slate-200 hover:text-white border border-zinc-200 dark:border-slate-700/80 text-[10px] font-semibold cursor-pointer transition-colors"
                                 title="Edit detail tonase, rafaksi, harga jual, atau rekening"
                               >
                                 <Pencil className="w-3 h-3" />
@@ -2803,7 +2803,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                                 <button
                                   type="button"
                                   onClick={() => handleOpenReceipt(j)}
-                                  className="p-1.5 rounded hover:bg-zinc-100 text-zinc-600 hover:text-zinc-900 cursor-pointer"
+                                  className="p-1.5 rounded hover:bg-zinc-100 dark:hover:bg-slate-800 text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100 cursor-pointer"
                                   title="Cetak Nota Pengiriman"
                                 >
                                   <Printer className="w-3.5 h-3.5" />
@@ -2812,7 +2812,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                               <button
                                 type="button"
                                 onClick={() => setConfirmVoidNo(j.noPenjualan)}
-                                className="p-1.5 rounded hover:bg-rose-50 text-zinc-400 hover:text-rose-600 cursor-pointer"
+                                className="p-1.5 rounded hover:bg-rose-50 dark:hover:bg-rose-950/60 text-zinc-400 hover:text-rose-600 dark:hover:text-rose-300 cursor-pointer"
                                 title="Batalkan & Kembalikan Stok ke Gudang"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -2830,7 +2830,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left border-collapse">
-              <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-600 font-semibold uppercase tracking-wider text-[10px]">
+              <thead className="bg-zinc-50 dark:bg-slate-800/60 border-b border-zinc-200 dark:border-slate-700/80 text-zinc-600 dark:text-slate-300 font-semibold uppercase tracking-wider text-[10px]">
                 <tr>
                   <th className="py-3 px-4">No Nota</th>
                   <th className="py-3 px-4">Tanggal / Jam</th>
@@ -2845,7 +2845,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                   <th className="py-3 px-4 text-center">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-200">
+              <tbody className="divide-y divide-zinc-200 dark:divide-slate-700/80">
                 {physicalPembelianList.length === 0 ? (
                   <tr>
                     <td colSpan={11} className="py-8 text-center text-zinc-400">
@@ -2856,40 +2856,40 @@ export const StokHasilBumiView: React.FC<Props> = ({
                   physicalPembelianList.slice(0, 60).map((p) => {
                     const isBelumPutus = p.isBelumPutusHarga || p.status === 'BELUM_PUTUS_HARGA';
                     return (
-                      <tr key={p.noPembelian} className="hover:bg-zinc-50/80">
-                        <td className="py-3 px-4 font-mono font-bold text-amber-900">
+                      <tr key={p.noPembelian} className="hover:bg-zinc-50/80 dark:hover:bg-slate-800/80">
+                        <td className="py-3 px-4 font-mono font-bold text-amber-900 dark:text-amber-200">
                           {p.noPembelian}
                         </td>
-                        <td className="py-3 px-4 text-zinc-500 whitespace-nowrap font-mono tabular-nums">
+                        <td className="py-3 px-4 text-zinc-500 dark:text-slate-400 whitespace-nowrap font-mono tabular-nums">
                           {p.tanggal} <span className="text-[10px] text-zinc-400">{p.jam}</span>
                         </td>
-                        <td className="py-3 px-4 font-semibold text-zinc-800">{p.namaMitra}</td>
-                        <td className="py-3 px-4 font-bold text-zinc-900">{p.komoditasNama}</td>
-                        <td className="py-3 px-4 text-right font-mono tabular-nums text-zinc-600">
+                        <td className="py-3 px-4 font-semibold text-zinc-800 dark:text-slate-100">{p.namaMitra}</td>
+                        <td className="py-3 px-4 font-bold text-zinc-900 dark:text-slate-100">{p.komoditasNama}</td>
+                        <td className="py-3 px-4 text-right font-mono tabular-nums text-zinc-600 dark:text-slate-300">
                           {p.beratKotor.toLocaleString('id-ID')} Kg
                         </td>
-                        <td className="py-3 px-4 text-center font-mono tabular-nums text-zinc-500">
+                        <td className="py-3 px-4 text-center font-mono tabular-nums text-zinc-500 dark:text-slate-400">
                           {p.potonganRafaksi}%
                         </td>
-                        <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-amber-900">
+                        <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-amber-900 dark:text-amber-200">
                           +{p.beratBersih.toLocaleString('id-ID')} Kg
                         </td>
                         <td
-                          className="py-3 px-4 text-right font-mono tabular-nums text-zinc-700"
+                          className="py-3 px-4 text-right font-mono tabular-nums text-zinc-700 dark:text-slate-200"
                           title={!isBelumPutus ? formatRupiah(p.hargaPerKg) : undefined}
                         >
                           {isBelumPutus ? (
-                            <span className="text-amber-800 font-bold">Mengambang (Titip)</span>
+                            <span className="text-amber-800 dark:text-amber-300 font-bold">Mengambang (Titip)</span>
                           ) : (
                             formatRupiahSingkat(p.hargaPerKg)
                           )}
                         </td>
                         <td
-                          className="py-3 px-4 text-right font-mono tabular-nums font-bold text-emerald-800"
+                          className="py-3 px-4 text-right font-mono tabular-nums font-bold text-emerald-800 dark:text-emerald-300"
                           title={formatRupiah(p.totalNominal)}
                         >
                           {isBelumPutus && p.totalNominal === 0 ? (
-                            <span className="text-amber-800">Rp 0 (Belum Putus)</span>
+                            <span className="text-amber-800 dark:text-amber-300">Rp 0 (Belum Putus)</span>
                           ) : (
                             formatRupiahSingkat(p.totalNominal)
                           )}
@@ -2898,14 +2898,14 @@ export const StokHasilBumiView: React.FC<Props> = ({
                           <span
                             className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                               isBelumPutus
-                                ? 'bg-amber-100 text-amber-900'
-                                : 'bg-emerald-100 text-emerald-800'
+                                ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200'
+                                : 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300'
                             }`}
                           >
                             {p.status} ({p.rekeningSumber})
                           </span>
                           {p.divisi && (
-                            <div className="text-[10px] text-sky-800 font-semibold mt-0.5">
+                            <div className="text-[10px] text-sky-800 dark:text-sky-300 font-semibold mt-0.5">
                               {p.divisi}
                             </div>
                           )}
@@ -2919,7 +2919,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                                 jenis: 'PEMBELIAN_HASIL_BUMI',
                               })
                             }
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-zinc-100 hover:bg-zinc-900 text-zinc-700 hover:text-white border border-zinc-200 text-[10px] font-semibold cursor-pointer transition-colors"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-900 text-zinc-700 dark:text-slate-200 hover:text-white border border-zinc-200 dark:border-slate-700/80 text-[10px] font-semibold cursor-pointer transition-colors"
                             title="Edit tonase timbangan, rafaksi, harga beli, atau metode pembayaran"
                           >
                             <Pencil className="w-3 h-3" />
@@ -3001,7 +3001,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
       {/* Modal Hapus Hasil Bumi yang Sudah Tidak Berjalan */}
       {showHapusHbModal && (
         <div className="fixed inset-0 z-50 bg-zinc-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-md w-full border border-zinc-200 shadow-2xl overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded-xl max-w-md w-full border border-zinc-200 dark:border-slate-700/80 shadow-2xl overflow-hidden">
             <div className="px-5 py-4 bg-rose-800 text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Trash2 className="w-4 h-4" />
@@ -3018,18 +3018,18 @@ export const StokHasilBumiView: React.FC<Props> = ({
             </div>
 
             <div className="p-5 space-y-4 text-xs">
-              <p className="text-zinc-600 leading-relaxed">
+              <p className="text-zinc-600 dark:text-slate-300 leading-relaxed">
                 Pilih komoditas hasil bumi yang sudah tidak berjalan untuk dihapus dari menu Stok &amp; Jual Hasil Bumi. Histori transaksi pembelian/penjualan masa lalu tetap aman di pembukuan.
               </p>
 
               <div>
-                <label className="block font-bold text-zinc-800 mb-1">
+                <label className="block font-bold text-zinc-800 dark:text-slate-100 mb-1">
                   Pilih Komoditas Hasil Bumi
                 </label>
                 <select
                   value={hapusHbKode}
                   onChange={(e) => setHapusHbKode(e.target.value)}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white font-semibold text-zinc-900"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold text-zinc-900 dark:text-slate-100"
                 >
                   {activeStokList.map((hb) => (
                     <option key={hb.kode} value={hb.kode}>
@@ -3043,7 +3043,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                 const targetHb = activeStokList.find((h) => h.kode === hapusHbKode);
                 if (!targetHb || (targetHb.stok || 0) <= 0) return null;
                 return (
-                  <div className="p-3 rounded-lg bg-amber-50 border border-amber-300 text-amber-950">
+                  <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/80 text-amber-950 dark:text-amber-200">
                     <strong>Perhatian:</strong> Komoditas <strong>{targetHb.nama}</strong> saat ini masih tercatat memiliki stok{' '}
                     <strong className="font-mono">
                       {targetHb.stok.toLocaleString('id-ID')} {targetHb.satuan}
@@ -3053,12 +3053,12 @@ export const StokHasilBumiView: React.FC<Props> = ({
                 );
               })()}
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-100">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-100 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setShowHapusHbModal(false)}
                   disabled={hapusHbLoading}
-                  className="px-4 py-2 text-zinc-600 hover:bg-zinc-100 rounded-lg font-semibold cursor-pointer"
+                  className="px-4 py-2 text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded-lg font-semibold cursor-pointer"
                 >
                   Batal
                 </button>

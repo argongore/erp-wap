@@ -346,9 +346,9 @@ export function buildThermalReceiptDaftarPiutangHutang(
   const relevant = items.filter((m) => {
     const pTotal = Number(m.totalBonMitra || 0);
     const nKunci = Number(m.nominalNotaNgunci || 0);
-    const pAktif = m.nominalPiutangAktif ?? Math.max(0, pTotal - nKunci);
     const hPt = Number(m.totalHutangTitipPanen || 0);
-    if (mode === 'PIUTANG') return pAktif > 0 || pTotal > 0;
+    const sisaPiutangDitagih = Math.max(0, pTotal - hPt);
+    if (mode === 'PIUTANG') return sisaPiutangDitagih > 0;
     if (mode === 'HUTANG') return hPt > 0;
     if (mode === 'NGUNCI') return Boolean(m.isNotaNgunci || nKunci > 0);
     return pTotal > 0 || hPt > 0 || nKunci > 0;
@@ -356,13 +356,17 @@ export function buildThermalReceiptDaftarPiutangHutang(
 
   const sorted = [...relevant].sort((a, b) => {
     const scoreA =
-      mode === 'HUTANG'
+      mode === 'PIUTANG'
+        ? Math.max(0, Number(a.totalBonMitra || 0) - Number(a.totalHutangTitipPanen || 0))
+        : mode === 'HUTANG'
         ? Number(a.totalHutangTitipPanen || 0)
         : mode === 'NGUNCI'
         ? Number(a.nominalNotaNgunci || a.totalBonMitra || 0)
         : Math.max(Number(a.totalBonMitra || 0), Number(a.totalHutangTitipPanen || 0));
     const scoreB =
-      mode === 'HUTANG'
+      mode === 'PIUTANG'
+        ? Math.max(0, Number(b.totalBonMitra || 0) - Number(b.totalHutangTitipPanen || 0))
+        : mode === 'HUTANG'
         ? Number(b.totalHutangTitipPanen || 0)
         : mode === 'NGUNCI'
         ? Number(b.nominalNotaNgunci || b.totalBonMitra || 0)
@@ -371,6 +375,7 @@ export function buildThermalReceiptDaftarPiutangHutang(
   });
 
   let sumPiutangAktif = 0;
+  let sumPiutangBersihDitagih = 0;
   let sumHutangPt = 0;
   let sumNgunci = 0;
 
@@ -379,21 +384,26 @@ export function buildThermalReceiptDaftarPiutangHutang(
     const nKunci = Number(m.nominalNotaNgunci || 0);
     const pAktif = m.nominalPiutangAktif ?? Math.max(0, pTotal - nKunci);
     const hPt = Number(m.totalHutangTitipPanen || 0);
+    const sisaPiutangDitagih = Math.max(0, pTotal - hPt);
 
     sumPiutangAktif += pAktif;
+    sumPiutangBersihDitagih += sisaPiutangDitagih;
     sumHutangPt += hPt;
     sumNgunci += nKunci;
 
     if (mode === 'PIUTANG') {
       const detailParts: string[] = [];
-      if (m.totalKasbonBarang > 0) detailParts.push(`Brg ${m.totalKasbonBarang.toLocaleString('id-ID')}`);
-      if (m.totalKasbonUang > 0) detailParts.push(`Uang ${m.totalKasbonUang.toLocaleString('id-ID')}`);
-      if (hPt > 0) detailParts.push(`Titip ${hPt.toLocaleString('id-ID')}`);
+      if (hPt > 0) {
+        detailParts.push(`Kotor ${pTotal.toLocaleString('id-ID')} - Titip ${hPt.toLocaleString('id-ID')}`);
+      } else {
+        if (m.totalKasbonBarang > 0) detailParts.push(`Brg ${m.totalKasbonBarang.toLocaleString('id-ID')}`);
+        if (m.totalKasbonUang > 0) detailParts.push(`Uang ${m.totalKasbonUang.toLocaleString('id-ID')}`);
+      }
       return {
         nama: `${idx + 1}. ${trimText(m.nama, 28)}`,
-        detailLine: detailParts.length > 0 ? detailParts.join(' · ') : 'Piutang Aktif',
-        subtotal: pTotal,
-        subtotalText: formatRupiah(pTotal),
+        detailLine: detailParts.length > 0 ? detailParts.join(' · ') : 'Piutang Bersih',
+        subtotal: sisaPiutangDitagih,
+        subtotalText: formatRupiah(sisaPiutangDitagih),
       };
     }
 
@@ -477,7 +487,7 @@ export function buildThermalReceiptDaftarPiutangHutang(
   }
 
   if (mode === 'PIUTANG') {
-    detailRows.push({ label: 'GRAND TOTAL PIUTANG', value: sumPiutangAktif + sumNgunci, isTotal: true });
+    detailRows.push({ label: 'GRAND TOTAL TAGIHAN PIUTANG', value: sumPiutangBersihDitagih, isTotal: true });
   } else if (mode === 'HUTANG') {
     detailRows.push({ label: 'GRAND TOTAL HUTANG PT', value: sumHutangPt, isTotal: true });
   } else if (mode === 'NGUNCI') {

@@ -144,7 +144,7 @@ export const ModalTransaksiAnakPerusahaan: React.FC<Props> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-zinc-200 animate-in fade-in">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-zinc-200 dark:border-slate-700/80 animate-in fade-in">
         <div className="p-4 bg-teal-800 text-white flex items-center justify-between">
           <div className="flex items-center space-x-2.5">
             <Building2 className="w-5 h-5 text-teal-200 shrink-0" />
@@ -166,7 +166,7 @@ export const ModalTransaksiAnakPerusahaan: React.FC<Props> = ({
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4 text-xs">
           {/* Toggle Arah Mutasi */}
-          <div className="grid grid-cols-2 gap-2 p-1 bg-zinc-100 rounded-xl">
+          <div className="grid grid-cols-2 gap-2 p-1 bg-zinc-100 dark:bg-slate-800 rounded-xl">
             <button
               type="button"
               onClick={() => {
@@ -176,7 +176,7 @@ export const ModalTransaksiAnakPerusahaan: React.FC<Props> = ({
               className={`py-2 px-3 rounded-lg font-bold transition-colors cursor-pointer text-xs ${
                 arahMutasi === 'SIMPAN'
                   ? 'bg-teal-700 text-white shadow-xs'
-                  : 'text-zinc-600 hover:text-zinc-900'
+                  : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
               }`}
             >
               Simpan Dana ke {anakRek?.nama || 'DP Parabot'}
@@ -190,7 +190,7 @@ export const ModalTransaksiAnakPerusahaan: React.FC<Props> = ({
               className={`py-2 px-3 rounded-lg font-bold transition-colors cursor-pointer text-xs ${
                 arahMutasi === 'TARIK'
                   ? 'bg-amber-700 text-white shadow-xs'
-                  : 'text-zinc-600 hover:text-zinc-900'
+                  : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
               }`}
             >
               Tarik / Pakai Dana {anakRek?.nama || 'DP Parabot'}
@@ -199,12 +199,12 @@ export const ModalTransaksiAnakPerusahaan: React.FC<Props> = ({
 
           {/* Info Saldo Anak Perusahaan Saat Ini */}
           {anakRek && (
-            <div className="p-3.5 bg-teal-50/70 border border-teal-200 rounded-xl flex items-center justify-between">
+            <div className="p-3.5 bg-teal-50/70 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800/70 rounded-xl flex items-center justify-between">
               <div>
-                <div className="text-[11px] text-teal-900 font-semibold">
+                <div className="text-[11px] text-teal-900 dark:text-teal-200 font-semibold">
                   {anakRek.nama} · <span className="font-mono">{anakRek.kode}</span>
                 </div>
-                <div className="text-[11px] text-zinc-600 mt-0.5">
+                <div className="text-[11px] text-zinc-600 dark:text-slate-300 mt-0.5">
                   {anakRek.saldoSaatIni > 0
                     ? 'Dana PT. Wijaya Agro Perkasa tersimpan di anak perusahaan'
                     : anakRek.saldoSaatIni < 0
@@ -215,7 +215,7 @@ export const ModalTransaksiAnakPerusahaan: React.FC<Props> = ({
               <div className="text-right">
                 <div
                   className={`font-mono text-sm font-black tabular-nums ${
-                    anakRek.saldoSaatIni >= 0 ? 'text-teal-900' : 'text-rose-700'
+                    anakRek.saldoSaatIni >= 0 ? 'text-teal-900 dark:text-teal-200' : 'text-rose-700 dark:text-rose-300'
                   }`}
                 >
                   {formatRupiah(anakRek.saldoSaatIni)}
@@ -225,21 +225,21 @@ export const ModalTransaksiAnakPerusahaan: React.FC<Props> = ({
           )}
 
           {errorMsg && (
-            <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-rose-800 flex items-center space-x-2">
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-lg text-rose-800 dark:text-rose-300 flex items-center space-x-2">
+              <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {anakPerusahaanAccounts.length > 1 && (
             <div>
-              <label className="block font-semibold text-zinc-700 mb-1">
+              <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                 Rekening Anak Perusahaan
               </label>
               <select
                 value={kodeAnakPerusahaan}
                 onChange={(e) => setKodeAnakPerusahaan(e.target.value)}
-                className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-medium bg-white"
+                className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-medium bg-white dark:bg-slate-900"
               >
                 {anakPerusahaanAccounts.map((a) => (
                   <option key={a.kode} value={a.kode}>
@@ -252,7 +252,7 @@ export const ModalTransaksiAnakPerusahaan: React.FC<Props> = ({
 
           {/* Pilih Kas/Bank PT */}
           <div>
-            <label className="block font-semibold text-zinc-700 mb-1">
+            <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
               {arahMutasi === 'SIMPAN'
                 ? 'Sumber Kas / Bank PT (Pengirim Dana)'
                 : 'Tujuan Kas / Bank PT (Penerima Dana)'}{' '}
@@ -261,7 +261,7 @@ export const ModalTransaksiAnakPerusahaan: React.FC<Props> = ({
             <select
               value={kodeRekeningLawannya}
               onChange={(e) => setKodeRekeningLawannya(e.target.value)}
-              className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-semibold bg-white focus:ring-1 focus:ring-teal-600"
+              className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-semibold bg-white dark:bg-slate-900 focus:ring-1 focus:ring-teal-600"
             >
               {perusahaanAccounts.map((p) => (
                 <option key={p.kode} value={p.kode}>
@@ -273,7 +273,7 @@ export const ModalTransaksiAnakPerusahaan: React.FC<Props> = ({
 
           {/* Nominal */}
           <div>
-            <label className="block font-semibold text-zinc-700 mb-1">
+            <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
               Nominal Transaksi (Rp) <span className="text-rose-500">*</span>
             </label>
             <input
@@ -284,14 +284,14 @@ export const ModalTransaksiAnakPerusahaan: React.FC<Props> = ({
               placeholder="Masukkan nominal rupiah..."
               value={nominalInput}
               onChange={(e) => setNominalInput(e.target.value)}
-              className="w-full px-3 py-2.5 border border-zinc-300 rounded-lg font-mono text-sm font-bold tabular-nums focus:ring-1 focus:ring-teal-600"
+              className="w-full px-3 py-2.5 border border-zinc-300 dark:border-slate-700 rounded-lg font-mono text-sm font-bold tabular-nums focus:ring-1 focus:ring-teal-600"
             />
             {nominal > 0 && (
               <div className="mt-1.5 flex items-center justify-between text-[11px]">
-                <span className="text-zinc-500">Estimasi saldo {anakRek?.nama} setelah mutasi:</span>
+                <span className="text-zinc-500 dark:text-slate-400">Estimasi saldo {anakRek?.nama} setelah mutasi:</span>
                 <span
                   className={`font-mono font-bold tabular-nums ${
-                    estimasiSaldoAnakSetelah >= 0 ? 'text-teal-800' : 'text-amber-800'
+                    estimasiSaldoAnakSetelah >= 0 ? 'text-teal-800 dark:text-teal-300' : 'text-amber-800 dark:text-amber-300'
                   }`}
                 >
                   {formatRupiah(estimasiSaldoAnakSetelah)}
@@ -303,7 +303,7 @@ export const ModalTransaksiAnakPerusahaan: React.FC<Props> = ({
 
           {/* Keterangan */}
           <div>
-            <label className="block font-semibold text-zinc-700 mb-1">
+            <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
               Keterangan Transaksi
             </label>
             <input
@@ -315,13 +315,13 @@ export const ModalTransaksiAnakPerusahaan: React.FC<Props> = ({
               }
               value={keterangan}
               onChange={(e) => setKeterangan(e.target.value)}
-              className="w-full px-3 py-2 border border-zinc-300 rounded-lg"
+              className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg"
             />
           </div>
 
           {/* Info 1 Transaksi */}
-          <div className="p-3 bg-zinc-50 border border-zinc-200 rounded-lg text-[11px] text-zinc-600 flex items-start space-x-2">
-            <ArrowLeftRight className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" />
+          <div className="p-3 bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 rounded-lg text-[11px] text-zinc-600 dark:text-slate-300 flex items-start space-x-2">
+            <ArrowLeftRight className="w-4 h-4 text-teal-700 dark:text-teal-300 shrink-0 mt-0.5" />
             <span>
               Transaksi ini otomatis tersimpan sebagai <strong>1 Transaksi Terpadu</strong> di{' '}
               <strong>Master Rekening ({anakRek?.kode})</strong> sekaligus di{' '}
@@ -329,11 +329,11 @@ export const ModalTransaksiAnakPerusahaan: React.FC<Props> = ({
             </span>
           </div>
 
-          <div className="flex justify-end space-x-2 pt-3 border-t border-zinc-200">
+          <div className="flex justify-end space-x-2 pt-3 border-t border-zinc-200 dark:border-slate-700/80">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-zinc-600 hover:bg-zinc-100 rounded-lg font-semibold cursor-pointer"
+              className="px-4 py-2 text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded-lg font-semibold cursor-pointer"
             >
               Batal
             </button>

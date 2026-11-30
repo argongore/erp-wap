@@ -860,63 +860,63 @@ export const PengeluaranView: React.FC<Props> = ({
     if (d.includes('TRANS')) {
       return {
         icon: Truck,
-        bg: 'bg-blue-50/70 border-blue-200 text-blue-900',
-        activeBorder: 'border-blue-600 ring-2 ring-blue-500/30 bg-blue-50',
+        bg: 'bg-blue-50/70 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800/70 text-blue-900 dark:text-blue-200',
+        activeBorder: 'border-blue-600 ring-2 ring-blue-500/30 bg-blue-50 dark:bg-blue-950/40',
         desc: 'Perbaikan dump/truck, L300, exca, towing & armada',
       };
     }
     if (d.includes('GUDANG') || d === 'GWA') {
       return {
         icon: Coffee,
-        bg: 'bg-amber-50/70 border-amber-200 text-amber-900',
-        activeBorder: 'border-amber-600 ring-2 ring-amber-500/30 bg-amber-50',
+        bg: 'bg-amber-50/70 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200',
+        activeBorder: 'border-amber-600 ring-2 ring-amber-500/30 bg-amber-50 dark:bg-amber-950/40',
         desc: 'Solar, konsumsi karyawan & logistik gudang',
       };
     }
     if (d.includes('KARYA')) {
       return {
         icon: Wrench,
-        bg: 'bg-orange-50/70 border-orange-200 text-orange-900',
-        activeBorder: 'border-orange-600 ring-2 ring-orange-500/30 bg-orange-50',
+        bg: 'bg-orange-50/70 dark:bg-orange-950/40 border-orange-200 dark:border-orange-800/70 text-orange-900 dark:text-orange-200',
+        activeBorder: 'border-orange-600 ring-2 ring-orange-500/30 bg-orange-50 dark:bg-orange-950/40',
         desc: 'Bahan bangunan, alat proyek & material teknik',
       };
     }
     if (d.includes('BRILINK')) {
       return {
         icon: Wallet,
-        bg: 'bg-sky-50/70 border-sky-200 text-sky-900',
-        activeBorder: 'border-sky-600 ring-2 ring-sky-500/30 bg-sky-50',
+        bg: 'bg-sky-50/70 dark:bg-sky-950/40 border-sky-200 dark:border-sky-800/70 text-sky-900 dark:text-sky-200',
+        activeBorder: 'border-sky-600 ring-2 ring-sky-500/30 bg-sky-50 dark:bg-sky-950/40',
         desc: 'Admin tarik tunai/cash & perbankan operasional',
       };
     }
     if (d.includes('OKUSSA')) {
       return {
         icon: Scale,
-        bg: 'bg-purple-50/70 border-purple-200 text-purple-900',
-        activeBorder: 'border-purple-600 ring-2 ring-purple-500/30 bg-purple-50',
+        bg: 'bg-purple-50/70 dark:bg-purple-950/40 border-purple-200 dark:border-purple-800/70 text-purple-900 dark:text-purple-200',
+        activeBorder: 'border-purple-600 ring-2 ring-purple-500/30 bg-purple-50 dark:bg-purple-950/40',
         desc: 'Timbangan & operasional unit timbang',
       };
     }
     if (d.includes('PT') || d === 'PTWAP') {
       return {
         icon: Landmark,
-        bg: 'bg-emerald-50/70 border-emerald-200 text-emerald-900',
-        activeBorder: 'border-emerald-600 ring-2 ring-emerald-500/30 bg-emerald-50',
+        bg: 'bg-emerald-50/70 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/70 text-emerald-900 dark:text-emerald-200',
+        activeBorder: 'border-emerald-600 ring-2 ring-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40',
         desc: 'Kantor pusat, manajemen & legalitas',
       };
     }
     if (d.includes('CV') || d === 'CV WA') {
       return {
         icon: Building,
-        bg: 'bg-teal-50/70 border-teal-200 text-teal-900',
-        activeBorder: 'border-teal-600 ring-2 ring-teal-500/30 bg-teal-50',
+        bg: 'bg-teal-50/70 dark:bg-teal-950/40 border-teal-200 dark:border-teal-800/70 text-teal-900 dark:text-teal-200',
+        activeBorder: 'border-teal-600 ring-2 ring-teal-500/30 bg-teal-50 dark:bg-teal-950/40',
         desc: 'Unit usaha kemitraan & lapangan',
       };
     }
     return {
       icon: Layers,
-      bg: 'bg-zinc-50 border-zinc-200 text-zinc-900',
-      activeBorder: 'border-zinc-700 ring-2 ring-zinc-500/30 bg-zinc-100',
+      bg: 'bg-zinc-50 dark:bg-slate-800/60 border-zinc-200 dark:border-slate-700/80 text-zinc-900 dark:text-slate-100',
+      activeBorder: 'border-zinc-700 ring-2 ring-zinc-500/30 bg-zinc-100 dark:bg-slate-800',
       desc: 'Operasional & kebutuhan unit kerja',
     };
   };
@@ -998,10 +998,10 @@ export const PengeluaranView: React.FC<Props> = ({
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-zinc-900 tracking-tight">
+          <h1 className="text-xl font-bold text-zinc-900 dark:text-slate-100 tracking-tight">
             Rekapan Pengeluaran &amp; Dual Form Input (Hijau Data Inventaris · Oranye Biasa)
           </h1>
-          <p className="text-xs text-zinc-600 mt-0.5 leading-relaxed">
+          <p className="text-xs text-zinc-600 dark:text-slate-300 mt-0.5 leading-relaxed">
             <strong>Form Hijau (Pengeluaran Inventaris)</strong> mengambil data langsung dari <strong>Sub-Menu Data Inventaris</strong>, dan <strong>Form Oranye (Pengeluaran Biasa)</strong> mencatat pengeluaran operasional harian. Keduanya mendukung <strong>+ Tambah / − Kurangi Nominal</strong> serta <strong>Tambah / Hapus Item Pengeluaran</strong>.
           </p>
         </div>
@@ -1022,7 +1022,7 @@ export const PengeluaranView: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => setShowAddDivisiModal(true)}
-            className="flex items-center space-x-1.5 px-3 py-1.5 bg-white hover:bg-zinc-50 border border-zinc-300 text-zinc-800 font-semibold text-xs rounded-lg transition-colors cursor-pointer"
+            className="flex items-center space-x-1.5 px-3 py-1.5 bg-white dark:bg-slate-900 hover:bg-zinc-50 dark:hover:bg-slate-800/80 border border-zinc-300 dark:border-slate-700 text-zinc-800 dark:text-slate-100 font-semibold text-xs rounded-lg transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Tambah Divisi</span>
@@ -1034,7 +1034,7 @@ export const PengeluaranView: React.FC<Props> = ({
               loadData();
               onRefresh();
             }}
-            className="text-xs font-medium px-3 py-1.5 bg-white hover:bg-zinc-50 border border-zinc-200 rounded-lg text-zinc-700 cursor-pointer"
+            className="text-xs font-medium px-3 py-1.5 bg-white dark:bg-slate-900 hover:bg-zinc-50 dark:hover:bg-slate-800/80 border border-zinc-200 dark:border-slate-700/80 rounded-lg text-zinc-700 dark:text-slate-200 cursor-pointer"
           >
             Muat Ulang
           </button>
@@ -1042,15 +1042,15 @@ export const PengeluaranView: React.FC<Props> = ({
       </div>
 
       {successMsg && (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 flex items-center justify-between gap-2">
+        <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 rounded-xl text-xs text-emerald-900 dark:text-emerald-200 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span>{successMsg}</span>
           </div>
           <button
             type="button"
             onClick={() => setSuccessMsg('')}
-            className="text-emerald-700 hover:text-emerald-950 cursor-pointer"
+            className="text-emerald-700 dark:text-emerald-300 hover:text-emerald-950 dark:hover:text-emerald-300 cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -1058,15 +1058,15 @@ export const PengeluaranView: React.FC<Props> = ({
       )}
 
       {errorMsg && (
-        <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-900 flex items-center justify-between gap-2">
+        <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 rounded-xl text-xs text-rose-900 dark:text-rose-200 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
             <span>{errorMsg}</span>
           </div>
           <button
             type="button"
             onClick={() => setErrorMsg('')}
-            className="text-rose-700 hover:text-rose-950 cursor-pointer"
+            className="text-rose-700 dark:text-rose-300 hover:text-rose-950 dark:hover:text-rose-300 cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -1078,7 +1078,7 @@ export const PengeluaranView: React.FC<Props> = ({
          ======================================================================== */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT COLUMN (4 Cols): TABEL REKAPAN 24 ITEM PENGELUARAN (PERSIS BUKU REKAPAN) */}
-        <div className="lg:col-span-4 bg-white rounded-xl border border-zinc-300 overflow-hidden">
+        <div className="lg:col-span-4 bg-white dark:bg-slate-900 rounded-xl border border-zinc-300 dark:border-slate-700 overflow-hidden">
           <div className="px-4 py-3 bg-zinc-900 text-white flex items-center justify-between gap-2">
             <div>
               <h2 className="text-xs font-bold uppercase tracking-wider">
@@ -1105,7 +1105,7 @@ export const PengeluaranView: React.FC<Props> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-xs border-collapse">
               <thead>
-                <tr className="bg-amber-400 text-zinc-950 border-b border-zinc-700">
+                <tr className="bg-amber-400 text-zinc-950 dark:text-slate-50 border-b border-zinc-700">
                   <th className="py-2 px-2.5 text-center font-bold border-r border-zinc-700 w-10">
                     NO
                   </th>
@@ -1126,10 +1126,10 @@ export const PengeluaranView: React.FC<Props> = ({
                   const rowBgClass = isHijau
                     ? isSelected
                       ? 'bg-emerald-500 text-zinc-950 ring-2 ring-inset ring-zinc-900'
-                      : 'bg-emerald-300/85 hover:bg-emerald-400/90 text-zinc-950'
+                      : 'bg-emerald-300/85 hover:bg-emerald-400/90 text-zinc-950 dark:text-slate-50'
                     : isSelected
                     ? 'bg-orange-500 text-white ring-2 ring-inset ring-zinc-900'
-                    : 'bg-amber-400/85 hover:bg-amber-400 text-zinc-950';
+                    : 'bg-amber-400/85 hover:bg-amber-400 text-zinc-950 dark:text-slate-50';
 
                   return (
                     <tr
@@ -1170,16 +1170,16 @@ export const PengeluaranView: React.FC<Props> = ({
                 })}
 
                 {/* Subtotal Ringkas Hijau & Oranye */}
-                <tr className="bg-emerald-50 text-emerald-950 border-b border-zinc-300 text-[11px]">
-                  <td colSpan={2} className="py-1.5 px-3 font-bold border-r border-zinc-300">
+                <tr className="bg-emerald-50 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-200 border-b border-zinc-300 dark:border-slate-700 text-[11px]">
+                  <td colSpan={2} className="py-1.5 px-3 font-bold border-r border-zinc-300 dark:border-slate-700">
                     SUBTOTAL HIJAU (DATA INVENTARIS · {inventarisItems.length} ITEM)
                   </td>
                   <td className="py-1.5 px-3 text-right font-mono tabular-nums font-bold">
                     {formatAngkaTabel(totalInventarisHijau)}
                   </td>
                 </tr>
-                <tr className="bg-orange-50 text-orange-950 border-b border-zinc-700 text-[11px]">
-                  <td colSpan={2} className="py-1.5 px-3 font-bold border-r border-zinc-300">
+                <tr className="bg-orange-50 dark:bg-orange-950/40 text-orange-950 dark:text-orange-200 border-b border-zinc-700 text-[11px]">
+                  <td colSpan={2} className="py-1.5 px-3 font-bold border-r border-zinc-300 dark:border-slate-700">
                     SUBTOTAL ORANYE (PENGELUARAN BIASA · {biasaItems.length} ITEM)
                   </td>
                   <td className="py-1.5 px-3 text-right font-mono tabular-nums font-bold">
@@ -1188,7 +1188,7 @@ export const PengeluaranView: React.FC<Props> = ({
                 </tr>
 
                 {/* GRAND TOTAL ROW: TOT */}
-                <tr className="bg-white text-zinc-950 font-black text-sm border-t-2 border-zinc-900">
+                <tr className="bg-white dark:bg-slate-900 text-zinc-950 dark:text-slate-50 font-black text-sm border-t-2 border-zinc-900">
                   <td className="py-2.5 px-2 text-center border-r border-zinc-700">-</td>
                   <td className="py-2.5 px-3 tracking-wider border-r border-zinc-700">TOT</td>
                   <td className="py-2.5 px-3 text-right font-mono tabular-nums">
@@ -1205,7 +1205,7 @@ export const PengeluaranView: React.FC<Props> = ({
           {/* ====================================================================
               FORM 1 (WARNA HIJAU): PENGELUARAN UNTUK INVENTARIS (ITEM 1 - 16)
              ==================================================================== */}
-          <div className="bg-white rounded-xl border-2 border-emerald-500 overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border-2 border-emerald-500 overflow-hidden">
             <div className="px-4 py-3.5 bg-emerald-700 text-white flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 <Truck className="w-5 h-5 text-emerald-200 shrink-0" />
@@ -1236,7 +1236,7 @@ export const PengeluaranView: React.FC<Props> = ({
               {/* Pilih Item Inventaris langsung dari Sub-Menu Data Inventaris */}
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
-                  <label className="font-bold text-emerald-950">
+                  <label className="font-bold text-emerald-950 dark:text-emerald-200">
                     Pilih Unit / Item dari Data Inventaris <span className="text-rose-500">*</span>
                   </label>
                   <div className="flex items-center gap-2">
@@ -1247,7 +1247,7 @@ export const PengeluaranView: React.FC<Props> = ({
                         setQuickInvNama('');
                         setShowQuickAddInventaris(true);
                       }}
-                      className="text-[11px] font-bold text-emerald-800 hover:underline cursor-pointer"
+                      className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300 hover:underline cursor-pointer"
                     >
                       + Tambah Data Inventaris
                     </button>
@@ -1257,7 +1257,7 @@ export const PengeluaranView: React.FC<Props> = ({
                         setNewMasterItemKelompok('INVENTARIS');
                         setShowAddMasterItemModal(true);
                       }}
-                      className="text-[11px] font-semibold text-teal-800 hover:underline cursor-pointer"
+                      className="text-[11px] font-semibold text-teal-800 dark:text-teal-300 hover:underline cursor-pointer"
                     >
                       + Item Lain
                     </button>
@@ -1275,7 +1275,7 @@ export const PengeluaranView: React.FC<Props> = ({
                             linkedMasterId: cur?.linkedMasterId,
                           });
                         }}
-                        className="inline-flex items-center gap-0.5 text-[11px] font-bold text-rose-700 hover:text-rose-900 cursor-pointer"
+                        className="inline-flex items-center gap-0.5 text-[11px] font-bold text-rose-700 dark:text-rose-300 hover:text-rose-900 dark:hover:text-rose-300 cursor-pointer"
                         title="Kurangi / Hapus item ini dari daftar"
                       >
                         <Trash2 className="w-3 h-3" />
@@ -1286,7 +1286,7 @@ export const PengeluaranView: React.FC<Props> = ({
                 </div>
 
                 {inventarisItems.length === 0 ? (
-                  <div className="p-3 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 flex items-center justify-between gap-2">
+                  <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/80 text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2">
                     <span>Belum ada unit di Sub-Menu Data Inventaris.</span>
                     <button
                       type="button"
@@ -1301,7 +1301,7 @@ export const PengeluaranView: React.FC<Props> = ({
                     required
                     value={invKategori}
                     onChange={(e) => handleSelectInvKategori(e.target.value)}
-                    className="w-full px-3 py-2 border-2 border-emerald-400 bg-emerald-100/60 rounded-lg font-bold text-zinc-950 focus:outline-none focus:border-emerald-700"
+                    className="w-full px-3 py-2 border-2 border-emerald-400 bg-emerald-100/60 dark:bg-emerald-900/40 rounded-lg font-bold text-zinc-950 dark:text-slate-50 focus:outline-none focus:border-emerald-700"
                   >
                     {inventarisItems.map((it) => (
                       <option key={`${it.nomorUrut}-${it.nama}`} value={it.nama}>
@@ -1313,7 +1313,7 @@ export const PengeluaranView: React.FC<Props> = ({
                 )}
 
                 {confirmDeleteItem?.kelompok === 'INVENTARIS' && (
-                  <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-300 text-rose-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-700/80 text-rose-950 dark:text-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <span className="text-[11px]">
                       Hapus item <strong>"{confirmDeleteItem.nama}"</strong> dari daftar Pengeluaran Inventaris?
                     </span>
@@ -1330,7 +1330,7 @@ export const PengeluaranView: React.FC<Props> = ({
                         type="button"
                         disabled={deletingMasterItem}
                         onClick={() => setConfirmDeleteItem(null)}
-                        className="px-2.5 py-1 rounded bg-white border border-zinc-300 text-zinc-700 text-[11px] font-semibold cursor-pointer"
+                        className="px-2.5 py-1 rounded bg-white dark:bg-slate-900 border border-zinc-300 dark:border-slate-700 text-zinc-700 dark:text-slate-200 text-[11px] font-semibold cursor-pointer"
                       >
                         Batal
                       </button>
@@ -1342,10 +1342,10 @@ export const PengeluaranView: React.FC<Props> = ({
               {/* Divisi Beban (termasuk Opsi Tanpa Divisi) */}
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="font-semibold text-zinc-700">
+                  <label className="font-semibold text-zinc-700 dark:text-slate-200">
                     Divisi Beban (Opsional Bisa Tanpa Divisi) <span className="text-rose-500">*</span>
                   </label>
-                  <span className="text-[10px] font-mono text-zinc-500">
+                  <span className="text-[10px] font-mono text-zinc-500 dark:text-slate-400">
                     {isTanpaDivisi(invDivisi)
                       ? 'Non-Divisi (Rp 0 Divisi)'
                       : `Saldo ${resolveDivisiAccount(invDivisi, rekeningList).kode}: ${formatRupiahSingkat(
@@ -1363,7 +1363,7 @@ export const PengeluaranView: React.FC<Props> = ({
                       setInvDivisi(e.target.value);
                     }
                   }}
-                  className="w-full px-2.5 py-2 border border-zinc-300 bg-white rounded-lg font-semibold text-zinc-900"
+                  className="w-full px-2.5 py-2 border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg font-semibold text-zinc-900 dark:text-slate-100"
                 >
                   <option value={TANPA_DIVISI_VALUE}>
                     ⊘ Tanpa Divisi (Tidak Masuk Arus Kas Divisi)
@@ -1378,7 +1378,7 @@ export const PengeluaranView: React.FC<Props> = ({
               </div>
 
               {selectedInvUnitObj && (
-                <div className="p-2.5 rounded-lg bg-white border border-emerald-200 text-[11px] text-zinc-700 flex flex-wrap items-center justify-between gap-2">
+                <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/70 text-[11px] text-zinc-700 dark:text-slate-200 flex flex-wrap items-center justify-between gap-2">
                   <span>
                     Driver: <strong>{selectedInvUnitObj.driverPenanggungJawab || '-'}</strong>
                   </span>
@@ -1393,7 +1393,7 @@ export const PengeluaranView: React.FC<Props> = ({
 
               {/* Arah Mutasi (+ / -) */}
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Jenis Pencatatan Inventaris
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -1403,7 +1403,7 @@ export const PengeluaranView: React.FC<Props> = ({
                     className={`py-1.5 px-2.5 rounded-lg border text-xs font-bold transition-colors cursor-pointer ${
                       invArahMutasi === 'TAMBAH'
                         ? 'bg-emerald-700 text-white border-emerald-800'
-                        : 'bg-white text-zinc-700 border-zinc-300 hover:bg-zinc-50'
+                        : 'bg-white dark:bg-slate-900 text-zinc-700 dark:text-slate-200 border-zinc-300 dark:border-slate-700 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                     }`}
                   >
                     + Tambah Biaya Inventaris
@@ -1414,7 +1414,7 @@ export const PengeluaranView: React.FC<Props> = ({
                     className={`py-1.5 px-2.5 rounded-lg border text-xs font-bold transition-colors cursor-pointer ${
                       invArahMutasi === 'KURANG'
                         ? 'bg-zinc-800 text-white border-zinc-900'
-                        : 'bg-white text-zinc-700 border-zinc-300 hover:bg-zinc-50'
+                        : 'bg-white dark:bg-slate-900 text-zinc-700 dark:text-slate-200 border-zinc-300 dark:border-slate-700 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                     }`}
                   >
                     − Kurangi / Koreksi
@@ -1425,7 +1425,7 @@ export const PengeluaranView: React.FC<Props> = ({
               {/* Qty x Harga Satuan (Opsional) & Nominal Total */}
               <div className="grid grid-cols-12 gap-2">
                 <div className="col-span-3">
-                  <label className="block font-semibold text-zinc-700 mb-1">Qty</label>
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Qty</label>
                   <input
                     type="number"
                     min="0"
@@ -1433,21 +1433,21 @@ export const PengeluaranView: React.FC<Props> = ({
                     value={invQty}
                     onChange={(e) => handleInvQtyOrHargaChange(e.target.value, invHargaSatuan)}
                     placeholder="1"
-                    className="w-full px-2.5 py-2 border border-zinc-300 bg-white rounded-lg font-mono tabular-nums text-zinc-900"
+                    className="w-full px-2.5 py-2 border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg font-mono tabular-nums text-zinc-900 dark:text-slate-100"
                   />
                 </div>
                 <div className="col-span-3">
-                  <label className="block font-semibold text-zinc-700 mb-1">Satuan</label>
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Satuan</label>
                   <input
                     type="text"
                     value={invSatuan}
                     onChange={(e) => setInvSatuan(e.target.value.toUpperCase())}
                     placeholder="PCS"
-                    className="w-full px-2.5 py-2 border border-zinc-300 bg-white rounded-lg font-mono uppercase text-zinc-900"
+                    className="w-full px-2.5 py-2 border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg font-mono uppercase text-zinc-900 dark:text-slate-100"
                   />
                 </div>
                 <div className="col-span-6">
-                  <label className="block font-semibold text-zinc-700 mb-1">
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Harga Satuan (Opsional)
                   </label>
                   <input
@@ -1457,13 +1457,13 @@ export const PengeluaranView: React.FC<Props> = ({
                     value={invHargaSatuan}
                     onChange={(e) => handleInvQtyOrHargaChange(invQty, e.target.value)}
                     placeholder="Otomatis hitung total"
-                    className="w-full px-2.5 py-2 border border-zinc-300 bg-white rounded-lg font-mono tabular-nums text-zinc-900"
+                    className="w-full px-2.5 py-2 border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg font-mono tabular-nums text-zinc-900 dark:text-slate-100"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-bold text-emerald-950 mb-1">
+                <label className="block font-bold text-emerald-950 dark:text-emerald-200 mb-1">
                   Total Nominal Pengeluaran Inventaris (Rp) <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
@@ -1475,14 +1475,14 @@ export const PengeluaranView: React.FC<Props> = ({
                     value={invNominal}
                     onChange={(e) => setInvNominal(e.target.value)}
                     placeholder="0"
-                    className="w-full pl-9 pr-3 py-2 border-2 border-emerald-400 bg-white rounded-lg font-mono tabular-nums font-bold text-sm text-zinc-950 focus:outline-none focus:border-emerald-700"
+                    className="w-full pl-9 pr-3 py-2 border-2 border-emerald-400 bg-white dark:bg-slate-900 rounded-lg font-mono tabular-nums font-bold text-sm text-zinc-950 dark:text-slate-50 focus:outline-none focus:border-emerald-700"
                   />
                 </div>
               </div>
 
               {/* Keterangan Servis / Sparepart */}
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Rincian Servis / Sparepart / Kebutuhan Unit
                 </label>
                 <input
@@ -1490,20 +1490,20 @@ export const PengeluaranView: React.FC<Props> = ({
                   value={invKeterangan}
                   onChange={(e) => setInvKeterangan(e.target.value)}
                   placeholder={`Cth: Ganti oli & filter solar ${invKategori}, servis rem...`}
-                  className="w-full px-3 py-2 border border-zinc-300 bg-white rounded-lg text-zinc-900"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg text-zinc-900 dark:text-slate-100"
                 />
               </div>
 
               {/* Sumber Kas & Tanggal */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1">
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Sumber Kas / Bank / Sinkron
                   </label>
                   <select
                     value={invRekeningSumber}
                     onChange={(e) => setInvRekeningSumber(e.target.value)}
-                    className="w-full px-2.5 py-2 border border-zinc-300 bg-white rounded-lg text-zinc-800"
+                    className="w-full px-2.5 py-2 border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg text-zinc-800 dark:text-slate-100"
                   >
                     {activeCashAccounts.map((r) => (
                       <option key={r.kode} value={r.kode}>
@@ -1515,20 +1515,20 @@ export const PengeluaranView: React.FC<Props> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1">
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Tanggal Fleksibel
                   </label>
                   <input
                     type="date"
                     value={invTanggal}
                     onChange={(e) => setInvTanggal(e.target.value)}
-                    className="w-full px-2.5 py-2 border border-zinc-300 bg-white rounded-lg font-mono tabular-nums font-semibold text-zinc-800"
+                    className="w-full px-2.5 py-2 border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg font-mono tabular-nums font-semibold text-zinc-800 dark:text-slate-100"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Nama Bengkel / Sopir / Penerima (Opsional)
                 </label>
                 <input
@@ -1536,7 +1536,7 @@ export const PengeluaranView: React.FC<Props> = ({
                   value={invPenerimaManual}
                   onChange={(e) => setInvPenerimaManual(e.target.value)}
                   placeholder="Cth: Bengkel Jaya / Sopir Argon"
-                  className="w-full px-3 py-2 border border-zinc-300 bg-white rounded-lg text-zinc-800"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg text-zinc-800 dark:text-slate-100"
                 />
               </div>
 
@@ -1565,7 +1565,7 @@ export const PengeluaranView: React.FC<Props> = ({
           {/* ====================================================================
               FORM 2 (WARNA ORANYE): PENGELUARAN BIASA / HARIAN (ITEM 17 - 24)
              ==================================================================== */}
-          <div className="bg-white rounded-xl border-2 border-orange-500 overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border-2 border-orange-500 overflow-hidden">
             <div className="px-4 py-3.5 bg-orange-600 text-white flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 <Fuel className="w-5 h-5 text-orange-100 shrink-0" />
@@ -1587,7 +1587,7 @@ export const PengeluaranView: React.FC<Props> = ({
               {/* Pilih Item Biasa (Oranye) + Tombol Tambah Item & Hapus Item */}
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
-                  <label className="font-bold text-orange-950">
+                  <label className="font-bold text-orange-950 dark:text-orange-200">
                     Pilih Item Pengeluaran Biasa <span className="text-rose-500">*</span>
                   </label>
                   <div className="flex items-center gap-2.5">
@@ -1597,7 +1597,7 @@ export const PengeluaranView: React.FC<Props> = ({
                         setNewMasterItemKelompok('BIASA');
                         setShowAddMasterItemModal(true);
                       }}
-                      className="text-[11px] font-bold text-orange-800 hover:underline cursor-pointer"
+                      className="text-[11px] font-bold text-orange-800 dark:text-orange-300 hover:underline cursor-pointer"
                     >
                       + Tambah Item Oranye
                     </button>
@@ -1614,7 +1614,7 @@ export const PengeluaranView: React.FC<Props> = ({
                             linkedMasterId: cur?.linkedMasterId,
                           });
                         }}
-                        className="inline-flex items-center gap-0.5 text-[11px] font-bold text-rose-700 hover:text-rose-900 cursor-pointer"
+                        className="inline-flex items-center gap-0.5 text-[11px] font-bold text-rose-700 dark:text-rose-300 hover:text-rose-900 dark:hover:text-rose-300 cursor-pointer"
                         title="Kurangi / Hapus item yang tidak diperlukan dari daftar pilihan"
                       >
                         <Trash2 className="w-3 h-3" />
@@ -1625,7 +1625,7 @@ export const PengeluaranView: React.FC<Props> = ({
                 </div>
 
                 {biasaItems.length === 0 ? (
-                  <div className="p-3 rounded-lg bg-orange-50 border border-orange-300 text-orange-950 flex items-center justify-between gap-2">
+                  <div className="p-3 rounded-lg bg-orange-50 dark:bg-orange-950/40 border border-orange-300 dark:border-orange-700/80 text-orange-950 dark:text-orange-200 flex items-center justify-between gap-2">
                     <span>Daftar item pengeluaran biasa kosong.</span>
                     <button
                       type="button"
@@ -1643,7 +1643,7 @@ export const PengeluaranView: React.FC<Props> = ({
                     required
                     value={biasaKategori}
                     onChange={(e) => handleSelectBiasaKategori(e.target.value)}
-                    className="w-full px-3 py-2 border-2 border-orange-400 bg-amber-100/70 rounded-lg font-bold text-zinc-950 focus:outline-none focus:border-orange-700"
+                    className="w-full px-3 py-2 border-2 border-orange-400 bg-amber-100/70 dark:bg-amber-900/40 rounded-lg font-bold text-zinc-950 dark:text-slate-50 focus:outline-none focus:border-orange-700"
                   >
                     {biasaItems.map((it) => (
                       <option key={`${it.nomorUrut}-${it.nama}`} value={it.nama}>
@@ -1654,7 +1654,7 @@ export const PengeluaranView: React.FC<Props> = ({
                 )}
 
                 {confirmDeleteItem?.kelompok === 'BIASA' && (
-                  <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-300 text-rose-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-700/80 text-rose-950 dark:text-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <span className="text-[11px]">
                       Hapus item <strong>"{confirmDeleteItem.nama}"</strong> dari daftar pilihan Pengeluaran Oranye?
                     </span>
@@ -1671,7 +1671,7 @@ export const PengeluaranView: React.FC<Props> = ({
                         type="button"
                         disabled={deletingMasterItem}
                         onClick={() => setConfirmDeleteItem(null)}
-                        className="px-2.5 py-1 rounded bg-white border border-zinc-300 text-zinc-700 text-[11px] font-semibold cursor-pointer"
+                        className="px-2.5 py-1 rounded bg-white dark:bg-slate-900 border border-zinc-300 dark:border-slate-700 text-zinc-700 dark:text-slate-200 text-[11px] font-semibold cursor-pointer"
                       >
                         Batal
                       </button>
@@ -1683,20 +1683,20 @@ export const PengeluaranView: React.FC<Props> = ({
               {/* Divisi Beban (termasuk Opsi Tanpa Divisi) */}
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="font-semibold text-zinc-700">
+                  <label className="font-semibold text-zinc-700 dark:text-slate-200">
                     Unit / Divisi Beban (Opsional Bisa Tanpa Divisi) <span className="text-rose-500">*</span>
                   </label>
                   {(() => {
                     if (isTanpaDivisi(biasaDivisi)) {
                       return (
-                        <span className="text-[10px] font-mono text-zinc-500">
+                        <span className="text-[10px] font-mono text-zinc-500 dark:text-slate-400">
                           Non-Divisi (Rp 0 Divisi)
                         </span>
                       );
                     }
                     const divAcc = resolveDivisiAccount(biasaDivisi, rekeningList);
                     return (
-                      <span className="text-[10px] font-mono text-zinc-500">
+                      <span className="text-[10px] font-mono text-zinc-500 dark:text-slate-400">
                         Saldo {divAcc.kode}: {formatRupiahSingkat(divAcc.saldoSaatIni)}
                       </span>
                     );
@@ -1712,7 +1712,7 @@ export const PengeluaranView: React.FC<Props> = ({
                       setBiasaDivisi(e.target.value);
                     }
                   }}
-                  className="w-full px-3 py-2 border border-zinc-300 bg-white rounded-lg font-semibold text-zinc-900"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg font-semibold text-zinc-900 dark:text-slate-100"
                 >
                   <option value={TANPA_DIVISI_VALUE}>
                     ⊘ Tanpa Divisi (Tidak Masuk Arus Kas Divisi)
@@ -1728,7 +1728,7 @@ export const PengeluaranView: React.FC<Props> = ({
 
               {/* Arah Mutasi (+ / -) */}
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Jenis Pencatatan Pengeluaran Biasa
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -1738,7 +1738,7 @@ export const PengeluaranView: React.FC<Props> = ({
                     className={`py-1.5 px-2.5 rounded-lg border text-xs font-bold transition-colors cursor-pointer ${
                       biasaArahMutasi === 'TAMBAH'
                         ? 'bg-orange-600 text-white border-orange-700'
-                        : 'bg-white text-zinc-700 border-zinc-300 hover:bg-zinc-50'
+                        : 'bg-white dark:bg-slate-900 text-zinc-700 dark:text-slate-200 border-zinc-300 dark:border-slate-700 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                     }`}
                   >
                     + Tambah Pengeluaran
@@ -1749,7 +1749,7 @@ export const PengeluaranView: React.FC<Props> = ({
                     className={`py-1.5 px-2.5 rounded-lg border text-xs font-bold transition-colors cursor-pointer ${
                       biasaArahMutasi === 'KURANG'
                         ? 'bg-zinc-800 text-white border-zinc-900'
-                        : 'bg-white text-zinc-700 border-zinc-300 hover:bg-zinc-50'
+                        : 'bg-white dark:bg-slate-900 text-zinc-700 dark:text-slate-200 border-zinc-300 dark:border-slate-700 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
                     }`}
                   >
                     − Kurangi / Koreksi
@@ -1760,7 +1760,7 @@ export const PengeluaranView: React.FC<Props> = ({
               {/* Qty x Harga Satuan (Opsional) */}
               <div className="grid grid-cols-12 gap-2">
                 <div className="col-span-3">
-                  <label className="block font-semibold text-zinc-700 mb-1">Qty</label>
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Qty</label>
                   <input
                     type="number"
                     min="0"
@@ -1770,21 +1770,21 @@ export const PengeluaranView: React.FC<Props> = ({
                       handleBiasaQtyOrHargaChange(e.target.value, biasaHargaSatuan)
                     }
                     placeholder="1"
-                    className="w-full px-2.5 py-2 border border-zinc-300 bg-white rounded-lg font-mono tabular-nums text-zinc-900"
+                    className="w-full px-2.5 py-2 border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg font-mono tabular-nums text-zinc-900 dark:text-slate-100"
                   />
                 </div>
                 <div className="col-span-3">
-                  <label className="block font-semibold text-zinc-700 mb-1">Satuan</label>
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Satuan</label>
                   <input
                     type="text"
                     value={biasaSatuan}
                     onChange={(e) => setBiasaSatuan(e.target.value.toUpperCase())}
                     placeholder="LITER"
-                    className="w-full px-2.5 py-2 border border-zinc-300 bg-white rounded-lg font-mono uppercase text-zinc-900"
+                    className="w-full px-2.5 py-2 border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg font-mono uppercase text-zinc-900 dark:text-slate-100"
                   />
                 </div>
                 <div className="col-span-6">
-                  <label className="block font-semibold text-zinc-700 mb-1">
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Harga Satuan (Opsional)
                   </label>
                   <input
@@ -1794,14 +1794,14 @@ export const PengeluaranView: React.FC<Props> = ({
                     value={biasaHargaSatuan}
                     onChange={(e) => handleBiasaQtyOrHargaChange(biasaQty, e.target.value)}
                     placeholder="Otomatis hitung total"
-                    className="w-full px-2.5 py-2 border border-zinc-300 bg-white rounded-lg font-mono tabular-nums text-zinc-900"
+                    className="w-full px-2.5 py-2 border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg font-mono tabular-nums text-zinc-900 dark:text-slate-100"
                   />
                 </div>
               </div>
 
               {/* Total Nominal */}
               <div>
-                <label className="block font-bold text-orange-950 mb-1">
+                <label className="block font-bold text-orange-950 dark:text-orange-200 mb-1">
                   Total Nominal Pengeluaran Biasa (Rp) <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
@@ -1813,14 +1813,14 @@ export const PengeluaranView: React.FC<Props> = ({
                     value={biasaNominal}
                     onChange={(e) => setBiasaNominal(e.target.value)}
                     placeholder="0"
-                    className="w-full pl-9 pr-3 py-2 border-2 border-orange-400 bg-white rounded-lg font-mono tabular-nums font-bold text-sm text-zinc-950 focus:outline-none focus:border-orange-700"
+                    className="w-full pl-9 pr-3 py-2 border-2 border-orange-400 bg-white dark:bg-slate-900 rounded-lg font-mono tabular-nums font-bold text-sm text-zinc-950 dark:text-slate-50 focus:outline-none focus:border-orange-700"
                   />
                 </div>
               </div>
 
               {/* Keterangan Kebutuhan Harian */}
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Rincian Kebutuhan / Catatan Harian
                 </label>
                 <input
@@ -1828,20 +1828,20 @@ export const PengeluaranView: React.FC<Props> = ({
                   value={biasaKeterangan}
                   onChange={(e) => setBiasaKeterangan(e.target.value)}
                   placeholder={`Cth: Pembelian ${biasaKategori} untuk operasional gudang...`}
-                  className="w-full px-3 py-2 border border-zinc-300 bg-white rounded-lg text-zinc-900"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg text-zinc-900 dark:text-slate-100"
                 />
               </div>
 
               {/* Sumber Kas & Tanggal */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1">
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Sumber Kas / Bank / Sinkron
                   </label>
                   <select
                     value={biasaRekeningSumber}
                     onChange={(e) => setBiasaRekeningSumber(e.target.value)}
-                    className="w-full px-2.5 py-2 border border-zinc-300 bg-white rounded-lg text-zinc-800"
+                    className="w-full px-2.5 py-2 border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg text-zinc-800 dark:text-slate-100"
                   >
                     {activeCashAccounts.map((r) => (
                       <option key={r.kode} value={r.kode}>
@@ -1853,20 +1853,20 @@ export const PengeluaranView: React.FC<Props> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1">
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                     Tanggal Fleksibel
                   </label>
                   <input
                     type="date"
                     value={biasaTanggal}
                     onChange={(e) => setBiasaTanggal(e.target.value)}
-                    className="w-full px-2.5 py-2 border border-zinc-300 bg-white rounded-lg font-mono tabular-nums font-semibold text-zinc-800"
+                    className="w-full px-2.5 py-2 border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg font-mono tabular-nums font-semibold text-zinc-800 dark:text-slate-100"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Oleh / Penerima (Opsional)
                 </label>
                 <input
@@ -1875,7 +1875,7 @@ export const PengeluaranView: React.FC<Props> = ({
                   value={biasaPenerima}
                   onChange={(e) => setBiasaPenerima(e.target.value)}
                   placeholder="Cth: Dapur Gudang / Kasir / Karyawan"
-                  className="w-full px-3 py-2 border border-zinc-300 bg-white rounded-lg text-zinc-800"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg text-zinc-800 dark:text-slate-100"
                 />
                 <datalist id="karyawan-penerima-list">
                   {karyawanList
@@ -1912,11 +1912,11 @@ export const PengeluaranView: React.FC<Props> = ({
 
       {/* Ringkasan Per Divisi */}
       <div className="space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-600">
-          <span className="font-bold uppercase tracking-wider text-[11px] text-zinc-800">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-600 dark:text-slate-300">
+          <span className="font-bold uppercase tracking-wider text-[11px] text-zinc-800 dark:text-slate-100">
             Ringkasan Beban Pengeluaran Per Divisi ({allDivisiList.length} Divisi)
           </span>
-          <span className="text-[11px] text-zinc-500">
+          <span className="text-[11px] text-zinc-500 dark:text-slate-400">
             {filterDivisi === 'ALL'
               ? 'Menampilkan semua divisi · Klik kartu divisi untuk memfilter rekapan & histori'
               : `Filter aktif: ${filterDivisi} (Klik lagi untuk semua divisi)`}
@@ -1929,7 +1929,7 @@ export const PengeluaranView: React.FC<Props> = ({
             className={`p-4 rounded-xl border transition-all cursor-pointer min-w-0 ${
               filterDivisi === 'ALL'
                 ? 'bg-zinc-900 text-white border-zinc-900'
-                : 'bg-white border-zinc-200 hover:border-zinc-400 text-zinc-900'
+                : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 hover:border-zinc-400 text-zinc-900 dark:text-slate-100'
             }`}
           >
             <div className="flex items-center justify-between gap-2 text-xs font-bold mb-1">
@@ -1944,7 +1944,7 @@ export const PengeluaranView: React.FC<Props> = ({
             </div>
             <div
               className={`text-[11px] mt-1.5 ${
-                filterDivisi === 'ALL' ? 'text-zinc-300' : 'text-zinc-500'
+                filterDivisi === 'ALL' ? 'text-zinc-300' : 'text-zinc-500 dark:text-slate-400'
               }`}
             >
               {list.length} transaksi tercatat
@@ -1964,16 +1964,16 @@ export const PengeluaranView: React.FC<Props> = ({
               >
                 <div className="min-w-0">
                   <div className="flex items-center justify-between text-xs font-bold mb-1 gap-1">
-                    <span className="truncate text-zinc-900">{stat.divisi}</span>
+                    <span className="truncate text-zinc-900 dark:text-slate-100">{stat.divisi}</span>
                     <Icon className="w-4 h-4 shrink-0 opacity-80" />
                   </div>
                   <div
-                    className="text-lg font-black font-mono tabular-nums text-zinc-900 truncate"
+                    className="text-lg font-black font-mono tabular-nums text-zinc-900 dark:text-slate-100 truncate"
                     title={formatRupiah(stat.total)}
                   >
                     {formatRupiahSingkat(stat.total)}
                   </div>
-                  <div className="text-[11px] text-zinc-600 mt-1">
+                  <div className="text-[11px] text-zinc-600 dark:text-slate-300 mt-1">
                     {stat.count} transaksi · Klik untuk filter
                   </div>
                 </div>
@@ -1984,27 +1984,27 @@ export const PengeluaranView: React.FC<Props> = ({
       </div>
 
       {/* History Table Full-Width */}
-      <div className="bg-white rounded-xl border border-zinc-200 p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-zinc-100 pb-3">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-zinc-100 dark:border-slate-800 pb-3">
           <div>
-            <h2 className="text-sm font-bold text-zinc-900">
+            <h2 className="text-sm font-bold text-zinc-900 dark:text-slate-100">
               Histori Rincian Pengeluaran ({filteredList.length} Transaksi)
             </h2>
-            <p className="text-[11px] text-zinc-500">
+            <p className="text-[11px] text-zinc-500 dark:text-slate-400">
               Setiap transaksi dapat diubah nama item, qty, harga, nominal, tanggal, dan rekening melalui tombol Edit
             </p>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
             {/* Segmented Filter Kelompok: Semua / Hijau Inventaris / Oranye Biasa */}
-            <div className="inline-flex rounded-lg border border-zinc-200 bg-zinc-100 p-0.5 text-xs">
+            <div className="inline-flex rounded-lg border border-zinc-200 dark:border-slate-700/80 bg-zinc-100 dark:bg-slate-800 p-0.5 text-xs">
               <button
                 type="button"
                 onClick={() => setFilterKelompok('ALL')}
                 className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${
                   filterKelompok === 'ALL'
-                    ? 'bg-white text-zinc-900 shadow-2xs'
-                    : 'text-zinc-600 hover:text-zinc-900'
+                    ? 'bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 shadow-2xs'
+                    : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
                 }`}
               >
                 Semua
@@ -2015,7 +2015,7 @@ export const PengeluaranView: React.FC<Props> = ({
                 className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${
                   filterKelompok === 'INVENTARIS'
                     ? 'bg-emerald-600 text-white'
-                    : 'text-emerald-800 hover:text-emerald-950'
+                    : 'text-emerald-800 dark:text-emerald-300 hover:text-emerald-950 dark:hover:text-emerald-300'
                 }`}
               >
                 Hijau · Inventaris
@@ -2026,7 +2026,7 @@ export const PengeluaranView: React.FC<Props> = ({
                 className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${
                   filterKelompok === 'BIASA'
                     ? 'bg-orange-600 text-white'
-                    : 'text-orange-800 hover:text-orange-950'
+                    : 'text-orange-800 dark:text-orange-300 hover:text-orange-950 dark:hover:text-orange-300'
                 }`}
               >
                 Oranye · Biasa
@@ -2040,7 +2040,7 @@ export const PengeluaranView: React.FC<Props> = ({
                 placeholder="Cari item, rincian, nota..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 text-xs border border-zinc-200 rounded-lg focus:outline-none focus:border-zinc-500"
+                className="w-full pl-8 pr-3 py-1.5 text-xs border border-zinc-200 dark:border-slate-700/80 rounded-lg focus:outline-none focus:border-zinc-500"
               />
             </div>
           </div>
@@ -2048,7 +2048,7 @@ export const PengeluaranView: React.FC<Props> = ({
 
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left border-collapse">
-            <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-600 font-semibold uppercase text-[10px]">
+            <thead className="bg-zinc-50 dark:bg-slate-800/60 border-b border-zinc-200 dark:border-slate-700/80 text-zinc-600 dark:text-slate-300 font-semibold uppercase text-[10px]">
               <tr>
                 <th className="py-2.5 px-3">TANGGAL</th>
                 <th className="py-2.5 px-3">ITEM &amp; KELOMPOK</th>
@@ -2060,7 +2060,7 @@ export const PengeluaranView: React.FC<Props> = ({
                 <th className="py-2.5 px-3 text-center">AKSI</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100 text-zinc-800">
+            <tbody className="divide-y divide-zinc-100 dark:divide-slate-800 text-zinc-800 dark:text-slate-100">
               {filteredList.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-8 text-center text-zinc-400">
@@ -2075,32 +2075,32 @@ export const PengeluaranView: React.FC<Props> = ({
                   const isHijau = kel === 'INVENTARIS';
 
                   return (
-                    <tr key={item.idTransaksi} className="hover:bg-zinc-50/80 transition-colors">
-                      <td className="py-2.5 px-3 whitespace-nowrap text-zinc-600 font-mono tabular-nums">
+                    <tr key={item.idTransaksi} className="hover:bg-zinc-50/80 dark:hover:bg-slate-800/80 transition-colors">
+                      <td className="py-2.5 px-3 whitespace-nowrap text-zinc-600 dark:text-slate-300 font-mono tabular-nums">
                         <div>{item.tanggal}</div>
                         <div className="text-[10px] text-zinc-400">{item.jam}</div>
                       </td>
                       <td className="py-2.5 px-3 whitespace-nowrap">
                         <div
                           className={`font-bold ${
-                            isHijau ? 'text-emerald-800' : 'text-orange-800'
+                            isHijau ? 'text-emerald-800 dark:text-emerald-300' : 'text-orange-800 dark:text-orange-300'
                           }`}
                         >
                           {noUrut ? `${noUrut}. ` : ''}
                           {item.kategori}
                         </div>
-                        <div className="text-[10px] text-zinc-500">
+                        <div className="text-[10px] text-zinc-500 dark:text-slate-400">
                           {isHijau ? 'Inventaris (Hijau)' : 'Pengeluaran Biasa (Oranye)'}
                         </div>
                       </td>
-                      <td className="py-2.5 px-3 whitespace-nowrap font-medium text-zinc-800">
+                      <td className="py-2.5 px-3 whitespace-nowrap font-medium text-zinc-800 dark:text-slate-100">
                         {isTanpaDivisi(item.divisi) ? 'Tanpa Divisi' : item.divisi}
                       </td>
                       <td className="py-2.5 px-3">
-                        <div className="font-semibold text-zinc-900">{item.keterangan}</div>
-                        <div className="text-[11px] text-zinc-500">
+                        <div className="font-semibold text-zinc-900 dark:text-slate-100">{item.keterangan}</div>
+                        <div className="text-[11px] text-zinc-500 dark:text-slate-400">
                           {item.qty && item.qty > 0 ? (
-                            <span className="font-mono tabular-nums text-zinc-700">
+                            <span className="font-mono tabular-nums text-zinc-700 dark:text-slate-200">
                               {item.qty} {item.satuan || 'PCS'}
                               {item.hargaSatuan && item.hargaSatuan > 0
                                 ? ` × ${formatRupiah(item.hargaSatuan)}`
@@ -2113,14 +2113,14 @@ export const PengeluaranView: React.FC<Props> = ({
                       </td>
                       <td
                         className={`py-2.5 px-3 text-right font-mono tabular-nums font-bold whitespace-nowrap ${
-                          item.nominal < 0 ? 'text-emerald-700' : 'text-rose-700'
+                          item.nominal < 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'
                         }`}
                       >
                         {item.nominal < 0
                           ? `−${formatRupiah(Math.abs(item.nominal))}`
                           : formatRupiah(item.nominal)}
                       </td>
-                      <td className="py-2.5 px-3 whitespace-nowrap font-mono text-zinc-700">
+                      <td className="py-2.5 px-3 whitespace-nowrap font-mono text-zinc-700 dark:text-slate-200">
                         {item.rekeningSumber}
                       </td>
                       <td className="py-2.5 px-3 text-center">
@@ -2138,7 +2138,7 @@ export const PengeluaranView: React.FC<Props> = ({
                                 keterangan: item.keterangan,
                               })
                             }
-                            className="p-1 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 rounded transition-colors cursor-pointer"
+                            className="p-1 text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded transition-colors cursor-pointer"
                             title="Lihat Foto Kuitansi"
                           >
                             <Camera className="w-3.5 h-3.5 mx-auto" />
@@ -2152,7 +2152,7 @@ export const PengeluaranView: React.FC<Props> = ({
                           <button
                             type="button"
                             onClick={() => setEditTxId(item.idTransaksi)}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-zinc-100 hover:bg-zinc-900 text-zinc-700 hover:text-white border border-zinc-200 text-[10px] font-semibold transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-900 text-zinc-700 dark:text-slate-200 hover:text-white border border-zinc-200 dark:border-slate-700/80 text-[10px] font-semibold transition-colors cursor-pointer"
                             title="Edit item, qty, harga, nominal, tanggal, atau rekening"
                           >
                             <Pencil className="w-3 h-3" />
@@ -2161,7 +2161,7 @@ export const PengeluaranView: React.FC<Props> = ({
                           <button
                             type="button"
                             onClick={() => handleDelete(item.idTransaksi, item.keterangan)}
-                            className="p-1 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors cursor-pointer"
+                            className="p-1 text-zinc-400 hover:text-rose-600 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded transition-colors cursor-pointer"
                             title="Batalkan & Hapus Pengeluaran"
                           >
                             <Trash2 className="w-3.5 h-3.5 mx-auto" />
@@ -2180,7 +2180,7 @@ export const PengeluaranView: React.FC<Props> = ({
       {/* Modal Buat Item Pengeluaran Baru */}
       {showAddMasterItemModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-zinc-200">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-zinc-200 dark:border-slate-700/80">
             <div
               className={`p-4 text-white font-bold text-sm flex justify-between items-center ${
                 newMasterItemKelompok === 'INVENTARIS' ? 'bg-emerald-700' : 'bg-orange-600'
@@ -2201,7 +2201,7 @@ export const PengeluaranView: React.FC<Props> = ({
 
             <form onSubmit={handleCreateMasterItem} className="p-5 space-y-3.5 text-xs">
               <div>
-                <label className="block font-bold text-zinc-700 mb-1.5">
+                <label className="block font-bold text-zinc-700 dark:text-slate-200 mb-1.5">
                   Pilih Kelompok Warna Item <span className="text-rose-500">*</span>
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -2211,7 +2211,7 @@ export const PengeluaranView: React.FC<Props> = ({
                     className={`py-2 px-3 rounded-lg border font-bold text-xs cursor-pointer ${
                       newMasterItemKelompok === 'INVENTARIS'
                         ? 'bg-emerald-600 text-white border-emerald-700'
-                        : 'bg-emerald-50 text-emerald-900 border-emerald-300'
+                        : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700/80'
                     }`}
                   >
                     Hijau · Inventaris
@@ -2222,7 +2222,7 @@ export const PengeluaranView: React.FC<Props> = ({
                     className={`py-2 px-3 rounded-lg border font-bold text-xs cursor-pointer ${
                       newMasterItemKelompok === 'BIASA'
                         ? 'bg-orange-600 text-white border-orange-700'
-                        : 'bg-orange-50 text-orange-900 border-orange-300'
+                        : 'bg-orange-50 dark:bg-orange-950/40 text-orange-900 dark:text-orange-200 border-orange-300 dark:border-orange-700/80'
                     }`}
                   >
                     Oranye · Biasa
@@ -2231,7 +2231,7 @@ export const PengeluaranView: React.FC<Props> = ({
               </div>
 
               <div>
-                <label className="block font-bold text-zinc-700 mb-1">
+                <label className="block font-bold text-zinc-700 dark:text-slate-200 mb-1">
                   Nama Item Pengeluaran <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -2244,38 +2244,38 @@ export const PengeluaranView: React.FC<Props> = ({
                       ? 'Contoh: HINO RANGER / EXC 03'
                       : 'Contoh: KOPI / GAS LPG'
                   }
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-bold text-zinc-900"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-bold text-zinc-900 dark:text-slate-100"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1">Satuan Default</label>
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Satuan Default</label>
                   <input
                     type="text"
                     value={newMasterItemSatuan}
                     onChange={(e) => setNewMasterItemSatuan(e.target.value)}
                     placeholder="Contoh: PCS / LITER"
-                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-zinc-800"
+                    className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-zinc-800 dark:text-slate-100"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-zinc-700 mb-1">Keterangan</label>
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Keterangan</label>
                   <input
                     type="text"
                     value={newMasterItemKet}
                     onChange={(e) => setNewMasterItemKet(e.target.value)}
                     placeholder="Opsional"
-                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-zinc-800"
+                    className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-zinc-800 dark:text-slate-100"
                   />
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-zinc-100">
+              <div className="flex justify-end gap-2 pt-3 border-t border-zinc-100 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setShowAddMasterItemModal(false)}
-                  className="px-3.5 py-1.5 rounded-lg text-zinc-600 hover:bg-zinc-100 font-semibold cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-lg text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 font-semibold cursor-pointer"
                 >
                   Batal
                 </button>
@@ -2299,7 +2299,7 @@ export const PengeluaranView: React.FC<Props> = ({
       {/* Modal Tambah Divisi Baru */}
       {showAddDivisiModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden border border-zinc-200">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden border border-zinc-200 dark:border-slate-700/80">
             <div className="p-4 bg-zinc-900 text-white font-bold text-sm flex justify-between items-center">
               <span>Tambah Divisi / Unit Kerja Baru</span>
               <button
@@ -2316,7 +2316,7 @@ export const PengeluaranView: React.FC<Props> = ({
 
             <form onSubmit={handleAddNewDivisi} className="p-5 space-y-4 text-xs">
               <div>
-                <label className="block font-semibold text-zinc-700 mb-1">
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                   Nama Divisi Baru <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -2326,18 +2326,18 @@ export const PengeluaranView: React.FC<Props> = ({
                   placeholder="Contoh: Wijaya Logistik"
                   value={newDivisiName}
                   onChange={(e) => setNewDivisiName(e.target.value)}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg font-semibold text-zinc-900"
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-semibold text-zinc-900 dark:text-slate-100"
                 />
               </div>
 
-              <div className="flex justify-end space-x-2 pt-2 border-t border-zinc-200">
+              <div className="flex justify-end space-x-2 pt-2 border-t border-zinc-200 dark:border-slate-700/80">
                 <button
                   type="button"
                   onClick={() => {
                     setShowAddDivisiModal(false);
                     setNewDivisiName('');
                   }}
-                  className="px-3.5 py-1.5 text-zinc-600 hover:bg-zinc-100 rounded-lg font-medium cursor-pointer"
+                  className="px-3.5 py-1.5 text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded-lg font-medium cursor-pointer"
                 >
                   Batal
                 </button>
@@ -2372,17 +2372,17 @@ export const PengeluaranView: React.FC<Props> = ({
       {/* Confirmation Modal for Deleting Pengeluaran */}
       {deleteTarget && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 text-center">
-            <div className="w-12 h-12 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center mx-auto border border-rose-200">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 text-center">
+            <div className="w-12 h-12 rounded-xl bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 flex items-center justify-center mx-auto border border-rose-200 dark:border-rose-800/70">
               <Trash2 className="w-6 h-6" />
             </div>
             <div className="space-y-1.5">
-              <h3 className="text-base font-bold text-zinc-900">
+              <h3 className="text-base font-bold text-zinc-900 dark:text-slate-100">
                 Batalkan &amp; Hapus Pengeluaran?
               </h3>
-              <p className="text-xs text-zinc-600 leading-relaxed">
+              <p className="text-xs text-zinc-600 dark:text-slate-300 leading-relaxed">
                 Yakin ingin membatalkan pengeluaran{' '}
-                <strong className="text-zinc-900">"{deleteTarget.ket}"</strong>? Saldo kas akan
+                <strong className="text-zinc-900 dark:text-slate-100">"{deleteTarget.ket}"</strong>? Saldo kas akan
                 dipulihkan secara otomatis.
               </p>
             </div>
@@ -2391,7 +2391,7 @@ export const PengeluaranView: React.FC<Props> = ({
                 type="button"
                 onClick={() => setDeleteTarget(null)}
                 disabled={isDeleting}
-                className="flex-1 py-2 px-3 rounded-xl border border-zinc-300 text-zinc-700 font-semibold text-xs hover:bg-zinc-50 cursor-pointer"
+                className="flex-1 py-2 px-3 rounded-xl border border-zinc-300 dark:border-slate-700 text-zinc-700 dark:text-slate-200 font-semibold text-xs hover:bg-zinc-50 dark:hover:bg-slate-800/80 cursor-pointer"
               >
                 Batal
               </button>
@@ -2423,20 +2423,20 @@ export const PengeluaranView: React.FC<Props> = ({
       {/* Quick Add Inventaris Modal inside Pengeluaran */}
       {showQuickAddInventaris && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-xl w-full max-w-lg overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-700/80 flex items-center justify-between bg-slate-50 dark:bg-slate-800/60">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                   Tambah Kendaraan / Item ke Inventaris PT
                 </h3>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   Otomatis tersimpan ke Menu Inventaris &amp; langsung terpilih di Form Hijau
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowQuickAddInventaris(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-100 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2444,18 +2444,18 @@ export const PengeluaranView: React.FC<Props> = ({
 
             <form onSubmit={handleQuickCreateInventaris} className="p-5 space-y-3.5 text-xs">
               {quickInvError && (
-                <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-medium">
+                <div className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-300 font-medium">
                   {quickInvError}
                 </div>
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Kategori Unit</label>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Kategori Unit</label>
                   <select
                     value={quickInvKategori}
                     onChange={(e) => setQuickInvKategori(e.target.value as KategoriInventaris)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg"
                   >
                     {(Object.keys(KATEGORI_INVENTARIS_LABELS) as KategoriInventaris[]).map(
                       (kat) => (
@@ -2468,7 +2468,7 @@ export const PengeluaranView: React.FC<Props> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                     Nama Kendaraan / Item *
                   </label>
                   <input
@@ -2477,14 +2477,14 @@ export const PengeluaranView: React.FC<Props> = ({
                     value={quickInvNama}
                     onChange={(e) => setQuickInvNama(e.target.value)}
                     placeholder="Cth: Dump Dutro / L300"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                     Nomor Plat / Polisi
                   </label>
                   <input
@@ -2492,12 +2492,12 @@ export const PengeluaranView: React.FC<Props> = ({
                     value={quickInvPlat}
                     onChange={(e) => setQuickInvPlat(e.target.value.toUpperCase())}
                     placeholder="Cth: BE 8206 AMN"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono font-bold uppercase"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg font-mono font-bold uppercase"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                     Keluaran Tahun Berapa
                   </label>
                   <input
@@ -2507,14 +2507,14 @@ export const PengeluaranView: React.FC<Props> = ({
                     value={quickInvTahun}
                     onChange={(e) => setQuickInvTahun(e.target.value)}
                     placeholder="2021"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg font-mono"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                     Nama Driver / Penanggung Jawab
                   </label>
                   <input
@@ -2522,25 +2522,25 @@ export const PengeluaranView: React.FC<Props> = ({
                     value={quickInvDriver}
                     onChange={(e) => setQuickInvDriver(e.target.value)}
                     placeholder="Cth: Argon / Fahlevi"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                     Jatuh Tempo Pajak STNK
                   </label>
                   <input
                     type="date"
                     value={quickInvPajak}
                     onChange={(e) => setQuickInvPajak(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg font-mono"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                   Merk / Tipe Kendaraan (Opsional)
                 </label>
                 <input
@@ -2548,15 +2548,15 @@ export const PengeluaranView: React.FC<Props> = ({
                   value={quickInvMerk}
                   onChange={(e) => setQuickInvMerk(e.target.value)}
                   placeholder="Cth: Hino Dutro 130 HD"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg"
+                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg"
                 />
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+              <div className="pt-2 flex items-center justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setShowQuickAddInventaris(false)}
-                  className="px-3.5 py-2 rounded-lg border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer"
+                  className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800/80 cursor-pointer"
                 >
                   Batal
                 </button>

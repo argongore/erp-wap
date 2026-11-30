@@ -11,6 +11,58 @@ const IS_SERVERLESS = Boolean(
 const RUNTIME_CACHE_DIR = path.join(os.tmpdir(), 'wijaya_agro_erp_runtime');
 const CONFIG_FILE = path.join(RUNTIME_CACHE_DIR, 'supabase_config.json');
 const LEGACY_CONFIG_FILE = path.resolve(process.cwd(), 'data', 'supabase_config.json');
+const TAGIHAN_CLOUD_ROW_ID = 'TAGIHAN_PIUTANG_MITRA';
+
+function normalizeTagihanId(raw: unknown): string {
+  return String(raw || '').trim().toUpperCase();
+}
+
+function getTagihanItemTimestamp(item: any): number {
+  if (!item) return 0;
+  const raw =
+    item.updateTerakhir ||
+    item.terakhirDitagihkanPada ||
+    item.ditambahkanPada ||
+    0;
+  return new Date(raw).getTime() || 0;
+}
+
+function mergeTagihanLists(
+  primaryList: any[] | undefined,
+  secondaryList: any[] | undefined,
+  deletedIdSet: Set<string>
+): any[] {
+  const byId = new Map<string, any>();
+  const ingest = (list?: any[]) => {
+    if (!Array.isArray(list)) return;
+    for (const item of list) {
+      if (!item || !item.id) continue;
+      const normId = normalizeTagihanId(item.id);
+      if (!normId || deletedIdSet.has(normId)) continue;
+      const existing = byId.get(normId);
+      if (!existing || getTagihanItemTimestamp(item) >= getTagihanItemTimestamp(existing)) {
+        byId.set(normId, item);
+      }
+    }
+  };
+
+  ingest(secondaryList);
+  ingest(primaryList);
+
+  // Deduplicate by idMitra (keep most recently updated entry)
+  const byMitra = new Map<string, any>();
+  for (const item of byId.values()) {
+    const mitraKey = String(item.idMitra || item.id).trim();
+    const existing = byMitra.get(mitraKey);
+    if (!existing || getTagihanItemTimestamp(item) > getTagihanItemTimestamp(existing)) {
+      byMitra.set(mitraKey, item);
+    }
+  }
+
+  return Array.from(byMitra.values()).sort(
+    (a, b) => (Number(a.urutan ?? 9999) || 9999) - (Number(b.urutan ?? 9999) || 9999)
+  );
+}
 
 export interface SupabaseConfig {
   url: string;
@@ -658,6 +710,18 @@ class SupabaseSyncEngine {
         throw stateError;
       }
 
+      // Mirror Tagihan Piutang Mitra into its own isolated Cloud row so older deployed builds
+      // that only know MAIN_DATABASE can NEVER strip or overwrite Daftar Tagihan Piutang Mitra.
+      const tagihanItems = Array.isArray(compactData.tagihanPiutangMitra) ? compactData.tagihanPiutangMitra : [];
+      const tghTombstones = Array.isArray(compactData.deletedTransactionIds)
+        ? compactData.deletedTransactionIds.filter((x: string) => normalizeTagihanId(x).startsWith('TGH-'))
+        : [];
+      if (tagihanItems.length > 0 || tghTombstones.length > 0) {
+        await this.pushTagihanPiutangSnapshot(tagihanItems, compactData.deletedTransactionIds).catch((err) =>
+          console.warn('[SupabaseSyncEngine] Isolated Tagihan Piutang mirror warning:', err?.message || err)
+        );
+      }
+
       this.hasVerifiedCloudState = true;
       if (this.queuedData === null) {
         this.hasUnsyncedLocalChanges = false;
@@ -820,7 +884,58 @@ class SupabaseSyncEngine {
   }
 
   /**
-   * Pull canonical ERP data from Supabase
+   * Persist Tagihan Piutang Mitra in its own dedicated Cloud Supabase row (`TAGIHAN_PIUTANG_MITRA`)
+   * so older deployed app instances pushing `MAIN_DATABASE` without this field can never wipe it.
+   */
+  public async pushTagihanPiutangSnapshot(
+    items: any[] | undefined,
+    deletedTransactionIds?: string[]
+  ): Promise<boolean> {
+    if (!this.client) return false;
+    try {
+      const now = getWIBDateTime();
+      const cleanItems = Array.isArray(items) ? items : [];
+      const tghDeletedIds = Array.from(
+        new Set(
+          (Array.isArray(deletedTransactionIds) ? deletedTransactionIds : [])
+            .map((id) => String(id || '').trim())
+            .filter((id) => id.toUpperCase().startsWith('TGH-'))
+        )
+      );
+
+      const { error } = await this.client
+        .from('wijaya_agro_erp_state')
+        .upsert(
+          {
+            id: TAGIHAN_CLOUD_ROW_ID,
+            data: {
+              kind: 'TAGIHAN_PIUTANG_MITRA',
+              items: cleanItems,
+              deletedIds: tghDeletedIds,
+              updatedAt: now.iso,
+            },
+            karyawan_count: 0,
+            mitra_count: cleanItems.length,
+            transaksi_count: cleanItems.length,
+            updated_at: now.iso,
+            updated_by: 'KasirWap Tagihan',
+          },
+          { onConflict: 'id' }
+        );
+
+      if (error) {
+        console.warn('[SupabaseSyncEngine] Push TAGIHAN_PIUTANG_MITRA warning:', error.message);
+        return false;
+      }
+      return true;
+    } catch (err: any) {
+      console.warn('[SupabaseSyncEngine] Push TAGIHAN_PIUTANG_MITRA exception:', err?.message || err);
+      return false;
+    }
+  }
+
+  /**
+   * Pull canonical ERP data from Supabase (MAIN_DATABASE + isolated TAGIHAN_PIUTANG_MITRA row)
    */
   public async pullFromSupabase(): Promise<{
     success: boolean;
@@ -834,14 +949,17 @@ class SupabaseSyncEngine {
     }
 
     try {
-      const { data, error } = await this.client
+      const { data: rows, error } = await this.client
         .from('wijaya_agro_erp_state')
         .select('*')
-        .eq('id', 'MAIN_DATABASE')
-        .maybeSingle();
+        .in('id', ['MAIN_DATABASE', TAGIHAN_CLOUD_ROW_ID]);
 
       if (error) throw error;
-      if (!data || !data.data) {
+      const list = Array.isArray(rows) ? rows : [];
+      const mainRow = list.find((r: any) => r?.id === 'MAIN_DATABASE');
+      const tagihanRow = list.find((r: any) => r?.id === TAGIHAN_CLOUD_ROW_ID);
+
+      if (!mainRow || !mainRow.data) {
         this.hasVerifiedCloudState = true;
         return {
           success: false,
@@ -850,17 +968,53 @@ class SupabaseSyncEngine {
         };
       }
 
+      const mainData = mainRow.data as DatabaseSchema;
+
+      // Merge isolated TAGIHAN_PIUTANG_MITRA row so older builds stripping MAIN_DATABASE.tagihanPiutangMitra never wipe data
+      if (tagihanRow?.data) {
+        const isolatedDeletedIds: string[] = Array.isArray(tagihanRow.data.deletedIds)
+          ? tagihanRow.data.deletedIds
+          : [];
+        const existingDeleted: string[] = Array.isArray(mainData.deletedTransactionIds)
+          ? mainData.deletedTransactionIds
+          : [];
+
+        const mergedDeleted: string[] = [];
+        const deletedSeen = new Set<string>();
+        for (const raw of [...existingDeleted, ...isolatedDeletedIds]) {
+          const clean = String(raw || '').trim();
+          const norm = normalizeTagihanId(clean);
+          if (clean && !deletedSeen.has(norm)) {
+            deletedSeen.add(norm);
+            mergedDeleted.push(clean);
+          }
+        }
+        mainData.deletedTransactionIds = mergedDeleted;
+
+        const isolatedItems = Array.isArray(tagihanRow.data.items) ? tagihanRow.data.items : [];
+        const mainItems = Array.isArray(mainData.tagihanPiutangMitra) ? mainData.tagihanPiutangMitra : [];
+        const mergedTagihan = mergeTagihanLists(mainItems, isolatedItems, deletedSeen);
+        if (mergedTagihan.length > 0 || Array.isArray(mainData.tagihanPiutangMitra) || isolatedItems.length > 0) {
+          mainData.tagihanPiutangMitra = mergedTagihan;
+        }
+      }
+
+      const mainTs = new Date(mainRow.updated_at || 0).getTime() || 0;
+      const tagihanTs = new Date(tagihanRow?.updated_at || 0).getTime() || 0;
+      const effectiveUpdatedAt =
+        tagihanTs > mainTs && tagihanRow?.updated_at ? tagihanRow.updated_at : mainRow.updated_at;
+
       this.hasVerifiedCloudState = true;
       const now = getWIBDateTime();
-      this.config.lastSyncTime = data.updated_at || now.iso;
+      this.config.lastSyncTime = effectiveUpdatedAt || now.iso;
       this.config.lastSyncStatus = 'SUCCESS';
       this.config.lastSyncMessage = 'Database aktif terhubung langsung dari Cloud Supabase';
       this.saveConfig();
 
       return {
         success: true,
-        data: data.data as DatabaseSchema,
-        updatedAt: data.updated_at,
+        data: mainData,
+        updatedAt: effectiveUpdatedAt,
         message: this.config.lastSyncMessage,
       };
     } catch (err: any) {
@@ -1013,10 +1167,28 @@ class SupabaseSyncEngine {
         (cloud.masterItemPengeluaran || []).some((m: any) => String(m.nama || '').trim().toUpperCase() === 'PEMBAYARAN_SUPPLIER_SJ');
       const cloudKas01Saldo = (cloud.rekening || []).find((r: any) => r.kode === 'KAS01')?.saldoSaatIni;
       const mergedKas01Saldo = (mergedLocal.rekening || []).find((r: any) => r.kode === 'KAS01')?.saldoSaatIni;
-      if (cloudHadSweep || cloudHadSupplierSj || cloudKas01Saldo !== mergedKas01Saldo) {
+      const cloudTagihanCount = Array.isArray(cloud.tagihanPiutangMitra) ? cloud.tagihanPiutangMitra.length : -1;
+      const mergedTagihanCount = Array.isArray(mergedLocal.tagihanPiutangMitra) ? mergedLocal.tagihanPiutangMitra.length : 0;
+      const tagihanRecoveredOrProtected = mergedTagihanCount > Math.max(0, cloudTagihanCount);
+
+      if (tagihanRecoveredOrProtected) {
+        await this.pushTagihanPiutangSnapshot(
+          mergedLocal.tagihanPiutangMitra,
+          mergedLocal.deletedTransactionIds
+        ).catch(() => {});
+        await this.pushToSupabase(mergedLocal, { allowOverwrite: true, fastMode: true }).catch((err) =>
+          console.warn('[SupabaseSyncEngine] Push recovered Tagihan state warning:', err)
+        );
+      } else if (cloudHadSweep || cloudHadSupplierSj || cloudKas01Saldo !== mergedKas01Saldo) {
         void this.pushToSupabase(mergedLocal, { allowOverwrite: true, fastMode: true }).catch((err) =>
           console.warn('[SupabaseSyncEngine] Push merged state warning:', err)
         );
+      } else if (mergedTagihanCount > 0) {
+        // Ensure isolated TAGIHAN_PIUTANG_MITRA mirror row is always populated on boot
+        void this.pushTagihanPiutangSnapshot(
+          mergedLocal.tagihanPiutangMitra,
+          mergedLocal.deletedTransactionIds
+        ).catch(() => {});
       }
 
       return {
@@ -1072,14 +1244,16 @@ class SupabaseSyncEngine {
           return;
         }
 
-        const { data, error } = await this.client
+        const { data: rows, error } = await this.client
           .from('wijaya_agro_erp_state')
-          .select('updated_at')
-          .eq('id', 'MAIN_DATABASE')
-          .maybeSingle();
+          .select('id, updated_at')
+          .in('id', ['MAIN_DATABASE', TAGIHAN_CLOUD_ROW_ID]);
 
-        if (!error && data && data.updated_at && !this.hasPendingLocalChanges()) {
-          const remoteTime = new Date(data.updated_at).getTime();
+        const remoteTime = Array.isArray(rows)
+          ? rows.reduce((max, r: any) => Math.max(max, new Date(r?.updated_at || 0).getTime() || 0), 0)
+          : 0;
+
+        if (!error && remoteTime > 0 && !this.hasPendingLocalChanges()) {
           const localSyncTime = this.config.lastSyncTime ? new Date(this.config.lastSyncTime).getTime() : 0;
           if (remoteTime > localSyncTime + 2500) {
             console.log('[SupabaseSyncEngine] Pembaruan terdeteksi di Cloud Supabase. Menyinkronkan...');
@@ -1142,14 +1316,16 @@ class SupabaseSyncEngine {
         }
 
         if (!this.client) return;
-        const { data, error } = await this.client
+        const { data: rows, error } = await this.client
           .from('wijaya_agro_erp_state')
-          .select('updated_at')
-          .eq('id', 'MAIN_DATABASE')
-          .maybeSingle();
+          .select('id, updated_at')
+          .in('id', ['MAIN_DATABASE', TAGIHAN_CLOUD_ROW_ID]);
 
-        if (!error && data && data.updated_at && !this.hasPendingLocalChanges()) {
-          const remoteTime = new Date(data.updated_at).getTime();
+        const remoteTime = Array.isArray(rows)
+          ? rows.reduce((max, r: any) => Math.max(max, new Date(r?.updated_at || 0).getTime() || 0), 0)
+          : 0;
+
+        if (!error && remoteTime > 0 && !this.hasPendingLocalChanges()) {
           const localSyncTime = this.config.lastSyncTime ? new Date(this.config.lastSyncTime).getTime() : 0;
           if (remoteTime > localSyncTime + 2000) {
             const pull = await this.pullFromSupabase();

@@ -16,6 +16,7 @@ import {
   sortTransactionsByDateAsc,
   sortTransactionsByDateDesc,
   normalizeRoleMitra,
+  resolveDivisiKode,
   resolveKelompokItemPengeluaran,
 } from '../types.ts';
 import { formatHariTanggalLabel, normalizeDateToDmy } from '../../utils/format.ts';
@@ -87,6 +88,9 @@ import type {
   PasanganMitraKembar,
   CatatanCashOpname,
   SmartControlOverviewResponse,
+  TagihanPiutangMitraItem,
+  TagihanPiutangMitraLiveRow,
+  TagihanPiutangMitraSummary,
   HasilKliringSilangResponse,
   ItemDetailArusKasBos,
   BarisKomoditasMasukBos,
@@ -6960,7 +6964,7 @@ export class TransactionService {
         namaKaryawan: kry.nama,
         jabatan: kry.jabatan,
         divisi: finalDivisi as NamaDivisi,
-        divisiKode: params.divisiKode,
+        divisiKode: resolveDivisiKode(finalDivisi, db.divisi),
         kategori: params.kategori || 'KELUAR',
         rekening: params.rekening || 'HUTANG',
         jenisDana: params.jenisDana || 'GAJI',
@@ -7020,9 +7024,12 @@ export class TransactionService {
         : normalizeDateToDmy(item.tanggalKerja, item.tanggalKerja);
       const computedHariTanggal = formatHariTanggalLabel(finalTanggalKerja) || params.hariTanggal || item.hariTanggal;
 
+      const finalDivisi = (params.divisi || item.divisi) as NamaDivisi;
       const updated: CatatanUpahHarian = {
         ...item,
         ...params,
+        divisi: finalDivisi,
+        divisiKode: resolveDivisiKode(finalDivisi, db.divisi),
         tanggalKerja: finalTanggalKerja,
         hariTanggal: computedHariTanggal,
         kuantiti,
@@ -7206,6 +7213,7 @@ export class TransactionService {
         const tglNorm = normalizeDateToDmy(u.tanggalKerja, u.tanggalKerja);
         return {
           ...u,
+          divisiKode: resolveDivisiKode(u.divisi, db.divisi),
           tanggalKerja: tglNorm,
           hariTanggal: formatHariTanggalLabel(tglNorm) || u.hariTanggal,
         };
@@ -7870,7 +7878,7 @@ export class TransactionService {
           tanggal: tglNorm,
           hariTanggal: formatHariTanggalLabel(tglNorm) || u.hariTanggal,
           divisi: u.divisi,
-          divisiKode: u.divisiKode,
+          divisiKode: resolveDivisiKode(u.divisi, db.divisi),
           item: u.item || u.keterangan || `Tugas di ${u.divisi}`,
           kuantiti: u.kuantiti !== undefined ? u.kuantiti : (u.totalUpahHarian > 0 ? 1 : 0),
           harga: u.harga !== undefined ? u.harga : u.upahHarian,
@@ -18974,11 +18982,6 @@ export class TransactionService {
         const record = (db.transferRekening || []).find((t) => t.noTransfer === cleanId)!;
         const oldNominal = Number(record.nominal) || 0;
 
-        const oldSumber = db.rekening.find((r) => r.kode === record.rekeningSumber);
-        const oldTujuan = db.rekening.find((r) => r.kode === record.rekeningTujuan);
-        if (oldSumber) oldSumber.saldoSaatIni += oldNominal;
-        if (oldTujuan) oldTujuan.saldoSaatIni -= oldNominal;
-
         const newNominal = Math.round(Number(params.nominal ?? record.nominal));
         if (isNaN(newNominal) || newNominal <= 0) {
           throw new Error('Nominal transfer harus lebih dari Rp 0');
@@ -18993,17 +18996,31 @@ export class TransactionService {
           throw new Error('Rekening virtual BON01/TIT01 tidak dapat ditransfer manual');
         }
 
+        const oldSumber = db.rekening.find((r) => r.kode === record.rekeningSumber);
+        const oldTujuan = db.rekening.find((r) => r.kode === record.rekeningTujuan);
         const newSumber = db.rekening.find((r) => r.kode === kodeSumber && r.status === 'AKTIF');
         const newTujuan = db.rekening.find((r) => r.kode === kodeTujuan && r.status === 'AKTIF');
         if (!newSumber) throw new Error(`Rekening sumber ${kodeSumber} tidak ditemukan`);
         if (!newTujuan) throw new Error(`Rekening tujuan ${kodeTujuan} tidak ditemukan`);
 
-        if (!this.isAnakPerusahaanRekening(newSumber) && newSumber.saldoSaatIni < newNominal) {
+        // Simulasikan saldo sumber setelah pembalikan transfer lama TANPA memutasi saldo terlebih dahulu
+        let simulatedSumberSaldo = Number(newSumber.saldoSaatIni) || 0;
+        if (oldSumber && oldSumber.kode === newSumber.kode) {
+          simulatedSumberSaldo += oldNominal;
+        }
+        if (oldTujuan && oldTujuan.kode === newSumber.kode) {
+          simulatedSumberSaldo -= oldNominal;
+        }
+
+        if (!this.isAnakPerusahaanRekening(newSumber) && simulatedSumberSaldo < newNominal) {
           throw new Error(
-            `Saldo ${newSumber.nama} tidak mencukupi (Tersedia: Rp ${newSumber.saldoSaatIni.toLocaleString('id-ID')}, dibutuhkan: Rp ${newNominal.toLocaleString('id-ID')})`
+            `Saldo ${newSumber.nama} tidak mencukupi (Tersedia: Rp ${simulatedSumberSaldo.toLocaleString('id-ID')}, dibutuhkan: Rp ${newNominal.toLocaleString('id-ID')})`
           );
         }
 
+        // Semua validasi lolos — barulah terapkan pembalikan saldo lama dan mutasi saldo baru
+        if (oldSumber) oldSumber.saldoSaatIni += oldNominal;
+        if (oldTujuan) oldTujuan.saldoSaatIni -= oldNominal;
         newSumber.saldoSaatIni -= newNominal;
         newTujuan.saldoSaatIni += newNominal;
 
@@ -19066,7 +19083,12 @@ export class TransactionService {
         record.upahHarian = upahPokok;
         record.uangMakanLembur = uangMakanLembur;
         record.totalUpahHarian = totalUpahHarian;
-        if (params.divisi) record.divisi = params.divisi as NamaDivisi;
+        if (params.divisi) {
+          record.divisi = params.divisi as NamaDivisi;
+          record.divisiKode = resolveDivisiKode(record.divisi, db.divisi);
+        } else if (record.divisi) {
+          record.divisiKode = resolveDivisiKode(record.divisi, db.divisi);
+        }
         if (params.itemKerja !== undefined) record.item = params.itemKerja.trim();
         if (params.catatanKerja !== undefined) record.catatan = params.catatanKerja.trim();
         if (params.tanggal) {
@@ -24137,6 +24159,594 @@ export class TransactionService {
     }
 
     return res;
+  }
+
+  // ==========================================
+  // TAGIHAN PIUTANG MITRA (JADWAL RUTIN SENIN)
+  // ==========================================
+  public static getTagihanPiutangMitraSummary(): TagihanPiutangMitraSummary {
+    const db = dbManager.get();
+    const { tanggal: todayDmy, iso } = getWIBDateTime();
+
+    const toDateKey = (raw?: string): number => {
+      const norm = normalizeDateToDmy(raw, '');
+      if (!norm) return 0;
+      const [dd, mm, yyyy] = norm.split('/').map(Number);
+      if (!dd || !mm || !yyyy) return 0;
+      return yyyy * 10000 + mm * 100 + dd;
+    };
+
+    const formatUtcDmy = (d: Date): string => {
+      const dd = String(d.getUTCDate()).padStart(2, '0');
+      const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+      const yyyy = d.getUTCFullYear();
+      return `${dd}/${mm}/${yyyy}`;
+    };
+
+    const [tDd, tMm, tYyyy] = todayDmy.split('/').map(Number);
+    const todayUtc = new Date(Date.UTC(tYyyy || 2026, (tMm || 1) - 1, tDd || 1));
+    const dayOfWeek = todayUtc.getUTCDay(); // 0=Min, 1=Sen, ..., 6=Sab
+    const offsetFromMonday = (dayOfWeek + 6) % 7;
+    const mondayUtc = new Date(todayUtc.getTime() - offsetFromMonday * 86400000);
+    const sundayUtc = new Date(mondayUtc.getTime() + 6 * 86400000);
+    const mondayDmy = formatUtcDmy(mondayUtc);
+    const sundayDmy = formatUtcDmy(sundayUtc);
+    const mondayKey = toDateKey(mondayDmy);
+    const sundayKey = toDateKey(sundayDmy);
+    const hariIniLabel = formatHariTanggalLabel(todayDmy) || todayDmy;
+    const periodeMingguIniLabel = `Senin ${mondayDmy} – Minggu ${sundayDmy}`;
+
+    const rekapMitra = this.getRekapMasterMitra();
+    const rekapMap = new Map<string, RekapMitraItem>();
+    for (const item of rekapMitra.items || []) {
+      rekapMap.set(item.id, item);
+    }
+    const mitraMap = new Map<string, Mitra>();
+    for (const m of db.mitra || []) {
+      mitraMap.set(m.id, m);
+    }
+
+    // Helper konversi DD/MM/YYYY + HH:mm:ss (WIB +07:00) ke epoch ms agar perbandingan kronologis akurat
+    const toWibEpochMs = (tanggal?: string, jam?: string): number => {
+      const norm = normalizeDateToDmy(tanggal, '');
+      if (!norm) return 0;
+      const [dd, mm, yyyy] = norm.split('/').map(Number);
+      if (!dd || !mm || !yyyy) return 0;
+      const cleanJam = String(jam || '00:00:00').trim();
+      const jamParts = cleanJam.split(':').map((x) => Number(x) || 0);
+      const hh = String(jamParts[0] || 0).padStart(2, '0');
+      const mi = String(jamParts[1] || 0).padStart(2, '0');
+      const ss = String(jamParts[2] || 0).padStart(2, '0');
+      const isoStr = `${String(yyyy).padStart(4, '0')}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}T${hh}:${mi}:${ss}+07:00`;
+      const parsed = Date.parse(isoStr);
+      return Number.isFinite(parsed) ? parsed : 0;
+    };
+
+    // Pre-index nota piutang yang MASIH AKTIF (belum lunas) per mitra,
+    // sama persis dengan aturan Rekening Koran Berjalan agar pembayaran/kliring dari siklus lama yang sudah lunas tidak ikut muncul.
+    const activeDebtRefIdsByMitra = new Map<string, Set<string>>();
+    const earliestActiveBonMsByMitra = new Map<string, number>();
+    const registerActiveBon = (idMitra: string | undefined, refId: string | undefined, tanggal?: string, jam?: string) => {
+      if (!idMitra) return;
+      const cleanRef = String(refId || '').trim();
+      if (cleanRef) {
+        const set = activeDebtRefIdsByMitra.get(idMitra) || new Set<string>();
+        set.add(cleanRef);
+        activeDebtRefIdsByMitra.set(idMitra, set);
+      }
+      const ms = toWibEpochMs(tanggal, jam);
+      if (ms > 0) {
+        const prev = earliestActiveBonMsByMitra.get(idMitra) || 0;
+        if (prev === 0 || ms < prev) {
+          earliestActiveBonMsByMitra.set(idMitra, ms);
+        }
+      }
+    };
+
+    for (const p of db.penjualan || []) {
+      if (p.isNotaSilang || p.statusPembayaran === 'LUNAS' || Number(p.sisaPiutang || 0) <= 0) continue;
+      registerActiveBon(p.idMitra, p.noPenjualan, p.tanggal, p.jam);
+    }
+    for (const j of db.penjualanHasilBumi || []) {
+      if (j.statusPembayaran === 'LUNAS' || Number(j.sisaPiutang || 0) <= 0) continue;
+      registerActiveBon(j.idMitra, j.noPenjualan, j.tanggal, j.jam);
+    }
+    for (const k of db.kasbonUang || []) {
+      if (k.status === 'LUNAS' || Number(k.sisaKasbon || 0) <= 0) continue;
+      registerActiveBon(k.idMitra, k.idTransaksi, k.tanggal, k.jam);
+    }
+
+    // Pre-index bayarBon per mitra sorted descending (latest first)
+    const bayarByMitra = new Map<string, TransaksiBayarBon[]>();
+    for (const bb of sortTransactionsByDateDesc(db.bayarBon || [])) {
+      if (!bb.idMitra) continue;
+      const arr = bayarByMitra.get(bb.idMitra) || [];
+      arr.push(bb);
+      bayarByMitra.set(bb.idMitra, arr);
+    }
+
+    const rawList = Array.isArray(db.tagihanPiutangMitra) ? db.tagihanPiutangMitra : [];
+    const sortedEntries = [...rawList].sort((a, b) => {
+      const ua = typeof a.urutan === 'number' ? a.urutan : 99999;
+      const ub = typeof b.urutan === 'number' ? b.urutan : 99999;
+      if (ua !== ub) return ua - ub;
+      return String(a.ditambahkanPada || '').localeCompare(String(b.ditambahkanPada || ''));
+    });
+
+    let jumlahBelumLunas = 0;
+    let jumlahLunas = 0;
+    let jumlahSudahBayarMingguIni = 0;
+    let jumlahSudahDitagihkanMingguIni = 0;
+    let totalSaldoPiutangTersisa = 0;
+    let totalBayarMingguIniGlobal = 0;
+
+    const items: TagihanPiutangMitraLiveRow[] = sortedEntries.map((entry, idx) => {
+      const rekap = rekapMap.get(entry.idMitra);
+      const mitra = mitraMap.get(entry.idMitra);
+      const allBayarList = bayarByMitra.get(entry.idMitra) || [];
+      const activeDebtRefs = activeDebtRefIdsByMitra.get(entry.idMitra) || new Set<string>();
+      const earliestActiveBonMs = earliestActiveBonMsByMitra.get(entry.idMitra) || 0;
+
+      const saldoPiutangKotor = Math.max(0, Math.round(Number(rekap?.totalBonMitra || 0)));
+      const kasbonBarang = Math.max(0, Math.round(Number(rekap?.totalKasbonBarang || 0)));
+      const kasbonUang = Math.max(0, Math.round(Number(rekap?.totalKasbonUang || 0)));
+      const nominalNotaNgunci = Math.max(0, Math.round(Number(rekap?.nominalNotaNgunci || 0)));
+      const saldoTitipan = Math.max(0, Math.round(Number(rekap?.totalHutangTitipPanen || 0)));
+      // Nominal yang perlu ditagihkan adalah selisih bersih (Piutang Kotor - Titipan/Hutang PT)
+      const saldoPiutangSaatIni = Math.max(0, saldoPiutangKotor - saldoTitipan);
+      const isLunas = saldoPiutangSaatIni <= 0;
+
+      const entryAddedDateKey = toDateKey(entry.ditambahkanTanggal);
+      const parsedAddedMs = entry.ditambahkanPada ? Date.parse(entry.ditambahkanPada) : NaN;
+      const entryAddedMs = Number.isFinite(parsedAddedMs) ? parsedAddedMs : 0;
+
+      // Filter ketat: hanya tampilkan pembayaran yang benar-benar terkait siklus piutang aktif berjalan
+      // atau pembayaran yang terjadi sejak mitra masuk daftar tagihan.
+      // Pembayaran/kliring dari siklus lama yang sudah lunas sebelum nota piutang aktif dibuat TIDAK ikut ditampilkan.
+      const relevantBayarList = allBayarList.filter((b) => {
+        if (Number(b.nominalBayar || 0) <= 0) return false;
+        const bDateKey = toDateKey(b.tanggal);
+        const bMs = toWibEpochMs(b.tanggal, b.jam);
+
+        const targetsActiveNota = (b.alokasi || []).some((al) =>
+          activeDebtRefs.has(String(al.refId || '').trim())
+        );
+        const isOnOrAfterAdded =
+          entryAddedDateKey > 0 &&
+          bDateKey >= entryAddedDateKey &&
+          (entryAddedMs <= 0 || bMs === 0 || bMs >= entryAddedMs - 60_000);
+
+        if (!isLunas) {
+          if (targetsActiveNota) return true;
+          if (isOnOrAfterAdded && (earliestActiveBonMs === 0 || bMs === 0 || bMs >= earliestActiveBonMs)) {
+            return true;
+          }
+          return false;
+        } else {
+          // Jika sudah LUNAS, hanya tampilkan pembayaran pelunasan yang terjadi sejak masuk daftar tagihan
+          return isOnOrAfterAdded;
+        }
+      });
+
+      const bayarMingguIniList = relevantBayarList.filter((b) => {
+        const k = toDateKey(b.tanggal);
+        return k >= mondayKey && k <= sundayKey && Number(b.nominalBayar || 0) > 0;
+      });
+      const totalBayarMingguIni = bayarMingguIniList.reduce(
+        (sum, b) => sum + Math.max(0, Math.round(Number(b.nominalBayar || 0))),
+        0
+      );
+      const jumlahBayarMingguIni = bayarMingguIniList.length;
+      const sudahBayarMingguIni = totalBayarMingguIni > 0;
+
+      const latestBayar = relevantBayarList[0] || null;
+      const pembayaranTerakhir = latestBayar
+        ? {
+            idTransaksi: latestBayar.idTransaksi,
+            tanggal: latestBayar.tanggal,
+            jam: latestBayar.jam || '',
+            nominal: Math.round(Number(latestBayar.nominalBayar || 0)),
+            metode: latestBayar.metode || 'TUNAI',
+            rekeningTujuan: latestBayar.rekeningTujuan || 'KAS01',
+            keterangan: latestBayar.keterangan || '',
+          }
+        : null;
+
+      if (isLunas) {
+        jumlahLunas += 1;
+      } else {
+        jumlahBelumLunas += 1;
+        totalSaldoPiutangTersisa += saldoPiutangSaatIni;
+      }
+      if (sudahBayarMingguIni) {
+        jumlahSudahBayarMingguIni += 1;
+        totalBayarMingguIniGlobal += totalBayarMingguIni;
+      }
+
+      const sudahDitagihkanMingguIni = Boolean(
+        entry.ditagihkanPeriode && normalizeDateToDmy(entry.ditagihkanPeriode, '') === mondayDmy
+      );
+      if (sudahDitagihkanMingguIni) {
+        jumlahSudahDitagihkanMingguIni += 1;
+      }
+
+      const keteranganStatus = isLunas
+        ? saldoPiutangKotor > 0 && saldoTitipan >= saldoPiutangKotor
+          ? 'LUNAS — Tertutup Saldo Titipan (Belum Kliring)'
+          : 'LUNAS — Saldo Piutang Rp 0'
+        : sudahBayarMingguIni
+          ? 'BELUM LUNAS (Sudah bayar minggu ini)'
+          : saldoTitipan > 0
+            ? 'BELUM LUNAS (Selisih setelah dikurangi Titipan)'
+            : 'BELUM LUNAS';
+
+      return {
+        id: entry.id,
+        idMitra: entry.idMitra,
+        kodeMitra: rekap?.kode || mitra?.kode || '-',
+        namaMitra: rekap?.nama || mitra?.nama || entry.namaMitraSnapshot || 'Mitra',
+        roleMitra: rekap?.role || normalizeRoleMitra(mitra?.role),
+        telepon: rekap?.telepon || mitra?.telepon || '-',
+        alamat: rekap?.alamat || mitra?.alamat || '-',
+        fotoMitra: rekap?.fotoUrl || mitra?.fotoUrl,
+        hariTagihan: (entry.hariTagihan || 'SENIN').toUpperCase(),
+        catatan: entry.catatan || '',
+        nominalTargetMingguan: Math.max(0, Math.round(Number(entry.nominalTargetMingguan || 0))),
+        urutan: typeof entry.urutan === 'number' ? entry.urutan : idx + 1,
+        ditambahkanPada: entry.ditambahkanPada || iso,
+        ditambahkanTanggal: entry.ditambahkanTanggal || todayDmy,
+        saldoPiutangSaatIni,
+        saldoPiutangKotor,
+        kasbonBarang,
+        kasbonUang,
+        nominalNotaNgunci,
+        saldoTitipan,
+        statusTagihan: isLunas ? 'LUNAS' : 'BELUM_LUNAS',
+        keteranganStatus,
+        sudahBayarMingguIni,
+        totalBayarMingguIni,
+        jumlahBayarMingguIni,
+        sudahDitagihkanMingguIni,
+        terakhirDitagihkanTanggal: entry.terakhirDitagihkanTanggal,
+        terakhirDitagihkanJam: entry.terakhirDitagihkanJam,
+        terakhirDitagihkanFormat: entry.terakhirDitagihkanFormat,
+        pembayaranTerakhir,
+      };
+    });
+
+    return {
+      generatedAt: iso,
+      hariIniLabel,
+      periodeMingguIniLabel,
+      totalMitraTerdaftar: items.length,
+      jumlahBelumLunas,
+      jumlahLunas,
+      jumlahSudahBayarMingguIni,
+      jumlahSudahDitagihkanMingguIni,
+      totalSaldoPiutangTersisa,
+      totalBayarMingguIni: totalBayarMingguIniGlobal,
+      items,
+    };
+  }
+
+  public static async addTagihanPiutangMitra(params: {
+    items: Array<{
+      idMitra?: string;
+      namaMitra?: string;
+      hariTagihan?: string;
+      catatan?: string;
+      nominalTargetMingguan?: number;
+    }>;
+    createMissingMitra?: boolean;
+    addedBy?: string;
+  }): Promise<{
+    added: TagihanPiutangMitraItem[];
+    alreadyExists: string[];
+    notFound: string[];
+    createdMitraCount: number;
+    summary: TagihanPiutangMitraSummary;
+  }> {
+    const rawItems = Array.isArray(params?.items) ? params.items : [];
+    if (rawItems.length === 0) {
+      throw new Error('Pilih atau masukkan minimal 1 nama mitra untuk ditambahkan ke daftar tagihan');
+    }
+
+    const normalizeName = (s: string) =>
+      String(s || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    const result = await dbManager.executeTransaction((db) => {
+      if (!Array.isArray(db.tagihanPiutangMitra)) {
+        db.tagihanPiutangMitra = [];
+      }
+      const { tanggal, jam, iso } = getWIBDateTime();
+      const existingMitraIds = new Set(db.tagihanPiutangMitra.map((t) => t.idMitra));
+      let nextUrutan =
+        db.tagihanPiutangMitra.reduce((max, t) => Math.max(max, Number(t.urutan || 0)), 0) + 1;
+
+      const added: TagihanPiutangMitraItem[] = [];
+      const alreadyExists: string[] = [];
+      const notFound: string[] = [];
+      let createdMitraCount = 0;
+
+      for (const reqItem of rawItems) {
+        const cleanId = String(reqItem?.idMitra || '').trim();
+        const cleanNama = String(reqItem?.namaMitra || '').trim();
+        if (!cleanId && !cleanNama) continue;
+
+        let matchedMitra: Mitra | undefined;
+        if (cleanId) {
+          matchedMitra = (db.mitra || []).find((m) => m.id === cleanId);
+        }
+        if (!matchedMitra && cleanNama) {
+          const normQuery = normalizeName(cleanNama);
+          matchedMitra = (db.mitra || []).find(
+            (m) => normalizeName(m.nama) === normQuery || m.kode.toLowerCase() === cleanNama.toLowerCase()
+          );
+          if (!matchedMitra && normQuery.length >= 3) {
+            const partialMatches = (db.mitra || []).filter((m) => {
+              const nm = normalizeName(m.nama);
+              return nm.includes(normQuery) || normQuery.includes(nm);
+            });
+            if (partialMatches.length === 1) {
+              matchedMitra = partialMatches[0];
+            }
+          }
+        }
+
+        if (!matchedMitra && cleanNama && params.createMissingMitra) {
+          const nextNum = (db.mitra || []).length + 1;
+          const newId = `MTR-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`;
+          const newKode = `MTR-${String(nextNum).padStart(3, '0')}`;
+          const createdMitra: Mitra = {
+            id: newId,
+            kode: newKode,
+            nama: cleanNama,
+            role: 'CUSTOMER',
+            telepon: '-',
+            alamat: '-',
+            status: 'AKTIF',
+            catatan: 'Ditambahkan otomatis dari Daftar Tagihan Piutang Mitra (Senin)',
+          };
+          db.mitra.push(createdMitra);
+          matchedMitra = createdMitra;
+          createdMitraCount += 1;
+        }
+
+        if (!matchedMitra) {
+          notFound.push(cleanNama || cleanId);
+          continue;
+        }
+
+        if (existingMitraIds.has(matchedMitra.id)) {
+          alreadyExists.push(matchedMitra.nama);
+          continue;
+        }
+
+        const newItem: TagihanPiutangMitraItem = {
+          id: `TGH-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`,
+          idMitra: matchedMitra.id,
+          namaMitraSnapshot: matchedMitra.nama,
+          hariTagihan: String(reqItem?.hariTagihan || 'SENIN').trim().toUpperCase() || 'SENIN',
+          catatan: String(reqItem?.catatan || '').trim() || undefined,
+          nominalTargetMingguan: Math.max(0, Math.round(Number(reqItem?.nominalTargetMingguan || 0))) || undefined,
+          urutan: nextUrutan++,
+          ditambahkanPada: iso,
+          ditambahkanTanggal: tanggal,
+          ditambahkanOleh: params.addedBy || 'Admin/Kasir',
+          updateTerakhir: iso,
+        };
+
+        db.tagihanPiutangMitra.push(newItem);
+        existingMitraIds.add(matchedMitra.id);
+        added.push(newItem);
+      }
+
+      if (added.length > 0) {
+        db.auditLogs.unshift({
+          id: `LOG-TGH-ADD-${Date.now()}`,
+          timestamp: iso,
+          tanggal,
+          jam,
+          user: params.addedBy || 'Admin/Kasir',
+          jenisTransaksi: 'CREATE',
+          idTransaksi: added[0].id,
+          detail: `Menambahkan ${added.length} mitra ke Daftar Tagihan Piutang (Senin): ${added
+            .map((a) => a.namaMitraSnapshot)
+            .slice(0, 8)
+            .join(', ')}${added.length > 8 ? ` (+${added.length - 8} lainnya)` : ''}`,
+          nominal: 0,
+        });
+      }
+
+      return { added, alreadyExists, notFound, createdMitraCount };
+    });
+
+    try {
+      const currentDb = dbManager.get();
+      await supabaseSyncEngine.pushTagihanPiutangSnapshot(
+        currentDb.tagihanPiutangMitra,
+        currentDb.deletedTransactionIds
+      );
+      await supabaseSyncEngine.pushToSupabase(currentDb, { allowOverwrite: true });
+    } catch (syncErr) {
+      console.warn('[TagihanPiutangMitra] Supabase push warning:', syncErr);
+    }
+
+    return {
+      ...result,
+      summary: this.getTagihanPiutangMitraSummary(),
+    };
+  }
+
+  public static async updateTagihanPiutangMitra(
+    id: string,
+    params: {
+      hariTagihan?: string;
+      catatan?: string;
+      nominalTargetMingguan?: number;
+    }
+  ): Promise<TagihanPiutangMitraSummary> {
+    const cleanId = String(id || '').trim();
+    if (!cleanId) throw new Error('ID item tagihan wajib diisi');
+
+    await dbManager.executeTransaction((db) => {
+      const list = db.tagihanPiutangMitra || [];
+      const item = list.find((t) => t.id === cleanId);
+      if (!item) throw new Error('Data tagihan mitra tidak ditemukan');
+
+      const { iso } = getWIBDateTime();
+      if (params.hariTagihan !== undefined) {
+        item.hariTagihan = String(params.hariTagihan || 'SENIN').trim().toUpperCase() || 'SENIN';
+      }
+      if (params.catatan !== undefined) {
+        item.catatan = String(params.catatan || '').trim();
+      }
+      if (params.nominalTargetMingguan !== undefined) {
+        item.nominalTargetMingguan = Math.max(0, Math.round(Number(params.nominalTargetMingguan || 0)));
+      }
+      item.updateTerakhir = iso;
+      return item;
+    });
+
+    try {
+      const currentDb = dbManager.get();
+      await supabaseSyncEngine.pushTagihanPiutangSnapshot(
+        currentDb.tagihanPiutangMitra,
+        currentDb.deletedTransactionIds
+      );
+      await supabaseSyncEngine.pushToSupabase(currentDb, { allowOverwrite: true });
+    } catch (syncErr) {
+      console.warn('[TagihanPiutangMitra] Update Supabase push warning:', syncErr);
+    }
+
+    return this.getTagihanPiutangMitraSummary();
+  }
+
+  public static async setTagihanPiutangDitagihkan(
+    id: string,
+    params: {
+      ditagihkan: boolean;
+      format?: 'PDF' | 'JPG' | 'PNG' | 'MANUAL';
+    }
+  ): Promise<TagihanPiutangMitraSummary> {
+    const cleanId = String(id || '').trim();
+    if (!cleanId) throw new Error('ID item tagihan wajib diisi');
+
+    const { tanggal: todayDmy, jam, iso } = getWIBDateTime();
+    const [tDd, tMm, tYyyy] = todayDmy.split('/').map(Number);
+    const todayUtc = new Date(Date.UTC(tYyyy || 2026, (tMm || 1) - 1, tDd || 1));
+    const dayOfWeek = todayUtc.getUTCDay();
+    const offsetFromMonday = (dayOfWeek + 6) % 7;
+    const mondayUtc = new Date(todayUtc.getTime() - offsetFromMonday * 86400000);
+    const mondayDmy = `${String(mondayUtc.getUTCDate()).padStart(2, '0')}/${String(
+      mondayUtc.getUTCMonth() + 1
+    ).padStart(2, '0')}/${mondayUtc.getUTCFullYear()}`;
+
+    await dbManager.executeTransaction((db) => {
+      const list = db.tagihanPiutangMitra || [];
+      const item = list.find((t) => t.id === cleanId);
+      if (!item) throw new Error('Data tagihan mitra tidak ditemukan');
+
+      if (params.ditagihkan) {
+        item.ditagihkanPeriode = mondayDmy;
+        item.terakhirDitagihkanPada = iso;
+        item.terakhirDitagihkanTanggal = todayDmy;
+        item.terakhirDitagihkanJam = jam;
+        item.terakhirDitagihkanFormat = params.format || 'MANUAL';
+      } else {
+        item.ditagihkanPeriode = undefined;
+      }
+      item.updateTerakhir = iso;
+      return item;
+    });
+
+    try {
+      const currentDb = dbManager.get();
+      await supabaseSyncEngine.pushTagihanPiutangSnapshot(
+        currentDb.tagihanPiutangMitra,
+        currentDb.deletedTransactionIds
+      );
+      await supabaseSyncEngine.pushToSupabase(currentDb, { allowOverwrite: true });
+    } catch (syncErr) {
+      console.warn('[TagihanPiutangMitra] Ditagihkan Supabase push warning:', syncErr);
+    }
+
+    return this.getTagihanPiutangMitraSummary();
+  }
+
+  public static async removeTagihanPiutangMitra(
+    ids: string[],
+    removedBy = 'Admin/Kasir'
+  ): Promise<{ removedCount: number; summary: TagihanPiutangMitraSummary }> {
+    const cleanIds = Array.from(
+      new Set((Array.isArray(ids) ? ids : []).map((x) => String(x || '').trim()).filter(Boolean))
+    );
+    if (cleanIds.length === 0) {
+      throw new Error('Pilih minimal 1 mitra untuk dikeluarkan dari daftar tagihan');
+    }
+
+    const removedCount = await dbManager.executeTransaction((db) => {
+      if (!Array.isArray(db.tagihanPiutangMitra)) {
+        db.tagihanPiutangMitra = [];
+        return 0;
+      }
+      const idSet = new Set(cleanIds);
+      const removedItems = db.tagihanPiutangMitra.filter((t) => idSet.has(t.id));
+      if (removedItems.length === 0) return 0;
+
+      db.tagihanPiutangMitra = db.tagihanPiutangMitra.filter((t) => !idSet.has(t.id));
+
+      // Tombstone removed IDs so cloud sync never resurrects admin-removed billing rows
+      if (!Array.isArray(db.deletedTransactionIds)) {
+        db.deletedTransactionIds = [];
+      }
+      const existingTombstones = new Set(db.deletedTransactionIds.map((x) => String(x || '').toUpperCase()));
+      for (const rem of removedItems) {
+        const key = rem.id.toUpperCase();
+        if (!existingTombstones.has(key)) {
+          db.deletedTransactionIds.push(rem.id);
+          existingTombstones.add(key);
+        }
+      }
+
+      const { tanggal, jam, iso } = getWIBDateTime();
+      db.auditLogs.unshift({
+        id: `LOG-TGH-DEL-${Date.now()}`,
+        timestamp: iso,
+        tanggal,
+        jam,
+        user: removedBy,
+        jenisTransaksi: 'VOID',
+        idTransaksi: removedItems[0].id,
+        detail: `Admin mengeluarkan ${removedItems.length} mitra dari Daftar Tagihan Piutang: ${removedItems
+          .map((r) => r.namaMitraSnapshot)
+          .slice(0, 8)
+          .join(', ')}${removedItems.length > 8 ? ` (+${removedItems.length - 8} lainnya)` : ''}`,
+        nominal: 0,
+      });
+
+      return removedItems.length;
+    });
+
+    try {
+      const currentDb = dbManager.get();
+      await supabaseSyncEngine.pushTagihanPiutangSnapshot(
+        currentDb.tagihanPiutangMitra,
+        currentDb.deletedTransactionIds
+      );
+      await supabaseSyncEngine.pushToSupabase(currentDb, { allowOverwrite: true });
+    } catch (syncErr) {
+      console.warn('[TagihanPiutangMitra] Remove Supabase push warning:', syncErr);
+    }
+
+    return {
+      removedCount,
+      summary: this.getTagihanPiutangMitraSummary(),
+    };
   }
 }
 
