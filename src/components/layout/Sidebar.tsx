@@ -35,6 +35,7 @@ import {
   CreditCard,
   ClipboardCheck,
   CalendarClock,
+  Archive,
 } from 'lucide-react';
 
 export type ActiveTab =
@@ -70,6 +71,7 @@ export type ActiveTab =
   | 'rekening-koran-mitra'
   | 'laporan-transaksi'
   | 'audit-log'
+  | 'tutup-buku-bulanan'
   | 'google-sheets-sync'
   | 'backup-mingguan';
 
@@ -108,6 +110,7 @@ export const ACTIVE_TAB_LABELS: Record<ActiveTab, string> = {
   'rekening-koran-mitra': 'Rekening Koran Mitra',
   'laporan-transaksi': 'Rekap Arus Kas Kasir Harian',
   'audit-log': 'Audit Log Transaksi',
+  'tutup-buku-bulanan': 'Tutup Buku & Arsip Bulanan',
   'google-sheets-sync': 'Studio Database Master',
   'backup-mingguan': 'Backup Mingguan (DB Cadangan)',
 };
@@ -145,6 +148,7 @@ export const ACTIVE_TAB_CASH_FLOW: Record<ActiveTab, CashFlowDirection> = {
   'rekening-koran-mitra': null,
   'laporan-transaksi': null,
   'audit-log': null,
+  'tutup-buku-bulanan': null,
   'google-sheets-sync': null,
   'backup-mingguan': null,
 };
@@ -540,6 +544,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
             keywords: 'rekening koran mutasi riwayat mitra buku bon titip',
             icon: FileText,
             tab: 'rekening-koran-mitra',
+          },
+          {
+            id: 'tutup-buku-bulanan',
+            label: 'Tutup Buku & Arsip Bulanan',
+            sublabel: 'Arsip cetak lengkap & modal bulan baru',
+            keywords: 'tutup buku bulanan arsip november desember cetak pdf lengkap modal pembuka stok opname akhir bulan',
+            icon: Archive,
+            tab: 'tutup-buku-bulanan',
           },
           {
             id: 'audit-log',

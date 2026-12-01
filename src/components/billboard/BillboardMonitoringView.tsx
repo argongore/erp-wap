@@ -35,9 +35,13 @@ import { RekapEksekutifTVView } from './RekapEksekutifTVView.tsx';
 
 interface BillboardMonitoringViewProps {
   onClose?: () => void;
+  onOpenTutupBuku?: () => void;
 }
 
-export const BillboardMonitoringView: React.FC<BillboardMonitoringViewProps> = ({ onClose }) => {
+export const BillboardMonitoringView: React.FC<BillboardMonitoringViewProps> = ({
+  onClose,
+  onOpenTutupBuku,
+}) => {
   const [viewMode, setViewMode] = useState<'REKAP_SPREADSHEET' | 'LIVE_MONITOR'>('REKAP_SPREADSHEET');
   const [data, setData] = useState<BillboardData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -165,6 +169,7 @@ export const BillboardMonitoringView: React.FC<BillboardMonitoringViewProps> = (
       >
         <RekapEksekutifTVView
           onClose={onClose}
+          onOpenTutupBuku={onOpenTutupBuku}
           onSwitchToLiveMonitor={() => setViewMode('LIVE_MONITOR')}
           isFullscreen={isFullscreen}
           onToggleFullscreen={toggleFullscreen}

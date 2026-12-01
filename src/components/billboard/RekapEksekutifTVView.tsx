@@ -1,9 +1,16 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Archive,
   ArrowUpRight,
+  BookOpenCheck,
   Building2,
   Calendar,
   Camera,
+  CheckCircle2,
+  ChevronDown,
+  Download,
+  FileSpreadsheet,
+  FileText,
   Landmark,
   Maximize2,
   Minimize2,
@@ -18,6 +25,10 @@ import {
   X,
 } from 'lucide-react';
 import { api, type BillboardRekapEksekutifData } from '../../api/client';
+import {
+  exportLayarMonitorToExcel,
+  exportLayarMonitorToPdf,
+} from '../../utils/exportLayarMonitorRekap';
 import { DivisiLogoAvatar } from '../common/DivisiLogoAvatar';
 import { ModalProfilDivisi } from '../karyawan/ModalProfilDivisi';
 import {
@@ -31,6 +42,7 @@ import type {
 
 interface RekapEksekutifTVViewProps {
   onClose?: () => void;
+  onOpenTutupBuku?: () => void;
   onSwitchToLiveMonitor: () => void;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
@@ -192,6 +204,7 @@ const ModernBarangCard: React.FC<{
 
 export const RekapEksekutifTVView: React.FC<RekapEksekutifTVViewProps> = ({
   onClose,
+  onOpenTutupBuku,
   onSwitchToLiveMonitor,
   isFullscreen,
   onToggleFullscreen,
@@ -205,6 +218,62 @@ export const RekapEksekutifTVView: React.FC<RekapEksekutifTVViewProps> = ({
   const [countdown, setCountdown] = useState(AUTO_REFRESH_SECONDS);
   const [editingLogoDivisi, setEditingLogoDivisi] = useState<string | null>(null);
   const [auditTarget, setAuditTarget] = useState<AuditMutasiTarget | null>(null);
+  const [downloadMenuOpen, setDownloadMenuOpen] = useState(false);
+  const [downloadingFmt, setDownloadingFmt] = useState<'pdf' | 'xlsx' | null>(null);
+  const [downloadNotice, setDownloadNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const downloadMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!downloadMenuOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (downloadMenuRef.current && !downloadMenuRef.current.contains(e.target as Node)) {
+        setDownloadMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [downloadMenuOpen]);
+
+  useEffect(() => {
+    if (!downloadNotice) return;
+    const t = setTimeout(() => setDownloadNotice(null), 4500);
+    return () => clearTimeout(t);
+  }, [downloadNotice]);
+
+  const handleDownloadRekap = async (format: 'pdf' | 'xlsx') => {
+    if (!data || loading || downloadingFmt) return;
+    setDownloadMenuOpen(false);
+    setDownloadingFmt(format);
+    try {
+      // Pastikan selalu mengambil snapshot data terbaru yang sesuai filter bulan aktif
+      const freshData = await api.getBillboardRekapEksekutif({
+        periode: 'BULAN',
+        bulan: selectedBulan,
+        tahun: selectedTahun,
+      });
+      setData(freshData);
+      if (format === 'pdf') {
+        const res = exportLayarMonitorToPdf(freshData);
+        setDownloadNotice({
+          type: 'ok',
+          text: `PDF berhasil diunduh: ${res.fileName} (${res.totalPages} hal · ${freshData.periodeLabel})`,
+        });
+      } else {
+        const res = exportLayarMonitorToExcel(freshData);
+        setDownloadNotice({
+          type: 'ok',
+          text: `Excel berhasil diunduh: ${res.fileName} (${res.sheetCount} sheet · ${freshData.periodeLabel})`,
+        });
+      }
+    } catch (err: any) {
+      setDownloadNotice({
+        type: 'err',
+        text: `Gagal mengunduh rekap: ${err?.message || 'Terjadi kesalahan'}`,
+      });
+    } finally {
+      setDownloadingFmt(null);
+    }
+  };
 
   const loadData = useCallback(
     async (silent = false) => {
@@ -253,6 +322,11 @@ export const RekapEksekutifTVView: React.FC<RekapEksekutifTVViewProps> = ({
   }, [loadData]);
 
   const handleSelectMonthChange = (value: string) => {
+    if (value === 'AUTO_CURRENT') {
+      setSelectedBulan(undefined);
+      setSelectedTahun(undefined);
+      return;
+    }
     const [thnStr, blnStr] = value.split('-');
     const thn = Number(thnStr);
     const bln = Number(blnStr);
@@ -264,7 +338,10 @@ export const RekapEksekutifTVView: React.FC<RekapEksekutifTVViewProps> = ({
 
   const activeTahun = selectedTahun || data?.selectedTahun || 2026;
   const activeBulan = selectedBulan || data?.selectedBulan || 11;
-  const currentSelectValue = `${activeTahun}-${String(activeBulan).padStart(2, '0')}`;
+  const currentSelectValue =
+    selectedBulan === undefined && selectedTahun === undefined
+      ? 'AUTO_CURRENT'
+      : `${activeTahun}-${String(activeBulan).padStart(2, '0')}`;
 
   return (
     <div className="min-h-full w-full bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 flex flex-col">
@@ -306,6 +383,9 @@ export const RekapEksekutifTVView: React.FC<RekapEksekutifTVViewProps> = ({
               onChange={(e) => handleSelectMonthChange(e.target.value)}
               className="bg-transparent text-white font-semibold focus:outline-none cursor-pointer pr-1"
             >
+              <option value="AUTO_CURRENT" className="bg-slate-900 text-emerald-300">
+                Otomatis ({data?.periodeLabel || 'Bulan Berjalan'})
+              </option>
               {(data?.availableMonths || []).map((m) => (
                 <option
                   key={`${m.tahun}-${m.bulan}`}
@@ -318,6 +398,18 @@ export const RekapEksekutifTVView: React.FC<RekapEksekutifTVViewProps> = ({
             </select>
           </div>
 
+          {onOpenTutupBuku && (
+            <button
+              type="button"
+              onClick={onOpenTutupBuku}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs font-semibold text-white transition-colors cursor-pointer whitespace-nowrap"
+              title="Buka Menu Tutup Buku Bulanan & Unduh Arsip Lengkap"
+            >
+              <Archive className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Tutup Buku &amp; Arsip</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => loadData(true)}
@@ -328,6 +420,66 @@ export const RekapEksekutifTVView: React.FC<RekapEksekutifTVViewProps> = ({
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-emerald-400' : ''}`} />
             <span className="font-mono tabular-nums text-[11px]">{countdown}s</span>
           </button>
+
+          {/* Download Rekap Dropdown (PDF & Excel sesuai Filter Bulan) */}
+          <div className="relative" ref={downloadMenuRef}>
+            <button
+              type="button"
+              disabled={!data || loading || Boolean(downloadingFmt)}
+              onClick={() => setDownloadMenuOpen((v) => !v)}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-semibold text-white transition-colors cursor-pointer whitespace-nowrap"
+              title={`Unduh Rekap Keuangan Layar Monitor (${data?.periodeLabel || 'Bulan Aktif'})`}
+            >
+              <Download className={`w-3.5 h-3.5 ${downloadingFmt ? 'animate-bounce' : ''}`} />
+              <span>{downloadingFmt ? 'Mengunduh...' : 'Unduh Rekap'}</span>
+              <ChevronDown className="w-3.5 h-3.5 opacity-80" />
+            </button>
+
+            {downloadMenuOpen && data && (
+              <div className="absolute right-0 mt-1.5 w-72 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl py-1.5 z-50 text-slate-900 dark:text-slate-100">
+                <div className="px-3.5 py-2 border-b border-slate-100 dark:border-slate-800">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Filter Bulan Aktif
+                  </div>
+                  <div className="text-xs font-bold text-emerald-700 dark:text-emerald-400 mt-0.5">
+                    {data.periodeLabel}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => void handleDownloadRekap('pdf')}
+                  className="w-full px-3.5 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800 flex items-start gap-2.5 transition-colors cursor-pointer"
+                >
+                  <FileText className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                      Unduh Rekap PDF (.pdf)
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Laporan cetak A4 lengkap (Divisi, Kas, Rekening, Gaji, Pengeluaran &amp; Stok)
+                    </div>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => void handleDownloadRekap('xlsx')}
+                  className="w-full px-3.5 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800 flex items-start gap-2.5 transition-colors cursor-pointer"
+                >
+                  <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                      Unduh Rekap Excel (.xlsx)
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                      5 sheet terstruktur siap olah sesuai periode {data.periodeLabel}
+                    </div>
+                  </div>
+                </button>
+              </div>
+            )}
+          </div>
 
           <button
             type="button"
@@ -365,6 +517,28 @@ export const RekapEksekutifTVView: React.FC<RekapEksekutifTVViewProps> = ({
 
       {/* Main Responsive Executive Canvas — Fits 100% Zoom Cleanly Without Clipping */}
       <main className="flex-1 p-3 sm:p-4 lg:p-5 max-w-[1680px] w-full mx-auto space-y-5">
+        {downloadNotice && (
+          <div
+            className={`print:hidden rounded-xl px-4 py-2.5 border flex items-center justify-between gap-3 text-xs font-semibold shadow-sm ${
+              downloadNotice.type === 'ok'
+                ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
+                : 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
+            }`}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span className="truncate">{downloadNotice.text}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDownloadNotice(null)}
+              className="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer shrink-0"
+              aria-label="Tutup notifikasi"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
         {loading && !data ? (
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl p-8 space-y-4">
             <div className="h-5 w-64 bg-slate-200 dark:bg-slate-700/80 rounded animate-pulse" />
@@ -387,6 +561,43 @@ export const RekapEksekutifTVView: React.FC<RekapEksekutifTVViewProps> = ({
           </div>
         ) : data ? (
           <>
+            {/* Status Arsip Tutup Buku / Modal Pembuka Bulan Baru */}
+            {(data.arsipTutupBukuInfo?.menggunakanSnapshotTutupBuku || data.modalPembukaDariBulanLalu) && (
+              <div className="bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/70 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                {data.arsipTutupBukuInfo?.menggunakanSnapshotTutupBuku ? (
+                  <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-semibold">
+                    <Archive className="w-4 h-4 shrink-0" />
+                    <span>
+                      Arsip Tutup Buku Resmi {data.periodeLabel} (Ditutup {data.arsipTutupBukuInfo.tanggalTutupBuku} oleh{' '}
+                      {data.arsipTutupBukuInfo.ditutupOleh || 'Admin'}) — Menampilkan posisi stok &amp; kas akhir tutup buku.
+                    </span>
+                  </div>
+                ) : data.modalPembukaDariBulanLalu ? (
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-700 dark:text-slate-200">
+                    <span className="flex items-center gap-1.5 font-bold text-emerald-800 dark:text-emerald-300">
+                      <BookOpenCheck className="w-4 h-4 shrink-0" />
+                      <span>
+                        Modal Pembuka {data.modalPembukaDariBulanLalu.tanggalPembuka} (Dari Tutup Buku{' '}
+                        {data.modalPembukaDariBulanLalu.dariPeriodeLabel}):
+                      </span>
+                    </span>
+                    <span className="font-mono">
+                      Kas: <strong>{formatRp(data.modalPembukaDariBulanLalu.totalKasPerusahaan)}</strong>
+                    </span>
+                    <span className="font-mono">
+                      Modal HB: <strong>{formatRp(data.modalPembukaDariBulanLalu.totalModalHasilBumi)}</strong>
+                    </span>
+                    <span className="font-mono">
+                      Stok Barang: <strong>{formatRp(data.modalPembukaDariBulanLalu.totalModalStokBarang)}</strong>
+                    </span>
+                    <span className="font-mono text-emerald-800 dark:text-emerald-300 font-bold">
+                      Total Modal Kerja: {formatRp(data.modalPembukaDariBulanLalu.totalModalKerjaPembuka)}
+                    </span>
+                  </div>
+                ) : null}
+              </div>
+            )}
+
             {/* ============================================================== */}
             {/* ZONE 1: MODERN DIVISION PERFORMANCE MATRIX (IN/OUT/BARANG/LR)  */}
             {/* ============================================================== */}

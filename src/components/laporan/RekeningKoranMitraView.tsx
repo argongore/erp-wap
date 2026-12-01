@@ -41,6 +41,7 @@ import {
   ArrowDownCircle,
   ArrowUpCircle,
   HardHat,
+  Scale,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -55,16 +56,25 @@ import {
   AreaChart,
 } from 'recharts';
 import {
+  DAFTAR_ROLE_MITRA,
   DEFAULT_PT_LOGO_URL,
   getRoleMitraLabel,
   Mitra,
+  normalizeRoleMitra,
   ProfilPerusahaan,
   Rekening,
   RekeningKoranHistoryItem,
   RekeningKoranMitraSummary,
   RekeningTitipAuditSummary,
+  RoleMitra,
 } from '../../server/types.ts';
-import { formatRupiah, formatRupiahSingkat, formatTanggalIndo } from '../../utils/format.ts';
+import {
+  dmyToIsoInput,
+  formatRupiah,
+  formatRupiahSingkat,
+  formatTanggalIndo,
+  parseRupiahInput,
+} from '../../utils/format.ts';
 import { api } from '../../api/client.ts';
 import { CetakRekeningKoranModal } from './CetakRekeningKoranModal.tsx';
 import { FotoNotaPreviewModal } from '../common/FotoNotaPreviewModal.tsx';
@@ -208,6 +218,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
   );
   const [quickPayRekening, setQuickPayRekening] = useState<string>('BNI01');
   const [quickPayNominalInput, setQuickPayNominalInput] = useState<string>('');
+  const [quickPayTanggal, setQuickPayTanggal] = useState<string>(dmyToIsoInput());
   const [quickPayKeterangan, setQuickPayKeterangan] = useState<string>('');
   const [quickPayBusy, setQuickPayBusy] = useState<boolean>(false);
   const [quickPayError, setQuickPayError] = useState<string>('');
@@ -240,6 +251,86 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
   const [replaceFotoImages, setReplaceFotoImages] = useState<string[]>([]);
   const [savingReplaceFoto, setSavingReplaceFoto] = useState<boolean>(false);
   const [replaceFotoError, setReplaceFotoError] = useState<string>('');
+
+  // Modal Edit Tonase Akhir & Harga Deal Penjualan Hasil Bumi langsung dari Rekening Koran Mitra
+  const [finalisasiHbTarget, setFinalisasiHbTarget] = useState<{
+    noPenjualan: string;
+    tanggal: string;
+    komoditasNama: string;
+    beratAwalKg: number;
+    tonaseAkhirKg?: number;
+    hargaDealPerKg?: number;
+    dpTerkumpul: number;
+    bayarBonTerkumpul: number;
+    modalHpp: number;
+    noSuratJalan?: string;
+    isBelumPutus: boolean;
+  } | null>(null);
+  const [finalisasiTonaseStr, setFinalisasiTonaseStr] = useState<string>('');
+  const [finalisasiHargaDisplay, setFinalisasiHargaDisplay] = useState<string>('');
+  const [finalisasiKet, setFinalisasiKet] = useState<string>('');
+  const [savingFinalisasi, setSavingFinalisasi] = useState<boolean>(false);
+  const [finalisasiError, setFinalisasiError] = useState<string>('');
+
+  const openFinalisasiHbModal = (row: RekeningKoranHistoryItem) => {
+    const beratAwal = Number(row.beratAwalHbKg) || Number(row.beratTitipBelumPutusKg) || 0;
+    const tonaseExisting = Number(row.tonaseAkhirHbKg) || 0;
+    const hargaExisting = Number(row.hargaDealHbPerKg) || 0;
+    setFinalisasiError('');
+    setFinalisasiTonaseStr(tonaseExisting > 0 ? String(tonaseExisting) : '');
+    setFinalisasiHargaDisplay(
+      hargaExisting > 0 ? Math.round(hargaExisting).toLocaleString('id-ID') : ''
+    );
+    setFinalisasiKet('');
+    setFinalisasiHbTarget({
+      noPenjualan: row.idTransaksiInduk || row.id,
+      tanggal: row.tanggal,
+      komoditasNama: row.komoditasNamaHb || row.itemsDetail?.[0]?.nama || 'Hasil Bumi',
+      beratAwalKg: beratAwal,
+      tonaseAkhirKg: tonaseExisting > 0 ? tonaseExisting : undefined,
+      hargaDealPerKg: hargaExisting > 0 ? hargaExisting : undefined,
+      dpTerkumpul: Number(row.dpTerkumpulHb) || 0,
+      bayarBonTerkumpul: Number(row.bayarBonTerkumpulHb) || 0,
+      modalHpp: Number(row.modalHppHb) || 0,
+      noSuratJalan: row.noSuratJalanHb,
+      isBelumPutus: Boolean(row.isBelumPutusHarga || row.statusTransaksi === 'BELUM_PUTUS_HARGA'),
+    });
+  };
+
+  const handleSaveFinalisasiHb = async () => {
+    if (!finalisasiHbTarget) return;
+    const tonaseNum = Math.round((parseFloat(finalisasiTonaseStr) || 0) * 100) / 100;
+    const hargaNum = parseRupiahInput(finalisasiHargaDisplay);
+    if (tonaseNum <= 0) {
+      setFinalisasiError('Masukkan Tonase Akhir (Kg) lebih dari 0.');
+      return;
+    }
+    if (hargaNum <= 0) {
+      setFinalisasiError('Masukkan Harga Deal per Kg (Rp) lebih dari 0.');
+      return;
+    }
+    setSavingFinalisasi(true);
+    setFinalisasiError('');
+    try {
+      const res = await api.finalisasiPenjualanHasilBumi(finalisasiHbTarget.noPenjualan, {
+        tonaseAkhirKg: tonaseNum,
+        hargaDealPerKg: hargaNum,
+        keterangan: finalisasiKet.trim() || undefined,
+      });
+      setFinalisasiHbTarget(null);
+      setEditSuccessMsg(
+        `Tonase Akhir (${tonaseNum.toLocaleString('id-ID')} Kg) & Harga Deal (${formatRupiah(hargaNum)}/Kg) untuk ${finalisasiHbTarget.noPenjualan} berhasil disimpan. Nilai Deal: ${formatRupiah(res.totalNilaiDeal)} · DP Masuk: ${formatRupiah(res.totalDpTerkumpul)} · Sisa Piutang: ${formatRupiah(res.sisaPiutang)}.`
+      );
+      if (currentMitraId) {
+        await loadStatementData(currentMitraId, true);
+      }
+      onRefreshParent?.();
+    } catch (err: any) {
+      setFinalisasiError(err?.message || 'Gagal menyimpan Tonase Akhir & Harga Deal.');
+    } finally {
+      setSavingFinalisasi(false);
+    }
+  };
 
   const openReplaceFotoModal = (target: {
     idTransaksi: string;
@@ -294,6 +385,61 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
       setReplaceFotoError(err.message || 'Gagal menyimpan capture foto nota baru');
     } finally {
       setSavingReplaceFoto(false);
+    }
+  };
+
+  // Quick Edit Profil / Role Mitra langsung dari Rekening Koran (mis. ubah menjadi Mitra Buyer)
+  const [editProfilRoleOpen, setEditProfilRoleOpen] = useState(false);
+  const [editRoleVal, setEditRoleVal] = useState<RoleMitra>('SUPPLIER_CUSTOMER');
+  const [editNamaMitraVal, setEditNamaMitraVal] = useState('');
+  const [editTelpMitraVal, setEditTelpMitraVal] = useState('');
+  const [editAlamatMitraVal, setEditAlamatMitraVal] = useState('');
+  const [savingProfilRole, setSavingProfilRole] = useState(false);
+  const [editProfilRoleErr, setEditProfilRoleErr] = useState('');
+
+  const handleOpenEditProfilRole = () => {
+    if (!statement) return;
+    setEditRoleVal(
+      normalizeRoleMitra(statement.role, {
+        isAnakPerusahaan: statement.isAnakPerusahaan,
+        isKaryawan: statement.isKaryawan,
+      })
+    );
+    setEditNamaMitraVal(statement.namaMitra || '');
+    setEditTelpMitraVal(statement.telepon || '');
+    setEditAlamatMitraVal(statement.alamat || '');
+    setEditProfilRoleErr('');
+    setEditProfilRoleOpen(true);
+  };
+
+  const handleSaveEditProfilRole = async () => {
+    if (!statement) return;
+    const cleanNama = editNamaMitraVal.trim();
+    if (!cleanNama) {
+      setEditProfilRoleErr('Nama mitra tidak boleh kosong');
+      return;
+    }
+    setSavingProfilRole(true);
+    setEditProfilRoleErr('');
+    try {
+      await api.updateMitra(statement.idMitra, {
+        nama: cleanNama,
+        role: editRoleVal,
+        telepon: editTelpMitraVal.trim() || '-',
+        alamat: editAlamatMitraVal.trim() || '-',
+      });
+      setEditProfilRoleOpen(false);
+      setEditSuccessMsg(
+        `Profil mitra ${cleanNama} diperbarui menjadi "${getRoleMitraLabel(editRoleVal)}"`
+      );
+      setTimeout(() => setEditSuccessMsg(''), 6000);
+      await loadStatementData(statement.idMitra, true);
+      window.dispatchEvent(new CustomEvent('erp:data-updated'));
+      onRefreshParent?.();
+    } catch (err: any) {
+      setEditProfilRoleErr(err.message || 'Gagal memperbarui profil mitra');
+    } finally {
+      setSavingProfilRole(false);
     }
   };
 
@@ -513,12 +659,13 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
   }) => {
     if (!statement) return;
     const bonKotor = statement.totalBonKeseluruhan || 0;
-    const titipAktif = statement.totalTitip || 0;
-    const maksSinkron = Math.min(bonKotor, titipAktif);
-    const selisihBonBersih = statement.sisaBonBersih ?? Math.max(0, bonKotor - titipAktif);
+    // Gunakan saldo titipan hasil bumi/pinjaman murni (TIDAK termasuk Hak Gaji Belum Cair karyawan)
+    const titipPanenMurni = statement.totalTitipPanenMurni ?? 0;
+    const maksSinkron = Math.min(bonKotor, titipPanenMurni);
+    const selisihBonBersih = Math.max(0, bonKotor - titipPanenMurni);
 
     let defaultMetode: 'TUNAI' | 'TRANSFER' | 'SINKRON' = 'TUNAI';
-    let defaultNominal = selisihBonBersih > 0 ? selisihBonBersih : bonKotor;
+    let defaultNominal = bonKotor;
     if (selisihBonBersih <= 0 && maksSinkron > 0) {
       defaultMetode = 'SINKRON';
       defaultNominal = maksSinkron;
@@ -533,6 +680,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
     setQuickPaySinkronMode(maksSinkron > 0 ? 'POTONG_TITIPAN' : 'KOREKSI_LUNAS');
     setQuickPayRekening(availableBanks[0]?.kode || 'BNI01');
     setQuickPayNominalInput(suggestedNominal > 0 ? String(suggestedNominal) : '');
+    setQuickPayTanggal(dmyToIsoInput());
     setQuickPayKeterangan(
       opts?.noNotaLabel
         ? `Pembayaran piutang nota ${opts.noNotaLabel}${opts.isTargetNgunci ? ' (Nota Kunci)' : ''}`
@@ -559,7 +707,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
       return;
     }
 
-    const titipAktifNow = statement.totalTitip || 0;
+    const titipAktifNow = statement.totalTitipPanenMurni ?? 0;
     const useKoreksiTanpaPotongTitipan =
       quickPayMetode === 'SINKRON' &&
       (quickPaySinkronMode === 'KOREKSI_LUNAS' || titipAktifNow <= 0);
@@ -577,6 +725,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
             : quickPayMetode === 'TRANSFER'
             ? quickPayRekening
             : 'KAS01',
+        tanggal: quickPayTanggal || undefined,
         keterangan: quickPayKeterangan.trim() || undefined,
         idNotaTarget: quickPayModal.idNotaTarget,
         koreksiTanpaPotongTitipan: useKoreksiTanpaPotongTitipan,
@@ -1588,10 +1737,23 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                     {sStatusLabel}
                   </strong>
                   {sAdaDuaSisi ? ' (Ada Piutang & Hutang)' : ''} ·{' '}
-                  {getRoleMitraLabel(statement.role, {
-                    isAnakPerusahaan: statement.isAnakPerusahaan,
-                    isKaryawan: statement.isKaryawan,
-                  })}
+                  <span
+                    className={
+                      statement.role === 'MITRA_BUYER'
+                        ? 'font-bold text-cyan-800 dark:text-cyan-300'
+                        : ''
+                    }
+                  >
+                    {getRoleMitraLabel(statement.role, {
+                      isAnakPerusahaan: statement.isAnakPerusahaan,
+                      isKaryawan: statement.isKaryawan,
+                    })}
+                  </span>
+                  {statement.role === 'MITRA_BUYER' && (
+                    <span className="ml-1.5 inline-block text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-cyan-100 dark:bg-cyan-900/60 text-cyan-900 dark:text-cyan-200 border border-cyan-300 dark:border-cyan-700">
+                      BUYER HB
+                    </span>
+                  )}
                 </div>
                 <div>
                   Alamat: <span className="text-zinc-800 dark:text-slate-100 font-medium">{statement.alamat || '-'}</span>
@@ -1601,6 +1763,15 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleOpenEditProfilRole}
+                  className="flex items-center space-x-1.5 px-3 py-1.5 text-xs font-bold text-cyan-900 dark:text-cyan-200 bg-cyan-50 dark:bg-cyan-950/40 hover:bg-cyan-100 dark:hover:bg-cyan-900/60 border border-cyan-300 dark:border-cyan-700/80 rounded-lg transition-colors cursor-pointer"
+                  title="Edit profil atau ubah peran mitra ini (mis. menjadi Mitra Buyer Hasil Bumi)"
+                >
+                  <Pencil className="w-3.5 h-3.5 text-cyan-700 dark:text-cyan-300" />
+                  <span>Edit Profil / Role</span>
+                </button>
                 {sAdaDuaSisi && (
                   <button
                     type="button"
@@ -3239,6 +3410,10 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                         const isBelumPutusRow = Boolean(
                           row.isBelumPutusHarga || row.statusTransaksi === 'BELUM_PUTUS_HARGA'
                         );
+                        const isJualHbBelumPutusRow = Boolean(
+                          row.isPenjualanHb && isBelumPutusRow
+                        );
+                        const isDpPenjualanHbRow = Boolean(row.isDpPenjualanHb);
 
                         return (
                           <tr
@@ -3246,7 +3421,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                             className={
                               isBelumPutusRow
                                 ? 'bg-amber-50/50 dark:bg-amber-950/40 hover:bg-amber-50/80 dark:hover:bg-amber-950/60 transition-colors align-top'
-                                : row.isBayarBonSiklusBerjalan && ledgerTab === 'SALDO_BERJALAN'
+                                : (row.isBayarBonSiklusBerjalan || isDpPenjualanHbRow) && ledgerTab === 'SALDO_BERJALAN'
                                 ? 'bg-emerald-50/50 dark:bg-emerald-950/40 hover:bg-emerald-50/80 dark:hover:bg-emerald-950/60 transition-colors align-top'
                                 : 'hover:bg-amber-50/30 dark:hover:bg-amber-950/60 transition-colors align-top'
                             }
@@ -3255,19 +3430,40 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                               {rowIdx + 1}
                             </td>
                             <td className="py-3 px-3 whitespace-nowrap font-mono tabular-nums text-[11px] text-zinc-700 dark:text-slate-200">
-                              <div className="font-bold text-zinc-900 dark:text-slate-100">{row.tanggal}</div>
-                              <div className="text-[10px] text-zinc-400">{parentTxId}</div>
-                              {row.jam && <div className="text-[9px] text-zinc-400">{row.jam}</div>}
+                              {row.isRekapKasbonBulanan ? (
+                                <>
+                                  <div className="font-bold text-zinc-900 dark:text-slate-100">
+                                    {row.periodeBulanKasbon || row.tanggal}
+                                  </div>
+                                  {row.rentangTanggalKasbon && (
+                                    <div className="text-[10px] text-amber-800 dark:text-amber-300 font-semibold">
+                                      {row.rentangTanggalKasbon}
+                                    </div>
+                                  )}
+                                  <div className="text-[9px] text-zinc-400">{parentTxId}</div>
+                                </>
+                              ) : (
+                                <>
+                                  <div className="font-bold text-zinc-900 dark:text-slate-100">{row.tanggal}</div>
+                                  <div className="text-[10px] text-zinc-400">{parentTxId}</div>
+                                  {row.jam && <div className="text-[9px] text-zinc-400">{row.jam}</div>}
+                                </>
+                              )}
                             </td>
 
                             {/* ITEM / NAMA BARANG */}
                             <td className="py-3 px-3">
                               <div className="space-y-1">
-                                {(row.isNotaLalu || row.isNotaNgunci || row.fotoNota || isBelumPutusRow || !row.isNotaSilang || ledgerTab === 'HISTORY_SELESAI') && (
+                                {(row.isNotaLalu || row.isNotaNgunci || row.fotoNota || isBelumPutusRow || isDpPenjualanHbRow || !row.isNotaSilang || ledgerTab === 'HISTORY_SELESAI') && (
                                   <div className="flex items-center gap-1.5 flex-wrap text-[10px] text-zinc-500 dark:text-slate-400">
                                     {!row.isNotaSilang && (
                                       <span className="font-bold uppercase tracking-wide text-zinc-700 dark:text-slate-200">
                                         {row.jenis.replace(/_/g, ' ')}
+                                      </span>
+                                    )}
+                                    {isDpPenjualanHbRow && (
+                                      <span className="px-1.5 py-0.5 rounded border border-emerald-300 dark:border-emerald-700/80 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-900 dark:text-emerald-200 font-bold text-[9px] uppercase">
+                                        DP Masuk
                                       </span>
                                     )}
                                     {isBelumPutusRow && (
@@ -3275,12 +3471,17 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                         Belum Putus Harga
                                       </span>
                                     )}
-                                    {isBelumPutusRow && row.isTitipNonFisik && (
+                                    {isJualHbBelumPutusRow && (
+                                      <span className="px-1.5 py-0.5 rounded border border-sky-300 dark:border-sky-700/80 bg-sky-50 dark:bg-sky-950/40 text-sky-900 dark:text-sky-200 font-bold text-[9px] uppercase">
+                                        Barang di Pembeli · Tonase Awal
+                                      </span>
+                                    )}
+                                    {!isJualHbBelumPutusRow && isBelumPutusRow && row.isTitipNonFisik && (
                                       <span className="px-1.5 py-0.5 rounded border border-orange-300 dark:border-orange-700/80 bg-orange-100 dark:bg-orange-900/40 text-orange-900 dark:text-orange-200 font-bold text-[9px] uppercase">
                                         Titip Lama · Non-Fisik
                                       </span>
                                     )}
-                                    {isBelumPutusRow && !row.isTitipNonFisik && (
+                                    {!isJualHbBelumPutusRow && isBelumPutusRow && !row.isTitipNonFisik && (
                                       <span className="px-1.5 py-0.5 rounded border border-emerald-300 dark:border-emerald-700/80 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 font-bold text-[9px] uppercase">
                                         Fisik Gudang
                                       </span>
@@ -3434,6 +3635,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                   )}
 
                                 {isMultiItem ? (() => {
+                                  const isKasbonBulananRow = Boolean(row.isRekapKasbonBulanan);
                                   const hasPerItemId = items.some((it) => Boolean(it.idTransaksiItem));
                                   const isAllKg = items.every(
                                     (it) => String(it.satuan || '').trim().toLowerCase() === 'kg'
@@ -3444,6 +3646,139 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                     (s, it) => s + (Number(it.subtotal) || 0),
                                     0
                                   );
+
+                                  if (isKasbonBulananRow) {
+                                    return (
+                                      <div className="border border-zinc-200 dark:border-slate-700/80 rounded-lg overflow-hidden bg-zinc-50/70 dark:bg-slate-800/60">
+                                        <table className="w-full text-[11px] border-collapse">
+                                          <thead className="bg-zinc-100 dark:bg-slate-800 border-b border-zinc-200 dark:border-slate-700/80 text-[9px] font-bold uppercase text-zinc-600 dark:text-slate-300">
+                                            <tr>
+                                              <th className="py-1.5 px-2 text-left whitespace-nowrap">Tanggal / Nota</th>
+                                              <th className="py-1.5 px-2 text-left">Uraian Kasbon &amp; Keterangan</th>
+                                              <th className="py-1.5 px-2 text-right whitespace-nowrap">Nominal</th>
+                                              <th className="py-1.5 px-1.5 text-center whitespace-nowrap">Aksi</th>
+                                            </tr>
+                                          </thead>
+                                          <tbody className="divide-y divide-zinc-200/70 dark:divide-slate-700/80 bg-white dark:bg-slate-900">
+                                            {items.map((it, idx) => (
+                                              <tr
+                                                key={it.idTransaksiItem || idx}
+                                                className="hover:bg-zinc-50/80 dark:hover:bg-slate-800/80 align-top"
+                                              >
+                                                <td className="py-1.5 px-2 font-mono tabular-nums whitespace-nowrap">
+                                                  <div className="font-bold text-zinc-900 dark:text-slate-100 text-[10px]">
+                                                    {it.tanggalItem || row.tanggal}
+                                                  </div>
+                                                  {it.idTransaksiItem && (
+                                                    <div className="text-[9px] text-zinc-400">
+                                                      {it.idTransaksiItem}
+                                                    </div>
+                                                  )}
+                                                </td>
+                                                <td className="py-1.5 px-2">
+                                                  <div className="font-semibold text-zinc-900 dark:text-slate-100 leading-snug">
+                                                    {idx + 1}. {it.nama}
+                                                  </div>
+                                                  {it.jenisItem && (
+                                                    <div className="text-[9px] font-medium text-zinc-500 dark:text-slate-400 mt-0.5">
+                                                      {it.jenisItem}
+                                                      {it.jamItem ? ` · ${it.jamItem.slice(0, 5)}` : ''}
+                                                    </div>
+                                                  )}
+                                                </td>
+                                                <td className="py-1.5 px-2 text-right font-mono tabular-nums font-bold text-rose-800 dark:text-rose-300 whitespace-nowrap">
+                                                  {formatRupiah(it.subtotal)}
+                                                  {it.sisaPiutangItem !== undefined &&
+                                                    it.sisaPiutangItem > 0 &&
+                                                    it.sisaPiutangItem < it.subtotal && (
+                                                      <div className="text-[9px] font-normal text-zinc-500 dark:text-slate-400">
+                                                        Sisa: {formatRupiah(it.sisaPiutangItem)}
+                                                      </div>
+                                                    )}
+                                                </td>
+                                                <td className="py-1.5 px-1.5 text-center whitespace-nowrap">
+                                                  {it.idTransaksiItem && (
+                                                    <div className="inline-flex items-center gap-1">
+                                                      <button
+                                                        type="button"
+                                                        disabled={partnerActionBusy}
+                                                        onClick={() =>
+                                                          openQuickPayModal({
+                                                            idNotaTarget: it.idTransaksiItem!,
+                                                            noNotaLabel: it.idTransaksiItem!,
+                                                            sisaNotaTarget: it.sisaPiutangItem ?? it.subtotal,
+                                                            isTargetNgunci: Boolean(it.isNotaNgunciItem),
+                                                          })
+                                                        }
+                                                        className="p-1 text-emerald-700 dark:text-emerald-300 hover:text-white hover:bg-emerald-700 rounded transition-colors cursor-pointer"
+                                                        title={`Bayar nota ${it.idTransaksiItem} (${formatRupiah(it.sisaPiutangItem ?? it.subtotal)})`}
+                                                      >
+                                                        <HandCoins className="w-3 h-3" />
+                                                      </button>
+                                                      <button
+                                                        type="button"
+                                                        disabled={partnerActionBusy}
+                                                        onClick={() =>
+                                                          openModalUbahStatusNota({
+                                                            idNota: it.idTransaksiItem!,
+                                                            noNota: it.idTransaksiItem!,
+                                                            nominal: it.sisaPiutangItem ?? it.subtotal,
+                                                            targetNgunci: !it.isNotaNgunciItem,
+                                                          })
+                                                        }
+                                                        className="p-1 text-rose-700 dark:text-rose-300 hover:text-white hover:bg-rose-700 rounded transition-colors cursor-pointer"
+                                                        title={`Kunci nota ${it.idTransaksiItem}`}
+                                                      >
+                                                        <Lock className="w-2.5 h-2.5" />
+                                                      </button>
+                                                      <button
+                                                        type="button"
+                                                        onClick={() => setUniversalEditId(it.idTransaksiItem!)}
+                                                        className="p-1 text-zinc-600 dark:text-slate-300 hover:text-zinc-950 dark:hover:text-slate-100 hover:bg-zinc-200 dark:hover:bg-slate-700 rounded transition-colors cursor-pointer"
+                                                        title={`Edit ${it.nama} (${it.idTransaksiItem})`}
+                                                      >
+                                                        <Pencil className="w-2.5 h-2.5" />
+                                                      </button>
+                                                      <button
+                                                        type="button"
+                                                        disabled={partnerActionBusy || deletingTx}
+                                                        onClick={() => {
+                                                          setDeleteTxError('');
+                                                          setDeleteTxTarget({
+                                                            idTransaksi: it.idTransaksiItem!,
+                                                            tanggal: it.tanggalItem || row.tanggal,
+                                                            uraian: it.nama,
+                                                            nominal: it.subtotal,
+                                                            keterangan: it.catatanItem || undefined,
+                                                          });
+                                                        }}
+                                                        className="p-1 text-rose-600 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 rounded transition-colors cursor-pointer"
+                                                        title={`Hapus transaksi ${it.idTransaksiItem}`}
+                                                      >
+                                                        <Trash2 className="w-2.5 h-2.5" />
+                                                      </button>
+                                                    </div>
+                                                  )}
+                                                </td>
+                                              </tr>
+                                            ))}
+                                          </tbody>
+                                          <tfoot className="bg-zinc-100/90 dark:bg-slate-800/90 border-t border-zinc-200 dark:border-slate-700/80 text-[10px] font-bold text-zinc-800 dark:text-slate-100">
+                                            <tr>
+                                              <td className="py-1.5 px-2 text-left" colSpan={2}>
+                                                Total Kasbon {row.periodeBulanKasbon || ''} ({items.length} Transaksi)
+                                              </td>
+                                              <td className="py-1.5 px-2 text-right font-mono tabular-nums font-extrabold text-rose-800 dark:text-rose-300 whitespace-nowrap">
+                                                {formatRupiah(totalSubtotalBox)}
+                                              </td>
+                                              <td />
+                                            </tr>
+                                          </tfoot>
+                                        </table>
+                                      </div>
+                                    );
+                                  }
+
                                   return (
                                     <div className="border border-zinc-200 dark:border-slate-700/80 rounded-lg overflow-hidden bg-zinc-50/70 dark:bg-slate-800/60">
                                       <table className="w-full text-[11px] border-collapse">
@@ -3553,7 +3888,9 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                             {/* QTY */}
                             <td className="py-3 px-3 text-center font-mono tabular-nums font-bold text-zinc-800 dark:text-slate-100 whitespace-nowrap text-[11px]">
                               {isMultiItem ? (
-                                row.qtyDisplay && row.qtyDisplay.includes('Kg') ? (
+                                row.isRekapKasbonBulanan ? (
+                                  `${items.length} Trx`
+                                ) : row.qtyDisplay && row.qtyDisplay.includes('Kg') ? (
                                   <div>
                                     <div>{row.qtyDisplay.split('(')[0].trim()}</div>
                                     <div className="text-[9px] font-normal text-zinc-500 dark:text-slate-400">
@@ -3589,7 +3926,22 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
 
                             {/* PIUTANG */}
                             <td className="py-3 px-3 text-right font-mono tabular-nums font-bold text-rose-800 dark:text-rose-300 bg-rose-50/20 whitespace-nowrap text-xs">
-                              {nominalPiutangCol > 0 ? formatRupiah(nominalPiutangCol) : '-'}
+                              {nominalPiutangCol > 0 ? (
+                                formatRupiah(nominalPiutangCol)
+                              ) : isJualHbBelumPutusRow ? (
+                                <div>
+                                  <span className="text-amber-800 dark:text-amber-300 font-bold text-[11px]">
+                                    Belum Putus
+                                  </span>
+                                  {(row.dpTerkumpulHb || 0) > 0 && (
+                                    <div className="text-[9px] font-semibold text-emerald-700 dark:text-emerald-300">
+                                      DP: {formatRupiah(row.dpTerkumpulHb || 0)}
+                                    </div>
+                                  )}
+                                </div>
+                              ) : (
+                                '-'
+                              )}
                               {ledgerTab === 'SALDO_BERJALAN' &&
                                 row.debet > 0 &&
                                 nominalPiutangCol > 0 &&
@@ -3629,13 +3981,18 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                               {nominalTitipCol > 0 ? (
                                 <>
                                   {formatRupiah(nominalTitipCol)}
-                                  {isBelumPutusRow && (
+                                  {isDpPenjualanHbRow && (
+                                    <div className="text-[9px] font-bold text-emerald-700 dark:text-emerald-300">
+                                      DP {row.noPenjualanHbTerkait || 'Hasil Bumi'}
+                                    </div>
+                                  )}
+                                  {isBelumPutusRow && !isJualHbBelumPutusRow && (
                                     <div className="text-[9px] font-bold text-amber-800 dark:text-amber-300">
                                       + Belum Putus ({(row.beratTitipBelumPutusKg || 0).toLocaleString('id-ID')} Kg)
                                     </div>
                                   )}
                                 </>
-                              ) : isBelumPutusRow ? (
+                              ) : isBelumPutusRow && !isJualHbBelumPutusRow ? (
                                 <span className="text-amber-800 dark:text-amber-300 font-bold text-[11px]">Belum Putus</span>
                               ) : (
                                 '-'
@@ -3692,137 +4049,182 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                             {/* AKSI */}
                             <td className="py-3 px-3 text-center whitespace-nowrap">
                               <div className="inline-flex items-center gap-1 flex-wrap justify-center">
-                                {row.debet > 0 && (row.sisaPiutangNota ?? 0) > 0 && (
-                                  <>
+                                {row.canEditTonaseHarga && row.isPenjualanHb && (
+                                  <button
+                                    type="button"
+                                    disabled={partnerActionBusy}
+                                    onClick={() => openFinalisasiHbModal(row)}
+                                    className={`inline-flex items-center space-x-1 px-2.5 py-1 text-[10px] font-bold rounded border transition-colors cursor-pointer ${
+                                      isJualHbBelumPutusRow
+                                        ? 'text-white bg-sky-600 hover:bg-sky-700 border-sky-700 shadow-2xs'
+                                        : 'text-sky-900 dark:text-sky-200 bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-600 hover:text-white border-sky-300 dark:border-sky-700/80'
+                                    }`}
+                                    title="Input / edit Tonase Akhir & Harga Deal untuk menentukan total tagihan & sisa piutang setelah dikurangi DP"
+                                  >
+                                    <Scale className="w-3 h-3" />
+                                    <span>
+                                      {isJualHbBelumPutusRow
+                                        ? 'Input Tonase Akhir & Harga'
+                                        : 'Edit Tonase & Harga'}
+                                    </span>
+                                  </button>
+                                )}
+                                {row.isRekapKasbonBulanan ? (
+                                  <div className="flex flex-col items-center gap-1">
                                     <button
                                       type="button"
                                       disabled={partnerActionBusy}
                                       onClick={() =>
                                         openQuickPayModal({
-                                          idNotaTarget: parentTxId,
-                                          noNotaLabel: row.noNotaLalu || parentTxId,
-                                          sisaNotaTarget: sisaNotaIndukVal || row.debet,
-                                          isTargetNgunci: Boolean(row.isNotaNgunci),
+                                          noNotaLabel: `Kasbon ${row.periodeBulanKasbon || row.tanggal}`,
+                                          sisaNotaTarget: row.sisaPiutangNota || row.piutangBerjalan || row.debet,
                                         })
                                       }
-                                      className="inline-flex items-center space-x-1 px-2 py-1 text-[10px] font-bold rounded border text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-700 hover:text-white border-emerald-300 dark:border-emerald-700/80 transition-colors cursor-pointer"
-                                      title="Terima pembayaran piutang nota ini"
+                                      className="inline-flex items-center space-x-1 px-2.5 py-1 text-[10px] font-bold rounded border text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-700 hover:text-white border-emerald-300 dark:border-emerald-700/80 transition-colors cursor-pointer"
+                                      title={`Bayar gabungan kasbon bulan ${row.periodeBulanKasbon || ''} (atau klik ikon aksi pada masing-masing transaksi di dalam rincian)`}
                                     >
                                       <HandCoins className="w-3 h-3" />
                                       <span>Bayar</span>
                                     </button>
-
-                                    <button
-                                      type="button"
-                                      disabled={partnerActionBusy}
-                                      onClick={() =>
-                                        openModalUbahStatusNota({
-                                          idNota: parentTxId,
-                                          noNota: row.noNotaLalu || parentTxId,
-                                          nominal: sisaNotaIndukVal || row.debet,
-                                          targetNgunci: !row.isNotaNgunci,
-                                          currentCatatan: row.catatanNgunci,
-                                        })
-                                      }
-                                      className={`inline-flex items-center space-x-1 px-2 py-1 text-[10px] font-bold rounded border transition-colors cursor-pointer ${
-                                        row.isNotaNgunci
-                                          ? 'text-emerald-800 dark:text-emerald-300 bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700/80'
-                                          : 'text-rose-800 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 border-rose-200 dark:border-rose-800/70'
-                                      }`}
-                                    >
-                                      {row.isNotaNgunci ? (
-                                        <>
-                                          <Unlock className="w-3 h-3" />
-                                          <span>Aktifkan</span>
-                                        </>
-                                      ) : (
-                                        <>
-                                          <Lock className="w-3 h-3" />
-                                          <span>Kunci</span>
-                                        </>
-                                      )}
-                                    </button>
-                                  </>
-                                )}
-                                {row.kategoriMutasiHak === 'UPAH_TERCATAT' ||
-                                row.kategoriMutasiHak === 'UPAH_SUDAH_CAIR' ? (
-                                  onNavigateToBayarGaji ? (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        onNavigateToBayarGaji(statement?.idKaryawanTerkait)
-                                      }
-                                      className="inline-flex items-center space-x-1 px-2.5 py-1 text-[10px] font-bold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-700 hover:text-white rounded border border-emerald-300 dark:border-emerald-700/80 transition-colors cursor-pointer"
-                                      title="Lihat rincian upah per hari & pencairan di menu Gaji & Upah"
-                                    >
-                                      <FileText className="w-3 h-3" />
-                                      <span>Rincian Gaji</span>
-                                    </button>
-                                  ) : (
-                                    <span className="text-[10px] text-zinc-500 dark:text-slate-400 font-medium">
-                                      Via Gaji &amp; Upah
+                                    <span className="text-[9px] text-zinc-400 leading-tight">
+                                      Edit/Hapus per baris di rincian
                                     </span>
-                                  )
+                                  </div>
                                 ) : (
                                   <>
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setUniversalEditId(
-                                          row.batchItemIds && row.batchItemIds.length > 0
-                                            ? row.batchItemIds[0]
-                                            : parentTxId
-                                        )
-                                      }
-                                      className="inline-flex items-center space-x-1 px-2 py-1 text-[10px] font-bold text-zinc-800 dark:text-slate-100 hover:text-white bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-900 rounded border border-zinc-300 dark:border-slate-700 hover:border-zinc-900 transition-colors cursor-pointer"
-                                      title={
-                                        row.batchItemIds && row.batchItemIds.length > 1
-                                          ? 'Edit item pertama (atau klik ikon pensil per komoditas di dalam kotak)'
-                                          : 'Edit detail nominal, qty, harga, keterangan, atau tanggal'
-                                      }
-                                    >
-                                      <Pencil className="w-3 h-3" />
-                                      <span>Edit</span>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      disabled={partnerActionBusy || deletingTx}
-                                      onClick={() => {
-                                        setDeleteTxError('');
-                                        setDeleteTxTarget({
-                                          idTransaksi: parentTxId,
-                                          batchItemIds:
+                                    {row.debet > 0 && (row.sisaPiutangNota ?? 0) > 0 && (
+                                      <>
+                                        <button
+                                          type="button"
+                                          disabled={partnerActionBusy}
+                                          onClick={() =>
+                                            openQuickPayModal({
+                                              idNotaTarget: parentTxId,
+                                              noNotaLabel: row.noNotaLalu || parentTxId,
+                                              sisaNotaTarget: sisaNotaIndukVal || row.debet,
+                                              isTargetNgunci: Boolean(row.isNotaNgunci),
+                                            })
+                                          }
+                                          className="inline-flex items-center space-x-1 px-2 py-1 text-[10px] font-bold rounded border text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-700 hover:text-white border-emerald-300 dark:border-emerald-700/80 transition-colors cursor-pointer"
+                                          title="Terima pembayaran piutang nota ini"
+                                        >
+                                          <HandCoins className="w-3 h-3" />
+                                          <span>Bayar</span>
+                                        </button>
+
+                                        <button
+                                          type="button"
+                                          disabled={partnerActionBusy}
+                                          onClick={() =>
+                                            openModalUbahStatusNota({
+                                              idNota: parentTxId,
+                                              noNota: row.noNotaLalu || parentTxId,
+                                              nominal: sisaNotaIndukVal || row.debet,
+                                              targetNgunci: !row.isNotaNgunci,
+                                              currentCatatan: row.catatanNgunci,
+                                            })
+                                          }
+                                          className={`inline-flex items-center space-x-1 px-2 py-1 text-[10px] font-bold rounded border transition-colors cursor-pointer ${
+                                            row.isNotaNgunci
+                                              ? 'text-emerald-800 dark:text-emerald-300 bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700/80'
+                                              : 'text-rose-800 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 border-rose-200 dark:border-rose-800/70'
+                                          }`}
+                                        >
+                                          {row.isNotaNgunci ? (
+                                            <>
+                                              <Unlock className="w-3 h-3" />
+                                              <span>Aktifkan</span>
+                                            </>
+                                          ) : (
+                                            <>
+                                              <Lock className="w-3 h-3" />
+                                              <span>Kunci</span>
+                                            </>
+                                          )}
+                                        </button>
+                                      </>
+                                    )}
+                                    {row.kategoriMutasiHak === 'UPAH_TERCATAT' ||
+                                    row.kategoriMutasiHak === 'UPAH_SUDAH_CAIR' ? (
+                                      onNavigateToBayarGaji ? (
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            onNavigateToBayarGaji(statement?.idKaryawanTerkait)
+                                          }
+                                          className="inline-flex items-center space-x-1 px-2.5 py-1 text-[10px] font-bold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-700 hover:text-white rounded border border-emerald-300 dark:border-emerald-700/80 transition-colors cursor-pointer"
+                                          title="Lihat rincian upah per hari & pencairan di menu Gaji & Upah"
+                                        >
+                                          <FileText className="w-3 h-3" />
+                                          <span>Rincian Gaji</span>
+                                        </button>
+                                      ) : (
+                                        <span className="text-[10px] text-zinc-500 dark:text-slate-400 font-medium">
+                                          Via Gaji &amp; Upah
+                                        </span>
+                                      )
+                                    ) : (
+                                      <>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setUniversalEditId(
+                                              row.batchItemIds && row.batchItemIds.length > 0
+                                                ? row.batchItemIds[0]
+                                                : parentTxId
+                                            )
+                                          }
+                                          className="inline-flex items-center space-x-1 px-2 py-1 text-[10px] font-bold text-zinc-800 dark:text-slate-100 hover:text-white bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-900 rounded border border-zinc-300 dark:border-slate-700 hover:border-zinc-900 transition-colors cursor-pointer"
+                                          title={
                                             row.batchItemIds && row.batchItemIds.length > 1
-                                              ? row.batchItemIds
-                                              : undefined,
-                                          tanggal: row.tanggal,
-                                          uraian:
-                                            singleItem?.nama ||
-                                            (isMultiItem
-                                              ? `${items.length} ${row.jenis.includes('HASIL BUMI') ? 'Komoditas' : 'Barang'} (${items.map((x) => x.nama).join(', ')})`
-                                              : '') ||
-                                            row.keterangan ||
-                                            row.jenis.replace(/_/g, ' '),
-                                          nominal:
-                                            nominalPiutangCol ||
-                                            nominalTitipCol ||
-                                            row.debet ||
-                                            row.kredit ||
-                                            row.nominalMutasiHak ||
-                                            0,
-                                          keterangan: ketUtama || undefined,
-                                        });
-                                      }}
-                                      className="inline-flex items-center space-x-1 px-2 py-1 text-[10px] font-bold text-rose-700 dark:text-rose-300 hover:text-white bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-700 rounded border border-rose-200 dark:border-rose-800/70 hover:border-rose-700 transition-colors cursor-pointer"
-                                      title={
-                                        row.batchItemIds && row.batchItemIds.length > 1
-                                          ? `Hapus seluruh ${row.batchItemIds.length} komoditas dalam transaksi ini`
-                                          : 'Hapus transaksi ini (misal salah input / double input)'
-                                      }
-                                    >
-                                      <Trash2 className="w-3 h-3" />
-                                      <span>Hapus</span>
-                                    </button>
+                                              ? 'Edit item pertama (atau klik ikon pensil per komoditas di dalam kotak)'
+                                              : 'Edit detail nominal, qty, harga, keterangan, atau tanggal'
+                                          }
+                                        >
+                                          <Pencil className="w-3 h-3" />
+                                          <span>Edit</span>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          disabled={partnerActionBusy || deletingTx}
+                                          onClick={() => {
+                                            setDeleteTxError('');
+                                            setDeleteTxTarget({
+                                              idTransaksi: parentTxId,
+                                              batchItemIds:
+                                                row.batchItemIds && row.batchItemIds.length > 1
+                                                  ? row.batchItemIds
+                                                  : undefined,
+                                              tanggal: row.tanggal,
+                                              uraian:
+                                                singleItem?.nama ||
+                                                (isMultiItem
+                                                  ? `${items.length} ${row.jenis.includes('HASIL BUMI') ? 'Komoditas' : 'Barang'} (${items.map((x) => x.nama).join(', ')})`
+                                                  : '') ||
+                                                row.keterangan ||
+                                                row.jenis.replace(/_/g, ' '),
+                                              nominal:
+                                                nominalPiutangCol ||
+                                                nominalTitipCol ||
+                                                row.debet ||
+                                                row.kredit ||
+                                                row.nominalMutasiHak ||
+                                                0,
+                                              keterangan: ketUtama || undefined,
+                                            });
+                                          }}
+                                          className="inline-flex items-center space-x-1 px-2 py-1 text-[10px] font-bold text-rose-700 dark:text-rose-300 hover:text-white bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-700 rounded border border-rose-200 dark:border-rose-800/70 hover:border-rose-700 transition-colors cursor-pointer"
+                                          title={
+                                            row.batchItemIds && row.batchItemIds.length > 1
+                                              ? `Hapus seluruh ${row.batchItemIds.length} komoditas dalam transaksi ini`
+                                              : 'Hapus transaksi ini (misal salah input / double input)'
+                                          }
+                                        >
+                                          <Trash2 className="w-3 h-3" />
+                                          <span>Hapus</span>
+                                        </button>
+                                      </>
+                                    )}
                                   </>
                                 )}
                               </div>
@@ -3855,6 +4257,15 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                           {(statement.totalTitipBelumPutusKg || 0) > 0 && (
                             <div className="text-[10px] text-amber-800 dark:text-amber-300 font-bold mt-0.5">
                               + Titip Panen Belum Putus: {(statement.totalTitipBelumPutusKg || 0).toLocaleString('id-ID')} Kg
+                            </div>
+                          )}
+                          {(statement.totalJualBelumPutusKg || 0) > 0 && (
+                            <div className="text-[10px] text-sky-900 dark:text-sky-200 font-bold mt-0.5">
+                              + Kirim Hasil Bumi Belum Putus Harga:{' '}
+                              {(statement.totalJualBelumPutusKg || 0).toLocaleString('id-ID')} Kg (Tonase Awal)
+                              {(statement.totalDpJualBelumPutus || 0) > 0
+                                ? ` · Sudah DP Masuk: ${formatRupiah(statement.totalDpJualBelumPutus || 0)}`
+                                : ''}
                             </div>
                           )}
                         </td>
@@ -4225,13 +4636,26 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                   : row.hargaSatuanDisplay || '-'}
                               </td>
                               <td className="py-2 px-2 text-right font-mono tabular-nums font-bold text-rose-800 dark:text-rose-300 whitespace-nowrap">
-                                {piutangVal > 0 ? formatRupiah(piutangVal) : '-'}
+                                {piutangVal > 0
+                                  ? formatRupiah(piutangVal)
+                                  : isBelumPutusPrintRow && row.isPenjualanHb
+                                  ? 'Belum Putus'
+                                  : '-'}
                               </td>
                               <td className="py-2 px-2 text-right font-mono tabular-nums font-bold text-emerald-800 dark:text-emerald-300 whitespace-nowrap">
-                                {titipVal > 0 ? formatRupiah(titipVal) : isBelumPutusPrintRow ? 'Belum Putus' : '-'}
+                                {titipVal > 0
+                                  ? formatRupiah(titipVal)
+                                  : isBelumPutusPrintRow && !row.isPenjualanHb
+                                  ? 'Belum Putus'
+                                  : '-'}
                               </td>
                               <td className="py-2 px-2.5 text-zinc-900 dark:text-slate-100 font-semibold">
-                                {ketNote || (isBelumPutusPrintRow ? 'Titip panen belum putus harga' : '-')}
+                                {ketNote ||
+                                  (isBelumPutusPrintRow
+                                    ? row.isPenjualanHb
+                                      ? 'Pengiriman tonase awal — menunggu tonase akhir & harga deal'
+                                      : 'Titip panen belum putus harga'
+                                    : '-')}
                               </td>
                             </tr>
                           );
@@ -4778,7 +5202,8 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
       {/* Modal Terima Pembayaran Cepat Piutang / Nota Kunci di Rekening Mitra */}
       {quickPayModal?.open && statement && (() => {
         const bonKotor = statement.totalBonKeseluruhan || 0;
-        const titipAktif = statement.totalTitip || 0;
+        const titipAktif = statement.totalTitipPanenMurni ?? 0;
+        const upahBelumCair = statement.totalUpahBelumDibayar ?? 0;
         const maksSinkron = Math.min(bonKotor, titipAktif);
         const sisaFisik = bonKotor;
         const hasTitipForSinkron = bonKotor > 0 && titipAktif > 0 && maksSinkron > 0;
@@ -4868,6 +5293,14 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                       <span>Saldo Titipan / Uang Hasil Bumi:</span>
                       <span className="font-mono font-bold tabular-nums">
                         {formatRupiah(titipAktif)}
+                      </span>
+                    </div>
+                  )}
+                  {upahBelumCair > 0 && (
+                    <div className="flex justify-between text-emerald-800 dark:text-emerald-300">
+                      <span>Hak Gaji Belum Cair (Tetap Utuh):</span>
+                      <span className="font-mono font-bold tabular-nums">
+                        {formatRupiah(upahBelumCair)}
                       </span>
                     </div>
                   )}
@@ -5105,17 +5538,39 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                   </div>
                 )}
 
-                <div>
-                  <label className="block font-semibold text-zinc-800 dark:text-slate-100 mb-1">
-                    Keterangan Pembayaran
-                  </label>
-                  <input
-                    type="text"
-                    value={quickPayKeterangan}
-                    onChange={(e) => setQuickPayKeterangan(e.target.value)}
-                    placeholder="Contoh: Cicilan pembayaran nota kunci"
-                    className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-zinc-800 dark:text-slate-100"
-                  />
+                {nomInput > 0 && !isOver && nomInput >= (quickPayModal.sisaNotaTarget || bonKotor) && (
+                  <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 text-[11px] text-emerald-900 dark:text-emerald-200 leading-snug">
+                    <strong>✓ Otomatis Lunas &amp; Bersih:</strong> Nota piutang ini (beserta DP terkait) akan langsung berstatus <strong>LUNAS</strong> &amp; pindah ke Riwayat Transaksi. Di tabel Saldo Berjalan hanya tersisa kewajiban/hak aktif lainnya
+                    {upahBelumCair > 0
+                      ? ` (Hak Gaji Belum Cair ${formatRupiah(upahBelumCair)} tetap utuh siap dicairkan).`
+                      : '.'}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div>
+                    <label className="block font-semibold text-zinc-800 dark:text-slate-100 mb-1">
+                      Tanggal Bayar
+                    </label>
+                    <input
+                      type="date"
+                      value={quickPayTanggal}
+                      onChange={(e) => setQuickPayTanggal(e.target.value)}
+                      className="w-full px-2.5 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-mono text-zinc-800 dark:text-slate-100 bg-white dark:bg-slate-900"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block font-semibold text-zinc-800 dark:text-slate-100 mb-1">
+                      Keterangan Pembayaran
+                    </label>
+                    <input
+                      type="text"
+                      value={quickPayKeterangan}
+                      onChange={(e) => setQuickPayKeterangan(e.target.value)}
+                      placeholder="Contoh: Pelunasan sisa kasbon kemarin"
+                      className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-zinc-800 dark:text-slate-100"
+                    />
+                  </div>
                 </div>
 
                 <div className="flex justify-end gap-2 pt-2 border-t border-zinc-100 dark:border-slate-800">
@@ -5405,6 +5860,353 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                   </span>
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Edit Tonase Akhir & Harga Deal Penjualan Hasil Bumi */}
+      {finalisasiHbTarget && (() => {
+        const tonaseNum = Math.round((parseFloat(finalisasiTonaseStr) || 0) * 100) / 100;
+        const hargaNum = parseRupiahInput(finalisasiHargaDisplay);
+        const susutKg =
+          tonaseNum > 0 && finalisasiHbTarget.beratAwalKg > 0
+            ? Math.round((finalisasiHbTarget.beratAwalKg - tonaseNum) * 100) / 100
+            : null;
+        const susutPersen =
+          susutKg !== null && finalisasiHbTarget.beratAwalKg > 0
+            ? Math.round((susutKg / finalisasiHbTarget.beratAwalKg) * 10000) / 100
+            : null;
+        const totalDealPreview = tonaseNum > 0 && hargaNum > 0 ? Math.round(tonaseNum * hargaNum) : 0;
+        const totalSudahMasuk =
+          finalisasiHbTarget.dpTerkumpul + finalisasiHbTarget.bayarBonTerkumpul;
+        const sisaPiutangPreview = Math.max(0, totalDealPreview - totalSudahMasuk);
+        const lebihBayarPreview =
+          totalDealPreview > 0 && totalSudahMasuk > totalDealPreview
+            ? totalSudahMasuk - totalDealPreview
+            : 0;
+
+        return (
+          <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-zinc-200 dark:border-slate-700/80 shadow-2xl w-full max-w-lg overflow-hidden text-xs">
+              <div className="px-5 py-4 bg-sky-950 text-white flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <Scale className="w-4 h-4 text-sky-300 shrink-0" />
+                  <div>
+                    <h3 className="font-bold text-sm">
+                      {finalisasiHbTarget.isBelumPutus
+                        ? 'Input Tonase Akhir & Harga Deal'
+                        : 'Edit Tonase Akhir & Harga Deal'}
+                    </h3>
+                    <p className="text-[11px] text-sky-200 font-mono">
+                      {finalisasiHbTarget.noPenjualan} · {finalisasiHbTarget.tanggal} ·{' '}
+                      {finalisasiHbTarget.komoditasNama}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={savingFinalisasi}
+                  onClick={() => setFinalisasiHbTarget(null)}
+                  className="p-1.5 rounded-lg hover:bg-white/10 text-sky-100 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-5 space-y-4">
+                {/* Ringkasan Pengiriman Awal */}
+                <div className="p-3 rounded-xl bg-zinc-50 dark:bg-slate-800/70 border border-zinc-200 dark:border-slate-700/80 grid grid-cols-2 gap-3 font-mono">
+                  <div>
+                    <span className="text-[10px] font-sans text-zinc-500 dark:text-slate-400 block">
+                      Tonase Awal Gudang
+                    </span>
+                    <span className="font-bold text-zinc-900 dark:text-slate-100 text-sm">
+                      {finalisasiHbTarget.beratAwalKg.toLocaleString('id-ID')} Kg
+                    </span>
+                    {finalisasiHbTarget.noSuratJalan && (
+                      <div className="text-[10px] text-zinc-500 dark:text-slate-400">
+                        Armada/SJ: {finalisasiHbTarget.noSuratJalan}
+                      </div>
+                    )}
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-sans text-zinc-500 dark:text-slate-400 block">
+                      DP / Uang Masuk Sudah Diterima
+                    </span>
+                    <span className="font-bold text-emerald-700 dark:text-emerald-300 text-sm">
+                      {formatRupiah(finalisasiHbTarget.dpTerkumpul)}
+                    </span>
+                    {finalisasiHbTarget.bayarBonTerkumpul > 0 && (
+                      <div className="text-[10px] text-emerald-700 dark:text-emerald-300">
+                        + Bayar Bon: {formatRupiah(finalisasiHbTarget.bayarBonTerkumpul)}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {finalisasiError && (
+                  <div className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-300 font-semibold text-[11px] flex items-center gap-1.5">
+                    <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
+                    <span>{finalisasiError}</span>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="text-[11px] font-bold text-zinc-800 dark:text-slate-100">
+                        Tonase Akhir Pabrik / Buyer (Kg) *
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFinalisasiTonaseStr(String(finalisasiHbTarget.beratAwalKg))
+                        }
+                        className="text-[10px] font-semibold text-sky-700 dark:text-sky-300 hover:underline cursor-pointer"
+                      >
+                        = Tonase Awal
+                      </button>
+                    </div>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      placeholder={`Contoh: ${Math.max(1, Math.round(finalisasiHbTarget.beratAwalKg - 20))}`}
+                      value={finalisasiTonaseStr}
+                      onChange={(e) => setFinalisasiTonaseStr(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg border border-sky-300 dark:border-sky-700/80 bg-white dark:bg-slate-900 font-mono tabular-nums font-bold text-sm text-sky-950 dark:text-sky-200 focus:outline-none focus:border-sky-600"
+                    />
+                    {susutKg !== null && (
+                      <div
+                        className={`mt-1 text-[10px] font-mono font-bold ${
+                          susutKg > 0
+                            ? 'text-amber-700 dark:text-amber-300'
+                            : 'text-emerald-700 dark:text-emerald-300'
+                        }`}
+                      >
+                        {susutKg === 0
+                          ? 'Susut: 0 Kg (0%)'
+                          : susutKg > 0
+                            ? `Susut: -${susutKg.toLocaleString('id-ID')} Kg (${susutPersen}%)`
+                            : `Lebih: +${Math.abs(susutKg).toLocaleString('id-ID')} Kg (+${Math.abs(susutPersen || 0)}%)`}
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-zinc-800 dark:text-slate-100 mb-1">
+                      Harga Deal / Kg (Rp) *
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-2.5 text-zinc-400 font-mono font-bold">
+                        Rp
+                      </span>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        placeholder="Contoh: 20.000"
+                        value={finalisasiHargaDisplay}
+                        onChange={(e) => {
+                          const num = parseRupiahInput(e.target.value);
+                          setFinalisasiHargaDisplay(num > 0 ? num.toLocaleString('id-ID') : '');
+                        }}
+                        className="w-full pl-9 pr-3 py-2 rounded-lg border border-sky-300 dark:border-sky-700/80 bg-white dark:bg-slate-900 font-mono tabular-nums font-bold text-sm text-emerald-900 dark:text-emerald-200 focus:outline-none focus:border-sky-600"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-zinc-800 dark:text-slate-100 mb-1">
+                    Catatan Tambahan (Opsional)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Kosongkan untuk catatan otomatis (Tonase Awal, Akhir, Susut & Harga Deal)"
+                    value={finalisasiKet}
+                    onChange={(e) => setFinalisasiKet(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 focus:outline-none focus:border-sky-600"
+                  />
+                </div>
+
+                {/* Live Perhitungan Tagihan, DP & Sisa Piutang */}
+                <div className="p-3.5 rounded-xl bg-sky-50/90 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70 space-y-1.5 font-mono text-xs">
+                  <div className="flex items-center justify-between text-zinc-700 dark:text-slate-200">
+                    <span className="font-sans">Total Nilai Penjualan Deal:</span>
+                    <span className="font-bold text-zinc-950 dark:text-slate-50">
+                      {formatRupiah(totalDealPreview)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-emerald-800 dark:text-emerald-300">
+                    <span className="font-sans">Dikurangi DP &amp; Pembayaran Masuk:</span>
+                    <span className="font-bold">- {formatRupiah(totalSudahMasuk)}</span>
+                  </div>
+                  <div className="pt-1.5 border-t border-sky-200 dark:border-sky-800/70 flex items-center justify-between text-sm">
+                    <span className="font-sans font-bold text-sky-950 dark:text-sky-100">
+                      Sisa Piutang Mitra ke Kita:
+                    </span>
+                    <span
+                      className={`font-extrabold ${
+                        sisaPiutangPreview > 0
+                          ? 'text-rose-700 dark:text-rose-300'
+                          : 'text-emerald-700 dark:text-emerald-300'
+                      }`}
+                    >
+                      {totalDealPreview > 0
+                        ? sisaPiutangPreview > 0
+                          ? formatRupiah(sisaPiutangPreview)
+                          : 'LUNAS (Rp 0)'
+                        : '-'}
+                    </span>
+                  </div>
+                  {lebihBayarPreview > 0 && (
+                    <div className="text-[11px] font-sans font-semibold text-amber-800 dark:text-amber-300">
+                      Catatan: Total DP/pembayaran melebihi nilai deal sebesar{' '}
+                      {formatRupiah(lebihBayarPreview)}.
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="px-5 py-3.5 bg-zinc-50 dark:bg-slate-800/60 border-t border-zinc-200 dark:border-slate-700/80 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={savingFinalisasi}
+                  onClick={() => setFinalisasiHbTarget(null)}
+                  className="px-4 py-2 rounded-lg text-zinc-700 dark:text-slate-200 hover:bg-zinc-200 dark:hover:bg-slate-700 font-semibold cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  disabled={savingFinalisasi || tonaseNum <= 0 || hargaNum <= 0}
+                  onClick={handleSaveFinalisasiHb}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 disabled:bg-zinc-300 dark:disabled:bg-slate-700 text-white font-bold cursor-pointer shadow-2xs"
+                >
+                  {savingFinalisasi ? (
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Save className="w-3.5 h-3.5" />
+                  )}
+                  <span>{savingFinalisasi ? 'Menyimpan...' : 'Simpan Tonase Akhir & Harga Deal'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Modal Edit Profil / Role Mitra langsung dari Rekening Koran */}
+      {editProfilRoleOpen && statement && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-xl shadow-2xl w-full max-w-md border border-zinc-200 dark:border-slate-700/80 overflow-hidden text-xs">
+            <div className="px-5 py-3.5 bg-cyan-800 text-white flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Pencil className="w-4 h-4 text-cyan-200" />
+                <div>
+                  <h3 className="font-bold text-sm leading-tight">Edit Profil &amp; Role Mitra</h3>
+                  <p className="text-[11px] text-cyan-100/90 font-mono">
+                    {statement.kodeMitra} · {statement.namaMitra}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => !savingProfilRole && setEditProfilRoleOpen(false)}
+                className="p-1 rounded-lg hover:bg-cyan-700/70 text-cyan-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-3.5">
+              {editProfilRoleErr && (
+                <div className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{editProfilRoleErr}</span>
+                </div>
+              )}
+
+              <div>
+                <label className="block font-bold text-zinc-700 dark:text-slate-200 mb-1">
+                  Role / Klasifikasi Mitra
+                </label>
+                <select
+                  value={editRoleVal}
+                  onChange={(e) => setEditRoleVal(e.target.value as RoleMitra)}
+                  className="w-full px-3 py-2 border border-cyan-300 dark:border-cyan-700 rounded-lg bg-white dark:bg-slate-950 font-bold text-zinc-900 dark:text-slate-100 focus:ring-2 focus:ring-cyan-500"
+                >
+                  {DAFTAR_ROLE_MITRA.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label} — {opt.deskripsi}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[10px] text-cyan-700 dark:text-cyan-300 mt-1">
+                  Pilih <strong>Mitra Buyer (Pembeli Hasil Bumi)</strong> agar piutang &amp; transaksi penjualan hasil bumi mitra ini dipisahkan khusus dari piutang mitra tani/toko.
+                </p>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
+                  Nama Mitra
+                </label>
+                <input
+                  type="text"
+                  value={editNamaMitraVal}
+                  onChange={(e) => setEditNamaMitraVal(e.target.value)}
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 font-semibold"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
+                  Telepon / WA
+                </label>
+                <input
+                  type="text"
+                  value={editTelpMitraVal}
+                  onChange={(e) => setEditTelpMitraVal(e.target.value)}
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
+                  Alamat
+                </label>
+                <textarea
+                  rows={2}
+                  value={editAlamatMitraVal}
+                  onChange={(e) => setEditAlamatMitraVal(e.target.value)}
+                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950"
+                />
+              </div>
+            </div>
+
+            <div className="px-5 py-3.5 bg-zinc-50 dark:bg-slate-800/60 border-t border-zinc-200 dark:border-slate-700/80 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={savingProfilRole}
+                onClick={() => setEditProfilRoleOpen(false)}
+                className="px-4 py-2 rounded-lg text-zinc-700 dark:text-slate-200 hover:bg-zinc-200 dark:hover:bg-slate-700 font-semibold cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={savingProfilRole}
+                onClick={handleSaveEditProfilRole}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-cyan-700 hover:bg-cyan-800 disabled:bg-zinc-300 text-white font-bold cursor-pointer shadow-2xs"
+              >
+                {savingProfilRole ? (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Save className="w-3.5 h-3.5" />
+                )}
+                <span>{savingProfilRole ? 'Menyimpan...' : 'Simpan Profil Mitra'}</span>
+              </button>
             </div>
           </div>
         </div>

@@ -26,6 +26,7 @@ import {
   LayoutList,
   FileDown,
   Printer,
+  Store,
 } from 'lucide-react';
 import {
   CanonicalRoleMitra,
@@ -506,7 +507,8 @@ export const MasterMitraView: React.FC<Props> = ({
       isKaryawan: i.isKaryawan || Boolean(i.idKaryawanTerkait),
     });
 
-  // 5 Canonical Mitra Role Counts
+  // 6 Canonical Mitra Role Counts
+  const countMitraBuyer = items.filter((i) => getItemCanonicalRole(i) === 'MITRA_BUYER').length;
   const countSupplier = items.filter((i) => getItemCanonicalRole(i) === 'SUPPLIER').length;
   const countCustomer = items.filter((i) => getItemCanonicalRole(i) === 'CUSTOMER').length;
   const countSupplierCustomer = items.filter((i) => getItemCanonicalRole(i) === 'SUPPLIER_CUSTOMER').length;
@@ -559,6 +561,16 @@ export const MasterMitraView: React.FC<Props> = ({
   // Rumus Resmi: Jumlah Piutang dikurangi Jumlah Hutang (TIDAK melibatkan Status Nota Ngunci)
   const totalRekeningMitraNotaSupplier =
     rekapData?.totalRekeningMitraNotaSupplier ?? totalPiutangAktifMitra - totalHutangKitaKeMitra;
+
+  // Pemisahan Piutang Mitra Buyer (Penjualan Hasil Bumi) vs Mitra Tani/Pelanggan/Karyawan
+  const totalPiutangAktifMitraBuyer = rekapData?.totalPiutangAktifMitraBuyer ?? 0;
+  const mitraBuyerPiutangCount = rekapData?.mitraBuyerPiutangCount ?? 0;
+  const totalPiutangAktifMitraNonBuyer =
+    rekapData?.totalPiutangAktifMitraNonBuyer ??
+    Math.max(0, totalPiutangAktifMitra - totalPiutangAktifMitraBuyer);
+  const mitraNonBuyerPiutangCount = rekapData?.mitraNonBuyerPiutangCount ?? 0;
+  const totalUangMasukPenjualanHasilBumi = rekapData?.totalUangMasukPenjualanHasilBumi ?? 0;
+  const jumlahTrxMasukPenjualanHasilBumi = rekapData?.jumlahTrxMasukPenjualanHasilBumi ?? 0;
 
   return (
     <div className="space-y-6">
@@ -842,6 +854,84 @@ export const MasterMitraView: React.FC<Props> = ({
         </div>
       </div>
 
+      {/* Pemisahan Piutang Mitra Buyer (Hasil Bumi) vs Mitra Tani/Pelanggan & Realisasi Uang Masuk Hasil Bumi */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 text-xs">
+        <div
+          onClick={() => {
+            setViewModeMaster('BUKU_OPERASIONAL');
+            setActiveFilter('MITRA_BUYER');
+          }}
+          className="p-3.5 bg-cyan-50/70 dark:bg-cyan-950/30 rounded-xl border border-cyan-300 dark:border-cyan-800/70 shadow-2xs space-y-1 cursor-pointer hover:border-cyan-500 transition-colors"
+          title="Klik untuk melihat daftar Mitra Buyer (Pembeli Hasil Bumi). Edit profil mitra mana saja untuk mengubah perannya menjadi Mitra Buyer."
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-bold text-cyan-900 dark:text-cyan-200 uppercase tracking-wider flex items-center gap-1.5">
+              <Store className="w-3.5 h-3.5 text-cyan-700 dark:text-cyan-300 shrink-0" />
+              <span>Piutang Mitra Buyer (Hasil Bumi)</span>
+            </span>
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-100 dark:bg-cyan-900/60 text-cyan-900 dark:text-cyan-200">
+              {countMitraBuyer} Buyer
+            </span>
+          </div>
+          <p
+            className="text-lg font-black text-cyan-950 dark:text-cyan-100 font-mono tabular-nums"
+            title={formatRupiah(totalPiutangAktifMitraBuyer)}
+          >
+            {formatRupiah(totalPiutangAktifMitraBuyer)}
+          </p>
+          <p className="text-[11px] text-cyan-800/80 dark:text-cyan-300/80 leading-tight">
+            {mitraBuyerPiutangCount} akun buyer/nota jual hasil bumi belum lunas · klik Edit profil untuk tandai Mitra Buyer.
+          </p>
+        </div>
+
+        <div
+          onClick={() => {
+            setViewModeMaster('REKAP_UANG_KITA');
+          }}
+          className="p-3.5 bg-amber-50/60 dark:bg-amber-950/25 rounded-xl border border-amber-200 dark:border-amber-800/70 shadow-2xs space-y-1 cursor-pointer hover:border-amber-400 transition-colors"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-bold text-amber-900 dark:text-amber-200 uppercase tracking-wider flex items-center gap-1.5">
+              <Users className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300 shrink-0" />
+              <span>Piutang Mitra Tani / Toko / Karyawan</span>
+            </span>
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200">
+              {mitraNonBuyerPiutangCount} Mitra
+            </span>
+          </div>
+          <p
+            className="text-lg font-black text-amber-950 dark:text-amber-100 font-mono tabular-nums"
+            title={formatRupiah(totalPiutangAktifMitraNonBuyer)}
+          >
+            {formatRupiah(totalPiutangAktifMitraNonBuyer)}
+          </p>
+          <p className="text-[11px] text-amber-900/75 dark:text-amber-300/80 leading-tight">
+            Piutang aktif di luar Mitra Buyer (kasbon barang toko, pupuk, alat, &amp; pinjaman mitra tani).
+          </p>
+        </div>
+
+        <div className="p-3.5 bg-emerald-50/70 dark:bg-emerald-950/30 rounded-xl border border-emerald-300 dark:border-emerald-800/70 shadow-2xs space-y-1">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-bold text-emerald-900 dark:text-emerald-200 uppercase tracking-wider flex items-center gap-1.5">
+              <TrendingUp className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300 shrink-0" />
+              <span>Realisasi Masuk Penjualan Hasil Bumi</span>
+            </span>
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200">
+              {jumlahTrxMasukPenjualanHasilBumi} Trx
+            </span>
+          </div>
+          <p
+            className="text-lg font-black text-emerald-900 dark:text-emerald-200 font-mono tabular-nums"
+            title={formatRupiah(totalUangMasukPenjualanHasilBumi)}
+          >
+            {formatRupiah(totalUangMasukPenjualanHasilBumi)}
+          </p>
+          <p className="text-[11px] text-emerald-800/80 dark:text-emerald-300/80 leading-tight">
+            Dana riil masuk ke kas/bank (Penjualan langsung + Pencairan/DP Uang Masuk + Pelunasan Piutang Buyer).
+          </p>
+        </div>
+      </div>
+
       {/* Navigasi Utama 3 Tampilan Master Mitra */}
       <div className="bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-700/80 rounded-xl p-1.5 flex flex-wrap items-center gap-1.5 shadow-2xs">
         <button
@@ -963,6 +1053,18 @@ export const MasterMitraView: React.FC<Props> = ({
                 }`}
               >
                 Semua ({items.length})
+              </button>
+
+              <button
+                onClick={() => setActiveFilter('MITRA_BUYER')}
+                className={`flex items-center space-x-1 px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
+                  activeFilter === 'MITRA_BUYER'
+                    ? 'bg-cyan-700 text-white shadow-2xs'
+                    : 'bg-cyan-50 dark:bg-cyan-950/40 text-cyan-800 dark:text-cyan-300 hover:bg-cyan-100 dark:hover:bg-cyan-900/60 border border-cyan-200 dark:border-cyan-800/70'
+                }`}
+              >
+                <Store className="w-3.5 h-3.5" />
+                <span>Mitra Buyer ({countMitraBuyer})</span>
               </button>
 
               <button
@@ -1209,7 +1311,9 @@ export const MasterMitraView: React.FC<Props> = ({
                           const canonRole = getItemCanonicalRole(m);
                           const roleLabel = getRoleMitraLabel(canonRole);
                           const roleColorClass =
-                            canonRole === 'ANAK_PERUSAHAAN'
+                            canonRole === 'MITRA_BUYER'
+                              ? 'text-cyan-800 dark:text-cyan-300'
+                              : canonRole === 'ANAK_PERUSAHAAN'
                               ? 'text-teal-900 dark:text-teal-200'
                               : canonRole === 'KARYAWAN'
                               ? 'text-indigo-900 dark:text-indigo-200'
@@ -1219,11 +1323,23 @@ export const MasterMitraView: React.FC<Props> = ({
                               ? 'text-sky-800 dark:text-sky-300'
                               : 'text-emerald-800 dark:text-emerald-300';
                           return (
-                            <div className={`text-[11px] font-bold ${roleColorClass}`}>
-                              {roleLabel}
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className={`text-[11px] font-bold ${roleColorClass}`}>
+                                {roleLabel}
+                              </span>
+                              {canonRole === 'MITRA_BUYER' && (
+                                <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-cyan-100 dark:bg-cyan-900/60 text-cyan-900 dark:text-cyan-200 border border-cyan-300 dark:border-cyan-700">
+                                  BUYER HB
+                                </span>
+                              )}
                             </div>
                           );
                         })()}
+                        {(m.totalPenjualanHasilBumiMasuk || 0) > 0 && (
+                          <div className="text-[10px] text-emerald-700 dark:text-emerald-300 font-semibold mt-0.5 font-mono tabular-nums">
+                            Masuk HB: {formatRupiah(m.totalPenjualanHasilBumiMasuk || 0)}
+                          </div>
+                        )}
                         {isAnak && (
                           <div className="text-[10px] text-teal-700 dark:text-teal-300 font-medium mt-0.5">
                             Anak Perusahaan PT. Wijaya Agro Perkasa
@@ -1304,10 +1420,18 @@ export const MasterMitraView: React.FC<Props> = ({
                                 <span>NOTA NGUNCI ({formatRupiah(m.nominalNotaNgunci || m.totalBonMitra)})</span>
                               </div>
                             )}
-                            <div className="text-[9px] text-zinc-500 dark:text-slate-400 mt-0.5 flex justify-end gap-1.5">
-                              {m.totalKasbonBarang > 0 && (
+                            <div className="text-[9px] text-zinc-500 dark:text-slate-400 mt-0.5 flex flex-wrap justify-end gap-1.5">
+                              {(m.totalPiutangHasilBumi || 0) > 0 && (
+                                <span
+                                  title="Piutang Penjualan Hasil Bumi (Buyer)"
+                                  className="text-cyan-700 dark:text-cyan-300 font-semibold"
+                                >
+                                  Piutang HB: <strong>{formatRupiah(m.totalPiutangHasilBumi || 0)}</strong>
+                                </span>
+                              )}
+                              {m.totalKasbonBarang - (m.totalPiutangHasilBumi || 0) > 0 && (
                                 <span title="Kasbon Barang Saprotan Toko">
-                                  Barang: <strong>{formatRupiah(m.totalKasbonBarang)}</strong>
+                                  Barang: <strong>{formatRupiah(m.totalKasbonBarang - (m.totalPiutangHasilBumi || 0))}</strong>
                                 </span>
                               )}
                               {m.totalKasbonUang > 0 && (
@@ -2292,6 +2416,7 @@ export const MasterMitraView: React.FC<Props> = ({
         profilPerusahaan={(fullErpData as any)?.profilPerusahaan || null}
         initialPreset={cetakListPreset}
         initialRoleFilter={
+          activeFilter === 'MITRA_BUYER' ||
           activeFilter === 'SUPPLIER' ||
           activeFilter === 'CUSTOMER' ||
           activeFilter === 'SUPPLIER_CUSTOMER' ||

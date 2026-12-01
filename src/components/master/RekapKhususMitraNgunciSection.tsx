@@ -62,9 +62,13 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
   printingThermalMitraId,
 }) => {
   const [search, setSearch] = useState('');
+  const [roleGroupFilter, setRoleGroupFilter] = useState<'ALL' | 'BUYER' | 'NON_BUYER'>('ALL');
   const [statusFilter, setStatusFilter] = useState<
     'SEMUA' | 'NOTA_AKTIF' | 'PIUTANG' | 'HUTANG' | 'SIAP_KLIRING' | 'NGUNCI'
   >('SEMUA');
+
+  const isBuyerItem = (m: RekapMitraItem): boolean =>
+    Boolean(m.isMitraBuyer || m.role === 'MITRA_BUYER' || (m.totalPiutangHasilBumi || 0) > 0);
 
   const totalSeluruhPiutangKotor =
     rekapData?.totalSeluruhPiutangMitra ?? rekapData?.totalBonMitra ?? 0;
@@ -103,9 +107,22 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
     return { notaAktif, piutang, hutang, siapKliring, ngunci };
   }, [items]);
 
+  const groupCounts = useMemo(() => {
+    let buyer = 0;
+    let nonBuyer = 0;
+    for (const m of items) {
+      if (isBuyerItem(m)) buyer += 1;
+      else nonBuyer += 1;
+    }
+    return { buyer, nonBuyer };
+  }, [items]);
+
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
     return items.filter((m) => {
+      if (roleGroupFilter === 'BUYER' && !isBuyerItem(m)) return false;
+      if (roleGroupFilter === 'NON_BUYER' && isBuyerItem(m)) return false;
+
       const piutangTotal = m.totalBonMitra || 0;
       const nominalNgunci = m.nominalNotaNgunci || 0;
       const piutangAktif = m.nominalPiutangAktif ?? Math.max(0, piutangTotal - nominalNgunci);
@@ -129,7 +146,7 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
         (m.telepon || '').toLowerCase().includes(q)
       );
     });
-  }, [items, search, statusFilter]);
+  }, [items, search, statusFilter, roleGroupFilter]);
 
   const filteredSumPiutangAktif = useMemo(
     () =>
@@ -232,10 +249,50 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
           </div>
         </div>
 
+        {/* Pemisahan Kelompok Mitra Buyer (Hasil Bumi) vs Mitra Tani/Non-Buyer */}
+        <div className="flex flex-wrap items-center gap-1.5 text-xs pb-2 border-b border-zinc-100 dark:border-slate-800">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 dark:text-slate-400 mr-1">
+            Kelompok Piutang:
+          </span>
+          <button
+            type="button"
+            onClick={() => setRoleGroupFilter('ALL')}
+            className={`px-2.5 py-1 rounded-lg font-semibold transition-colors cursor-pointer ${
+              roleGroupFilter === 'ALL'
+                ? 'bg-zinc-900 text-white'
+                : 'bg-zinc-100 dark:bg-slate-800 text-zinc-600 dark:text-slate-300 hover:bg-zinc-200 dark:hover:bg-slate-700'
+            }`}
+          >
+            Semua Kelompok ({items.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setRoleGroupFilter('BUYER')}
+            className={`px-2.5 py-1 rounded-lg font-semibold transition-colors cursor-pointer ${
+              roleGroupFilter === 'BUYER'
+                ? 'bg-cyan-700 text-white'
+                : 'bg-cyan-50 dark:bg-cyan-950/40 text-cyan-800 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800/70 hover:bg-cyan-100 dark:hover:bg-cyan-900/60'
+            }`}
+          >
+            Khusus Mitra Buyer Hasil Bumi ({groupCounts.buyer})
+          </button>
+          <button
+            type="button"
+            onClick={() => setRoleGroupFilter('NON_BUYER')}
+            className={`px-2.5 py-1 rounded-lg font-semibold transition-colors cursor-pointer ${
+              roleGroupFilter === 'NON_BUYER'
+                ? 'bg-amber-700 text-white'
+                : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70 hover:bg-amber-100 dark:hover:bg-amber-900/60'
+            }`}
+          >
+            Mitra Tani / Pelanggan / Karyawan ({groupCounts.nonBuyer})
+          </button>
+        </div>
+
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             {[
-              { id: 'SEMUA', label: `Semua Mitra (${items.length})` },
+              { id: 'SEMUA', label: `Semua (${items.length})` },
               {
                 id: 'NOTA_AKTIF',
                 label: `Nota Aktif: Piutang & Hutang (${counts.notaAktif})`,

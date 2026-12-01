@@ -116,6 +116,9 @@ export const MasterRekeningView: React.FC<Props> = ({
     if (r.isAnakPerusahaan || r.kategori === 'ANAK_PERUSAHAAN' || r.kode === 'REK-DPPARABO') {
       return 'ANAK_PERUSAHAAN';
     }
+    if (r.isVirtual || r.kategori === 'VIRTUAL_SISTEM' || r.kode === 'BER01') {
+      return 'VIRTUAL_SISTEM';
+    }
     if (r.kategori) return r.kategori;
     if (r.kode === 'BON01' || r.kode === 'TIT01' || r.kode === 'SINKRON') return 'VIRTUAL_SISTEM';
     if (r.kode.startsWith('REK-') || r.kode.startsWith('DIV-')) return 'OPERASIONAL_DIVISI';
@@ -807,7 +810,9 @@ export const MasterRekeningView: React.FC<Props> = ({
                             <div className="text-[11px] font-semibold text-amber-800 dark:text-amber-300">
                               {rek.kode === 'TIT01'
                                 ? 'Virtual Hutang · Titip Panen Mitra'
-                                : 'Virtual Sistem · Kliring Piutang/Bon'}
+                                : rek.kode === 'BON01'
+                                ? 'Virtual Sistem · Kliring Piutang/Bon'
+                                : 'Virtual Sistem · Non-Kas Perusahaan'}
                             </div>
                           )}
                         </div>
@@ -1010,7 +1015,11 @@ export const MasterRekeningView: React.FC<Props> = ({
                                 : 'text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/70'
                             }`}
                           >
-                            {isSinkronRek ? 'Otomatis Sinkron Bon' : 'Otomatis dari Nota'}
+                            {isSinkronRek
+                              ? 'Otomatis Sinkron Bon'
+                              : rek.kode === 'BON01' || rek.kode === 'TIT01'
+                              ? 'Otomatis dari Nota'
+                              : 'Rekening Virtual Sistem'}
                           </span>
                         )}
                       </div>

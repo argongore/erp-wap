@@ -621,6 +621,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
 
   const mitraRoleCounts = useMemo(() => {
     const counts: Record<CanonicalRoleMitra, number> = {
+      MITRA_BUYER: 0,
       SUPPLIER: 0,
       CUSTOMER: 0,
       SUPPLIER_CUSTOMER: 0,

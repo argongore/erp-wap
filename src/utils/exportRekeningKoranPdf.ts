@@ -57,6 +57,18 @@ export function formatItemTextForPdf(row: RekeningKoranHistoryItem): {
 
   if (isMulti) {
     const headerLabel = row.jenis.replace(/_/g, ' ');
+    if (row.isRekapKasbonBulanan) {
+      const itemLines = items.map((it, idx) => {
+        const tglPrefix = it.tanggalItem ? `[${it.tanggalItem.slice(0, 5)}] ` : '';
+        return `${idx + 1}. ${tglPrefix}${it.nama} (${formatRupiah(it.subtotal)})`;
+      });
+      return {
+        itemText: `${headerLabel}\n${itemLines.join('\n')}`,
+        qtyText: `${items.length} Trx`,
+        hargaText: 'Rincian',
+        ketText,
+      };
+    }
     const itemLines = items.map((it, idx) =>
       it.isBelumPutusHarga
         ? `${idx + 1}. ${it.nama} (${it.qty} ${it.satuan} · Belum Putus Harga)`

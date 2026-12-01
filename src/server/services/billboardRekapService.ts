@@ -6,6 +6,7 @@ import {
   resolveKelompokItemPengeluaran,
 } from '../types.ts';
 import type {
+  ArsipTutupBukuBulanan,
   ItemInventaris,
   KelompokItemPengeluaran,
   TransaksiPenggajian,
@@ -125,6 +126,28 @@ export interface BillboardRekapEksekutifData {
     wk: RekapBarangDivisiGroup;
     totalBarang: number;
   };
+
+  // 6. Info Tutup Buku Bulanan & Modal Pembuka Bulan Baru
+  arsipTutupBukuInfo?: {
+    isPeriodeTertutup: boolean;
+    menggunakanSnapshotTutupBuku: boolean;
+    tanggalTutupBuku?: string;
+    jamTutupBuku?: string;
+    ditutupOleh?: string;
+    catatanTutupBuku?: string;
+  };
+  modalPembukaDariBulanLalu?: {
+    dariPeriodeLabel: string;
+    tanggalPembuka: string;
+    totalKasPerusahaan: number;
+    totalModalHasilBumi: number;
+    totalStokReadyHbKg: number;
+    totalModalStokBarang: number;
+    totalNilaiBarangKeseluruhan: number;
+    notaSuplayer: number;
+    totalModalKerjaPembuka: number;
+    tanggalTutupBuku: string;
+  } | null;
 }
 
 const NAMA_BULAN_ID = [
@@ -280,13 +303,14 @@ export function getBillboardRekapEksekutif(params?: {
   periode?: 'BULAN' | 'SEMUA';
   bulan?: number;
   tahun?: number;
+  forceLive?: boolean;
 }): BillboardRekapEksekutifData {
   dbManager.synchronizeDivisiAccounts();
   const db = dbManager.get();
   const wib = getWIBDateTime();
   const todayParsed = parseDateDDMMYYYY(wib.tanggal) || { hari: 1, bulan: 11, tahun: 2026 };
 
-  // Collect all available months from ERP transactions
+  // Collect all available months from ERP transactions + closed monthly archives
   const monthSet = new Map<string, { bulan: number; tahun: number }>();
   const registerDate = (tgl?: string) => {
     const p = parseDateDDMMYYYY(tgl);
@@ -296,6 +320,10 @@ export function getBillboardRekapEksekutif(params?: {
   };
 
   registerDate(wib.tanggal);
+  for (const tb of db.tutupBukuBulanan || []) {
+    const key = `${tb.tahun}-${String(tb.bulan).padStart(2, '0')}`;
+    if (!monthSet.has(key)) monthSet.set(key, { bulan: tb.bulan, tahun: tb.tahun });
+  }
   for (const x of db.penjualan || []) registerDate(x.tanggal);
   for (const x of db.penjualanHasilBumi || []) registerDate(x.tanggal);
   for (const x of db.pembelianHasilBumi || []) registerDate(x.tanggal);
@@ -318,6 +346,19 @@ export function getBillboardRekapEksekutif(params?: {
   const requestedTahun = Number(params?.tahun) || todayParsed.tahun;
   // Wajib sinkron per bulan yang dipilih di header (tidak menggabungkan seluruh bulan jadi satu)
   const periodeMode: 'BULAN' | 'SEMUA' = 'BULAN';
+  const selectedPeriodeKey = `${requestedTahun}-${String(requestedBulan).padStart(2, '0')}`;
+  const isPastMonth =
+    requestedTahun < todayParsed.tahun ||
+    (requestedTahun === todayParsed.tahun && requestedBulan < todayParsed.bulan);
+  const closedArchiveThisMonth: ArsipTutupBukuBulanan | undefined = (db.tutupBukuBulanan || []).find(
+    (a) => a.periodeKey === selectedPeriodeKey
+  );
+  const useFrozenClosingBalance = Boolean(!params?.forceLive && isPastMonth && closedArchiveThisMonth);
+
+  const prevBulan = requestedBulan === 1 ? 12 : requestedBulan - 1;
+  const prevTahun = requestedBulan === 1 ? requestedTahun - 1 : requestedTahun;
+  const prevPeriodeKey = `${prevTahun}-${String(prevBulan).padStart(2, '0')}`;
+  const prevClosedArchive = (db.tutupBukuBulanan || []).find((a) => a.periodeKey === prevPeriodeKey);
 
   const matchesPeriod = (tgl?: string): boolean => {
     const p = parseDateDDMMYYYY(tgl);
@@ -834,6 +875,162 @@ export function getBillboardRekapEksekutif(params?: {
       ? `TGL ${todayParsed.hari}-${todayParsed.bulan}-${todayParsed.tahun}`
       : `PERIODE ${String(requestedBulan).padStart(2, '0')}-${requestedTahun}`;
 
+  const modalPembukaDariBulanLalu = prevClosedArchive
+    ? {
+        dariPeriodeLabel: prevClosedArchive.periodeLabel,
+        tanggalPembuka: prevClosedArchive.tanggalPembukaBerikutnya,
+        totalKasPerusahaan: prevClosedArchive.ringkasanModalBaru.totalKasPerusahaan,
+        totalModalHasilBumi: prevClosedArchive.ringkasanModalBaru.totalModalHasilBumi,
+        totalStokReadyHbKg: prevClosedArchive.modalPembukaHasilBumi.totalStokReadyKg,
+        totalModalStokBarang: prevClosedArchive.ringkasanModalBaru.totalModalStokBarang,
+        totalNilaiBarangKeseluruhan: prevClosedArchive.ringkasanModalBaru.totalNilaiBarangKeseluruhan,
+        notaSuplayer: prevClosedArchive.ringkasanModalBaru.notaSuplayer,
+        totalModalKerjaPembuka: prevClosedArchive.ringkasanModalBaru.totalModalKerjaPembuka,
+        tanggalTutupBuku: prevClosedArchive.tanggalTutupBuku,
+      }
+    : null;
+
+  // Jika melihat bulan lampau yang sudah resmi ditutup bukunya, gunakan posisi saldo & stok akhir tutup buku
+  // agar angka historis bulan lampau tetap akurat meski transaksi bulan baru sudah berjalan.
+  let finalRekeningList = rekeningList;
+  let finalTotalRekening = totalRekening;
+  let finalNotaSuplayer = notaSuplayer;
+  let finalBarangPerDivisi = {
+    gwa: {
+      judul: 'GUDANG WIJAYA AGRO (GWA)',
+      items: gwaItems,
+      totalNilai: gwaTotalNilai,
+      totalQty: gwaTotalQty,
+    },
+    wt: {
+      judul: 'WIJAYA TRANSPORT',
+      items: wtItems,
+      totalNilai: wtTotal,
+      totalQty: Math.round(wtItems.reduce((s, i) => s + i.qty, 0) * 100) / 100,
+    },
+    cvWa: {
+      judul: 'CV WA',
+      items: cvWaItems,
+      totalNilai: cvWaTotal,
+      totalQty: Math.round(cvWaItems.reduce((s, i) => s + i.qty, 0) * 100) / 100,
+    },
+    okussa: {
+      judul: 'OKUSSA',
+      items: okussaItems,
+      totalNilai: okussaTotal,
+      totalQty: Math.round(okussaItems.reduce((s, i) => s + i.qty, 0) * 100) / 100,
+    },
+    wk: {
+      judul: 'WIJAYA KARYA (WK)',
+      items: wkItems,
+      totalNilai: wkTotal,
+      totalQty: Math.round(wkItems.reduce((s, i) => s + i.qty, 0) * 100) / 100,
+    },
+    totalBarang,
+  };
+  let finalDivisiMatrix = divisiMatrix;
+  let finalDivisiTotal = divisiTotal;
+
+  if (useFrozenClosingBalance && closedArchiveThisMonth) {
+    finalRekeningList = (closedArchiveThisMonth.modalPembukaKas.rincianRekening || [])
+      .filter((r) => r.kategori === 'PERUSAHAAN')
+      .map((r) => ({ kode: r.kode, nama: r.nama.toUpperCase(), saldo: r.saldoAkhir }))
+      .sort((a, b) => {
+        const pa = rekeningOrderPriority(a.kode, a.nama);
+        const pb = rekeningOrderPriority(b.kode, b.nama);
+        if (pa !== pb) return pa - pb;
+        return a.nama.localeCompare(b.nama);
+      });
+    finalTotalRekening = closedArchiveThisMonth.modalPembukaKas.totalKasPerusahaan;
+    finalNotaSuplayer = closedArchiveThisMonth.modalPembukaPiutangHutang.notaSuplayer;
+
+    const frozenGwaItems: RekapBarangStokRow[] = (
+      closedArchiveThisMonth.modalPembukaHasilBumi.rincianKomoditas || []
+    ).map((k) => ({
+      kode: k.kode,
+      nama: shortCommodityName(k.nama),
+      satuan: k.satuan || 'Kg',
+      qty: k.stokAkhirReadyKg,
+      hargaUnit: k.rataRataModalPerKg,
+      nilai: k.nilaiModalAkhir,
+    }));
+    const mapFrozenProduk = (div: 'WT' | 'CVWA' | 'OKUSSA' | 'WK'): RekapBarangStokRow[] =>
+      (closedArchiveThisMonth.modalPembukaStokBarang.rincianProduk || [])
+        .filter((p) => p.divisi === div)
+        .map((p) => ({
+          kode: p.kode,
+          nama: p.nama.toUpperCase(),
+          satuan: p.satuan || 'Unit',
+          qty: p.stokAkhir,
+          hargaUnit: p.hargaBeli,
+          nilai: p.nilaiModal,
+        }));
+    const fWt = mapFrozenProduk('WT');
+    const fCvWa = mapFrozenProduk('CVWA');
+    const fOku = mapFrozenProduk('OKUSSA');
+    const fWk = mapFrozenProduk('WK');
+    const fGwaVal = closedArchiveThisMonth.modalPembukaHasilBumi.totalNilaiModalHb;
+    const fWtVal = fWt.reduce((s, i) => s + i.nilai, 0);
+    const fCvWaVal = fCvWa.reduce((s, i) => s + i.nilai, 0);
+    const fOkuVal = fOku.reduce((s, i) => s + i.nilai, 0);
+    const fWkVal = fWk.reduce((s, i) => s + i.nilai, 0);
+    const fTotBarang = fGwaVal + fWtVal + fCvWaVal + fOkuVal + fWkVal;
+
+    finalBarangPerDivisi = {
+      gwa: {
+        judul: 'GUDANG WIJAYA AGRO (GWA)',
+        items: frozenGwaItems,
+        totalNilai: fGwaVal,
+        totalQty: Math.round(frozenGwaItems.reduce((s, i) => s + i.qty, 0) * 100) / 100,
+      },
+      wt: {
+        judul: 'WIJAYA TRANSPORT',
+        items: fWt,
+        totalNilai: fWtVal,
+        totalQty: Math.round(fWt.reduce((s, i) => s + i.qty, 0) * 100) / 100,
+      },
+      cvWa: {
+        judul: 'CV WA',
+        items: fCvWa,
+        totalNilai: fCvWaVal,
+        totalQty: Math.round(fCvWa.reduce((s, i) => s + i.qty, 0) * 100) / 100,
+      },
+      okussa: {
+        judul: 'OKUSSA',
+        items: fOku,
+        totalNilai: fOkuVal,
+        totalQty: Math.round(fOku.reduce((s, i) => s + i.qty, 0) * 100) / 100,
+      },
+      wk: {
+        judul: 'WIJAYA KARYA (WK)',
+        items: fWk,
+        totalNilai: fWkVal,
+        totalQty: Math.round(fWk.reduce((s, i) => s + i.qty, 0) * 100) / 100,
+      },
+      totalBarang: fTotBarang,
+    };
+
+    const frozenBarangByTheme: Record<string, number> = {
+      WAP: 0,
+      GWA: fGwaVal,
+      CVWA: fCvWaVal,
+      WT: fWtVal,
+      BRILINK: 0,
+      OKUSSA: fOkuVal,
+      WK: fWkVal,
+    };
+    finalDivisiMatrix = divisiMatrix.map((d) => ({
+      ...d,
+      barangNominal: frozenBarangByTheme[d.themeKey] ?? d.barangNominal,
+    }));
+    finalDivisiTotal = {
+      ...divisiTotal,
+      barangNominal: fTotBarang,
+    };
+  }
+
+  const finalKasTotal = finalNotaSuplayer + finalBarangPerDivisi.totalBarang + finalTotalRekening;
+
   return {
     updatedAt: wib.iso,
     tanggalWIB: wib.tanggal,
@@ -844,8 +1041,8 @@ export function getBillboardRekapEksekutif(params?: {
     periodeLabel,
     tanggalBanner,
     availableMonths,
-    divisiMatrix,
-    divisiTotal,
+    divisiMatrix: finalDivisiMatrix,
+    divisiTotal: finalDivisiTotal,
     gajiList,
     subTotGajiHarian,
     subTotGajiBulanan,
@@ -856,46 +1053,23 @@ export function getBillboardRekapEksekutif(params?: {
     totalPengeluaranBiasa,
     totalPengeluaran,
     kasSummary: {
-      notaSuplayer,
-      labaRugi: divisiTotal.labaRugi,
-      barang: totalBarang,
-      rekening: totalRekening,
-      total: kasTotal,
+      notaSuplayer: finalNotaSuplayer,
+      labaRugi: finalDivisiTotal.labaRugi,
+      barang: finalBarangPerDivisi.totalBarang,
+      rekening: finalTotalRekening,
+      total: finalKasTotal,
     },
-    rekeningList,
-    totalRekening,
-    barangPerDivisi: {
-      gwa: {
-        judul: 'GUDANG WIJAYA AGRO (GWA)',
-        items: gwaItems,
-        totalNilai: gwaTotalNilai,
-        totalQty: gwaTotalQty,
-      },
-      wt: {
-        judul: 'WIJAYA TRANSPORT',
-        items: wtItems,
-        totalNilai: wtTotal,
-        totalQty: Math.round(wtItems.reduce((s, i) => s + i.qty, 0) * 100) / 100,
-      },
-      cvWa: {
-        judul: 'CV WA',
-        items: cvWaItems,
-        totalNilai: cvWaTotal,
-        totalQty: Math.round(cvWaItems.reduce((s, i) => s + i.qty, 0) * 100) / 100,
-      },
-      okussa: {
-        judul: 'OKUSSA',
-        items: okussaItems,
-        totalNilai: okussaTotal,
-        totalQty: Math.round(okussaItems.reduce((s, i) => s + i.qty, 0) * 100) / 100,
-      },
-      wk: {
-        judul: 'WIJAYA KARYA (WK)',
-        items: wkItems,
-        totalNilai: wkTotal,
-        totalQty: Math.round(wkItems.reduce((s, i) => s + i.qty, 0) * 100) / 100,
-      },
-      totalBarang,
+    rekeningList: finalRekeningList,
+    totalRekening: finalTotalRekening,
+    barangPerDivisi: finalBarangPerDivisi,
+    arsipTutupBukuInfo: {
+      isPeriodeTertutup: Boolean(closedArchiveThisMonth),
+      menggunakanSnapshotTutupBuku: useFrozenClosingBalance,
+      tanggalTutupBuku: closedArchiveThisMonth?.tanggalTutupBuku,
+      jamTutupBuku: closedArchiveThisMonth?.jamTutupBuku,
+      ditutupOleh: closedArchiveThisMonth?.ditutupOleh,
+      catatanTutupBuku: closedArchiveThisMonth?.catatanTutupBuku,
     },
+    modalPembukaDariBulanLalu,
   };
 }

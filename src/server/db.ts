@@ -11,9 +11,12 @@ import {
   isProdukTanpaStok,
   isExcludedFromDivisi,
   isTanpaDivisi,
+  TANPA_DIVISI_VALUE,
   isInternalMilikSendiriSuratJalan,
   isExcludedUangMasukFromDivisiCashflow,
   computeSuratJalanKeuntunganPtEntries,
+  computeDivisionPayrollEntries,
+  isWijayaTransportAlatItem,
   normalizeRoleMitra,
   resolveKelompokItemPengeluaran,
 } from './types.ts';
@@ -50,6 +53,7 @@ import type {
   RekapCtrContract,
   RekapCtrPartaiRow,
   TagihanPiutangMitraItem,
+  ArsipTutupBukuBulanan,
 } from './types.ts';
 import { getDefaultRekapCtrContracts } from '../utils/rekapCtrHelper.ts';
 import { supabaseSyncEngine } from './supabase.ts';
@@ -86,6 +90,7 @@ export interface DatabaseSchema {
   suratJalan?: InvoiceSuratJalanRecord[];
   rekapCtr?: RekapCtrContract[];
   tagihanPiutangMitra?: TagihanPiutangMitraItem[];
+  tutupBukuBulanan?: ArsipTutupBukuBulanan[];
   deletedHasilBumiKodes?: string[];
   deletedMasterPengeluaranNames?: string[];
   deletedProdukKodes?: string[];
@@ -197,15 +202,15 @@ export function getDefaultRekeningList(): Rekening[] {
     },
     {
       kode: 'BER01',
-      nama: 'Bank BSI Berkah Tani',
-      atasNama: 'PT Wijaya Agro',
+      nama: 'Bank BRI Link',
+      atasNama: 'CV. Wijaya Agro',
       nomorRekening: '7182938491',
       saldoAwal: 0,
       saldoSaatIni: 0,
       status: 'AKTIF',
-      isVirtual: false,
-      kategori: 'PERUSAHAAN',
-      keterangan: 'Rekening bank syariah kemitraan',
+      isVirtual: true,
+      kategori: 'VIRTUAL_SISTEM',
+      keterangan: 'Rekening virtual sistem (dikeluarkan dari Rekening Perusahaan)',
     },
     {
       kode: 'BON01',
@@ -649,6 +654,7 @@ export function getDefaultDatabase(): DatabaseSchema {
     suratJalan: [],
     rekapCtr: getDefaultRekapCtrContracts(),
     tagihanPiutangMitra: [],
+    tutupBukuBulanan: [],
     dismissedRekapCtrRefs: [],
     deletedTransactionIds: [],
     auditStokLogs: [],
@@ -724,6 +730,7 @@ class DatabaseManager {
           suratJalan: Array.isArray(parsed.suratJalan) ? parsed.suratJalan : [],
           rekapCtr: Array.isArray(parsed.rekapCtr) ? parsed.rekapCtr : [],
           tagihanPiutangMitra: Array.isArray(parsed.tagihanPiutangMitra) ? parsed.tagihanPiutangMitra : [],
+          tutupBukuBulanan: Array.isArray(parsed.tutupBukuBulanan) ? parsed.tutupBukuBulanan : [],
           deletedHasilBumiKodes: Array.isArray(parsed.deletedHasilBumiKodes) ? parsed.deletedHasilBumiKodes : [],
           deletedMasterPengeluaranNames: Array.isArray(parsed.deletedMasterPengeluaranNames)
             ? parsed.deletedMasterPengeluaranNames
@@ -854,9 +861,14 @@ class DatabaseManager {
             if (defRek) {
               rek.kategori = defRek.kategori;
               rek.rekeningIndukPenyimpan = defRek.rekeningIndukPenyimpan;
-            } else if (rek.kode === 'BON01' || rek.kode === 'TIT01') {
+              if (defRek.kategori === 'VIRTUAL_SISTEM') {
+                rek.isVirtual = true;
+                delete rek.rekeningIndukPenyimpan;
+              }
+            } else if (rek.kode === 'BON01' || rek.kode === 'TIT01' || rek.kode === 'SINKRON' || rek.kode === 'BER01') {
               rek.kategori = 'VIRTUAL_SISTEM';
               rek.isVirtual = true;
+              delete rek.rekeningIndukPenyimpan;
             } else if (rek.kategori === 'OPERASIONAL_DIVISI' || rek.kode.startsWith('REK-') || rek.kode.startsWith('DIV-')) {
               rek.kategori = 'OPERASIONAL_DIVISI';
               rek.isVirtual = false;
@@ -1374,6 +1386,28 @@ class DatabaseManager {
     this.db.tagihanPiutangMitra = Array.from(tagihanByMitra.values()).sort(
       (a, b) => (a.urutan ?? 9999) - (b.urutan ?? 9999)
     );
+
+    // ANTI-WIPE GUARD for Tutup Buku Bulanan (Arsip Bulanan tidak boleh hilang oleh snapshot lama)
+    const existingTutupBuku = Array.isArray(this.db.tutupBukuBulanan) ? this.db.tutupBukuBulanan : [];
+    const incomingTutupBuku = Array.isArray(incoming.tutupBukuBulanan) ? incoming.tutupBukuBulanan : null;
+    const mergedTutupBukuMap = new Map<string, ArsipTutupBukuBulanan>();
+    for (const tb of existingTutupBuku) {
+      if (tb?.periodeKey) mergedTutupBukuMap.set(tb.periodeKey, tb);
+    }
+    if (incomingTutupBuku) {
+      for (const tb of incomingTutupBuku) {
+        if (!tb?.periodeKey) continue;
+        const prev = mergedTutupBukuMap.get(tb.periodeKey);
+        const prevMs = prev ? new Date(prev.closedAt || 0).getTime() || 0 : 0;
+        const nextMs = new Date(tb.closedAt || 0).getTime() || 0;
+        if (!prev || nextMs >= prevMs) {
+          mergedTutupBukuMap.set(tb.periodeKey, tb);
+        }
+      }
+    }
+    this.db.tutupBukuBulanan = Array.from(mergedTutupBukuMap.values()).sort((a, b) =>
+      b.periodeKey.localeCompare(a.periodeKey)
+    );
   }
 
   /**
@@ -1762,6 +1796,12 @@ class DatabaseManager {
       sinkronAcc.kategori = 'VIRTUAL_SISTEM';
       sinkronAcc.status = 'AKTIF';
     }
+    const ber01Acc = this.db.rekening.find((r) => r.kode === 'BER01');
+    if (ber01Acc) {
+      ber01Acc.isVirtual = true;
+      ber01Acc.kategori = 'VIRTUAL_SISTEM';
+      delete ber01Acc.rekeningIndukPenyimpan;
+    }
 
 
     // Pastikan DP Parabot maupun TANPA_DIVISI bukan Divisi dan tidak memiliki akun OPERASIONAL_DIVISI
@@ -1798,6 +1838,80 @@ class DatabaseManager {
     normalizeExcludedDivisi(this.db.brilink);
     normalizeExcludedDivisi(this.db.upahHarian);
     normalizeExcludedDivisi(this.db.penggajian);
+
+    // 1. Pencairan gaji bulan lalu milik ARGON WIDODO (GAJI2611042435, Rp 340.000) dikeluarkan dari arus kas pengeluaran divisi
+    //    (tetap tercatat sebagai arus kas fisik KAS01 & slip penggajian karyawan).
+    for (const g of this.db.penggajian || []) {
+      if (g.id === 'GAJI2611042435' && !isTanpaDivisi(g.divisi)) {
+        g.divisi = TANPA_DIVISI_VALUE;
+      }
+    }
+
+    // 1b. Hapus slip gaji dobel input milik REDY (GAJI2611047892, 02/11/2026 15:41:54, Rp 2.904.000 — duplikat dari GAJI2611046043)
+    //     dan kembalikan saldonya ke KAS01 agar rekonsiliasi Kasir Utama tetap 100% KLOP.
+    const dupRedyIdx = (this.db.penggajian || []).findIndex((g) => g.id === 'GAJI2611047892');
+    if (dupRedyIdx !== -1) {
+      const dupRec = this.db.penggajian[dupRedyIdx];
+      const dupNom = Math.round(Number(dupRec?.gajiBersihDibayar) || 0);
+      this.db.penggajian.splice(dupRedyIdx, 1);
+      if (!Array.isArray(this.db.deletedTransactionIds)) {
+        this.db.deletedTransactionIds = [];
+      }
+      if (!this.db.deletedTransactionIds.includes('GAJI2611047892')) {
+        this.db.deletedTransactionIds.push('GAJI2611047892');
+      }
+      const rekSumber = this.db.rekening.find(
+        (r) => r.kode === (dupRec?.rekeningSumber || 'KAS01')
+      );
+      if (rekSumber && dupNom > 0) {
+        rekSumber.saldoSaatIni = Math.round((Number(rekSumber.saldoSaatIni) || 0) + dupNom);
+      }
+    }
+
+    // 2. Pastikan penjualan & pembelian barang toko kategori PUPUK / SAPROTAN -> CV Wijaya Agro
+    //    dan penjualan sewa alat (kategori ALAT / Sewa Dump, Truck, L300, Towing, Exca 1 & 2) -> Wijaya Transport (baik lunas maupun piutang)
+    const produkInfoByKode = new Map(
+      (this.db.produk || []).map((p) => [
+        String(p.kode || '').trim().toUpperCase(),
+        {
+          kat: String(p.kategori || '').trim().toUpperCase(),
+          nama: String(p.nama || '').trim(),
+        },
+      ])
+    );
+    const isPupukKategori = (kat?: string) => kat === 'PUPUK' || kat === 'SAPROTAN';
+    for (const p of this.db.penjualan || []) {
+      if (p.isNotaSilang || p.metode === 'INTERNAL_PT' || p.metode === 'PEMAKAIAN_PENGELUARAN' || isTanpaDivisi(p.divisi)) {
+        continue;
+      }
+      if (Array.isArray(p.items) && p.items.length > 0) {
+        const allPupuk = p.items.every((it) =>
+          isPupukKategori(produkInfoByKode.get(String(it.kodeProduk || '').trim().toUpperCase())?.kat)
+        );
+        if (allPupuk && p.divisi !== 'CV Wijaya Agro') {
+          p.divisi = 'CV Wijaya Agro';
+          continue;
+        }
+        const allAlatWt = p.items.every((it) => {
+          const info = produkInfoByKode.get(String(it.kodeProduk || '').trim().toUpperCase());
+          return isWijayaTransportAlatItem(info?.kat, it.namaProduk || info?.nama);
+        });
+        if (allAlatWt && p.divisi !== 'Wijaya Transport') {
+          p.divisi = 'Wijaya Transport';
+        }
+      }
+    }
+    for (const pb of this.db.pembelianBarang || []) {
+      if (isTanpaDivisi(pb.divisi)) continue;
+      if (Array.isArray(pb.items) && pb.items.length > 0) {
+        const allPupuk = pb.items.every((it) =>
+          isPupukKategori(produkInfoByKode.get(String(it.kodeProduk || '').trim().toUpperCase())?.kat)
+        );
+        if (allPupuk && pb.divisi !== 'CV Wijaya Agro') {
+          pb.divisi = 'CV Wijaya Agro';
+        }
+      }
+    }
 
     // Strip untouched legacy dummy seed balances (Rp 15jt - Rp 50jt) on OPERASIONAL_DIVISI tracking books
     const usedRekCodes = new Set<string>();
@@ -3190,6 +3304,47 @@ class DatabaseManager {
       }
     };
 
+    // 3b. Auto-link Penjualan Hasil Bumi bertipe 'UMUM' ke Mitra terdaftar jika nama cocok (misal "CV GUMAY SAKTI SPICES" -> MTR-1706 "CV. GUMAY SAKTI SPICES")
+    const normalizeMitraNameKey = (raw?: string): string =>
+      String(raw || '')
+        .toUpperCase()
+        .replace(/[^A-Z0-9]+/g, ' ')
+        .trim();
+    const uniqueMitraByNormName = new Map<string, Mitra | null>();
+    for (const m of this.db.mitra) {
+      const key = normalizeMitraNameKey(m.nama);
+      if (!key) continue;
+      if (!uniqueMitraByNormName.has(key)) {
+        uniqueMitraByNormName.set(key, m);
+      } else {
+        uniqueMitraByNormName.set(key, null);
+      }
+    }
+    const jhbMitraLinkedMap = new Map<string, Mitra>();
+    for (const jhb of this.db.penjualanHasilBumi || []) {
+      if (!jhb.idMitra || jhb.idMitra === 'UMUM') {
+        const key = normalizeMitraNameKey(jhb.namaMitra);
+        const matched = key ? uniqueMitraByNormName.get(key) : null;
+        if (matched) {
+          jhb.idMitra = matched.id;
+          jhb.namaMitra = matched.nama;
+          jhbMitraLinkedMap.set(jhb.noPenjualan, matched);
+        }
+      } else {
+        const m = mitraMap.get(jhb.idMitra);
+        if (m) jhbMitraLinkedMap.set(jhb.noPenjualan, m);
+      }
+    }
+    for (const um of this.db.uangMasuk || []) {
+      if ((!um.idMitra || um.idMitra === 'UMUM') && um.noPenjualanHasilBumi) {
+        const matched = jhbMitraLinkedMap.get(um.noPenjualanHasilBumi);
+        if (matched) {
+          um.idMitra = matched.id;
+          um.namaPengirim = matched.nama;
+        }
+      }
+    }
+
     for (const p of this.db.penjualan) syncTxMitra(p, 'CUSTOMER');
     for (const jhb of this.db.penjualanHasilBumi || []) syncTxMitra(jhb, 'CUSTOMER');
     for (const pb of this.db.pembelianHasilBumi) syncTxMitra(pb, 'SUPPLIER_CUSTOMER');
@@ -4061,19 +4216,28 @@ class DatabaseManager {
     const divisiByRekKode = new Map(allDivisi.map((d) => [d.kodeRekening.toUpperCase(), norm(d.nama)]));
 
     // ATURAN ARUS KAS BARANG TOKO:
-    // Seluruh transaksi pembelian maupun penjualan barang toko masuk ke 'Wijaya Karya', KECUALI produk dengan kategori 'OKUSSA' masuk ke 'Okussa'.
+    // Produk kategori 'OKUSSA' -> 'Okussa', 'PUPUK'/'SAPROTAN' -> 'CV Wijaya Agro', 'ALAT'/Sewa Alat -> 'Wijaya Transport', lainnya -> 'Wijaya Karya'.
     const resolveStoreItemDivNorm = (kodeProduk?: string, fallbackDivisi?: string, metode?: string) => {
       if (isTanpaDivisi(fallbackDivisi)) return '__tanpa_divisi__';
       if (metode === 'INTERNAL_PT') return norm(fallbackDivisi || 'PT Wijaya Agro Perkasa');
       const cleanKode = String(kodeProduk || '').trim().toUpperCase();
       if (cleanKode && cleanKode !== 'REKAP-NOTA' && cleanKode !== 'NOTA-SILANG') {
         const prod = produkMap.get(cleanKode);
-        if (String(prod?.kategori || '').trim().toUpperCase() === 'OKUSSA') {
+        const kat = String(prod?.kategori || '').trim().toUpperCase();
+        if (kat === 'OKUSSA') {
           return norm('Okussa');
+        }
+        if (kat === 'PUPUK' || kat === 'SAPROTAN') {
+          return norm('CV Wijaya Agro');
+        }
+        if (isWijayaTransportAlatItem(kat, prod?.nama)) {
+          return norm('Wijaya Transport');
         }
         return norm('Wijaya Karya');
       }
       if (norm(fallbackDivisi) === 'okussa') return norm('Okussa');
+      if (norm(fallbackDivisi) === 'cv wijaya agro') return norm('CV Wijaya Agro');
+      if (norm(fallbackDivisi) === 'wijaya transport') return norm('Wijaya Transport');
       return norm('Wijaya Karya');
     };
     const resolveHasilBumiDivNorm = (divisi?: string) => {
@@ -4147,6 +4311,11 @@ class DatabaseManager {
       }
     }
 
+    const allDivisionPayrollEntries = computeDivisionPayrollEntries(
+      this.db.upahHarian,
+      this.db.penggajian
+    );
+
     for (const div of allDivisi) {
       const targetNorm = norm(div.nama);
       const rek = this.db.rekening.find((r) => r.kode === div.kodeRekening);
@@ -4200,8 +4369,6 @@ class DatabaseManager {
 
       let masukPelunasanPiutangDivisi = 0;
       for (const b of this.db.bayarBon || []) {
-        if (b.metode !== 'TUNAI' && b.metode !== 'TRANSFER') continue;
-        if (b.isKompensasiTitipan || b.isPotongGaji || b.isSuratJalanPotongBon) continue;
         for (const alok of b.alokasi || []) {
           if (alok.jenis === 'KASBON_BARANG' && (alok.nominalDibayar || 0) > 0) {
             const shares = penjualanNotaSharesMap.get(alok.refId) || [];
@@ -4260,11 +4427,11 @@ class DatabaseManager {
 
       const totalMasukDivisi = masukPenjualanKas + masukDropping;
 
-      // 2. MODAL PEMBELIAN DIVISI (Barang Dagang + Hasil Bumi Putus Harga Tunai/Transfer)
-      // Hitungannya MODAL (berpotensi balik uang & untung), bukan beban pengeluaran hangus
+      // 2. MODAL PEMBELIAN DIVISI (Barang Dagang + Hasil Bumi Putus Harga — seluruh metode bayar riil: Tunai, Transfer, Titip, Sinkron, Hutang)
+      // Hitungannya MODAL pembelian masuk OUT arus kas divisi agar laba/rugi tidak membengkak semu
       let keluarPembelianBarang = 0;
       for (const pb of this.db.pembelianBarang || []) {
-        if ((pb.metodePembayaran !== 'TUNAI' && pb.metodePembayaran !== 'TRANSFER') || (Number(pb.totalNominal) || 0) <= 0) {
+        if ((Number(pb.totalNominal) || 0) <= 0) {
           continue;
         }
         if (Array.isArray(pb.items) && pb.items.length > 0) {
@@ -4284,11 +4451,10 @@ class DatabaseManager {
             resolveHasilBumiDivNorm(phb.divisi) === targetNorm &&
             phb.komoditasKode !== 'PINJAMAN_DANA' &&
             phb.komoditasKode !== 'TITIP_DANA' &&
+            phb.komoditasKode !== 'NOTA_SILANG' &&
+            !phb.isNotaSilang &&
             !String(phb.komoditasNama || '').toLowerCase().includes('pinjaman uang') &&
             !phb.isBelumPutusHarga &&
-            (phb.metodePembayaran === 'TUNAI' || phb.metodePembayaran === 'TRANSFER') &&
-            phb.rekeningSumber !== 'TIT01' &&
-            phb.rekeningSumber !== 'BON01' &&
             (phb.totalNominal || 0) > 0
         )
         .reduce((sum, phb) => sum + (Number(phb.totalNominal) || 0), 0);
@@ -4319,9 +4485,9 @@ class DatabaseManager {
           .filter((p) => resolveBebanDivNorm(p.divisi, p.rekeningSumber) === targetNorm)
           .reduce((sum, p) => sum + (Number(p.nominal) || 0), 0) + keluarAdminBrilink;
 
-      const keluarGaji = (this.db.penggajian || [])
+      const keluarGaji = allDivisionPayrollEntries
         .filter((g) => resolveBebanDivNorm(g.divisi, g.rekeningSumber) === targetNorm)
-        .reduce((sum, g) => sum + (Number(g.gajiBersihDibayar) || 0), 0);
+        .reduce((sum, g) => sum + g.nominal, 0);
 
       const keluarTransfer = (this.db.transferRekening || [])
         .filter((t) => t.status === 'BERHASIL' && t.rekeningSumber === div.kodeRekening)

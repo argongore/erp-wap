@@ -830,11 +830,21 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
                                       className="flex justify-between gap-2 text-[10px] border-b border-dotted border-zinc-200 dark:border-slate-700/80 last:border-none py-0.5"
                                     >
                                       <span className="font-semibold">
-                                        {idx + 1}. {it.nama}
+                                        {idx + 1}.{' '}
+                                        {row.isRekapKasbonBulanan && it.tanggalItem
+                                          ? `[${it.tanggalItem.slice(0, 5)}] `
+                                          : ''}
+                                        {it.nama}
                                       </span>
                                       <span className="font-mono tabular-nums text-zinc-700 dark:text-slate-200 whitespace-nowrap">
-                                        {it.qty} {it.satuan} × {formatRupiah(it.harga)} ={' '}
-                                        <strong>{formatRupiah(it.subtotal)}</strong>
+                                        {row.isRekapKasbonBulanan ? (
+                                          <strong>{formatRupiah(it.subtotal)}</strong>
+                                        ) : (
+                                          <>
+                                            {it.qty} {it.satuan} × {formatRupiah(it.harga)} ={' '}
+                                            <strong>{formatRupiah(it.subtotal)}</strong>
+                                          </>
+                                        )}
                                       </span>
                                     </div>
                                   ))}
@@ -849,7 +859,9 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
                             </td>
                             <td className="py-2 px-2 text-center font-mono tabular-nums font-bold whitespace-nowrap">
                               {isMulti
-                                ? row.qtyDisplay && row.qtyDisplay.includes('Kg')
+                                ? row.isRekapKasbonBulanan
+                                  ? `${items.length} Trx`
+                                  : row.qtyDisplay && row.qtyDisplay.includes('Kg')
                                   ? row.qtyDisplay
                                   : `${items.length} Item`
                                 : single

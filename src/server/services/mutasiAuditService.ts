@@ -1,6 +1,8 @@
 import { dbManager, getWIBDateTime } from '../db.ts';
 import {
   computeSuratJalanKeuntunganPtEntries,
+  computeDivisionPayrollEntries,
+  isWijayaTransportAlatItem,
   isExcludedFromDivisi,
   isExcludedUangMasukFromDivisiCashflow,
   isTanpaDivisi,
@@ -306,7 +308,17 @@ export function getMutasiRekeningKas(kodeInput: string): AuditMutasiResponse {
     }
   }
 
-  // 3. UANG MASUK (termasuk Settlement Buyer Surat Jalan, Penjualan HB Belum Putus, Setoran Modal, dll.)
+  const isUangMasukPenjualanHb = (um: {
+    noPenjualanHasilBumi?: string;
+    isDpPenjualanHb?: boolean;
+    kategori?: string;
+  }): boolean => {
+    if (um.noPenjualanHasilBumi || um.isDpPenjualanHb) return true;
+    const kat = String(um.kategori || '').trim().toUpperCase();
+    return kat.startsWith('PENJUALAN HASIL BUMI') || kat.startsWith('DP PENJUALAN HASIL BUMI');
+  };
+
+  // 3. UANG MASUK (termasuk Settlement Buyer Surat Jalan, Penjualan HB Belum Putus/DP, Setoran Modal, dll.)
   for (const um of db.uangMasuk || []) {
     if (!inRange(um.tanggal)) continue;
     if (um.metode === 'SINKRON' || String(um.rekeningTujuan || '').toUpperCase() === 'SINKRON') continue;
@@ -315,14 +327,19 @@ export function getMutasiRekeningKas(kodeInput: string): AuditMutasiResponse {
       const nom = Math.round(Number(um.nominal) || 0);
       if (nom > 0) {
         const isSjBuyer = um.kategori === 'SETTLEMENT_BUYER_SJ';
+        const isHbSales = !isSjBuyer && isUangMasukPenjualanHb(um);
         rawRows.push({
           id: `UM-${um.idTransaksi}`,
           refId: um.idTransaksi,
           tanggal: um.tanggal,
           jam: um.jam || '00:00:00',
           timestampMs: toTsMs(um.tanggal, um.jam, um.createdAt),
-          kategori: isSjBuyer ? 'UANG_MASUK_SJ' : 'UANG_MASUK',
-          kategoriLabel: isSjBuyer ? 'Uang Masuk Buyer (Surat Jalan)' : `Uang Masuk (${um.kategori || 'Umum'})`,
+          kategori: isSjBuyer ? 'UANG_MASUK_SJ' : isHbSales ? 'PENJUALAN_HB' : 'UANG_MASUK',
+          kategoriLabel: isSjBuyer
+            ? 'Uang Masuk Buyer (Surat Jalan)'
+            : isHbSales
+              ? 'Penjualan Hasil Bumi'
+              : `Uang Masuk (${um.kategori || 'Umum'})`,
           uraian: um.keterangan || `Uang Masuk (${um.kategori})`,
           pihakTerkait: um.namaPengirim || um.pengirim || '-',
           divisi: um.divisi || 'PT Wijaya Agro Perkasa',
@@ -352,17 +369,25 @@ export function getMutasiRekeningKas(kodeInput: string): AuditMutasiResponse {
     if (rekTujuan === targetUp || (isKas01 && !b.rekeningTujuan && b.metode === 'TUNAI')) {
       const nom = Math.round(Number(b.nominalBayar) || 0);
       if (nom > 0) {
+        const paidAloks = (b.alokasi || []).filter((a) => (Number(a.nominalDibayar) || 0) > 0);
+        const isAllJhb =
+          paidAloks.length > 0 &&
+          paidAloks.every((a) => String(a.refId || '').trim().toUpperCase().startsWith('JHB'));
         rawRows.push({
           id: `BYB-${b.idTransaksi}`,
           refId: b.idTransaksi,
           tanggal: b.tanggal,
           jam: b.jam || '00:00:00',
           timestampMs: toTsMs(b.tanggal, b.jam, b.createdAt),
-          kategori: 'BAYAR_BON',
-          kategoriLabel: 'Pelunasan Piutang / Bayar Bon',
-          uraian: b.keterangan || `Pelunasan Kasbon / Piutang dari ${b.namaMitra}`,
+          kategori: isAllJhb ? 'PENJUALAN_HB' : 'BAYAR_BON',
+          kategoriLabel: isAllJhb ? 'Penjualan Hasil Bumi' : 'Pelunasan Piutang / Bayar Bon',
+          uraian:
+            b.keterangan ||
+            (isAllJhb
+              ? `Pelunasan Piutang Buyer Hasil Bumi dari ${b.namaMitra}`
+              : `Pelunasan Kasbon / Piutang dari ${b.namaMitra}`),
           pihakTerkait: b.namaMitra || '-',
-          divisi: 'PT Wijaya Agro Perkasa',
+          divisi: isAllJhb ? 'Gudang Wijaya Agro' : 'PT Wijaya Agro Perkasa',
           rekeningTerkait: targetKode,
           metode: b.metode,
           masuk: nom,
@@ -888,12 +913,22 @@ export function getMutasiDivisi(namaOrKodeInput: string): AuditMutasiResponse {
     const cleanKode = String(kodeProduk || '').trim().toUpperCase();
     if (cleanKode && cleanKode !== 'REKAP-NOTA' && cleanKode !== 'NOTA-SILANG') {
       const prod = produkUpperMap.get(cleanKode);
-      if (String(prod?.kategori || '').trim().toUpperCase() === 'OKUSSA') {
+      const kat = String(prod?.kategori || '').trim().toUpperCase();
+      if (kat === 'OKUSSA') {
         return norm('Okussa');
+      }
+      if (kat === 'PUPUK' || kat === 'SAPROTAN') {
+        return norm('CV Wijaya Agro');
+      }
+      if (isWijayaTransportAlatItem(kat, prod?.nama)) {
+        return norm('Wijaya Transport');
       }
       return norm('Wijaya Karya');
     }
-    if (norm(cleanDiv(fallbackDivisi)) === 'okussa') return norm('Okussa');
+    const fbNorm = norm(cleanDiv(fallbackDivisi));
+    if (fbNorm === 'okussa') return norm('Okussa');
+    if (fbNorm === 'cv wijaya agro') return norm('CV Wijaya Agro');
+    if (fbNorm === 'wijaya transport') return norm('Wijaya Transport');
     return norm('Wijaya Karya');
   };
 
@@ -1005,13 +1040,14 @@ export function getMutasiDivisi(namaOrKodeInput: string): AuditMutasiResponse {
     }
   }
 
-  // 3. Pelunasan Piutang Nota (Bayar Bon Kas/Transfer)
+  // 3. Pelunasan Piutang Nota (Bayar Bon Tunai/Transfer/Kompensasi Titipan/Potong Gaji)
+  // Catatan: Pelunasan piutang nota Penjualan Hasil Bumi (JHB...) masuk ke kategori Penjualan Hasil Bumi
+  // agar total realisasi uang masuk Penjualan Hasil Bumi terlihat utuh & terpisah dari piutang toko/mitra tani.
   for (const b of db.bayarBon || []) {
-    if (b.metode !== 'TUNAI' && b.metode !== 'TRANSFER') continue;
-    if (b.isKompensasiTitipan || b.isPotongGaji) continue;
     for (const alok of b.alokasi || []) {
       if (alok.jenis === 'KASBON_BARANG' && (alok.nominalDibayar || 0) > 0) {
         const shares = penjualanNotaSharesMap.get(alok.refId) || [];
+        const isPelunasanJualHb = String(alok.refId || '').trim().toUpperCase().startsWith('JHB');
         for (const sh of shares) {
           if (sh.divNorm === targetNorm) {
             const nomAlok = Math.round((Number(alok.nominalDibayar) || 0) * sh.ratio);
@@ -1022,9 +1058,11 @@ export function getMutasiDivisi(namaOrKodeInput: string): AuditMutasiResponse {
                 tanggal: b.tanggal,
                 jam: b.jam || '00:00:00',
                 timestampMs: toTsMs(b.tanggal, b.jam, b.createdAt),
-                kategori: 'PELUNASAN_PIUTANG',
-                kategoriLabel: 'Pelunasan Piutang Nota',
-                uraian: `Pelunasan Nota ${alok.refId}${b.keterangan ? ` (${b.keterangan})` : ''}`,
+                kategori: isPelunasanJualHb ? 'PENJUALAN_HB' : 'PELUNASAN_PIUTANG',
+                kategoriLabel: isPelunasanJualHb ? 'Penjualan Hasil Bumi' : 'Pelunasan Piutang Nota',
+                uraian: isPelunasanJualHb
+                  ? `Pelunasan Piutang Buyer Nota ${alok.refId}${b.keterangan ? ` (${b.keterangan})` : ''}`
+                  : `Pelunasan Nota ${alok.refId}${b.keterangan ? ` (${b.keterangan})` : ''}`,
                 pihakTerkait: b.namaMitra || '-',
                 divisi: targetDiv.nama,
                 rekeningTerkait: b.rekeningTujuan || '-',
@@ -1039,21 +1077,26 @@ export function getMutasiDivisi(namaOrKodeInput: string): AuditMutasiResponse {
     }
   }
 
-  // 4. Uang Masuk Divisi
+  // 4. Uang Masuk Divisi (Pencairan / DP Penjualan Hasil Bumi diklasifikasikan sebagai Penjualan Hasil Bumi)
   for (const um of db.uangMasuk || []) {
     if (isTanpaDivisi(um.divisi)) continue;
     if (norm(cleanDiv(um.divisi) || 'PT Wijaya Agro Perkasa') !== targetNorm) continue;
     if (isExcludedUangMasukFromDivisiCashflow(um)) continue;
     const nom = Math.round(Number(um.nominal) || 0);
     if (nom > 0) {
+      const umKatUpper = String(um.kategori || '').trim().toUpperCase();
+      const isPenjualanHbUm =
+        Boolean(um.noPenjualanHasilBumi || um.isDpPenjualanHb) ||
+        umKatUpper.startsWith('PENJUALAN HASIL BUMI') ||
+        umKatUpper.startsWith('DP PENJUALAN HASIL BUMI');
       rawRows.push({
         id: `DIV-UM-${um.idTransaksi}`,
         refId: um.idTransaksi,
         tanggal: um.tanggal,
         jam: um.jam || '00:00:00',
         timestampMs: toTsMs(um.tanggal, um.jam, um.createdAt),
-        kategori: 'UANG_MASUK',
-        kategoriLabel: 'Uang Masuk Divisi',
+        kategori: isPenjualanHbUm ? 'PENJUALAN_HB' : 'UANG_MASUK',
+        kategoriLabel: isPenjualanHbUm ? 'Penjualan Hasil Bumi' : 'Uang Masuk Divisi',
         uraian: `[${um.kategori}] ${um.keterangan || '-'}`,
         pihakTerkait: um.namaPengirim || um.pengirim || '-',
         divisi: targetDiv.nama,
@@ -1133,9 +1176,9 @@ export function getMutasiDivisi(namaOrKodeInput: string): AuditMutasiResponse {
     }
   }
 
-  // 7. Pembelian Barang (Kas/Transfer)
+  // 7. Pembelian Barang (Seluruh Modal Kulakan Divisi)
   for (const pb of db.pembelianBarang || []) {
-    if (pb.metodePembayaran !== 'TUNAI' && pb.metodePembayaran !== 'TRANSFER') continue;
+    if ((Number(pb.totalNominal) || 0) <= 0) continue;
     let subNom = 0;
     let ringkas = '';
     if (Array.isArray(pb.items) && pb.items.length > 0) {
@@ -1154,7 +1197,7 @@ export function getMutasiDivisi(namaOrKodeInput: string): AuditMutasiResponse {
         jam: pb.jam || '00:00:00',
         timestampMs: toTsMs(pb.tanggal, pb.jam, pb.createdAt),
         kategori: 'PEMBELIAN_BARANG',
-        kategoriLabel: 'Pembelian Barang (Kas/Transfer)',
+        kategoriLabel: 'Pembelian Barang (Modal Dagang)',
         uraian: `Kulakan${ringkas ? `: ${ringkas}` : ''}`,
         pihakTerkait: pb.namaMitra || '-',
         divisi: targetDiv.nama,
@@ -1166,7 +1209,7 @@ export function getMutasiDivisi(namaOrKodeInput: string): AuditMutasiResponse {
     }
   }
 
-  // 8. Pembelian Hasil Bumi (Kas/Transfer)
+  // 8. Pembelian Hasil Bumi (Seluruh Pembelian Putus Harga: Tunai, Transfer, Titip, Sinkron)
   for (const phb of db.pembelianHasilBumi || []) {
     if (resolveHasilBumiDivNorm(phb.divisi) !== targetNorm) continue;
     if (
@@ -1179,30 +1222,24 @@ export function getMutasiDivisi(namaOrKodeInput: string): AuditMutasiResponse {
     ) {
       continue;
     }
-    if (
-      (phb.metodePembayaran === 'TUNAI' || phb.metodePembayaran === 'TRANSFER') &&
-      phb.rekeningSumber !== 'TIT01' &&
-      phb.rekeningSumber !== 'BON01'
-    ) {
-      const nom = Math.round(Number(phb.totalNominal) || 0);
-      if (nom > 0) {
-        rawRows.push({
-          id: `DIV-BHB-${phb.noPembelian}`,
-          refId: phb.noPembelian,
-          tanggal: phb.tanggal,
-          jam: phb.jam || '00:00:00',
-          timestampMs: toTsMs(phb.tanggal, phb.jam, phb.createdAt),
-          kategori: 'PEMBELIAN_HB',
-          kategoriLabel: 'Pembelian Hasil Bumi (Kas/Transfer)',
-          uraian: `Beli ${phb.komoditasNama} (${Number(phb.beratBersih || 0).toLocaleString('id-ID')} Kg)`,
-          pihakTerkait: phb.namaMitra || '-',
-          divisi: targetDiv.nama,
-          rekeningTerkait: phb.rekeningSumber || '-',
-          metode: phb.metodePembayaran,
-          masuk: 0,
-          keluar: nom,
-        });
-      }
+    const nom = Math.round(Number(phb.totalNominal) || 0);
+    if (nom > 0) {
+      rawRows.push({
+        id: `DIV-BHB-${phb.noPembelian}`,
+        refId: phb.noPembelian,
+        tanggal: phb.tanggal,
+        jam: phb.jam || '00:00:00',
+        timestampMs: toTsMs(phb.tanggal, phb.jam, phb.createdAt),
+        kategori: 'PEMBELIAN_HB',
+        kategoriLabel: 'Pembelian Hasil Bumi (Modal Dagang)',
+        uraian: `Beli ${phb.komoditasNama} (${Number(phb.beratBersih || 0).toLocaleString('id-ID')} Kg)`,
+        pihakTerkait: phb.namaMitra || '-',
+        divisi: targetDiv.nama,
+        rekeningTerkait: phb.rekeningSumber || '-',
+        metode: phb.metodePembayaran,
+        masuk: 0,
+        keluar: nom,
+      });
     }
   }
 
@@ -1230,24 +1267,26 @@ export function getMutasiDivisi(namaOrKodeInput: string): AuditMutasiResponse {
     }
   }
 
-  // 10. Penggajian Divisi
-  for (const gj of db.penggajian || []) {
+  // 10. Penggajian & Upah Harian Divisi (termasuk upah belum cair agar OUT divisi tercatat jelas)
+  const divisionPayrollEntries = computeDivisionPayrollEntries(db.upahHarian, db.penggajian);
+  for (const gj of divisionPayrollEntries) {
     if (resolveBebanDivNorm(gj.divisi, gj.rekeningSumber) !== targetNorm) continue;
-    const nom = Math.round(Number(gj.gajiBersihDibayar) || 0);
+    const nom = Math.round(Number(gj.nominal) || 0);
     if (nom > 0) {
       rawRows.push({
         id: `DIV-GJ-${gj.id}`,
-        refId: gj.slipNomor || gj.id,
+        refId: gj.refId,
         tanggal: gj.tanggal,
         jam: gj.jam || '00:00:00',
-        timestampMs: toTsMs(gj.tanggal, gj.jam),
+        timestampMs: toTsMs(gj.tanggal, gj.jam, gj.createdAt),
         kategori: 'PENGGAJIAN',
-        kategoriLabel: 'Gaji & Upah Karyawan',
-        uraian: `Gaji ${gj.namaKaryawan} (${gj.periodeBulan})`,
+        kategoriLabel:
+          gj.source === 'UPAH_HARIAN' ? 'Upah Harian / Borongan Divisi' : 'Gaji & Upah Karyawan',
+        uraian: gj.keterangan,
         pihakTerkait: gj.namaKaryawan,
         divisi: targetDiv.nama,
         rekeningTerkait: gj.rekeningSumber || '-',
-        metode: gj.metodePembayaran,
+        metode: gj.metode,
         masuk: 0,
         keluar: nom,
       });

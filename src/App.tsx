@@ -29,6 +29,7 @@ import { RekeningKoranMitraView } from './components/laporan/RekeningKoranMitraV
 import { RekapTransaksiView } from './components/laporan/RekapTransaksiView.tsx';
 import { RekapSemuaTransaksiHarianView } from './components/laporan/RekapSemuaTransaksiHarianView.tsx';
 import { AuditLogView } from './components/laporan/AuditLogView.tsx';
+import { TutupBukuBulananView } from './components/laporan/TutupBukuBulananView.tsx';
 import { DatabaseExplorerView } from './components/database/DatabaseExplorerView.tsx';
 import { BackupMingguanView } from './components/database/BackupMingguanView.tsx';
 import { SupabaseSyncModal } from './components/database/SupabaseSyncModal.tsx';
@@ -1100,7 +1101,10 @@ export default function App() {
               )}
 
               {activeTab === 'billboard-monitor' && (
-                <BillboardMonitoringView onClose={() => setActiveTab('dashboard')} />
+                <BillboardMonitoringView
+                  onClose={() => setActiveTab('dashboard')}
+                  onOpenTutupBuku={() => setActiveTab('tutup-buku-bulanan')}
+                />
               )}
 
               {activeTab === 'kasir-uang-masuk' && (
@@ -1515,6 +1519,14 @@ export default function App() {
 
               {activeTab === 'audit-log' && (
                 <AuditLogView logs={auditLogs} onRefresh={loadAllData} />
+              )}
+
+              {activeTab === 'tutup-buku-bulanan' && (
+                <TutupBukuBulananView
+                  onNavigateToAuditStok={() => setActiveTab('audit-stok')}
+                  onNavigateToBillboard={() => setActiveTab('billboard-monitor')}
+                  onRefreshParent={loadAllData}
+                />
               )}
 
               {activeTab === 'google-sheets-sync' && (

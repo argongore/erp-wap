@@ -1167,17 +1167,53 @@ class SupabaseSyncEngine {
         (cloud.masterItemPengeluaran || []).some((m: any) => String(m.nama || '').trim().toUpperCase() === 'PEMBAYARAN_SUPPLIER_SJ');
       const cloudKas01Saldo = (cloud.rekening || []).find((r: any) => r.kode === 'KAS01')?.saldoSaatIni;
       const mergedKas01Saldo = (mergedLocal.rekening || []).find((r: any) => r.kode === 'KAS01')?.saldoSaatIni;
+      const anyDivisiSaldoChanged = (mergedLocal.rekening || []).some((mr: any) => {
+        if (!String(mr?.kode || '').toUpperCase().startsWith('REK-')) return false;
+        const cr = (cloud.rekening || []).find((r: any) => r.kode === mr.kode);
+        return (cr?.saldoSaatIni ?? null) !== (mr?.saldoSaatIni ?? null);
+      });
+      const anyRekeningKategoriChanged = (mergedLocal.rekening || []).some((mr: any) => {
+        const cr = (cloud.rekening || []).find((r: any) => r.kode === mr.kode);
+        if (!cr) return false;
+        return (cr.kategori ?? null) !== (mr.kategori ?? null) || Boolean(cr.isVirtual) !== Boolean(mr.isVirtual);
+      });
+      const cloudPenjualanDivByNo = new Map(
+        (cloud.penjualan || []).map((p: any) => [p?.noPenjualan, p?.divisi])
+      );
+      const anyPenjualanDivisiChanged = (mergedLocal.penjualan || []).some(
+        (mp: any) => mp?.noPenjualan && cloudPenjualanDivByNo.get(mp.noPenjualan) !== mp.divisi
+      );
+      const cloudPenjualanHbMitraByNo = new Map(
+        (cloud.penjualanHasilBumi || []).map((j: any) => [j?.noPenjualan, j?.idMitra])
+      );
+      const anyPenjualanHbMitraChanged = (mergedLocal.penjualanHasilBumi || []).some(
+        (mj: any) =>
+          mj?.noPenjualan && cloudPenjualanHbMitraByNo.get(mj.noPenjualan) !== mj.idMitra
+      );
+      const cloudHadDupRedy = (cloud.penggajian || []).some((g: any) => g.id === 'GAJI2611047892');
+      const cloudArgonDiv = (cloud.penggajian || []).find((g: any) => g.id === 'GAJI2611042435')?.divisi;
+      const mergedArgonDiv = (mergedLocal.penggajian || []).find((g: any) => g.id === 'GAJI2611042435')?.divisi;
       const cloudTagihanCount = Array.isArray(cloud.tagihanPiutangMitra) ? cloud.tagihanPiutangMitra.length : -1;
       const mergedTagihanCount = Array.isArray(mergedLocal.tagihanPiutangMitra) ? mergedLocal.tagihanPiutangMitra.length : 0;
       const tagihanRecoveredOrProtected = mergedTagihanCount > Math.max(0, cloudTagihanCount);
 
-      if (tagihanRecoveredOrProtected) {
-        await this.pushTagihanPiutangSnapshot(
-          mergedLocal.tagihanPiutangMitra,
-          mergedLocal.deletedTransactionIds
-        ).catch(() => {});
+      if (
+        tagihanRecoveredOrProtected ||
+        cloudHadDupRedy ||
+        anyDivisiSaldoChanged ||
+        anyRekeningKategoriChanged ||
+        anyPenjualanDivisiChanged ||
+        anyPenjualanHbMitraChanged ||
+        cloudArgonDiv !== mergedArgonDiv
+      ) {
+        if (mergedTagihanCount > 0) {
+          await this.pushTagihanPiutangSnapshot(
+            mergedLocal.tagihanPiutangMitra,
+            mergedLocal.deletedTransactionIds
+          ).catch(() => {});
+        }
         await this.pushToSupabase(mergedLocal, { allowOverwrite: true, fastMode: true }).catch((err) =>
-          console.warn('[SupabaseSyncEngine] Push recovered Tagihan state warning:', err)
+          console.warn('[SupabaseSyncEngine] Push normalized state warning:', err)
         );
       } else if (cloudHadSweep || cloudHadSupplierSj || cloudKas01Saldo !== mergedKas01Saldo) {
         void this.pushToSupabase(mergedLocal, { allowOverwrite: true, fastMode: true }).catch((err) =>

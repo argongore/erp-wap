@@ -122,6 +122,7 @@ export const UangMasukView: React.FC<Props> = ({
   const [jenisSumber, setJenisSumber] = useState<'PENJUALAN_HASIL_BUMI' | 'UMUM'>(
     'PENJUALAN_HASIL_BUMI'
   );
+  const [modeProsesHb, setModeProsesHb] = useState<'DP' | 'PUTUS_HARGA'>('PUTUS_HARGA');
   const [showAllHbOptions, setShowAllHbOptions] = useState<boolean>(false);
   const [noPenjualanHb, setNoPenjualanHb] = useState<string>('');
   const [tandaiLunasHb, setTandaiLunasHb] = useState<boolean>(true);
@@ -200,10 +201,30 @@ export const UangMasukView: React.FC<Props> = ({
     );
   }, [selectableHbList, noPenjualanHb]);
 
+  // Helper cocokkan nama mitra otomatis (abaikan tanda baca/spasi, misal "CV GUMAY SAKTI SPICES" -> "CV. GUMAY SAKTI SPICES")
+  const findMatchingMitraByName = (rawName?: string): Mitra | undefined => {
+    const norm = String(rawName || '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, ' ')
+      .trim();
+    if (!norm) return undefined;
+    return activeMitra.find(
+      (m) =>
+        String(m.nama || '')
+          .toUpperCase()
+          .replace(/[^A-Z0-9]+/g, ' ')
+          .trim() === norm
+    );
+  };
+
   // Sync pengirim, divisi & tonase akhir when selectedHb changes
   useEffect(() => {
     if (jenisSumber === 'PENJUALAN_HASIL_BUMI' && selectedHb) {
-      setKategori(`Penjualan Hasil Bumi (${selectedHb.komoditasNama})`);
+      setKategori(
+        modeProsesHb === 'DP'
+          ? `DP Penjualan Hasil Bumi (${selectedHb.komoditasNama})`
+          : `Penjualan Hasil Bumi (${selectedHb.komoditasNama})`
+      );
       if (selectedHb.divisi) {
         setDivisi(selectedHb.divisi);
       }
@@ -212,8 +233,15 @@ export const UangMasukView: React.FC<Props> = ({
         setIdMitra(selectedHb.idMitra);
         setNamaPengirim(selectedHb.namaMitra);
       } else {
-        setModePengirim('MANUAL');
-        setNamaPengirim(selectedHb.namaMitra || '');
+        const autoMatched = findMatchingMitraByName(selectedHb.namaMitra);
+        if (autoMatched) {
+          setModePengirim('MITRA');
+          setIdMitra(autoMatched.id);
+          setNamaPengirim(autoMatched.nama);
+        } else {
+          setModePengirim(modeProsesHb === 'DP' ? 'MITRA' : 'MANUAL');
+          setNamaPengirim(selectedHb.namaMitra || '');
+        }
       }
       setTonaseAkhirStr(
         selectedHb.tonaseAkhir && selectedHb.tonaseAkhir > 0
@@ -221,6 +249,7 @@ export const UangMasukView: React.FC<Props> = ({
           : ''
       );
       if (
+        modeProsesHb !== 'DP' &&
         selectedHb.statusUangMasuk === 'SEBAGIAN' &&
         selectedHb.hargaJualPerKg > 0 &&
         selectedHb.hargaJualPerKg !== selectedHb.modalRataRataPerKg
@@ -231,7 +260,10 @@ export const UangMasukView: React.FC<Props> = ({
       }
       setNominalDisplay('');
     } else if (jenisSumber === 'UMUM') {
-      if (kategori.startsWith('Penjualan Hasil Bumi')) {
+      if (
+        kategori.startsWith('Penjualan Hasil Bumi') ||
+        kategori.startsWith('DP Penjualan Hasil Bumi')
+      ) {
         setKategori(KATEGORI_UMUM_PRESETS[0]);
       }
     }
@@ -268,7 +300,7 @@ export const UangMasukView: React.FC<Props> = ({
     const num = parseRupiahInput(rawVal);
     setNominalDisplay(num > 0 ? num.toLocaleString('id-ID') : '');
     setStepVerifikasi(false);
-    if (jenisSumber === 'PENJUALAN_HASIL_BUMI' && selectedHb) {
+    if (jenisSumber === 'PENJUALAN_HASIL_BUMI' && modeProsesHb !== 'DP' && selectedHb) {
       const kg = tonaseAkhirKg > 0 ? tonaseAkhirKg : Number(selectedHb.beratBersih) || 0;
       const sudah = Number(selectedHb.nominalUangMasukTerkumpul) || 0;
       if (kg > 0 && num > 0) {
@@ -454,6 +486,18 @@ export const UangMasukView: React.FC<Props> = ({
       );
       return false;
     }
+    if (jenisSumber === 'PENJUALAN_HASIL_BUMI' && modeProsesHb === 'DP') {
+      if (metode === 'PIUTANG') {
+        setErrorMsg('Mode Pembayaran DP menerima dana riil (Transfer Bank / Tunai KAS01), bukan Piutang BON01.');
+        return false;
+      }
+      if (modePengirim !== 'MITRA' || !idMitra) {
+        setErrorMsg(
+          'Untuk Pembayaran DP Penjualan Hasil Bumi, pilih Buyer / Mitra terdaftar agar DP & Tonase Awal otomatis masuk ke Rekening Koran Mitra.'
+        );
+        return false;
+      }
+    }
     if (metode === 'PIUTANG') {
       if (jenisSumber !== 'PENJUALAN_HASIL_BUMI' || !selectedHb) {
         setErrorMsg(
@@ -492,15 +536,20 @@ export const UangMasukView: React.FC<Props> = ({
       Number(rec.hargaRealisasiPerKg) ||
       (effectiveKg > 0 ? Math.round(rec.nominal / effectiveKg) : rec.nominal);
     const isHb = Boolean(rec.noPenjualanHasilBumi);
+    const isDpHb = Boolean(rec.isDpPenjualanHb);
     const isPiutang = rec.metode === 'PIUTANG' || rec.rekeningTujuan === 'BON01';
     return {
       title: isPiutang
         ? 'BUKTI PUTUS HARGA — PIUTANG BUYER / MITRA'
+        : isDpHb
+        ? 'BUKTI PENERIMAAN DP — PENJUALAN HASIL BUMI'
         : isHb
         ? 'BUKTI UANG MASUK — PENJUALAN HASIL BUMI'
         : 'BUKTI PENERIMAAN UANG MASUK',
       subtitle: isPiutang
         ? `Piutang Usaha / Tempo (BON01) | Divisi: ${rec.divisi}`
+        : isDpHb
+        ? `Uang Muka (DP) · Menunggu Tonase Akhir & Harga Deal | Divisi: ${rec.divisi}`
         : `Kas Masuk Perusahaan | Divisi: ${rec.divisi}`,
       nomorTransaksi: rec.idTransaksi,
       tanggal: rec.tanggal,
@@ -513,13 +562,13 @@ export const UangMasukView: React.FC<Props> = ({
         {
           nama:
             isHb && rec.noPenjualanHasilBumi
-              ? `${isPiutang ? 'Putus Harga → Piutang' : 'Pencairan Nota'} ${
+              ? `${isPiutang ? 'Putus Harga → Piutang' : isDpHb ? 'Pembayaran DP Nota' : 'Pencairan Nota'} ${
                   rec.noPenjualanHasilBumi
                 }${rec.komoditasNama ? ` — ${rec.komoditasNama}` : ''}`
               : rec.kategori,
-          qty: effectiveKg > 0 ? effectiveKg : 1,
-          satuan: effectiveKg > 0 ? 'Kg' : 'Transaksi',
-          harga: hargaKg,
+          qty: isDpHb ? 1 : effectiveKg > 0 ? effectiveKg : 1,
+          satuan: isDpHb ? 'DP' : effectiveKg > 0 ? 'Kg' : 'Transaksi',
+          harga: isDpHb ? rec.nominal : hargaKg,
           subtotal: rec.nominal,
         },
       ],
@@ -587,23 +636,31 @@ export const UangMasukView: React.FC<Props> = ({
     setSubmitting(true);
     setErrorMsg('');
     try {
+      const isDpSubmit = jenisSumber === 'PENJUALAN_HASIL_BUMI' && modeProsesHb === 'DP';
       const record = await api.processUangMasuk({
         tanggal,
-        kategori: kategori.trim() || 'Uang Masuk',
+        kategori: kategori.trim() || (isDpSubmit ? 'DP Penjualan Hasil Bumi' : 'Uang Masuk'),
         idMitra: modePengirim === 'MITRA' ? idMitra : undefined,
         namaPengirimManual: pengirimFinalLabel,
         noPenjualanHasilBumi:
           jenisSumber === 'PENJUALAN_HASIL_BUMI' ? selectedHb?.noPenjualan : undefined,
         tonaseAkhirKg:
-          jenisSumber === 'PENJUALAN_HASIL_BUMI' && tonaseAkhirKg > 0 ? tonaseAkhirKg : undefined,
+          jenisSumber === 'PENJUALAN_HASIL_BUMI' && !isDpSubmit && tonaseAkhirKg > 0
+            ? tonaseAkhirKg
+            : undefined,
         hargaPerKg:
-          jenisSumber === 'PENJUALAN_HASIL_BUMI' && hargaPerKg > 0 ? hargaPerKg : undefined,
+          jenisSumber === 'PENJUALAN_HASIL_BUMI' && !isDpSubmit && hargaPerKg > 0
+            ? hargaPerKg
+            : undefined,
         tandaiPutusLunas:
           jenisSumber === 'PENJUALAN_HASIL_BUMI'
-            ? metode === 'PIUTANG'
+            ? isDpSubmit
+              ? false
+              : metode === 'PIUTANG'
               ? true
               : tandaiLunasHb
             : undefined,
+        isDpPenjualanHb: isDpSubmit ? true : undefined,
         nominal,
         metode,
         rekeningTujuan:
@@ -630,6 +687,10 @@ export const UangMasukView: React.FC<Props> = ({
       setSuccessBanner(
         record.metode === 'PIUTANG'
           ? `Nota ${record.noPenjualanHasilBumi || record.idTransaksi} berhasil dikunci harga & masuk ke Piutang Buyer / Mitra (${record.namaPengirim || pengirimFinalLabel}) sebesar ${formatRupiah(record.nominal)} (BON01).`
+          : record.isDpPenjualanHb
+          ? `DP Penjualan Hasil Bumi ${record.idTransaksi} sebesar ${formatRupiah(
+              record.nominal
+            )} masuk ke ${record.rekeningTujuan} & tercatat di Rekening Koran Mitra (${record.namaPengirim || pengirimFinalLabel}). Tonase Akhir & Harga Deal dapat diedit nanti di Rekening Koran Mitra.`
           : `Uang Masuk ${record.idTransaksi} sebesar ${formatRupiah(
               record.nominal
             )} berhasil disimpan ke ${record.rekeningTujuan}.`
@@ -867,6 +928,94 @@ export const UangMasukView: React.FC<Props> = ({
               </div>
             ) : (
               <>
+                {/* Daftar Cepat Nota Belum Putus Harga / Menunggu DP atau Tonase Akhir */}
+                {pendingHbSales.length > 0 && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    {pendingHbSales.map((j) => {
+                      const dpSudah = Number(j.nominalUangMasukTerkumpul) || 0;
+                      const isSelectedCard = selectedHb?.noPenjualan === j.noPenjualan;
+                      return (
+                        <div
+                          key={j.noPenjualan}
+                          className={`p-3 rounded-xl border transition-all ${
+                            isSelectedCard
+                              ? 'bg-white dark:bg-slate-900 border-emerald-500 ring-1 ring-emerald-500'
+                              : 'bg-white/80 dark:bg-slate-900/70 border-zinc-200 dark:border-slate-700/80'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="font-bold text-zinc-900 dark:text-slate-100 truncate">
+                                {j.namaMitra}
+                              </div>
+                              <div className="text-[11px] text-zinc-600 dark:text-slate-300 font-mono">
+                                {j.noPenjualan} · {j.tanggal}
+                                {j.noSuratJalan ? ` · ${j.noSuratJalan}` : ''}
+                              </div>
+                              <div className="text-[11px] font-semibold text-sky-900 dark:text-sky-200 mt-0.5">
+                                {j.komoditasNama} · Tonase Awal:{' '}
+                                <span className="font-mono font-bold">
+                                  {formatKgSpreadsheet(j.beratBersih)} Kg
+                                </span>
+                              </div>
+                              {dpSudah > 0 && (
+                                <div className="mt-1 inline-block px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 text-[10px] font-bold text-emerald-800 dark:text-emerald-300 font-mono">
+                                  DP Masuk: {formatRupiah(dpSudah)} · Menunggu Tonase Akhir di Rekening Koran
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                          <div className="mt-2.5 flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setNoPenjualanHb(j.noPenjualan);
+                                setModeProsesHb('DP');
+                                setTandaiLunasHb(false);
+                                setKategori(`DP Penjualan Hasil Bumi (${j.komoditasNama})`);
+                                if (metode === 'PIUTANG') {
+                                  setMetode(bankAccounts.length > 0 ? 'TRANSFER' : 'TUNAI');
+                                }
+                                setModePengirim('MITRA');
+                                const matched =
+                                  (j.idMitra && j.idMitra !== 'UMUM'
+                                    ? activeMitra.find((m) => m.id === j.idMitra)
+                                    : undefined) || findMatchingMitraByName(j.namaMitra);
+                                if (matched) setIdMitra(matched.id);
+                                setStepVerifikasi(false);
+                              }}
+                              className={`flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+                                isSelectedCard && modeProsesHb === 'DP'
+                                  ? 'bg-amber-600 text-white border-amber-600'
+                                  : 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700/80 hover:bg-amber-100'
+                              }`}
+                            >
+                              Input Pembayaran DP
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setNoPenjualanHb(j.noPenjualan);
+                                setModeProsesHb('PUTUS_HARGA');
+                                setTandaiLunasHb(true);
+                                setKategori(`Penjualan Hasil Bumi (${j.komoditasNama})`);
+                                setStepVerifikasi(false);
+                              }}
+                              className={`flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+                                isSelectedCard && modeProsesHb === 'PUTUS_HARGA'
+                                  ? 'bg-emerald-700 text-white border-emerald-700'
+                                  : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700/80 hover:bg-emerald-100'
+                              }`}
+                            >
+                              Putus Harga / Lunas
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
                 <select
                   value={selectedHb?.noPenjualan || ''}
                   onChange={(e) => {
@@ -879,15 +1028,82 @@ export const UangMasukView: React.FC<Props> = ({
                     const modalStok =
                       Number(j.nilaiModalPengurangStok) ||
                       Math.round((Number(j.beratBersih) || 0) * (Number(j.modalRataRataPerKg) || 0));
+                    const dpNote =
+                      (Number(j.nominalUangMasukTerkumpul) || 0) > 0
+                        ? ` · Sudah DP ${formatRupiah(Number(j.nominalUangMasukTerkumpul) || 0)}`
+                        : '';
                     return (
                       <option key={j.noPenjualan} value={j.noPenjualan}>
                         {j.noPenjualan} · {j.tanggal} · MUAT {j.namaMitra.toUpperCase()} ·{' '}
                         {j.komoditasNama} ({j.beratBersih.toLocaleString('id-ID')} Kg · Modal:{' '}
-                        {formatRupiah(modalStok)})
+                        {formatRupiah(modalStok)}
+                        {dpNote})
                       </option>
                     );
                   })}
                 </select>
+
+                {/* Pilihan Mode: Input DP (Belum Ada Tonase Akhir) vs Putus Harga / Pelunasan */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setModeProsesHb('DP');
+                      setTandaiLunasHb(false);
+                      setTonaseAkhirStr('');
+                      setHargaPerKgDisplay('');
+                      if (selectedHb) {
+                        setKategori(`DP Penjualan Hasil Bumi (${selectedHb.komoditasNama})`);
+                        const matched =
+                          (selectedHb.idMitra && selectedHb.idMitra !== 'UMUM'
+                            ? activeMitra.find((m) => m.id === selectedHb.idMitra)
+                            : undefined) || findMatchingMitraByName(selectedHb.namaMitra);
+                        setModePengirim('MITRA');
+                        if (matched) setIdMitra(matched.id);
+                      }
+                      if (metode === 'PIUTANG') {
+                        setMetode(bankAccounts.length > 0 ? 'TRANSFER' : 'TUNAI');
+                      }
+                      setStepVerifikasi(false);
+                    }}
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                      modeProsesHb === 'DP'
+                        ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-600 ring-1 ring-amber-600'
+                        : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 hover:bg-amber-50/40'
+                    }`}
+                  >
+                    <div className="font-bold text-amber-950 dark:text-amber-200 text-xs">
+                      Pembayaran DP Dulu (Belum Ada Tonase Akhir)
+                    </div>
+                    <p className="text-[11px] text-zinc-600 dark:text-slate-300 mt-0.5">
+                      Uang DP langsung masuk Bank/KAS &amp; Rekening Koran Mitra. Tonase Akhir &amp; Harga Deal diedit nanti di Rekening Koran Mitra.
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setModeProsesHb('PUTUS_HARGA');
+                      setTandaiLunasHb(true);
+                      if (selectedHb) {
+                        setKategori(`Penjualan Hasil Bumi (${selectedHb.komoditasNama})`);
+                      }
+                      setStepVerifikasi(false);
+                    }}
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                      modeProsesHb === 'PUTUS_HARGA'
+                        ? 'bg-sky-50 dark:bg-sky-950/50 border-sky-600 ring-1 ring-sky-600'
+                        : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 hover:bg-sky-50/40'
+                    }`}
+                  >
+                    <div className="font-bold text-sky-950 dark:text-sky-200 text-xs">
+                      Putus Harga / Pelunasan (Sudah Ada Tonase Akhir)
+                    </div>
+                    <p className="text-[11px] text-zinc-600 dark:text-slate-300 mt-0.5">
+                      Input Tonase Akhir pabrik, Susut, &amp; Harga Deal/Kg untuk pelunasan tunai/transfer atau kunci Piutang (BON01).
+                    </p>
+                  </button>
+                </div>
 
                 {/* Tabel 3 Baris Referensi Nota Muat (STOK / MUAT / SISA STOK) + Simulasi Realisasi */}
                 {selectedHb && hbCalc && (
@@ -954,6 +1170,33 @@ export const UangMasukView: React.FC<Props> = ({
                       </table>
                     </div>
 
+                    {/* Panel Khusus Mode DP vs Mode Putus Harga */}
+                    {modeProsesHb === 'DP' ? (
+                      <div className="p-3.5 rounded-xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/80 space-y-2 text-[11px] text-amber-950 dark:text-amber-200">
+                        <div className="font-bold flex items-center justify-between gap-2">
+                          <span>Mode Pembayaran DP — Belum Ada Nota Tonase Akhir</span>
+                          <span className="font-mono">
+                            Tonase Awal: {formatKgSpreadsheet(hbCalc.beratAwalMuat)} Kg
+                          </span>
+                        </div>
+                        <p className="leading-relaxed">
+                          Dana DP akan langsung masuk ke <strong>Rekening Bank / KAS01</strong> &amp;{' '}
+                          <strong>Arus Kas Divisi</strong> agar kas tidak menggantung, serta otomatis tercatat di{' '}
+                          <strong>Rekening Koran Mitra</strong> bersama <strong>Tonase Awal Gudang</strong>.
+                          Saat nota Tonase Akhir &amp; Harga Deal sudah keluar, cukup klik tombol{' '}
+                          <strong>Edit Tonase &amp; Harga</strong> di Rekening Koran Mitra untuk menentukan total tagihan &amp; sisa piutang pembeli.
+                        </p>
+                        {hbCalc.sudahTerkumpul > 0 && (
+                          <div className="pt-1 font-mono font-bold text-emerald-800 dark:text-emerald-300">
+                            DP Sudah Masuk Sebelumnya: {formatRupiah(hbCalc.sudahTerkumpul)}
+                            {nominal > 0
+                              ? ` → Total DP Setelah Input: ${formatRupiah(hbCalc.sudahTerkumpul + nominal)}`
+                              : ''}
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <>
                     {/* Panel Input Tonase Akhir, Harga Deal/Kg & Susut Perjalanan */}
                     <div className="p-3.5 rounded-xl bg-sky-50/80 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70 space-y-3">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
@@ -1161,6 +1404,8 @@ export const UangMasukView: React.FC<Props> = ({
                         </span>
                       </label>
                     )}
+                      </>
+                    )}
                   </div>
                 )}
               </>
@@ -1173,11 +1418,13 @@ export const UangMasukView: React.FC<Props> = ({
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="text-[11px] font-bold text-zinc-800 dark:text-slate-100">
-                {metode === 'PIUTANG'
+                {jenisSumber === 'PENJUALAN_HASIL_BUMI' && modeProsesHb === 'DP'
+                  ? 'Nominal Pembayaran DP Masuk (Rp)'
+                  : metode === 'PIUTANG'
                   ? 'Nominal Nilai Putus Harga → Piutang (Rp)'
                   : 'Nominal Uang Masuk (Rp)'}
               </label>
-              {hbCalc && hbCalc.modalPengurangStok > 0 && (
+              {hbCalc && hbCalc.modalPengurangStok > 0 && modeProsesHb !== 'DP' && (
                 <button
                   type="button"
                   onClick={() => {
@@ -1200,7 +1447,11 @@ export const UangMasukView: React.FC<Props> = ({
               <input
                 type="text"
                 inputMode="numeric"
-                placeholder="Otomatis dari Tonase × Harga atau ketik..."
+                placeholder={
+                  jenisSumber === 'PENJUALAN_HASIL_BUMI' && modeProsesHb === 'DP'
+                    ? 'Ketik nominal DP yang ditransfer buyer...'
+                    : 'Otomatis dari Tonase × Harga atau ketik...'
+                }
                 value={nominalDisplay}
                 onChange={(e) => handleNominalChange(e.target.value)}
                 className="w-full pl-9 pr-3 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 font-mono tabular-nums text-sm font-bold text-emerald-900 dark:text-emerald-200 focus:outline-none focus:border-emerald-600"
@@ -1210,7 +1461,11 @@ export const UangMasukView: React.FC<Props> = ({
 
           <div>
             <label className="block text-[11px] font-bold text-zinc-800 dark:text-slate-100 mb-1">
-              {metode === 'PIUTANG' ? 'Tanggal Putus Harga / Nota Piutang' : 'Tanggal Penerimaan Uang'}
+              {jenisSumber === 'PENJUALAN_HASIL_BUMI' && modeProsesHb === 'DP'
+                ? 'Tanggal Terima DP'
+                : metode === 'PIUTANG'
+                ? 'Tanggal Putus Harga / Nota Piutang'
+                : 'Tanggal Penerimaan Uang'}
             </label>
             <input
               type="date"
@@ -1228,7 +1483,7 @@ export const UangMasukView: React.FC<Props> = ({
           </label>
           <div
             className={`grid gap-2 ${
-              jenisSumber === 'PENJUALAN_HASIL_BUMI'
+              jenisSumber === 'PENJUALAN_HASIL_BUMI' && modeProsesHb !== 'DP'
                 ? 'grid-cols-2 sm:grid-cols-4'
                 : 'grid-cols-3'
             }`}
@@ -1275,7 +1530,7 @@ export const UangMasukView: React.FC<Props> = ({
             >
               Sinkron (Non-Kas)
             </button>
-            {jenisSumber === 'PENJUALAN_HASIL_BUMI' && (
+            {jenisSumber === 'PENJUALAN_HASIL_BUMI' && modeProsesHb !== 'DP' && (
               <button
                 type="button"
                 onClick={() => {
@@ -1334,15 +1589,23 @@ export const UangMasukView: React.FC<Props> = ({
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="text-[11px] font-bold text-zinc-800 dark:text-slate-100">
-                {metode === 'PIUTANG' ? 'Buyer / Mitra Penanggung Piutang *' : 'Pihak Pengirim / Pembayar'}
+                {metode === 'PIUTANG'
+                  ? 'Buyer / Mitra Penanggung Piutang *'
+                  : jenisSumber === 'PENJUALAN_HASIL_BUMI' && modeProsesHb === 'DP'
+                  ? 'Buyer / Mitra (Rekening Koran) *'
+                  : 'Pihak Pengirim / Pembayar'}
               </label>
               <div className="inline-flex rounded border border-zinc-200 dark:border-slate-700/80 bg-zinc-100 dark:bg-slate-800 p-0.5 text-[10px]">
                 <button
                   type="button"
-                  disabled={metode === 'PIUTANG'}
+                  disabled={
+                    metode === 'PIUTANG' ||
+                    (jenisSumber === 'PENJUALAN_HASIL_BUMI' && modeProsesHb === 'DP')
+                  }
                   onClick={() => setModePengirim('MANUAL')}
                   className={`px-2 py-0.5 rounded font-semibold ${
-                    metode === 'PIUTANG'
+                    metode === 'PIUTANG' ||
+                    (jenisSumber === 'PENJUALAN_HASIL_BUMI' && modeProsesHb === 'DP')
                       ? 'text-zinc-400 cursor-not-allowed'
                       : modePengirim === 'MANUAL'
                       ? 'bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 cursor-pointer'
@@ -1362,7 +1625,9 @@ export const UangMasukView: React.FC<Props> = ({
                 </button>
               </div>
             </div>
-            {modePengirim === 'MANUAL' && metode !== 'PIUTANG' ? (
+            {modePengirim === 'MANUAL' &&
+            metode !== 'PIUTANG' &&
+            !(jenisSumber === 'PENJUALAN_HASIL_BUMI' && modeProsesHb === 'DP') ? (
               <input
                 type="text"
                 placeholder="Contoh: ARYA / PT Pabrik Kopi..."
@@ -1375,7 +1640,8 @@ export const UangMasukView: React.FC<Props> = ({
                 value={idMitra}
                 onChange={(e) => setIdMitra(e.target.value)}
                 className={`w-full px-3 py-2 rounded-lg border bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 font-medium focus:outline-none ${
-                  metode === 'PIUTANG'
+                  metode === 'PIUTANG' ||
+                  (jenisSumber === 'PENJUALAN_HASIL_BUMI' && modeProsesHb === 'DP')
                     ? 'border-amber-400 focus:border-amber-600'
                     : 'border-zinc-300 dark:border-slate-700 focus:border-emerald-600'
                 }`}
@@ -1595,7 +1861,16 @@ export const UangMasukView: React.FC<Props> = ({
                       {item.tanggal} <span className="text-[10px] text-zinc-400">{item.jam}</span>
                     </td>
                     <td className="py-3 px-4">
-                      <div className="font-semibold text-zinc-900 dark:text-slate-100">{item.kategori}</div>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-semibold text-zinc-900 dark:text-slate-100">
+                          {item.kategori}
+                        </span>
+                        {item.isDpPenjualanHb && (
+                          <span className="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/50 border border-amber-300 dark:border-amber-700/80 text-amber-900 dark:text-amber-200 font-bold text-[9px] uppercase">
+                            DP · Rekening Koran
+                          </span>
+                        )}
+                      </div>
                       {item.noPenjualanHasilBumi && (
                         <div className="space-y-0.5 mt-0.5">
                           <div className="text-[11px] font-mono text-sky-800 dark:text-sky-300">

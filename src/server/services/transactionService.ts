@@ -12,6 +12,8 @@ import {
   isInternalMilikSendiriSuratJalan,
   isExcludedUangMasukFromDivisiCashflow,
   computeSuratJalanKeuntunganPtEntries,
+  computeDivisionPayrollEntries,
+  isWijayaTransportAlatItem,
   parseTransactionDateTimeMs,
   sortTransactionsByDateAsc,
   sortTransactionsByDateDesc,
@@ -40,6 +42,7 @@ import type {
   StokHasilBumi,
   PergerakanKeuanganDivisiSummary,
   RekapGajiKaryawanBulanan,
+  RekeningKoranHistoryItem,
   RekeningKoranMitraSummary,
   RekapMasterMitraSummary,
   RekapMitraItem,
@@ -456,21 +459,33 @@ export class TransactionService {
         }
       }
 
-      // ATURAN DIVISI BARANG TOKO: Semua penjualan barang toko masuk ke 'Wijaya Karya', KECUALI produk berkategori 'OKUSSA' masuk ke 'Okussa'
+      // ATURAN DIVISI BARANG TOKO: 'OKUSSA' -> 'Okussa', 'PUPUK'/'SAPROTAN' -> 'CV Wijaya Agro', 'ALAT'/Sewa Alat -> 'Wijaya Transport', lainnya -> 'Wijaya Karya'
       const resolveStoreSaleDivisi = (): string => {
         if (isTanpaDivisi(params.divisi)) return TANPA_DIVISI_VALUE;
         if (isInternalSale || isPemakaianPengeluaran) {
           return params.divisi?.trim() || 'Gudang Wijaya Agro';
         }
-        const hasOkussa = processedItems.some((it) => {
-          const pObj = db.produk.find((x) => String(x.kode || '').trim().toUpperCase() === String(it.kodeProduk || '').trim().toUpperCase());
-          return String(pObj?.kategori || '').trim().toUpperCase() === 'OKUSSA';
-        });
-        const hasNonOkussa = processedItems.some((it) => {
-          const pObj = db.produk.find((x) => String(x.kode || '').trim().toUpperCase() === String(it.kodeProduk || '').trim().toUpperCase());
-          return String(pObj?.kategori || '').trim().toUpperCase() !== 'OKUSSA';
-        });
-        if (hasOkussa && !hasNonOkussa) return 'Okussa';
+        const getProd = (kodeProduk: string) =>
+          db.produk.find(
+            (x) => String(x.kode || '').trim().toUpperCase() === String(kodeProduk || '').trim().toUpperCase()
+          );
+        const getKat = (kodeProduk: string) => String(getProd(kodeProduk)?.kategori || '').trim().toUpperCase();
+        const allOkussa = processedItems.length > 0 && processedItems.every((it) => getKat(it.kodeProduk) === 'OKUSSA');
+        if (allOkussa) return 'Okussa';
+        const allPupuk =
+          processedItems.length > 0 &&
+          processedItems.every((it) => {
+            const k = getKat(it.kodeProduk);
+            return k === 'PUPUK' || k === 'SAPROTAN';
+          });
+        if (allPupuk) return 'CV Wijaya Agro';
+        const allAlatWt =
+          processedItems.length > 0 &&
+          processedItems.every((it) => {
+            const pr = getProd(it.kodeProduk);
+            return isWijayaTransportAlatItem(pr?.kategori, it.namaProduk || pr?.nama);
+          });
+        if (allAlatWt) return 'Wijaya Transport';
         return 'Wijaya Karya';
       };
 
@@ -926,22 +941,33 @@ export class TransactionService {
         statusPembayaran = 'LUNAS';
       }
 
-      // ATURAN DIVISI BARANG TOKO: Semua pembelian barang toko masuk ke 'Wijaya Karya', KECUALI produk berkategori 'OKUSSA' masuk ke 'Okussa'
+      // ATURAN DIVISI BARANG TOKO: 'OKUSSA' -> 'Okussa', 'PUPUK'/'SAPROTAN' -> 'CV Wijaya Agro', 'ALAT'/Sewa Alat -> 'Wijaya Transport', lainnya -> 'Wijaya Karya'
       const resolveStorePurchaseDivisi = (): string => {
         if (isTanpaDivisi(params.divisi)) return TANPA_DIVISI_VALUE;
         if (!isRekapan && processedItems.length > 0) {
-          const hasOkussa = processedItems.some((it) => {
-            const pObj = db.produk.find((x) => String(x.kode || '').trim().toUpperCase() === String(it.kodeProduk || '').trim().toUpperCase());
-            return String(pObj?.kategori || '').trim().toUpperCase() === 'OKUSSA';
+          const getProd = (kodeProduk: string) =>
+            db.produk.find(
+              (x) => String(x.kode || '').trim().toUpperCase() === String(kodeProduk || '').trim().toUpperCase()
+            );
+          const getKat = (kodeProduk: string) => String(getProd(kodeProduk)?.kategori || '').trim().toUpperCase();
+          const allOkussa = processedItems.every((it) => getKat(it.kodeProduk) === 'OKUSSA');
+          if (allOkussa) return 'Okussa';
+          const allPupuk = processedItems.every((it) => {
+            const k = getKat(it.kodeProduk);
+            return k === 'PUPUK' || k === 'SAPROTAN';
           });
-          const hasNonOkussa = processedItems.some((it) => {
-            const pObj = db.produk.find((x) => String(x.kode || '').trim().toUpperCase() === String(it.kodeProduk || '').trim().toUpperCase());
-            return String(pObj?.kategori || '').trim().toUpperCase() !== 'OKUSSA';
+          if (allPupuk) return 'CV Wijaya Agro';
+          const allAlatWt = processedItems.every((it) => {
+            const pr = getProd(it.kodeProduk);
+            return isWijayaTransportAlatItem(pr?.kategori, it.namaProduk || pr?.nama);
           });
-          if (hasOkussa && !hasNonOkussa) return 'Okussa';
+          if (allAlatWt) return 'Wijaya Transport';
           return 'Wijaya Karya';
         }
-        if (String(params.divisi || '').trim().toLowerCase() === 'okussa') return 'Okussa';
+        const divLower = String(params.divisi || '').trim().toLowerCase();
+        if (divLower === 'okussa') return 'Okussa';
+        if (divLower === 'cv wijaya agro') return 'CV Wijaya Agro';
+        if (divLower === 'wijaya transport') return 'Wijaya Transport';
         return 'Wijaya Karya';
       };
 
@@ -1089,19 +1115,29 @@ export class TransactionService {
 
     const produkUpperMap = new Map((db.produk || []).map((p) => [String(p.kode || '').trim().toUpperCase(), p]));
     const cleanDiv = (d?: string) => (d && !isExcludedFromDivisi(d) ? d : undefined);
-    // ATURAN BARANG TOKO: Semua penjualan & pembelian barang toko masuk ke 'Wijaya Karya', KECUALI produk kategori 'OKUSSA' -> 'Okussa'
+    // ATURAN BARANG TOKO: 'OKUSSA' -> 'Okussa', 'PUPUK'/'SAPROTAN' -> 'CV Wijaya Agro', 'ALAT'/Sewa Alat -> 'Wijaya Transport', lainnya -> 'Wijaya Karya'
     const resolveStoreItemDivNorm = (kodeProduk?: string, fallbackDivisi?: string, metode?: string) => {
       if (isTanpaDivisi(fallbackDivisi)) return '__tanpa_divisi__';
       if (metode === 'INTERNAL_PT') return norm(cleanDiv(fallbackDivisi) || 'PT Wijaya Agro Perkasa');
       const cleanKode = String(kodeProduk || '').trim().toUpperCase();
       if (cleanKode && cleanKode !== 'REKAP-NOTA' && cleanKode !== 'NOTA-SILANG') {
         const prod = produkUpperMap.get(cleanKode);
-        if (String(prod?.kategori || '').trim().toUpperCase() === 'OKUSSA') {
+        const kat = String(prod?.kategori || '').trim().toUpperCase();
+        if (kat === 'OKUSSA') {
           return norm('Okussa');
+        }
+        if (kat === 'PUPUK' || kat === 'SAPROTAN') {
+          return norm('CV Wijaya Agro');
+        }
+        if (isWijayaTransportAlatItem(kat, prod?.nama)) {
+          return norm('Wijaya Transport');
         }
         return norm('Wijaya Karya');
       }
-      if (norm(cleanDiv(fallbackDivisi)) === 'okussa') return norm('Okussa');
+      const fbNorm = norm(cleanDiv(fallbackDivisi));
+      if (fbNorm === 'okussa') return norm('Okussa');
+      if (fbNorm === 'cv wijaya agro') return norm('CV Wijaya Agro');
+      if (fbNorm === 'wijaya transport') return norm('Wijaya Transport');
       return norm('Wijaya Karya');
     };
     const resolveHasilBumiDivNorm = (divisi?: string) => {
@@ -1155,6 +1191,11 @@ export class TransactionService {
       if (d && m && y) return base + timeAdd;
       return isoFallback ? new Date(isoFallback).getTime() || 0 : 0;
     };
+
+    const allDivisionPayrollEntries = computeDivisionPayrollEntries(
+      db.upahHarian,
+      db.penggajian
+    );
 
     const items: LabaRugiDivisiItem[] = allDivisi.map((div) => {
       const targetNorm = norm(div.nama);
@@ -1241,8 +1282,6 @@ export class TransactionService {
 
       for (const b of db.bayarBon || []) {
         if (!matchesPeriodDate(b.tanggal)) continue;
-        if (b.metode !== 'TUNAI' && b.metode !== 'TRANSFER') continue;
-        if (b.isKompensasiTitipan || b.isPotongGaji) continue;
         for (const alok of b.alokasi || []) {
           if (alok.jenis === 'KASBON_BARANG' && (alok.nominalDibayar || 0) > 0) {
             const shares = penjualanNotaSharesMap.get(alok.refId) || [];
@@ -1382,19 +1421,12 @@ export class TransactionService {
       );
       const totalModalPembelian = modalPembelianBarang + modalPembelianHasilBumi;
 
-      const pembelianBarangKasDiv = pembelianBarangDiv.filter(
-        (pb) => pb.metodePembayaran === 'TUNAI' || pb.metodePembayaran === 'TRANSFER'
-      );
-      const pembelianHbKasDiv = pembelianHbDiv.filter(
-        (phb) =>
-          (phb.metodePembayaran === 'TUNAI' || phb.metodePembayaran === 'TRANSFER') &&
-          phb.rekeningSumber !== 'TIT01' &&
-          phb.rekeningSumber !== 'BON01'
-      );
+      // Seluruh pembelian barang & hasil bumi yang sudah putus harga (TUNAI, TRANSFER, TITIP, SINKRON, HUTANG)
+      // dihitung sebagai Modal Pembelian (OUT) divisi agar laba/rugi arus kas akurat dan tidak membengkak
+      const pembelianBarangKasDiv = pembelianBarangDiv;
+      const pembelianHbKasDiv = pembelianHbDiv;
 
-      const pembelianKasKeluar =
-        pembelianBarangKasDiv.reduce((s, pb) => s + (Number(pb.totalNominal) || 0), 0) +
-        pembelianHbKasDiv.reduce((s, phb) => s + (Number(phb.totalNominal) || 0), 0);
+      const pembelianKasKeluar = modalPembelianBarang + modalPembelianHasilBumi;
 
       const rawTotalHpp = rawHppToko + rawHppHb;
       const modalTerpakaiHpp =
@@ -1415,17 +1447,14 @@ export class TransactionService {
       const pengeluaranDiv = (db.pengeluaran || []).filter(
         (ex) => matchesPeriodDate(ex.tanggal) && resolveBebanDivNorm(ex.divisi, ex.rekeningSumber) === targetNorm
       );
-      const gajiDiv = (db.penggajian || []).filter(
+      const gajiDiv = allDivisionPayrollEntries.filter(
         (gj) => matchesPeriodDate(gj.tanggal) && resolveBebanDivNorm(gj.divisi, gj.rekeningSumber) === targetNorm
       );
 
       const biayaPengeluaranOperasional =
         pengeluaranDiv.reduce((s, ex) => s + (Number(ex.nominal) || 0), 0) +
         adminKeluarBrilinkDiv;
-      const biayaGajiKaryawan = gajiDiv.reduce(
-        (s, gj) => s + (Number(gj.gajiBersihDibayar) || 0),
-        0
-      );
+      const biayaGajiKaryawan = gajiDiv.reduce((s, gj) => s + gj.nominal, 0);
       const totalBebanPengeluaran = Math.round(biayaPengeluaranOperasional + biayaGajiKaryawan);
       const jumlahTransaksiPengeluaran =
         pengeluaranDiv.length + gajiDiv.length + brilinkKeluarDiv.length;
@@ -1629,16 +1658,16 @@ export class TransactionService {
 
       for (const gj of gajiDiv) {
         rawRincian.push({
-          id: gj.id,
+          id: gj.refId,
           tanggal: gj.tanggal,
           jam: gj.jam,
           arus: 'KELUAR',
           kategori: 'GAJI_UPAH',
-          keterangan: `Gaji / Upah Karyawan: ${gj.namaKaryawan} (${gj.periodeBulan})`,
+          keterangan: gj.keterangan,
           pihakTerkait: gj.namaKaryawan,
-          metode: gj.rekeningSumber,
-          nominal: Number(gj.gajiBersihDibayar) || 0,
-          _ts: toTimestamp(gj.tanggal, gj.jam),
+          metode: gj.metode,
+          nominal: gj.nominal,
+          _ts: toTimestamp(gj.tanggal, gj.jam, gj.createdAt),
         });
       }
 
@@ -8039,19 +8068,29 @@ export class TransactionService {
 
     const produkUpperMap = new Map((db.produk || []).map((p) => [String(p.kode || '').trim().toUpperCase(), p]));
     const cleanDiv = (d?: string) => (d && !isExcludedFromDivisi(d) ? d : undefined);
-    // ATURAN BARANG TOKO: Semua penjualan & pembelian barang toko masuk ke 'Wijaya Karya', KECUALI produk kategori 'OKUSSA' -> 'Okussa'
+    // ATURAN BARANG TOKO: 'OKUSSA' -> 'Okussa', 'PUPUK'/'SAPROTAN' -> 'CV Wijaya Agro', 'ALAT'/Sewa Alat -> 'Wijaya Transport', lainnya -> 'Wijaya Karya'
     const resolveStoreItemDivNorm = (kodeProduk?: string, fallbackDivisi?: string, metode?: string) => {
       if (isTanpaDivisi(fallbackDivisi)) return '__tanpa_divisi__';
       if (metode === 'INTERNAL_PT') return norm(cleanDiv(fallbackDivisi) || 'PT Wijaya Agro Perkasa');
       const cleanKode = String(kodeProduk || '').trim().toUpperCase();
       if (cleanKode && cleanKode !== 'REKAP-NOTA' && cleanKode !== 'NOTA-SILANG') {
         const prod = produkUpperMap.get(cleanKode);
-        if (String(prod?.kategori || '').trim().toUpperCase() === 'OKUSSA') {
+        const kat = String(prod?.kategori || '').trim().toUpperCase();
+        if (kat === 'OKUSSA') {
           return norm('Okussa');
+        }
+        if (kat === 'PUPUK' || kat === 'SAPROTAN') {
+          return norm('CV Wijaya Agro');
+        }
+        if (isWijayaTransportAlatItem(kat, prod?.nama)) {
+          return norm('Wijaya Transport');
         }
         return norm('Wijaya Karya');
       }
-      if (norm(cleanDiv(fallbackDivisi)) === 'okussa') return norm('Okussa');
+      const fbNorm = norm(cleanDiv(fallbackDivisi));
+      if (fbNorm === 'okussa') return norm('Okussa');
+      if (fbNorm === 'cv wijaya agro') return norm('CV Wijaya Agro');
+      if (fbNorm === 'wijaya transport') return norm('Wijaya Transport');
       return norm('Wijaya Karya');
     };
     const resolveHasilBumiDivNorm = (divisi?: string) => {
@@ -8111,6 +8150,11 @@ export class TransactionService {
       }
     }
 
+    const allDivisionPayrollEntries = computeDivisionPayrollEntries(
+      db.upahHarian,
+      db.penggajian
+    );
+
     return allDivisi.map((div) => {
       const targetNorm = norm(div.nama);
       const lrInfo = lrMap.get(div.id);
@@ -8166,8 +8210,6 @@ export class TransactionService {
       }> = [];
 
       for (const b of db.bayarBon || []) {
-        if (b.metode !== 'TUNAI' && b.metode !== 'TRANSFER') continue;
-        if (b.isKompensasiTitipan || b.isPotongGaji) continue;
         for (const alok of b.alokasi || []) {
           if (alok.jenis === 'KASBON_BARANG' && (alok.nominalDibayar || 0) > 0) {
             const notaShares = penjualanNotaMap.get(alok.refId) || [];
@@ -8231,10 +8273,10 @@ export class TransactionService {
         brilinkMasukDivList.reduce((sum, br) => sum + (Number(br.nominalAdmin) || 0), 0) +
         totalPelunasanBonBarang;
 
-      // 2. Pembelian / Kulakan = MODAL DAGANG (Barang Dagang Per-item Wijaya Karya vs Okussa + Hasil Bumi Tunai/Transfer)
+      // 2. Pembelian / Kulakan = MODAL DAGANG (Barang Dagang Per-item + Hasil Bumi Putus Harga — seluruh metode bayar riil)
       const pembelianBarangList: TransaksiPembelianBarang[] = [];
       for (const pb of db.pembelianBarang || []) {
-        if ((pb.metodePembayaran !== 'TUNAI' && pb.metodePembayaran !== 'TRANSFER') || (Number(pb.totalNominal) || 0) <= 0) {
+        if ((Number(pb.totalNominal) || 0) <= 0) {
           continue;
         }
         if (Array.isArray(pb.items) && pb.items.length > 0) {
@@ -8258,11 +8300,10 @@ export class TransactionService {
           resolveHasilBumiDivNorm(phb.divisi) === targetNorm &&
           phb.komoditasKode !== 'PINJAMAN_DANA' &&
           phb.komoditasKode !== 'TITIP_DANA' &&
+          phb.komoditasKode !== 'NOTA_SILANG' &&
+          !phb.isNotaSilang &&
           !String(phb.komoditasNama || '').toLowerCase().includes('pinjaman uang') &&
           !phb.isBelumPutusHarga &&
-          (phb.metodePembayaran === 'TUNAI' || phb.metodePembayaran === 'TRANSFER') &&
-          phb.rekeningSumber !== 'TIT01' &&
-          phb.rekeningSumber !== 'BON01' &&
           (phb.totalNominal || 0) > 0
       );
 
@@ -8282,20 +8323,15 @@ export class TransactionService {
       );
       const totalTransferKeluar = transferKeluar.reduce((sum, t) => sum + (Number(t.nominal) || 0), 0);
 
-      // 5. Gaji karyawan divisi (-) -> Beban Pengurang Saldo Divisi (hanya pencairan Kas/Bank riil, bukan SINKRON)
-      const gajiList = (db.penggajian || []).filter(
-        (g) =>
-          resolveBebanDivNorm(g.divisi, g.rekeningSumber) === targetNorm &&
-          g.metodePembayaran !== 'SINKRON' &&
-          g.rekeningSumber !== 'SINKRON'
+      // 5. Gaji & Upah Harian karyawan divisi (-) -> Seluruh beban gaji & upah (termasuk belum cair) masuk OUT
+      const gajiList = allDivisionPayrollEntries.filter(
+        (g) => resolveBebanDivNorm(g.divisi, g.rekeningSumber) === targetNorm
       );
-      const totalGajiKeluar = gajiList.reduce((sum, g) => sum + (Number(g.gajiBersihDibayar) || 0), 0);
+      const totalGajiKeluar = gajiList.reduce((sum, g) => sum + g.nominal, 0);
 
-      // 6. Pengeluaran & Biaya operasional divisi (-) -> Beban Pengurang Saldo Divisi
+      // 6. Pengeluaran & Biaya operasional divisi (-) -> Seluruh beban operasional milik divisi masuk OUT
       const pengeluaranList = (db.pengeluaran || []).filter(
-        (p) =>
-          resolveBebanDivNorm(p.divisi, p.rekeningSumber) === targetNorm &&
-          p.rekeningSumber !== 'SINKRON'
+        (p) => resolveBebanDivNorm(p.divisi, p.rekeningSumber) === targetNorm
       );
       const totalPengeluaranOperasional =
         pengeluaranList.reduce((sum, p) => sum + (Number(p.nominal) || 0), 0) +
@@ -8505,14 +8541,15 @@ export class TransactionService {
           tanggal: normalizeDateToDmy(g.tanggal, g.tanggal),
           jam: g.jam,
           jenis: 'GAJI_KARYAWAN',
-          keterangan: `Gaji Karyawan: ${g.namaKaryawan} (${g.periodeBulan || g.tipeGaji || 'Harian'}) - Kotor: Rp ${g.totalGajiKotor.toLocaleString('id-ID')}${g.potonganKasbon > 0 ? `, Potong Bon: Rp ${g.potonganKasbon.toLocaleString('id-ID')}` : ''}`,
+          keterangan: g.keterangan,
           masuk: 0,
-          keluar: Number(g.gajiBersihDibayar) || 0,
+          keluar: g.nominal,
           saldoSetelah: 0,
-          refId: g.slipNomor,
+          refId: g.refId,
           karyawanTerkait: g.namaKaryawan,
           pihakTerkait: g.namaKaryawan,
-          rekeningFisik: g.rekeningSumber,
+          rekeningFisik: g.rekeningSumber || g.metode,
+          _sortIso: g.createdAt,
         });
       }
 
@@ -8765,6 +8802,18 @@ export class TransactionService {
       isBelumPutusHarga?: boolean;
       isTitipNonFisik?: boolean;
       beratTitipBelumPutusKg?: number;
+      isPenjualanHb?: boolean;
+      isDpPenjualanHb?: boolean;
+      noPenjualanHbTerkait?: string;
+      komoditasNamaHb?: string;
+      beratAwalHbKg?: number;
+      tonaseAkhirHbKg?: number;
+      hargaDealHbPerKg?: number;
+      dpTerkumpulHb?: number;
+      bayarBonTerkumpulHb?: number;
+      modalHppHb?: number;
+      noSuratJalanHb?: string;
+      canEditTonaseHarga?: boolean;
     };
 
     const timeline: TimelineRaw[] = [];
@@ -9054,9 +9103,36 @@ export class TransactionService {
       }
     }
 
-    // Penjualan Hasil Bumi keluar gudang ke Mitra ini
-    for (const jhb of (db.penjualanHasilBumi || []).filter((item) => item.idMitra === mitra.id)) {
-      const isPiutang = jhb.metodePembayaran === 'PIUTANG';
+    // Penjualan Hasil Bumi keluar gudang ke Mitra ini (termasuk BELUM_PUTUS_HARGA dengan Tonase Awal)
+    const mitraJhbList = (db.penjualanHasilBumi || []).filter((item) => item.idMitra === mitra.id);
+    const mitraJhbMap = new Map(mitraJhbList.map((j) => [j.noPenjualan, j]));
+    const trackedDpByJhbNo = new Map<string, number>();
+    for (const um of db.uangMasuk || []) {
+      if (!um.noPenjualanHasilBumi || !mitraJhbMap.has(um.noPenjualanHasilBumi)) continue;
+      if (um.metode === 'PIUTANG' || um.rekeningTujuan === 'BON01') continue;
+      trackedDpByJhbNo.set(
+        um.noPenjualanHasilBumi,
+        (trackedDpByJhbNo.get(um.noPenjualanHasilBumi) || 0) + (Number(um.nominal) || 0)
+      );
+    }
+    const trackedBayarBonByJhbNo = new Map<string, number>();
+    for (const bb of db.bayarBon || []) {
+      for (const al of bb.alokasi || []) {
+        const ref = String(al.refId || '').trim();
+        if (ref && mitraJhbMap.has(ref)) {
+          trackedBayarBonByJhbNo.set(
+            ref,
+            (trackedBayarBonByJhbNo.get(ref) || 0) + Math.max(0, Number(al.nominalDibayar) || 0)
+          );
+        }
+      }
+    }
+
+    for (const jhb of mitraJhbList) {
+      const isBelumPutusJual = Boolean(
+        jhb.isBelumPutusHargaJual || jhb.metodePembayaran === 'BELUM_PUTUS_HARGA'
+      );
+      const isPiutang = !isBelumPutusJual && jhb.metodePembayaran === 'PIUTANG';
       const isNgunci = isPiutang && (jhb.sisaPiutang || 0) > 0 && isNoteNgunciHelper(jhb.isNotaNgunci);
       const catatanUser = extractUserCatatan(jhb.keterangan);
       const sisaJhb = isPiutang ? Math.max(0, Number(jhb.sisaPiutang) || 0) : 0;
@@ -9064,7 +9140,19 @@ export class TransactionService {
       const beratTagihJhb = tonaseAkhirJhb > 0 ? tonaseAkhirJhb : jhb.beratBersih;
       const susutJhb =
         jhb.susutPerjalananKg !== undefined ? Number(jhb.susutPerjalananKg) : undefined;
-      const dpSebelumnya = Number(jhb.nominalUangMasukTerkumpul) || 0;
+      const trackedDp = trackedDpByJhbNo.get(jhb.noPenjualan) || 0;
+      const trackedBb = trackedBayarBonByJhbNo.get(jhb.noPenjualan) || 0;
+      const dpSebelumnya =
+        trackedDp > 0
+          ? trackedDp
+          : isPiutang && sisaJhb < jhb.totalNominal
+            ? Math.min(
+                Number(jhb.nominalUangMasukTerkumpul) || 0,
+                Math.max(0, jhb.totalNominal - sisaJhb - trackedBb)
+              )
+            : 0;
+      const modalHppJhb =
+        Number(jhb.nilaiModalPengurangStok) || Number(jhb.totalModalHpp) || 0;
       const tonaseInfoStr =
         tonaseAkhirJhb > 0
           ? `Akhir: ${tonaseAkhirJhb.toLocaleString('id-ID')} Kg / Awal: ${jhb.beratBersih.toLocaleString('id-ID')} Kg${
@@ -9072,54 +9160,123 @@ export class TransactionService {
                 ? ` · Susut: ${susutJhb.toLocaleString('id-ID')} Kg`
                 : ''
             }`
-          : `${jhb.beratBersih.toLocaleString('id-ID')} Kg`;
-      timeline.push({
-        id: jhb.noPenjualan,
-        tanggal: jhb.tanggal,
-        jam: jhb.jam,
-        createdAt: jhb.createdAt,
-        jenis: isPiutang ? 'PIUTANG JUAL HASIL BUMI' : `JUAL HASIL BUMI (${jhb.metodePembayaran})`,
-        keterangan: isPiutang
-          ? `Piutang Penjualan Hasil Bumi ${jhb.komoditasNama} (${tonaseInfoStr} @ Rp ${jhb.hargaJualPerKg.toLocaleString('id-ID')})${
-              dpSebelumnya > 0 ? ` · Sudah DP Rp ${dpSebelumnya.toLocaleString('id-ID')}` : ''
-            }`
-          : `Penjualan Hasil Bumi Lunas (${jhb.metodePembayaran}) via ${jhb.rekeningTujuan}: ${jhb.komoditasNama} (${tonaseInfoStr})`,
-        catatanTransaksi: catatanUser,
-        qtyDisplay: `${beratTagihJhb.toLocaleString('id-ID')} Kg`,
-        hargaSatuanDisplay: `Rp ${jhb.hargaJualPerKg.toLocaleString('id-ID')}`,
-        itemsDetail: [
-          {
-            nama: `Hasil Bumi: ${jhb.komoditasNama}${
-              tonaseAkhirJhb > 0
-                ? ` (Muat Awal: ${jhb.beratBersih.toLocaleString('id-ID')} Kg · Akhir: ${tonaseAkhirJhb.toLocaleString('id-ID')} Kg)`
-                : ''
-            }`,
-            qty: beratTagihJhb,
-            satuan: 'Kg',
-            harga: jhb.hargaJualPerKg,
-            subtotal: jhb.totalNominal,
-          },
-        ],
-        debet: isPiutang ? (dpSebelumnya > 0 ? sisaJhb : jhb.totalNominal) : 0,
-        kredit: 0,
-        isNotaNgunci: isNgunci,
-        catatanNgunci: isNgunci ? jhb.catatanNgunci || mitra.catatanNgunci : undefined,
-        sisaPiutangNota: sisaJhb,
-        metodePembayaran: jhb.metodePembayaran,
-        rekeningKode: jhb.rekeningTujuan,
-        statusTransaksi: isPiutang
-          ? sisaJhb <= 0
-            ? 'LUNAS'
-            : isNgunci
-            ? 'NGUNCI'
-            : sisaJhb < jhb.totalNominal
-            ? 'SEBAGIAN'
-            : 'BELUM_LUNAS'
-          : jhb.metodePembayaran === 'SINKRON'
-          ? 'SINKRON'
-          : 'LUNAS',
-        nominalTransaksi: jhb.totalNominal,
-      });
+          : `Tonase Awal: ${jhb.beratBersih.toLocaleString('id-ID')} Kg`;
+
+      if (isBelumPutusJual) {
+        const sjLabel = jhb.noSuratJalan ? ` · ${jhb.noSuratJalan}` : '';
+        const dpLabel =
+          trackedDp > 0 ? ` · Sudah DP Rp ${trackedDp.toLocaleString('id-ID')}` : '';
+        timeline.push({
+          id: jhb.noPenjualan,
+          tanggal: jhb.tanggal,
+          jam: jhb.jam,
+          createdAt: jhb.createdAt,
+          jenis: 'JUAL HASIL BUMI (BELUM PUTUS HARGA)',
+          keterangan: `Pengiriman ${jhb.komoditasNama} (Tonase Awal Gudang ${jhb.beratBersih.toLocaleString('id-ID')} Kg${sjLabel}) · Menunggu Tonase Akhir & Harga Deal${dpLabel}`,
+          catatanTransaksi: [
+            `Tonase Awal Gudang ${jhb.beratBersih.toLocaleString('id-ID')} Kg`,
+            jhb.noSuratJalan ? `Armada/SJ: ${jhb.noSuratJalan}` : '',
+            trackedDp > 0 ? `Sudah DP Rp ${trackedDp.toLocaleString('id-ID')}` : 'Menunggu Tonase Akhir & Harga Deal',
+            catatanUser || '',
+          ]
+            .filter(Boolean)
+            .join(' · '),
+          qtyDisplay: `${jhb.beratBersih.toLocaleString('id-ID')} Kg (Awal)`,
+          hargaSatuanDisplay: 'Belum Putus',
+          itemsDetail: [
+            {
+              nama: `Hasil Bumi: ${jhb.komoditasNama} (Tonase Awal: ${jhb.beratBersih.toLocaleString('id-ID')} Kg${sjLabel} · Menunggu Tonase Akhir)`,
+              qty: jhb.beratBersih,
+              satuan: 'Kg',
+              harga: 0,
+              subtotal: 0,
+              isBelumPutusHarga: true,
+            },
+          ],
+          debet: 0,
+          kredit: 0,
+          metodePembayaran: 'BELUM_PUTUS_HARGA',
+          rekeningKode: jhb.rekeningTujuan || 'MENUNGGU_UANG_MASUK',
+          statusTransaksi: 'BELUM_PUTUS_HARGA',
+          nominalTransaksi: 0,
+          isBelumPutusHarga: true,
+          beratTitipBelumPutusKg: jhb.beratBersih,
+          isPenjualanHb: true,
+          komoditasNamaHb: jhb.komoditasNama,
+          beratAwalHbKg: jhb.beratBersih,
+          tonaseAkhirHbKg: tonaseAkhirJhb > 0 ? tonaseAkhirJhb : undefined,
+          hargaDealHbPerKg: 0,
+          dpTerkumpulHb: trackedDp,
+          bayarBonTerkumpulHb: trackedBb,
+          modalHppHb: modalHppJhb,
+          noSuratJalanHb: jhb.noSuratJalan,
+          canEditTonaseHarga: true,
+        });
+      } else {
+        timeline.push({
+          id: jhb.noPenjualan,
+          tanggal: jhb.tanggal,
+          jam: jhb.jam,
+          createdAt: jhb.createdAt,
+          jenis: isPiutang ? 'PIUTANG JUAL HASIL BUMI' : `JUAL HASIL BUMI (${jhb.metodePembayaran})`,
+          keterangan: isPiutang
+            ? `Piutang Penjualan Hasil Bumi ${jhb.komoditasNama} (${tonaseInfoStr} @ Rp ${jhb.hargaJualPerKg.toLocaleString('id-ID')})${
+                dpSebelumnya > 0 ? ` · Sudah DP Rp ${dpSebelumnya.toLocaleString('id-ID')}` : ''
+              }`
+            : `Penjualan Hasil Bumi Lunas (${jhb.metodePembayaran}) via ${jhb.rekeningTujuan}: ${jhb.komoditasNama} (${tonaseInfoStr})`,
+          catatanTransaksi: catatanUser,
+          qtyDisplay: `${beratTagihJhb.toLocaleString('id-ID')} Kg`,
+          hargaSatuanDisplay: `Rp ${jhb.hargaJualPerKg.toLocaleString('id-ID')}`,
+          itemsDetail: [
+            {
+              nama: `Hasil Bumi: ${jhb.komoditasNama}${
+                tonaseAkhirJhb > 0
+                  ? ` (Muat Awal: ${jhb.beratBersih.toLocaleString('id-ID')} Kg · Akhir: ${tonaseAkhirJhb.toLocaleString('id-ID')} Kg)`
+                  : ''
+              }`,
+              qty: beratTagihJhb,
+              satuan: 'Kg',
+              harga: jhb.hargaJualPerKg,
+              subtotal: jhb.totalNominal,
+            },
+          ],
+          debet: isPiutang
+            ? trackedDp > 0
+              ? jhb.totalNominal
+              : dpSebelumnya > 0 && sisaJhb > 0 && sisaJhb < jhb.totalNominal
+                ? sisaJhb
+                : jhb.totalNominal
+            : 0,
+          kredit: 0,
+          isNotaNgunci: isNgunci,
+          catatanNgunci: isNgunci ? jhb.catatanNgunci || mitra.catatanNgunci : undefined,
+          sisaPiutangNota: sisaJhb,
+          metodePembayaran: jhb.metodePembayaran,
+          rekeningKode: jhb.rekeningTujuan,
+          statusTransaksi: isPiutang
+            ? sisaJhb <= 0
+              ? 'LUNAS'
+              : isNgunci
+              ? 'NGUNCI'
+              : sisaJhb < jhb.totalNominal
+              ? 'SEBAGIAN'
+              : 'BELUM_LUNAS'
+            : jhb.metodePembayaran === 'SINKRON'
+            ? 'SINKRON'
+            : 'LUNAS',
+          nominalTransaksi: jhb.totalNominal,
+          isPenjualanHb: true,
+          komoditasNamaHb: jhb.komoditasNama,
+          beratAwalHbKg: jhb.beratBersih,
+          tonaseAkhirHbKg: tonaseAkhirJhb > 0 ? tonaseAkhirJhb : undefined,
+          hargaDealHbPerKg: jhb.hargaJualPerKg,
+          dpTerkumpulHb: trackedDp,
+          bayarBonTerkumpulHb: trackedBb,
+          modalHppHb: modalHppJhb,
+          noSuratJalanHb: jhb.noSuratJalan,
+          canEditTonaseHarga: isPiutang,
+        });
+      }
     }
 
     // Helper resolusi label metode bayar riil beserta nama bank (sesuai instruksi: jika Tunai & Transfer, sertakan lewat bank apa)
@@ -9910,54 +10067,93 @@ export class TransactionService {
         });
       }
 
-      // Uang Masuk langsung yang tertaut ke Mitra ini (kecuali duplikat internal Surat Jalan)
+      // Uang Masuk langsung yang tertaut ke Mitra ini (termasuk DP Penjualan Hasil Bumi)
       const existingTimelineIds = new Set(timeline.map((t) => t.id));
-      for (const um of (db.uangMasuk || []).filter((item) => item.idMitra === mitra.id)) {
+      for (const um of (db.uangMasuk || []).filter(
+        (item) =>
+          item.idMitra === mitra.id ||
+          Boolean(item.noPenjualanHasilBumi && mitraJhbMap.has(item.noPenjualanHasilBumi))
+      )) {
         if (um.metode === 'PIUTANG' || um.rekeningTujuan === 'BON01') continue;
         if (existingTimelineIds.has(um.idTransaksi) || sjLinkedUangMasukIds.has(um.idTransaksi)) continue;
         existingTimelineIds.add(um.idTransaksi);
         const isSinkronUm = um.metode === 'SINKRON' || um.rekeningTujuan === 'SINKRON';
-        const hasTonaseAkhirUm = Number(um.tonaseAkhirKg) > 0;
-        const hargaUmKg = Number(um.hargaDealPerKg) || Number(um.hargaRealisasiPerKg) || 0;
+        const linkedJhbUm = um.noPenjualanHasilBumi
+          ? mitraJhbMap.get(um.noPenjualanHasilBumi)
+          : undefined;
+        const isDpHbUm = Boolean(
+          um.isDpPenjualanHb ||
+            (linkedJhbUm &&
+              (linkedJhbUm.isBelumPutusHargaJual ||
+                linkedJhbUm.metodePembayaran === 'BELUM_PUTUS_HARGA' ||
+                linkedJhbUm.metodePembayaran === 'PIUTANG'))
+        );
+        const hasTonaseAkhirUm = !um.isDpPenjualanHb && Number(um.tonaseAkhirKg) > 0;
+        const hargaUmKg = !um.isDpPenjualanHb
+          ? Number(um.hargaDealPerKg) || Number(um.hargaRealisasiPerKg) || 0
+          : 0;
+        const bankMethodLabelUm = resolvePaymentMethodWithBankLabel(um.metode, um.rekeningTujuan);
         timeline.push({
           id: um.idTransaksi,
           tanggal: um.tanggal,
           jam: um.jam || '12:00:00',
           createdAt: um.createdAt,
-          jenis: isSinkronUm ? 'UANG MASUK (SINKRON)' : `UANG MASUK (${um.metode})`,
-          keterangan: `Uang Masuk [${um.kategori}] via ${um.metode} (${um.rekeningTujuan}): ${um.keterangan}`,
-          catatanTransaksi: extractUserCatatan(um.keterangan),
-          qtyDisplay: hasTonaseAkhirUm
+          jenis: isDpHbUm
+            ? `DP PENJUALAN HASIL BUMI (${um.metode})`
+            : isSinkronUm
+            ? 'UANG MASUK (SINKRON)'
+            : `UANG MASUK (${um.metode})`,
+          keterangan: isDpHbUm
+            ? `DP Penjualan Hasil Bumi ${um.komoditasNama || linkedJhbUm?.komoditasNama || ''} [${um.noPenjualanHasilBumi || '-'}] via (${bankMethodLabelUm})${um.keterangan ? ` — ${um.keterangan}` : ''}`
+            : `Uang Masuk [${um.kategori}] via ${um.metode} (${um.rekeningTujuan}): ${um.keterangan}`,
+          catatanTransaksi: isDpHbUm
+            ? extractUserCatatan(um.keterangan) ||
+              `DP Nota ${um.noPenjualanHasilBumi || ''} via ${bankMethodLabelUm}`
+            : extractUserCatatan(um.keterangan),
+          qtyDisplay: isDpHbUm
+            ? '1 DP'
+            : hasTonaseAkhirUm
             ? `${Number(um.tonaseAkhirKg).toLocaleString('id-ID')} Kg`
             : um.beratMuatKg
               ? `${Number(um.beratMuatKg).toLocaleString('id-ID')} Kg`
               : '1 Trx',
-          hargaSatuanDisplay:
-            hargaUmKg > 0
+          hargaSatuanDisplay: isDpHbUm
+            ? `Rp ${um.nominal.toLocaleString('id-ID')}`
+            : hargaUmKg > 0
               ? `Rp ${hargaUmKg.toLocaleString('id-ID')}/Kg`
               : `Rp ${um.nominal.toLocaleString('id-ID')}`,
           itemsDetail: [
             {
-              nama: hasTonaseAkhirUm
+              nama: isDpHbUm
+                ? `DP Nota ${um.noPenjualanHasilBumi || ''} — ${um.komoditasNama || linkedJhbUm?.komoditasNama || 'Hasil Bumi'} (${bankMethodLabelUm})`
+                : hasTonaseAkhirUm
                 ? `${um.komoditasNama || um.kategori} (Akhir: ${Number(um.tonaseAkhirKg).toLocaleString('id-ID')} Kg${
                     um.susutKg !== undefined
                       ? ` · Susut: ${Number(um.susutKg).toLocaleString('id-ID')} Kg`
                       : ''
                   })`
                 : `Uang Masuk: ${um.kategori} (${um.metode})`,
-              qty: hasTonaseAkhirUm ? Number(um.tonaseAkhirKg) : 1,
-              satuan: hasTonaseAkhirUm ? 'Kg' : 'Trx',
-              harga: hargaUmKg > 0 ? hargaUmKg : um.nominal,
+              qty: isDpHbUm ? 1 : hasTonaseAkhirUm ? Number(um.tonaseAkhirKg) : 1,
+              satuan: isDpHbUm ? 'DP' : hasTonaseAkhirUm ? 'Kg' : 'Trx',
+              harga: isDpHbUm ? um.nominal : hargaUmKg > 0 ? hargaUmKg : um.nominal,
               subtotal: um.nominal,
             },
           ],
           debet: 0,
-          kredit: 0,
+          kredit: isDpHbUm ? um.nominal : 0,
+          nominalMutasiHak: isDpHbUm ? um.nominal : undefined,
           nominalTransaksi: um.nominal,
           metodePembayaran: um.metode,
           rekeningKode: um.rekeningTujuan,
-          statusTransaksi: isSinkronUm ? 'SINKRON' : 'LUNAS',
+          statusTransaksi: isDpHbUm ? 'DP_MASUK' : isSinkronUm ? 'SINKRON' : 'LUNAS',
           fotoNota: um.fotoBukti || um.attachment_url,
+          ...(isDpHbUm
+            ? {
+                isDpPenjualanHb: true,
+                noPenjualanHbTerkait: um.noPenjualanHasilBumi,
+                komoditasNamaHb: um.komoditasNama || linkedJhbUm?.komoditasNama,
+              }
+            : {}),
         });
       }
 
@@ -10626,6 +10822,9 @@ export class TransactionService {
             paidByTrackedBayarBonMap.set(ref, (paidByTrackedBayarBonMap.get(ref) || 0) + dibayar);
           }
         }
+      } else if (item.isDpPenjualanHb && item.noPenjualanHbTerkait && item.kredit > 0) {
+        const ref = String(item.noPenjualanHbTerkait).trim();
+        paidByTrackedBayarBonMap.set(ref, (paidByTrackedBayarBonMap.get(ref) || 0) + item.kredit);
       }
     });
 
@@ -10664,6 +10863,30 @@ export class TransactionService {
           remainingAnakDebetOffset -= offset;
           titipBerjalan = Math.max(0, item.kredit - offset);
           isSaldoBerjalan = titipBerjalan > 0;
+        }
+      } else if (item.isPenjualanHb && item.isBelumPutusHarga) {
+        // Pengiriman hasil bumi (Tonase Awal) menunggu Tonase Akhir & Harga Deal -> tetap tampil di Saldo Berjalan
+        piutangBerjalan = 0;
+        titipBerjalan = 0;
+        isSaldoBerjalan = true;
+      } else if (item.isDpPenjualanHb) {
+        const refJhb = item.noPenjualanHbTerkait ? mitraJhbMap.get(item.noPenjualanHbTerkait) : undefined;
+        const refStillBelumPutus = Boolean(
+          refJhb && (refJhb.isBelumPutusHargaJual || refJhb.metodePembayaran === 'BELUM_PUTUS_HARGA')
+        );
+        if (refStillBelumPutus) {
+          // Nota masih menunggu Tonase Akhir & Harga Deal: tampilkan DP masuk di Saldo Berjalan (terpisah dari Bayar Bon piutang)
+          titipBerjalan = Math.max(0, Number(item.kredit) || 0);
+          isSaldoBerjalan = titipBerjalan > 0;
+          isBayarBonSiklusBerjalan = false;
+        } else if (refJhb && shownPartialNoteRefIds.has(refJhb.noPenjualan)) {
+          // Nota sudah putus harga menjadi PIUTANG sebagian: tampilkan DP sebagai pengurang piutang siklus berjalan
+          titipBerjalan = Math.max(0, Number(item.kredit) || 0);
+          isSaldoBerjalan = titipBerjalan > 0;
+          isBayarBonSiklusBerjalan = true;
+        } else {
+          titipBerjalan = 0;
+          isSaldoBerjalan = false;
         }
       } else if (item._isBayarBonEntry) {
         // Hanya tampilkan angsuran Bayar Bon di Saldo Berjalan jika ia mengangsur nota aktif yang masih belum lunas sebagian.
@@ -10755,13 +10978,233 @@ export class TransactionService {
               beratTitipBelumPutusKg: item.beratTitipBelumPutusKg,
             }
           : {}),
+        ...(item.isPenjualanHb
+          ? {
+              isPenjualanHb: true,
+              komoditasNamaHb: item.komoditasNamaHb,
+              beratAwalHbKg: item.beratAwalHbKg,
+              tonaseAkhirHbKg: item.tonaseAkhirHbKg,
+              hargaDealHbPerKg: item.hargaDealHbPerKg,
+              dpTerkumpulHb: item.dpTerkumpulHb,
+              bayarBonTerkumpulHb: item.bayarBonTerkumpulHb,
+              modalHppHb: item.modalHppHb,
+              noSuratJalanHb: item.noSuratJalanHb,
+              canEditTonaseHarga: item.canEditTonaseHarga,
+            }
+          : {}),
+        ...(item.isDpPenjualanHb
+          ? {
+              isDpPenjualanHb: true,
+              noPenjualanHbTerkait: item.noPenjualanHbTerkait,
+              komoditasNamaHb: item.komoditasNamaHb,
+            }
+          : {}),
       };
     });
 
     // Urutkan seluruh transaksi Saldo Berjalan secara kronologis berdasarkan tanggal & jam transaksi
-    const historySaldoBerjalan = sortTransactionsByDateAsc(
+    const rawHistorySaldoBerjalan = sortTransactionsByDateAsc(
       history.filter((h) => Boolean(h.isSaldoBerjalan))
     );
+
+    // Khusus REKENING KORAN KARYAWAN: gabungkan beberapa transaksi Kasbon (Barang, Uang, maupun Nota Silang)
+    // dalam bulan yang sama (misal Bulan November 2026) menjadi 1 baris nominal gabungan dengan rincian transaksi di dalamnya.
+    // Catatan: Nota Lalu (multi-tahun) & Nota Kunci tetap berdiri sendiri agar tidak tercampur dengan kasbon bulan berjalan.
+    const isKaryawanStatement = Boolean(
+      linkedKaryawan ||
+        mitra.isKaryawan ||
+        normalizeRoleMitra(mitra.role, {
+          isAnakPerusahaan,
+          isKaryawan: Boolean(linkedKaryawan || mitra.isKaryawan),
+        }) === 'KARYAWAN'
+    );
+
+    let historySaldoBerjalan: RekeningKoranHistoryItem[] = rawHistorySaldoBerjalan;
+    if (isKaryawanStatement) {
+      const BULAN_KASBON_ID = [
+        'Januari',
+        'Februari',
+        'Maret',
+        'April',
+        'Mei',
+        'Juni',
+        'Juli',
+        'Agustus',
+        'September',
+        'Oktober',
+        'November',
+        'Desember',
+      ];
+      const getMonthKeyFromDmy = (tgl?: string): { key: string; label: string } | null => {
+        const parts = String(tgl || '').trim().split('/');
+        if (parts.length !== 3) return null;
+        const mm = Number(parts[1]);
+        const yyyy = Number(parts[2]);
+        if (!mm || !yyyy || mm < 1 || mm > 12 || yyyy < 2000) return null;
+        return {
+          key: `${yyyy}-${String(mm).padStart(2, '0')}`,
+          label: `${BULAN_KASBON_ID[mm - 1]} ${yyyy}`,
+        };
+      };
+
+      const isEligibleMonthlyKasbonRow = (row: RekeningKoranHistoryItem): boolean => {
+        if ((row.piutangBerjalan || 0) <= 0) return false;
+        if (row.isNotaLalu || row.isNotaNgunci || row.isPenjualanHb || row.isDpPenjualanHb) return false;
+        const jUpper = String(row.jenis || '').toUpperCase();
+        const isKasbonType =
+          jUpper.includes('KASBON') ||
+          Boolean(row.isNotaSilang) ||
+          jUpper.includes('NOTA SILANG');
+        if (!isKasbonType) return false;
+        return Boolean(getMonthKeyFromDmy(row.tanggal));
+      };
+
+      const monthGroups = new Map<string, { label: string; rows: RekeningKoranHistoryItem[] }>();
+      for (const row of rawHistorySaldoBerjalan) {
+        if (!isEligibleMonthlyKasbonRow(row)) continue;
+        const mInfo = getMonthKeyFromDmy(row.tanggal)!;
+        const grp = monthGroups.get(mInfo.key) || { label: mInfo.label, rows: [] };
+        grp.rows.push(row);
+        monthGroups.set(mInfo.key, grp);
+      }
+
+      const groupedMonthKeys = new Set<string>();
+      for (const [mKey, grp] of monthGroups.entries()) {
+        if (grp.rows.length >= 2) {
+          groupedMonthKeys.add(mKey);
+        }
+      }
+
+      if (groupedMonthKeys.size > 0) {
+        const emittedMonths = new Set<string>();
+        const consolidated: RekeningKoranHistoryItem[] = [];
+
+        for (const row of rawHistorySaldoBerjalan) {
+          if (isEligibleMonthlyKasbonRow(row)) {
+            const mInfo = getMonthKeyFromDmy(row.tanggal)!;
+            if (groupedMonthKeys.has(mInfo.key)) {
+              if (emittedMonths.has(mInfo.key)) continue;
+              emittedMonths.add(mInfo.key);
+
+              const grp = monthGroups.get(mInfo.key)!;
+              const grpRows = sortTransactionsByDateAsc(grp.rows);
+              const firstRow = grpRows[0];
+              const lastRow = grpRows[grpRows.length - 1];
+
+              let countUang = 0;
+              let countBarang = 0;
+              const subItems = grpRows.map((r) => {
+                const jUp = String(r.jenis || '').toUpperCase();
+                const isUang = jUp.includes('KASBON UANG');
+                const isSilang = Boolean(r.isNotaSilang || jUp.includes('NOTA SILANG'));
+                if (isUang) countUang += 1;
+                else countBarang += 1;
+
+                const rawCat = String(r.catatanTransaksi || '').trim();
+                const isGenericKasbonCat = /^Pemberian Kasbon Uang Operasional/i.test(rawCat);
+                const cleanCat = isGenericKasbonCat ? '' : rawCat;
+
+                let labelUraian = '';
+                if (isUang) {
+                  labelUraian = cleanCat ? `Kasbon Uang — ${cleanCat}` : 'Kasbon Uang (Tunai/Transfer)';
+                } else if (isSilang) {
+                  const pihak = r.pihakNotaSilang || 'Nota Silang';
+                  const itemNames = (r.itemsDetail || [])
+                    .map((x) => `${x.nama}${x.qty > 1 ? ` (${x.qty} ${x.satuan})` : ''}`)
+                    .filter(Boolean)
+                    .join(', ');
+                  labelUraian = cleanCat
+                    ? `Kasbon Belanja (${pihak}) — ${cleanCat}`
+                    : itemNames
+                    ? `Kasbon Belanja (${pihak}) — ${itemNames}`
+                    : `Kasbon Belanja (${pihak})`;
+                } else {
+                  const itemNames = (r.itemsDetail || [])
+                    .map((x) => `${x.nama} (${x.qty} ${x.satuan})`)
+                    .filter(Boolean)
+                    .join(', ');
+                  labelUraian = itemNames
+                    ? `Kasbon Barang: ${itemNames}`
+                    : cleanCat
+                    ? `Kasbon Barang — ${cleanCat}`
+                    : 'Penjualan Kasbon Barang';
+                }
+
+                const nomBaris = Math.round(Number(r.piutangBerjalan) || 0);
+                const sisaBaris = Math.round(
+                  Number(r.sisaPiutangNota !== undefined ? r.sisaPiutangNota : nomBaris) || 0
+                );
+
+                return {
+                  nama: labelUraian,
+                  qty: 1,
+                  satuan: 'Trx',
+                  harga: nomBaris,
+                  subtotal: nomBaris,
+                  idTransaksiItem: r.idTransaksiInduk || r.id,
+                  tanggalItem: r.tanggal,
+                  jamItem: r.jam,
+                  jenisItem: isUang ? 'Kasbon Uang' : isSilang ? 'Nota Silang' : 'Kasbon Barang',
+                  catatanItem: rawCat,
+                  sisaPiutangItem: sisaBaris,
+                  isNotaNgunciItem: Boolean(r.isNotaNgunci),
+                };
+              });
+
+              const totalDebetGrp = grpRows.reduce((s, r) => s + (Number(r.debet) || 0), 0);
+              const totalPiutangGrp = grpRows.reduce((s, r) => s + (Number(r.piutangBerjalan) || 0), 0);
+              const totalSisaGrp = grpRows.reduce(
+                (s, r) => s + (Number(r.sisaPiutangNota ?? r.piutangBerjalan) || 0),
+                0
+              );
+              const batchIds = Array.from(
+                new Set(grpRows.map((r) => r.idTransaksiInduk || r.id).filter(Boolean))
+              );
+              const rentangTgl =
+                firstRow.tanggal === lastRow.tanggal
+                  ? firstRow.tanggal
+                  : `${firstRow.tanggal} – ${lastRow.tanggal}`;
+              const komposisiParts: string[] = [];
+              if (countUang > 0) komposisiParts.push(`${countUang} Kasbon Uang`);
+              if (countBarang > 0) komposisiParts.push(`${countBarang} Kasbon Barang`);
+              const komposisiText = komposisiParts.join(' & ');
+
+              consolidated.push({
+                id: `KASBON-${mInfo.key}`,
+                tanggal: lastRow.tanggal,
+                jam: lastRow.jam || '23:59:59',
+                jenis: `KASBON BULANAN (${mInfo.label.toUpperCase()})`,
+                keterangan: `Rekap ${grpRows.length} transaksi kasbon bulan ${mInfo.label} (${komposisiText}) · ${rentangTgl}`,
+                catatanTransaksi: `Rekap ${grpRows.length} trx (${komposisiText}) · Periode ${rentangTgl}`,
+                qtyDisplay: `${grpRows.length} Trx`,
+                hargaSatuanDisplay: 'Terlampir',
+                itemsDetail: subItems,
+                debet: totalDebetGrp,
+                kredit: 0,
+                saldoAkumulasi: lastRow.saldoAkumulasi,
+                sisaPiutangNota: totalSisaGrp,
+                isSaldoBerjalan: true,
+                piutangBerjalan: totalPiutangGrp,
+                titipBerjalan: 0,
+                metodePembayaran: 'KASBON',
+                rekeningKode: 'BON01',
+                statusTransaksi: 'BELUM_LUNAS',
+                batchItemIds: batchIds,
+                isRekapKasbonBulanan: true,
+                periodeBulanKasbon: mInfo.label,
+                periodeKeyKasbon: mInfo.key,
+                rentangTanggalKasbon: rentangTgl,
+              });
+              continue;
+            }
+          }
+          consolidated.push(row);
+        }
+
+        historySaldoBerjalan = sortTransactionsByDateAsc(consolidated);
+      }
+    }
+
     const historySelesai = history.filter((h) => !h.isSaldoBerjalan);
 
     const openBelumPutusList = mitraPembelianHb.filter(
@@ -10778,11 +11221,24 @@ export class TransactionService {
       ) / 100;
     const jumlahNotaBelumPutusHarga = openBelumPutusList.length;
 
+    const openJualBelumPutusList = mitraJhbList.filter((j) =>
+      Boolean(j.isBelumPutusHargaJual || j.metodePembayaran === 'BELUM_PUTUS_HARGA')
+    );
+    const totalJualBelumPutusKg =
+      Math.round(
+        openJualBelumPutusList.reduce((s, j) => s + (Number(j.beratBersih) || 0), 0) * 100
+      ) / 100;
+    const jumlahNotaJualBelumPutus = openJualBelumPutusList.length;
+    const totalDpJualBelumPutus = historySaldoBerjalan
+      .filter((h) => Boolean(h.isDpPenjualanHb && !h.isBayarBonSiklusBerjalan))
+      .reduce((s, h) => s + (h.titipBerjalan || 0), 0);
+
     const totalBayarBonSiklusBerjalan = historySaldoBerjalan
       .filter((h) => Boolean(h.isBayarBonSiklusBerjalan))
       .reduce((s, h) => s + (h.titipBerjalan || 0), 0);
     const totalPiutangBerjalanTampil = totalBonKeseluruhan + totalBayarBonSiklusBerjalan;
-    const totalTitipBerjalanTampil = totalTitip + totalBayarBonSiklusBerjalan;
+    const totalTitipBerjalanTampil =
+      totalTitip + totalBayarBonSiklusBerjalan + totalDpJualBelumPutus;
 
     // Karena piutangTransferAnakPerusahaan & talanganTransferAnakPerusahaan sudah masuk ke totalBonKeseluruhan / totalTitip,
     // posisiBersihTerpadu cukup dihitung dari totalTitip - totalBonKeseluruhan (tidak dikurangi 2 kali!)
@@ -10862,6 +11318,9 @@ export class TransactionService {
       totalTitipBerjalanTampil,
       totalTitipBelumPutusKg,
       jumlahNotaBelumPutusHarga,
+      totalJualBelumPutusKg,
+      jumlahNotaJualBelumPutus,
+      totalDpJualBelumPutus,
       isNotaNgunci: nominalNotaNgunci > 0 || Boolean(mitra.isNotaNgunci && totalBonKeseluruhan > 0),
       catatanNgunci: mitra.catatanNgunci,
       nominalNotaNgunci,
@@ -10887,7 +11346,86 @@ export class TransactionService {
     let mitraDenganHutangTitipCount = 0;
     let mitraDenganBonCount = 0;
     let mitraNotaNgunciCount = 0;
+    let mitraBuyerCount = 0;
+    let mitraBuyerPiutangCount = 0;
+    let totalPiutangAktifMitraBuyer = 0;
+    let mitraNonBuyerPiutangCount = 0;
+    let totalPiutangAktifMitraNonBuyer = 0;
+    let totalPiutangHasilBumiGlobal = 0;
     const daftarNotaNgunci: NotaNgunciDetailItem[] = [];
+
+    // Hitung total uang riil masuk dari Penjualan Hasil Bumi (Global & per Mitra):
+    // 1. Penjualan HB Tunai/Transfer langsung
+    // 2. Uang Masuk (Pencairan / Realisasi / DP Penjualan HB)
+    // 3. Pelunasan Piutang Nota JHB (Bayar Bon)
+    const isUmPenjualanHb = (um: {
+      noPenjualanHasilBumi?: string;
+      isDpPenjualanHb?: boolean;
+      kategori?: string;
+    }): boolean => {
+      if (um.noPenjualanHasilBumi || um.isDpPenjualanHb) return true;
+      const k = String(um.kategori || '').trim().toUpperCase();
+      return k.startsWith('PENJUALAN HASIL BUMI') || k.startsWith('DP PENJUALAN HASIL BUMI');
+    };
+
+    const jhbMasukByMitra = new Map<string, number>();
+    let totalUangMasukPenjualanHasilBumi = 0;
+    let jumlahTrxMasukPenjualanHasilBumi = 0;
+
+    for (const j of db.penjualanHasilBumi || []) {
+      if (j.metodePembayaran === 'TUNAI' || j.metodePembayaran === 'TRANSFER') {
+        const nom = Math.round(Number(j.totalNominal) || 0);
+        if (nom > 0) {
+          totalUangMasukPenjualanHasilBumi += nom;
+          jumlahTrxMasukPenjualanHasilBumi += 1;
+          if (j.idMitra) {
+            jhbMasukByMitra.set(j.idMitra, (jhbMasukByMitra.get(j.idMitra) || 0) + nom);
+          }
+        }
+      }
+    }
+    const jhbByNoMap = new Map((db.penjualanHasilBumi || []).map((j) => [j.noPenjualan, j]));
+    for (const um of db.uangMasuk || []) {
+      if (
+        um.metode === 'PIUTANG' ||
+        um.metode === 'SINKRON' ||
+        String(um.rekeningTujuan || '').toUpperCase() === 'BON01' ||
+        String(um.rekeningTujuan || '').toUpperCase() === 'SINKRON'
+      ) {
+        continue;
+      }
+      if (!isUmPenjualanHb(um)) continue;
+      const nom = Math.round(Number(um.nominal) || 0);
+      if (nom > 0) {
+        totalUangMasukPenjualanHasilBumi += nom;
+        jumlahTrxMasukPenjualanHasilBumi += 1;
+        const linkedMitraId =
+          (um.idMitra && um.idMitra !== 'UMUM' ? um.idMitra : undefined) ||
+          (um.noPenjualanHasilBumi ? jhbByNoMap.get(um.noPenjualanHasilBumi)?.idMitra : undefined);
+        if (linkedMitraId && linkedMitraId !== 'UMUM') {
+          jhbMasukByMitra.set(linkedMitraId, (jhbMasukByMitra.get(linkedMitraId) || 0) + nom);
+        }
+      }
+    }
+    for (const b of db.bayarBon || []) {
+      for (const alok of b.alokasi || []) {
+        if (
+          alok.jenis === 'KASBON_BARANG' &&
+          (alok.nominalDibayar || 0) > 0 &&
+          String(alok.refId || '').trim().toUpperCase().startsWith('JHB')
+        ) {
+          const nom = Math.round(Number(alok.nominalDibayar) || 0);
+          if (nom > 0) {
+            totalUangMasukPenjualanHasilBumi += nom;
+            jumlahTrxMasukPenjualanHasilBumi += 1;
+            const mId = b.idMitra || jhbByNoMap.get(alok.refId)?.idMitra;
+            if (mId && mId !== 'UMUM') {
+              jhbMasukByMitra.set(mId, (jhbMasukByMitra.get(mId) || 0) + nom);
+            }
+          }
+        }
+      }
+    }
 
     const items: RekapMitraItem[] = db.mitra.map((m) => {
       const isNoteNgunci = (flag?: boolean) =>
@@ -10897,12 +11435,17 @@ export class TransactionService {
       const unpaidPenjualanToko = db.penjualan.filter(
         (p) => p.idMitra === m.id && p.metode === 'KASBON' && (p.sisaPiutang || 0) > 0
       );
-      const unpaidPenjualanHasilBumi = (db.penjualanHasilBumi || []).filter(
-        (j) => j.idMitra === m.id && j.metodePembayaran === 'PIUTANG' && (j.sisaPiutang || 0) > 0
+      const allMitraPenjualanHb = (db.penjualanHasilBumi || []).filter((j) => j.idMitra === m.id);
+      const unpaidPenjualanHasilBumi = allMitraPenjualanHb.filter(
+        (j) => j.metodePembayaran === 'PIUTANG' && (j.sisaPiutang || 0) > 0
+      );
+      const piutangHasilBumiMitra = unpaidPenjualanHasilBumi.reduce(
+        (sum, j) => sum + (j.sisaPiutang || 0),
+        0
       );
       const kasbonBarang =
         unpaidPenjualanToko.reduce((sum, p) => sum + (p.sisaPiutang || 0), 0) +
-        unpaidPenjualanHasilBumi.reduce((sum, j) => sum + (j.sisaPiutang || 0), 0);
+        piutangHasilBumiMitra;
 
       // 2. Kasbon uang (termasuk Nota Lalu Piutang Barang di BON01)
       const unpaidKasbonUang = db.kasbonUang.filter(
@@ -11170,6 +11713,23 @@ export class TransactionService {
       if (totalBon > 0) mitraDenganBonCount++;
       if (mitraHasNotaNgunci) mitraNotaNgunciCount++;
 
+      // Pemisahan Piutang Mitra Buyer (Penjualan Hasil Bumi) vs Mitra Tani / Pelanggan / Lainnya
+      const isMitraBuyer = canonicalRole === 'MITRA_BUYER';
+      if (isMitraBuyer) mitraBuyerCount++;
+      const piutangHbAktifMitra = unpaidPenjualanHasilBumi
+        .filter((j) => !isNoteNgunci(j.isNotaNgunci))
+        .reduce((sum, j) => sum + (j.sisaPiutang || 0), 0);
+      totalPiutangHasilBumiGlobal += piutangHbAktifMitra;
+
+      const porsiPiutangBuyer = isMitraBuyer
+        ? nominalPiutangAktifMitra
+        : Math.min(nominalPiutangAktifMitra, piutangHbAktifMitra);
+      const porsiPiutangNonBuyer = Math.max(0, nominalPiutangAktifMitra - porsiPiutangBuyer);
+      totalPiutangAktifMitraBuyer += porsiPiutangBuyer;
+      totalPiutangAktifMitraNonBuyer += porsiPiutangNonBuyer;
+      if (porsiPiutangBuyer > 0) mitraBuyerPiutangCount++;
+      if (porsiPiutangNonBuyer > 0) mitraNonBuyerPiutangCount++;
+
       // RUMUS INDIVIDU TOTAL REKENING MITRA / NOTA SUPPLIER:
       // Hanya mengurangkan Jumlah Piutang Aktif dengan Jumlah Hutang (TIDAK melibatkan status nota Ngunci)
       const totalRekeningMitraIndividu = nominalPiutangAktifMitra - totalHakGabungan;
@@ -11211,6 +11771,10 @@ export class TransactionService {
         totalKasbonBarang: kasbonBarang,
         totalKasbonUang: kasbonUang,
         totalBonMitra: totalBon,
+        isMitraBuyer,
+        totalPiutangHasilBumi: piutangHbAktifMitra,
+        totalPenjualanHasilBumiMasuk: jhbMasukByMitra.get(m.id) || 0,
+        jumlahNotaPenjualanHb: allMitraPenjualanHb.length,
         isNotaNgunci: mitraHasNotaNgunci,
         catatanNgunci: latestCatatanNgunci,
         tanggalNgunci: latestTanggalNgunci,
@@ -11271,6 +11835,14 @@ export class TransactionService {
       totalRekeningMitraNotaSupplier,
       uangKitaDiMitra,
       uangKitaDiMitraEfektif,
+      mitraBuyerCount,
+      mitraBuyerPiutangCount,
+      totalPiutangAktifMitraBuyer,
+      mitraNonBuyerPiutangCount,
+      totalPiutangAktifMitraNonBuyer,
+      totalPiutangHasilBumiGlobal,
+      totalUangMasukPenjualanHasilBumi,
+      jumlahTrxMasukPenjualanHasilBumi,
       daftarNotaNgunci,
       items,
     };
@@ -12315,6 +12887,139 @@ export class TransactionService {
     return sortTransactionsByDateDesc(db.uangMasuk);
   }
 
+  public static async updateFinalisasiPenjualanHasilBumi(
+    noPenjualan: string,
+    params: {
+      tonaseAkhirKg: number;
+      hargaDealPerKg: number;
+      keterangan?: string;
+    }
+  ): Promise<{
+    penjualan: TransaksiPenjualanHasilBumi;
+    totalNilaiDeal: number;
+    totalDpTerkumpul: number;
+    totalBayarBon: number;
+    sisaPiutang: number;
+  }> {
+    return await dbManager.executeTransaction((db) => {
+      if (!Array.isArray(db.penjualanHasilBumi)) {
+        throw new Error('Data Penjualan Hasil Bumi kosong');
+      }
+      const cleanNo = String(noPenjualan || '').trim();
+      const jhb = db.penjualanHasilBumi.find((j) => j.noPenjualan === cleanNo);
+      if (!jhb) {
+        throw new Error(`Nota Penjualan Hasil Bumi ${cleanNo} tidak ditemukan`);
+      }
+
+      const tonaseAkhir = Math.round((Number(params.tonaseAkhirKg) || 0) * 100) / 100;
+      const hargaDeal = Math.round(Number(params.hargaDealPerKg) || 0);
+      if (tonaseAkhir <= 0) {
+        throw new Error('Tonase Akhir (Kg) wajib lebih dari 0');
+      }
+      if (hargaDeal <= 0) {
+        throw new Error('Harga Deal per Kg (Rp) wajib lebih dari 0');
+      }
+
+      // Pastikan tertaut ke Mitra terdaftar bila sebelumnya masih 'UMUM'
+      if (!jhb.idMitra || jhb.idMitra === 'UMUM') {
+        const normKey = String(jhb.namaMitra || '')
+          .toUpperCase()
+          .replace(/[^A-Z0-9]+/g, ' ')
+          .trim();
+        const matched = db.mitra.find(
+          (m) =>
+            String(m.nama || '')
+              .toUpperCase()
+              .replace(/[^A-Z0-9]+/g, ' ')
+              .trim() === normKey
+        );
+        if (matched) {
+          jhb.idMitra = matched.id;
+          jhb.namaMitra = matched.nama;
+        }
+      }
+      if (!jhb.idMitra || jhb.idMitra === 'UMUM') {
+        throw new Error(
+          `Nota ${jhb.noPenjualan} belum terhubung ke Mitra terdaftar. Kaitkan ke Mitra terlebih dahulu.`
+        );
+      }
+
+      const beratAwal = Number(jhb.beratBersih) || Number(jhb.beratKotor) || 0;
+      const susutKg = beratAwal > 0 ? Math.round((beratAwal - tonaseAkhir) * 100) / 100 : 0;
+      const totalNilaiDeal = Math.round(tonaseAkhir * hargaDeal);
+
+      // Hitung seluruh DP / Uang Masuk riil yang sudah diterima untuk nota ini
+      const totalDpTerkumpul = (db.uangMasuk || [])
+        .filter(
+          (u) =>
+            u.noPenjualanHasilBumi === jhb.noPenjualan &&
+            u.metode !== 'PIUTANG' &&
+            u.rekeningTujuan !== 'BON01'
+        )
+        .reduce((s, u) => s + Math.max(0, Number(u.nominal) || 0), 0);
+
+      // Hitung seluruh Bayar Bon yang sudah dialokasikan untuk nota ini
+      const totalBayarBon = (db.bayarBon || []).reduce(
+        (sum, b) =>
+          sum +
+          (b.alokasi || [])
+            .filter((a) => String(a.refId || '').trim() === jhb.noPenjualan)
+            .reduce((sa, a) => sa + Math.max(0, Number(a.nominalDibayar) || 0), 0),
+        0
+      );
+
+      const sisaPiutang = Math.max(0, totalNilaiDeal - totalDpTerkumpul - totalBayarBon);
+      const modalPengurang =
+        Number(jhb.nilaiModalPengurangStok) || Number(jhb.totalModalHpp) || 0;
+
+      jhb.tonaseAkhir = tonaseAkhir;
+      jhb.susutPerjalananKg = susutKg;
+      jhb.hargaJualPerKg = hargaDeal;
+      jhb.totalNominal = totalNilaiDeal;
+      jhb.labaKotor = totalNilaiDeal - modalPengurang;
+      jhb.isBelumPutusHargaJual = false;
+      jhb.metodePembayaran = 'PIUTANG';
+      jhb.rekeningTujuan = 'BON01';
+      jhb.nominalUangMasukTerkumpul = totalDpTerkumpul;
+      jhb.sisaPiutang = sisaPiutang;
+      jhb.statusPembayaran = sisaPiutang <= 0 ? 'LUNAS' : 'BELUM_BAYAR';
+      jhb.statusUangMasuk =
+        sisaPiutang <= 0 ? 'LUNAS' : totalDpTerkumpul > 0 ? 'SEBAGIAN' : 'BELUM_MASUK';
+
+      if (params.keterangan && params.keterangan.trim()) {
+        jhb.keterangan = params.keterangan.trim();
+      } else {
+        const susutLabel =
+          susutKg > 0
+            ? `Susut: ${susutKg.toLocaleString('id-ID')} Kg`
+            : susutKg < 0
+              ? `Lebih: +${Math.abs(susutKg).toLocaleString('id-ID')} Kg`
+              : 'Susut: 0 Kg';
+        jhb.keterangan = `Muat Awal: ${beratAwal.toLocaleString('id-ID')} Kg, Tonase Akhir: ${tonaseAkhir.toLocaleString('id-ID')} Kg, ${susutLabel} @ Rp ${hargaDeal.toLocaleString('id-ID')}/Kg`;
+      }
+
+      this.syncLinkedPenjualanHbToRekapCtr(db, jhb, { hargaDealPerKg: hargaDeal });
+      dbManager.synchronizeVirtualAccounts();
+
+      this.addAuditLog(
+        db,
+        'UPDATE',
+        jhb.noPenjualan,
+        `Finalisasi Tonase Akhir & Harga Deal Nota ${jhb.noPenjualan} (${jhb.namaMitra} · ${jhb.komoditasNama}): Awal ${beratAwal.toLocaleString('id-ID')} Kg -> Akhir ${tonaseAkhir.toLocaleString('id-ID')} Kg @ Rp ${hargaDeal.toLocaleString('id-ID')}/Kg = Rp ${totalNilaiDeal.toLocaleString('id-ID')} · DP Rp ${totalDpTerkumpul.toLocaleString('id-ID')} · Sisa Piutang Rp ${sisaPiutang.toLocaleString('id-ID')}`,
+        totalNilaiDeal,
+        'BON01'
+      );
+
+      return {
+        penjualan: jhb,
+        totalNilaiDeal,
+        totalDpTerkumpul,
+        totalBayarBon,
+        sisaPiutang,
+      };
+    });
+  }
+
   public static async processUangMasuk(params: {
     divisi?: string;
     kategori?: string;
@@ -12328,6 +13033,7 @@ export class TransactionService {
     tonaseAkhirKg?: number;
     hargaPerKg?: number;
     tandaiPutusLunas?: boolean;
+    isDpPenjualanHb?: boolean;
     tanggal?: string;
     fotoBukti?: string;
   }): Promise<TransaksiUangMasuk> {
@@ -12361,6 +13067,7 @@ export class TransactionService {
       const isPiutangMasuk = params.metode === 'PIUTANG' || params.rekeningTujuan === 'BON01';
       const isSinkronMasuk =
         !isPiutangMasuk && (params.metode === 'SINKRON' || params.rekeningTujuan === 'SINKRON');
+      const isDpMode = Boolean(params.isDpPenjualanHb && linkedJhb && !isPiutangMasuk);
 
       if (isPiutangMasuk) {
         if (!linkedJhb) {
@@ -12398,11 +13105,30 @@ export class TransactionService {
         } else {
           finalMitraId = 'UMUM';
         }
+      } else if (finalNamaPengirim) {
+        // Coba cocokkan otomatis berdasarkan nama Mitra terdaftar (abaikan titik/spasi)
+        const normKey = finalNamaPengirim
+          .toUpperCase()
+          .replace(/[^A-Z0-9]+/g, ' ')
+          .trim();
+        const autoMatched = db.mitra.find(
+          (m) =>
+            String(m.nama || '')
+              .toUpperCase()
+              .replace(/[^A-Z0-9]+/g, ' ')
+              .trim() === normKey
+        );
+        if (autoMatched) {
+          finalMitraId = autoMatched.id;
+          finalNamaPengirim = autoMatched.nama;
+        }
       }
 
-      if (isPiutangMasuk && (!finalMitraId || finalMitraId === 'UMUM')) {
+      if ((isPiutangMasuk || isDpMode) && (!finalMitraId || finalMitraId === 'UMUM')) {
         throw new Error(
-          'Untuk menjadikan Piutang, pilih Buyer / Mitra yang terdaftar di Master Mitra terlebih dahulu'
+          isDpMode
+            ? 'Untuk Pembayaran DP Penjualan Hasil Bumi, pilih Buyer / Mitra yang terdaftar di Master Mitra agar otomatis masuk ke Rekening Koran Mitra'
+            : 'Untuk menjadikan Piutang, pilih Buyer / Mitra yang terdaftar di Master Mitra terlebih dahulu'
         );
       }
 
@@ -12455,16 +13181,18 @@ export class TransactionService {
         (params.kategori || '').trim() ||
         (isPiutangMasuk
           ? 'Putus Harga → Piutang Buyer / Mitra'
-          : linkedJhb
-            ? 'Penjualan Hasil Bumi'
-            : 'Penerimaan Operasional');
+          : isDpMode
+            ? `DP Penjualan Hasil Bumi${linkedJhb ? ` (${linkedJhb.komoditasNama})` : ''}`
+            : linkedJhb
+              ? 'Penjualan Hasil Bumi'
+              : 'Penerimaan Operasional');
 
       const idTransaksi = generateId('UMS');
 
       let finalTonaseAkhirKg: number | undefined = undefined;
       let susutKg: number | undefined = undefined;
       let susutPersen: number | undefined = undefined;
-      let hargaDealPerKg: number | undefined = hargaPerKgInput > 0 ? hargaPerKgInput : undefined;
+      let hargaDealPerKg: number | undefined = !isDpMode && hargaPerKgInput > 0 ? hargaPerKgInput : undefined;
       let hargaRealisasiPerKg: number | undefined = undefined;
       let prevJhbIdMitra: string | undefined = undefined;
       let prevJhbNamaMitra: string | undefined = undefined;
@@ -12477,74 +13205,117 @@ export class TransactionService {
         }
         linkedJhb.idUangMasukList.push(idTransaksi);
 
-        const beratAwalMuat = Number(linkedJhb.beratBersih) || Number(linkedJhb.beratKotor) || 0;
-        const resolvedTonaseAkhir =
-          tonaseAkhirInput > 0 ? tonaseAkhirInput : Number(linkedJhb.tonaseAkhir) || 0;
-        if (resolvedTonaseAkhir > 0) {
-          finalTonaseAkhirKg = Math.round(resolvedTonaseAkhir * 100) / 100;
-          if (beratAwalMuat > 0) {
-            susutKg = Math.round((beratAwalMuat - finalTonaseAkhirKg) * 100) / 100;
-            susutPersen = Math.round((susutKg / beratAwalMuat) * 10000) / 100;
+        if (isDpMode) {
+          // Mode DP (Belum Ada Tonase Akhir & Harga Deal):
+          // Kaitkan nota JHB ke Mitra agar Tonase Awal & DP masuk bersama ke Rekening Koran Mitra,
+          // tanpa mengunci harga palsu sebelum Tonase Akhir & Harga Deal diedit di Rekening Koran.
+          if (finalMitraId !== 'UMUM' && linkedJhb.idMitra !== finalMitraId) {
+            prevJhbIdMitra = linkedJhb.idMitra;
+            prevJhbNamaMitra = linkedJhb.namaMitra;
+            linkedJhb.idMitra = finalMitraId;
+            linkedJhb.namaMitra = finalNamaPengirim;
           }
-          linkedJhb.tonaseAkhir = finalTonaseAkhirKg;
-          if (susutKg !== undefined) {
-            linkedJhb.susutPerjalananKg = susutKg;
-          }
-        }
-
-        const basisBeratKg =
-          finalTonaseAkhirKg && finalTonaseAkhirKg > 0
-            ? finalTonaseAkhirKg
-            : linkedJhb.beratBersih;
-
-        if (basisBeratKg > 0) {
-          hargaRealisasiPerKg = Math.round(totalKesepakatan / basisBeratKg);
-        } else if (hargaPerKgInput > 0) {
-          hargaRealisasiPerKg = hargaPerKgInput;
-        }
-        if (!hargaDealPerKg && hargaRealisasiPerKg) {
-          hargaDealPerKg = hargaRealisasiPerKg;
-        }
-
-        const modalPengurang =
-          Number(linkedJhb.nilaiModalPengurangStok) || Number(linkedJhb.totalModalHpp) || 0;
-
-        if (isPiutangMasuk) {
-          prevJhbIdMitra = linkedJhb.idMitra;
-          prevJhbNamaMitra = linkedJhb.namaMitra;
-          linkedJhb.idMitra = finalMitraId;
-          linkedJhb.namaMitra = finalNamaPengirim;
-          linkedJhb.divisi = finalDivisi;
-          linkedJhb.metodePembayaran = 'PIUTANG';
-          linkedJhb.rekeningTujuan = 'BON01';
-          linkedJhb.statusPembayaran = 'BELUM_BAYAR';
-          linkedJhb.isBelumPutusHargaJual = false;
-          linkedJhb.totalNominal = totalKesepakatan;
-          linkedJhb.sisaPiutang = nominal;
-          linkedJhb.statusUangMasuk = prevTerkumpul > 0 ? 'SEBAGIAN' : 'BELUM_MASUK';
-          if (hargaDealPerKg && hargaDealPerKg > 0) {
-            linkedJhb.hargaJualPerKg = hargaDealPerKg;
-          } else if (hargaRealisasiPerKg && hargaRealisasiPerKg > 0) {
-            linkedJhb.hargaJualPerKg = hargaRealisasiPerKg;
-          }
-          linkedJhb.labaKotor = totalKesepakatan - modalPengurang;
-        } else {
           linkedJhb.nominalUangMasukTerkumpul = totalKesepakatan;
-          const isLunas = params.tandaiPutusLunas !== false;
-          linkedJhb.statusUangMasuk = isLunas ? 'LUNAS' : 'SEBAGIAN';
-          if (linkedJhb.metodePembayaran === 'BELUM_PUTUS_HARGA') {
-            linkedJhb.statusPembayaran = isLunas ? 'LUNAS' : 'MENUNGGU_UANG_MASUK';
+          if (linkedJhb.metodePembayaran === 'PIUTANG') {
+            const totalBayarBonNota = (db.bayarBon || []).reduce(
+              (s, b) =>
+                s +
+                (b.alokasi || [])
+                  .filter((a) => String(a.refId || '').trim() === linkedJhb.noPenjualan)
+                  .reduce((sa, a) => sa + Math.max(0, Number(a.nominalDibayar) || 0), 0),
+              0
+            );
+            const newSisa = Math.max(
+              0,
+              (Number(linkedJhb.totalNominal) || 0) - totalKesepakatan - totalBayarBonNota
+            );
+            linkedJhb.sisaPiutang = newSisa;
+            linkedJhb.statusPembayaran = newSisa <= 0 ? 'LUNAS' : 'BELUM_BAYAR';
+            linkedJhb.statusUangMasuk = newSisa <= 0 ? 'LUNAS' : 'SEBAGIAN';
+          } else {
+            linkedJhb.isBelumPutusHargaJual = true;
+            linkedJhb.statusPembayaran = 'MENUNGGU_UANG_MASUK';
+            linkedJhb.statusUangMasuk = 'SEBAGIAN';
+          }
+        } else {
+          const beratAwalMuat = Number(linkedJhb.beratBersih) || Number(linkedJhb.beratKotor) || 0;
+          const resolvedTonaseAkhir =
+            tonaseAkhirInput > 0 ? tonaseAkhirInput : Number(linkedJhb.tonaseAkhir) || 0;
+          if (resolvedTonaseAkhir > 0) {
+            finalTonaseAkhirKg = Math.round(resolvedTonaseAkhir * 100) / 100;
+            if (beratAwalMuat > 0) {
+              susutKg = Math.round((beratAwalMuat - finalTonaseAkhirKg) * 100) / 100;
+              susutPersen = Math.round((susutKg / beratAwalMuat) * 10000) / 100;
+            }
+            linkedJhb.tonaseAkhir = finalTonaseAkhirKg;
+            if (susutKg !== undefined) {
+              linkedJhb.susutPerjalananKg = susutKg;
+            }
+          }
+
+          const basisBeratKg =
+            finalTonaseAkhirKg && finalTonaseAkhirKg > 0
+              ? finalTonaseAkhirKg
+              : linkedJhb.beratBersih;
+
+          if (basisBeratKg > 0) {
+            hargaRealisasiPerKg = Math.round(totalKesepakatan / basisBeratKg);
+          } else if (hargaPerKgInput > 0) {
+            hargaRealisasiPerKg = hargaPerKgInput;
+          }
+          if (!hargaDealPerKg && hargaRealisasiPerKg) {
+            hargaDealPerKg = hargaRealisasiPerKg;
+          }
+
+          const modalPengurang =
+            Number(linkedJhb.nilaiModalPengurangStok) || Number(linkedJhb.totalModalHpp) || 0;
+
+          if (isPiutangMasuk) {
+            prevJhbIdMitra = linkedJhb.idMitra;
+            prevJhbNamaMitra = linkedJhb.namaMitra;
+            linkedJhb.idMitra = finalMitraId;
+            linkedJhb.namaMitra = finalNamaPengirim;
+            linkedJhb.divisi = finalDivisi;
+            linkedJhb.metodePembayaran = 'PIUTANG';
+            linkedJhb.rekeningTujuan = 'BON01';
+            linkedJhb.statusPembayaran = 'BELUM_BAYAR';
+            linkedJhb.isBelumPutusHargaJual = false;
+            linkedJhb.totalNominal = totalKesepakatan;
+            linkedJhb.sisaPiutang = nominal;
+            linkedJhb.statusUangMasuk = prevTerkumpul > 0 ? 'SEBAGIAN' : 'BELUM_MASUK';
             if (hargaDealPerKg && hargaDealPerKg > 0) {
               linkedJhb.hargaJualPerKg = hargaDealPerKg;
             } else if (hargaRealisasiPerKg && hargaRealisasiPerKg > 0) {
               linkedJhb.hargaJualPerKg = hargaRealisasiPerKg;
             }
             linkedJhb.labaKotor = totalKesepakatan - modalPengurang;
+          } else {
+            if (finalMitraId !== 'UMUM' && linkedJhb.idMitra !== finalMitraId) {
+              prevJhbIdMitra = linkedJhb.idMitra;
+              prevJhbNamaMitra = linkedJhb.namaMitra;
+              linkedJhb.idMitra = finalMitraId;
+              linkedJhb.namaMitra = finalNamaPengirim;
+            }
+            linkedJhb.nominalUangMasukTerkumpul = totalKesepakatan;
+            const isLunas = params.tandaiPutusLunas !== false;
+            linkedJhb.statusUangMasuk = isLunas ? 'LUNAS' : 'SEBAGIAN';
+            if (linkedJhb.metodePembayaran === 'BELUM_PUTUS_HARGA') {
+              linkedJhb.statusPembayaran = isLunas ? 'LUNAS' : 'MENUNGGU_UANG_MASUK';
+              if (isLunas) {
+                linkedJhb.isBelumPutusHargaJual = false;
+              }
+              if (hargaDealPerKg && hargaDealPerKg > 0) {
+                linkedJhb.hargaJualPerKg = hargaDealPerKg;
+              } else if (hargaRealisasiPerKg && hargaRealisasiPerKg > 0) {
+                linkedJhb.hargaJualPerKg = hargaRealisasiPerKg;
+              }
+              linkedJhb.labaKotor = totalKesepakatan - modalPengurang;
+            }
           }
+          this.syncLinkedPenjualanHbToRekapCtr(db, linkedJhb, {
+            hargaDealPerKg: hargaDealPerKg || hargaRealisasiPerKg,
+          });
         }
-        this.syncLinkedPenjualanHbToRekapCtr(db, linkedJhb, {
-          hargaDealPerKg: hargaDealPerKg || hargaRealisasiPerKg,
-        });
       }
 
       const infoTonaseKet = linkedJhb
@@ -12565,7 +13336,9 @@ export class TransactionService {
       const defaultKet = linkedJhb
         ? isPiutangMasuk
           ? `Putus Harga → Piutang Buyer ${finalNamaPengirim} (${infoTonaseKet} · Nota ${linkedJhb.noPenjualan})`
-          : `Pencairan Hasil Penjualan ${linkedJhb.komoditasNama} (${infoTonaseKet} · Nota ${linkedJhb.noPenjualan}) dari ${finalNamaPengirim}`
+          : isDpMode
+            ? `DP Penjualan ${linkedJhb.komoditasNama} (Tonase Awal ${linkedJhb.beratBersih.toLocaleString('id-ID')} Kg · Menunggu Tonase Akhir & Harga Deal · Nota ${linkedJhb.noPenjualan}) dari ${finalNamaPengirim}`
+            : `Pencairan Hasil Penjualan ${linkedJhb.komoditasNama} (${infoTonaseKet} · Nota ${linkedJhb.noPenjualan}) dari ${finalNamaPengirim}`
         : `Uang Masuk (${finalKategori}) dari ${finalNamaPengirim}`;
 
       const record: TransaksiUangMasuk = {
@@ -12592,11 +13365,12 @@ export class TransactionService {
           : undefined,
         hargaDealPerKg,
         hargaRealisasiPerKg,
-        tandaiPutusLunas: isPiutangMasuk
+        tandaiPutusLunas: isPiutangMasuk || isDpMode
           ? false
           : linkedJhb
             ? params.tandaiPutusLunas !== false
             : undefined,
+        ...(isDpMode ? { isDpPenjualanHb: true } : {}),
         prevJhbIdMitra,
         prevJhbNamaMitra,
         fotoBukti: params.fotoBukti || undefined,
@@ -12745,9 +13519,20 @@ export class TransactionService {
             );
             linkedJhb.nominalUangMasukTerkumpul = sisaTerkumpul;
             if (linkedJhb.metodePembayaran === 'BELUM_PUTUS_HARGA') {
+              const remainingUms = (db.uangMasuk || []).filter(
+                (u) =>
+                  u.idTransaksi !== idTransaksi &&
+                  u.noPenjualanHasilBumi === linkedJhb.noPenjualan &&
+                  u.metode !== 'PIUTANG' &&
+                  u.rekeningTujuan !== 'BON01'
+              );
+              const allRemainingDp =
+                remainingUms.length > 0 && remainingUms.every((u) => Boolean(u.isDpPenjualanHb));
+
               if (sisaTerkumpul <= 0) {
                 linkedJhb.statusUangMasuk = 'BELUM_MASUK';
                 linkedJhb.statusPembayaran = 'MENUNGGU_UANG_MASUK';
+                linkedJhb.isBelumPutusHargaJual = true;
                 linkedJhb.hargaJualPerKg = linkedJhb.modalRataRataPerKg;
                 linkedJhb.labaKotor = 0;
                 if (
@@ -12758,6 +13543,12 @@ export class TransactionService {
                   linkedJhb.tonaseAkhir = undefined;
                   linkedJhb.susutPerjalananKg = undefined;
                 }
+              } else if (allRemainingDp || target.isDpPenjualanHb) {
+                linkedJhb.statusUangMasuk = 'SEBAGIAN';
+                linkedJhb.statusPembayaran = 'MENUNGGU_UANG_MASUK';
+                linkedJhb.isBelumPutusHargaJual = true;
+                linkedJhb.hargaJualPerKg = linkedJhb.modalRataRataPerKg;
+                linkedJhb.labaKotor = 0;
               } else {
                 linkedJhb.statusUangMasuk = 'SEBAGIAN';
                 linkedJhb.statusPembayaran = 'MENUNGGU_UANG_MASUK';
@@ -12772,6 +13563,23 @@ export class TransactionService {
                   Number(linkedJhb.nilaiModalPengurangStok) || Number(linkedJhb.totalModalHpp) || 0;
                 linkedJhb.labaKotor = sisaTerkumpul - modalPengurang;
               }
+            } else if (linkedJhb.metodePembayaran === 'PIUTANG') {
+              const totalBayarBonNota = (db.bayarBon || []).reduce(
+                (s, b) =>
+                  s +
+                  (b.alokasi || [])
+                    .filter((a) => String(a.refId || '').trim() === linkedJhb.noPenjualan)
+                    .reduce((sa, a) => sa + Math.max(0, Number(a.nominalDibayar) || 0), 0),
+                0
+              );
+              const newSisa = Math.max(
+                0,
+                (Number(linkedJhb.totalNominal) || 0) - sisaTerkumpul - totalBayarBonNota
+              );
+              linkedJhb.sisaPiutang = newSisa;
+              linkedJhb.statusPembayaran = newSisa <= 0 ? 'LUNAS' : 'BELUM_BAYAR';
+              linkedJhb.statusUangMasuk =
+                newSisa <= 0 ? 'LUNAS' : sisaTerkumpul > 0 ? 'SEBAGIAN' : 'BELUM_MASUK';
             }
           }
           this.syncLinkedPenjualanHbToRekapCtr(db, linkedJhb);

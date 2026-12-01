@@ -105,7 +105,7 @@ export const BayarBonView: React.FC<Props> = ({
       if (!hasAutoPickedInitial && items.length > 0) {
         // Prioritaskan mitra aktif yang memiliki bon (baik yang siap SINKRON maupun bayar tunai/transfer)
         const firstReadySinkron = items.find(
-          (it) => it.status === 'AKTIF' && it.totalBonMitra > 0 && it.totalHutangTitipPanen > 0
+          (it) => it.status === 'AKTIF' && it.totalBonMitra > 0 && (it.totalTitipPanenMurni ?? 0) > 0
         );
         const firstWithAnyBon = items.find(
           (it) => it.status === 'AKTIF' && it.totalBonMitra > 0
@@ -144,8 +144,8 @@ export const BayarBonView: React.FC<Props> = ({
       const hasBonB = bonB > 0 ? 1 : 0;
       if (hasBonA !== hasBonB) return hasBonB - hasBonA;
 
-      const sinkronA = bonA > 0 && (ra?.totalHutangTitipPanen || 0) > 0 ? 1 : 0;
-      const sinkronB = bonB > 0 && (rb?.totalHutangTitipPanen || 0) > 0 ? 1 : 0;
+      const sinkronA = bonA > 0 && (ra?.totalTitipPanenMurni ?? 0) > 0 ? 1 : 0;
+      const sinkronB = bonB > 0 && (rb?.totalTitipPanenMurni ?? 0) > 0 ? 1 : 0;
       if (sinkronA !== sinkronB) return sinkronB - sinkronA;
 
       if (bonA !== bonB) return bonB - bonA;
@@ -155,9 +155,9 @@ export const BayarBonView: React.FC<Props> = ({
 
   const applyDefaultModeForStatement = (data: RekeningKoranMitraSummary) => {
     const bonKotor = data.totalBonKeseluruhan || 0;
-    const titipAktif = data.totalTitip || 0;
+    const titipAktif = data.totalTitipPanenMurni ?? 0;
     const maksSinkron = Math.min(bonKotor, titipAktif);
-    const netBonFisik = data.sisaBonBersih ?? Math.max(0, bonKotor - titipAktif);
+    const netBonFisik = Math.max(0, bonKotor - titipAktif);
 
     if (bonKotor > 0 && titipAktif > 0 && maksSinkron > 0) {
       setMetode('SINKRON');
@@ -213,15 +213,15 @@ export const BayarBonView: React.FC<Props> = ({
   }, [selectedMitraId]);
 
   const bonKotorAwal = statementData?.totalBonKeseluruhan || 0;
-  const saldoTitipHasilBumi = statementData?.totalTitip || 0;
+  // Gunakan saldo titipan hasil bumi/pinjaman murni (tidak mencampur Hak Gaji Belum Cair karyawan)
+  const saldoTitipHasilBumi = statementData?.totalTitipPanenMurni ?? 0;
+  const hakGajiBelumCair = statementData?.totalUpahBelumDibayar ?? 0;
   const maksPotongSinkron = Math.min(bonKotorAwal, saldoTitipHasilBumi);
   const canUseSinkron = bonKotorAwal > 0;
 
-  // Sisa bon bersih apabila dibayar fisik (Tunai / Transfer)
-  const sisaBonFisik =
-    statementData?.sisaBonBersih ?? Math.max(0, bonKotorAwal - saldoTitipHasilBumi);
-  const sisaBayarPtKeMitra =
-    statementData?.sisaTitipanBersih ?? Math.max(0, saldoTitipHasilBumi - bonKotorAwal);
+  // Sisa bon bersih apabila dibandingkan dengan saldo titipan hasil bumi murni
+  const sisaBonFisik = Math.max(0, bonKotorAwal - saldoTitipHasilBumi);
+  const sisaBayarPtKeMitra = Math.max(0, saldoTitipHasilBumi - bonKotorAwal);
 
   const effectiveSinkronMode: 'POTONG_TITIPAN' | 'KOREKSI_LUNAS' =
     maksPotongSinkron > 0 && sinkronSubMode === 'POTONG_TITIPAN'
@@ -229,34 +229,29 @@ export const BayarBonView: React.FC<Props> = ({
       : 'KOREKSI_LUNAS';
 
   // Target batas maksimal sesuai metode yang dipilih
+  // Catatan: Metode TUNAI & TRANSFER tidak memotong saldo titipan secara paksa, sehingga batas maksimalnya adalah bonKotorAwal
   const targetMaksBayar =
     metode === 'SINKRON'
       ? effectiveSinkronMode === 'POTONG_TITIPAN'
         ? maksPotongSinkron
         : bonKotorAwal
-      : sisaBonFisik;
+      : bonKotorAwal;
 
   const nominalBayar = Number(nominalBayarInput) || 0;
   const isPartial = nominalBayar > 0 && nominalBayar < targetMaksBayar;
   const isFull = nominalBayar > 0 && nominalBayar === targetMaksBayar;
   const isOver = targetMaksBayar > 0 && nominalBayar > targetMaksBayar;
 
-  const sisaBonSetelahTransaksi =
-    metode === 'SINKRON'
-      ? Math.max(0, bonKotorAwal - nominalBayar)
-      : Math.max(0, sisaBonFisik - nominalBayar);
+  const sisaBonSetelahTransaksi = Math.max(0, bonKotorAwal - nominalBayar);
 
   const sisaTitipanSetelahSinkron =
-    metode === 'SINKRON'
-      ? effectiveSinkronMode === 'POTONG_TITIPAN'
-        ? Math.max(0, saldoTitipHasilBumi - nominalBayar)
-        : saldoTitipHasilBumi
-      : Math.max(0, saldoTitipHasilBumi - maksPotongSinkron);
+    metode === 'SINKRON' && effectiveSinkronMode === 'POTONG_TITIPAN'
+      ? Math.max(0, saldoTitipHasilBumi - nominalBayar)
+      : saldoTitipHasilBumi;
 
   // Kalkulasi otomatis pengurangan Status Nota Kunci (Nominal Uang Tidak Bisa Kembali)
   const nominalNotaNgunciAwal = statementData?.nominalNotaNgunci || 0;
-  const totalAlokasiKeBonSaatIni =
-    metode === 'SINKRON' ? nominalBayar : maksPotongSinkron + nominalBayar;
+  const totalAlokasiKeBonSaatIni = nominalBayar;
   const estimasiPengurangNotaNgunci =
     nominalBayar > 0 ? Math.min(nominalNotaNgunciAwal, totalAlokasiKeBonSaatIni) : 0;
   const estimasiSisaNotaNgunci = Math.max(0, nominalNotaNgunciAwal - estimasiPengurangNotaNgunci);
@@ -276,7 +271,7 @@ export const BayarBonView: React.FC<Props> = ({
           : 'Pelunasan bon via SINKRON — Koreksi pencatatan / nota sudah lunas sebelumnya (Rp 0 uang masuk)'
       );
     } else {
-      setNominalBayarInput(sisaBonFisik > 0 ? String(sisaBonFisik) : '0');
+      setNominalBayarInput(bonKotorAwal > 0 ? String(bonKotorAwal) : '0');
       setKeterangan('Pembayaran pelunasan bon mitra');
     }
   };
@@ -291,12 +286,6 @@ export const BayarBonView: React.FC<Props> = ({
       setErrorMsg('Mitra ini tidak memiliki sisa bon aktif untuk disinkronkan.');
       return;
     }
-    if (metode !== 'SINKRON' && sisaBonFisik <= 0) {
-      setErrorMsg(
-        'Seluruh bon mitra tertutup Saldo Titipan Hasil Bumi — silakan pilih metode SINKRON (tanpa uang keluar).'
-      );
-      return;
-    }
     if (nominalBayar <= 0) {
       setErrorMsg('Nominal pelunasan bon harus lebih dari Rp 0');
       return;
@@ -304,7 +293,7 @@ export const BayarBonView: React.FC<Props> = ({
     if (nominalBayar > targetMaksBayar) {
       setErrorMsg(
         `Nominal (${formatRupiah(nominalBayar)}) melebihi batas maksimal ${
-          metode === 'SINKRON' ? 'potong SINKRON' : 'sisa bon bersih'
+          metode === 'SINKRON' ? 'potong SINKRON' : 'sisa bon aktif'
         } (${formatRupiah(targetMaksBayar)})`
       );
       return;
@@ -399,7 +388,7 @@ export const BayarBonView: React.FC<Props> = ({
         } else {
           detailRows.push({
             label: 'Total Bon Sebelum Bayar',
-            value: result?.totalBonSebelum ?? sisaBonFisik,
+            value: result?.totalBonSebelum ?? bonKotorAwal,
           });
         }
 
@@ -539,7 +528,7 @@ export const BayarBonView: React.FC<Props> = ({
                 {sortedMitras.map((m) => {
                   const r = rekapMap.get(m.id);
                   const bonKotor = r?.totalBonMitra || 0;
-                  const titip = r?.totalHutangTitipPanen || 0;
+                  const titip = r?.totalTitipPanenMurni ?? 0;
                   const ngunci = r?.nominalNotaNgunci || 0;
                   const ngunciTag = ngunci > 0 ? ` · NOTA KUNCI: ${formatRupiah(ngunci)}` : '';
                   let statusSuffix = 'Sisa Bon: Rp 0 (Lunas)';
@@ -613,6 +602,17 @@ export const BayarBonView: React.FC<Props> = ({
                     </div>
                   </div>
                 </div>
+
+                {hakGajiBelumCair > 0 && (
+                  <div className="p-2.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 text-[11px] text-emerald-900 dark:text-emerald-200 flex items-center justify-between gap-2">
+                    <span>
+                      Hak Gaji Karyawan Belum Cair (dicairkan terpisah di menu Penggajian, tetap utuh saat pelunasan bon ini):
+                    </span>
+                    <strong className="font-mono tabular-nums shrink-0">
+                      {formatRupiah(hakGajiBelumCair)}
+                    </strong>
+                  </div>
+                )}
 
                 {/* Panel Pengurangan Otomatis Nominal Tidak Bisa Kembali (Mitra Berstatus Nota Kunci) */}
                 {nominalNotaNgunciAwal > 0 && (
@@ -758,7 +758,7 @@ export const BayarBonView: React.FC<Props> = ({
 
                   <button
                     type="button"
-                    disabled={sisaBonFisik <= 0}
+                    disabled={bonKotorAwal <= 0}
                     onClick={() => handleSelectMetode('TUNAI')}
                     className={`py-2.5 px-3 text-center rounded-lg font-semibold text-xs border transition-all cursor-pointer disabled:cursor-not-allowed ${
                       metode === 'TUNAI'
@@ -771,7 +771,7 @@ export const BayarBonView: React.FC<Props> = ({
 
                   <button
                     type="button"
-                    disabled={sisaBonFisik <= 0}
+                    disabled={bonKotorAwal <= 0}
                     onClick={() => handleSelectMetode('TRANSFER')}
                     className={`py-2.5 px-3 text-center rounded-lg font-semibold text-xs border transition-all cursor-pointer disabled:cursor-not-allowed ${
                       metode === 'TRANSFER'
@@ -865,7 +865,8 @@ export const BayarBonView: React.FC<Props> = ({
                     <span className="font-bold text-emerald-800 dark:text-emerald-300">{formatRupiah(kas01?.saldoSaatIni || 0)}</span>
                   </div>
                   <div className="text-[10px] text-zinc-500 dark:text-slate-400">
-                    Kas fisik di kasir akan bertambah langsung sebesar nominal setoran sisa bon.
+                    Kas fisik di kasir akan bertambah langsung sebesar nominal setoran bon
+                    {saldoTitipHasilBumi > 0 ? ' (tanpa memotong Saldo Titipan / Uang Hasil Bumi mitra).' : '.'}
                   </div>
                 </div>
               ) : (
@@ -884,6 +885,11 @@ export const BayarBonView: React.FC<Props> = ({
                       </option>
                     ))}
                   </select>
+                  {saldoTitipHasilBumi > 0 && (
+                    <div className="text-[10px] text-sky-800 dark:text-sky-300">
+                      Dana transfer langsung masuk ke rekening bank terpilih tanpa memotong Saldo Titipan / Uang Hasil Bumi mitra.
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1183,22 +1189,16 @@ export const BayarBonView: React.FC<Props> = ({
                   </>
                 ) : (
                   <>
-                    {maksPotongSinkron > 0 && (
-                      <>
-                        <div className="flex justify-between">
-                          <span className="text-zinc-500 dark:text-slate-400">Total Bon Awal:</span>
-                          <span className="font-mono text-zinc-800 dark:text-slate-100">{formatRupiah(bonKotorAwal)}</span>
-                        </div>
-                        <div className="flex justify-between text-cyan-800 dark:text-cyan-300">
-                          <span>Dipotong Otomatis via SINKRON Titipan:</span>
-                          <span className="font-mono font-semibold">- {formatRupiah(maksPotongSinkron)}</span>
-                        </div>
-                      </>
-                    )}
                     <div className="flex justify-between">
-                      <span className="text-zinc-500 dark:text-slate-400">Sisa Bon Bersih Wajib Bayar:</span>
-                      <span className="font-semibold text-zinc-800 dark:text-slate-100 font-mono">{formatRupiah(sisaBonFisik)}</span>
+                      <span className="text-zinc-500 dark:text-slate-400">Total Bon Mitra Saat Ini:</span>
+                      <span className="font-semibold text-zinc-800 dark:text-slate-100 font-mono">{formatRupiah(bonKotorAwal)}</span>
                     </div>
+                    {saldoTitipHasilBumi > 0 && (
+                      <div className="flex justify-between text-amber-800 dark:text-amber-300">
+                        <span>Saldo Titipan / Hasil Bumi (Tetap Utuh):</span>
+                        <span className="font-mono font-semibold">{formatRupiah(saldoTitipHasilBumi)}</span>
+                      </div>
+                    )}
                     <div className="flex justify-between">
                       <span className="text-zinc-500 dark:text-slate-400">Rekening Masuk Kas:</span>
                       <span className="font-mono font-bold text-emerald-800 dark:text-emerald-300">

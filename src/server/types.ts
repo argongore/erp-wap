@@ -6,6 +6,7 @@ export type RoleMitra =
   | 'SUPPLIER'
   | 'CUSTOMER'
   | 'SUPPLIER_CUSTOMER'
+  | 'MITRA_BUYER'
   | 'ANAK_PERUSAHAAN'
   | 'KARYAWAN'
   | 'MITRA_TANI'
@@ -15,6 +16,7 @@ export type CanonicalRoleMitra =
   | 'SUPPLIER'
   | 'CUSTOMER'
   | 'SUPPLIER_CUSTOMER'
+  | 'MITRA_BUYER'
   | 'ANAK_PERUSAHAAN'
   | 'KARYAWAN';
 
@@ -24,6 +26,11 @@ export const DAFTAR_ROLE_MITRA: Array<{
   deskripsi: string;
 }> = [
   {
+    value: 'MITRA_BUYER',
+    label: 'Mitra Buyer (Pembeli Hasil Bumi)',
+    deskripsi: 'Pabrik / eksportir / pembeli komoditas hasil bumi (kopi, kayu manis, lada, dll.)',
+  },
+  {
     value: 'SUPPLIER',
     label: 'Supplier',
     deskripsi: 'Pemasok hasil bumi atau barang dagangan ke PT',
@@ -31,12 +38,12 @@ export const DAFTAR_ROLE_MITRA: Array<{
   {
     value: 'CUSTOMER',
     label: 'Customer',
-    deskripsi: 'Pelanggan pembeli barang toko atau komoditas',
+    deskripsi: 'Pelanggan pembeli barang toko atau jasa',
   },
   {
     value: 'SUPPLIER_CUSTOMER',
     label: 'Supplier dan Customer',
-    deskripsi: 'Mitra dua arah (pemasok panen sekaligus pelanggan toko/bon)',
+    deskripsi: 'Mitra tani dua arah (pemasok panen sekaligus pelanggan toko/bon)',
   },
   {
     value: 'ANAK_PERUSAHAAN',
@@ -57,6 +64,7 @@ export function normalizeRoleMitra(
   if (opts?.isAnakPerusahaan || role === 'ANAK_PERUSAHAAN') return 'ANAK_PERUSAHAAN';
   if (opts?.isKaryawan || role === 'KARYAWAN' || role === 'KARYAWAN_MITRA') return 'KARYAWAN';
   const r = String(role || '').trim().toUpperCase();
+  if (r === 'MITRA_BUYER' || r === 'BUYER' || r === 'PEMBELI_HASIL_BUMI') return 'MITRA_BUYER';
   if (r === 'SUPPLIER') return 'SUPPLIER';
   if (r === 'CUSTOMER') return 'CUSTOMER';
   if (r === 'SUPPLIER_CUSTOMER' || r === 'ALL' || r === 'MITRA_TANI') return 'SUPPLIER_CUSTOMER';
@@ -69,6 +77,8 @@ export function getRoleMitraLabel(
 ): string {
   const canonical = normalizeRoleMitra(role, opts);
   switch (canonical) {
+    case 'MITRA_BUYER':
+      return 'Mitra Buyer';
     case 'SUPPLIER':
       return 'Supplier';
     case 'CUSTOMER':
@@ -265,6 +275,11 @@ export interface RekapMitraItem {
   totalKasbonBarang: number;
   totalKasbonUang: number;
   totalBonMitra: number;
+  // Pemisahan Piutang & Realisasi Penjualan Hasil Bumi (Mitra Buyer)
+  isMitraBuyer?: boolean;
+  totalPiutangHasilBumi?: number;
+  totalPenjualanHasilBumiMasuk?: number;
+  jumlahNotaPenjualanHb?: number;
   // Status & Rincian Nota Ngunci (Piutang Macet / Uang Tidak Bisa Kembali)
   isNotaNgunci?: boolean;
   catatanNgunci?: string;
@@ -314,6 +329,15 @@ export interface RekapMasterMitraSummary {
   totalRekeningMitraNotaSupplier?: number; // RUMUS UTAMA: Jumlah Piutang Aktif - Jumlah Hutang (TIDAK melibatkan Ngunci)
   uangKitaDiMitra?: number;                // Diselaraskan ke rumus: Jumlah Piutang Aktif - Jumlah Hutang (tanpa Ngunci)
   uangKitaDiMitraEfektif?: number;         // Sama dengan totalRekeningMitraNotaSupplier (Piutang Aktif - Hutang)
+  // Pemisahan Piutang Mitra Buyer (Penjualan Hasil Bumi) vs Mitra Tani / Pelanggan / Lainnya
+  mitraBuyerCount?: number;
+  mitraBuyerPiutangCount?: number;
+  totalPiutangAktifMitraBuyer?: number;    // Total piutang aktif dari Mitra Buyer & nota piutang penjualan hasil bumi
+  mitraNonBuyerPiutangCount?: number;
+  totalPiutangAktifMitraNonBuyer?: number; // Total piutang aktif Mitra Tani / Pelanggan / Karyawan (di luar Buyer HB)
+  totalPiutangHasilBumiGlobal?: number;    // Khusus total piutang berjalan dari nota JHB (penjualan hasil bumi)
+  totalUangMasukPenjualanHasilBumi?: number; // Total uang riil masuk dari penjualan hasil bumi (Tunai/Transfer + Pencairan/DP + Bayar Bon JHB)
+  jumlahTrxMasukPenjualanHasilBumi?: number;
   daftarNotaNgunci?: NotaNgunciDetailItem[];
   items: RekapMitraItem[];
 }
@@ -1467,6 +1491,12 @@ export interface RekeningKoranItemDetail {
   idTransaksiItem?: string;
   isBelumPutusHarga?: boolean;
   isTitipNonFisik?: boolean;
+  tanggalItem?: string;      // DD/MM/YYYY tanggal transaksi anak (Rekap Kasbon Bulanan Karyawan)
+  jamItem?: string;          // HH:mm:ss
+  jenisItem?: string;        // 'Kasbon Uang' | 'Kasbon Barang' | 'Nota Silang'
+  catatanItem?: string;      // Keterangan / catatan per transaksi kasbon
+  sisaPiutangItem?: number;  // Sisa piutang nota anak untuk aksi Bayar / Kunci per transaksi
+  isNotaNgunciItem?: boolean;
 }
 
 export interface RekeningKoranHistoryItem {
@@ -1506,9 +1536,25 @@ export interface RekeningKoranHistoryItem {
   nominalTransaksi?: number;      // Nilai pokok transaksi (terutama untuk Tunai/Transfer/Sinkron Lunas yang debet=0 & kredit=0)
   rincianNotaLalu?: string;       // Rincian barang/item asli Nota Lalu
   batchItemIds?: string[];        // Daftar ID anak (misal BHB...-01, -02) saat batch pembelian hasil bumi digabung jadi 1 transaksi
-  isBelumPutusHarga?: boolean;    // True jika titip panen (misal Kopi Titip) masih menunggu penetapan harga putus
+  isBelumPutusHarga?: boolean;    // True jika titip panen / jual hasil bumi masih menunggu penetapan harga putus
   isTitipNonFisik?: boolean;      // True jika titip panen lama yang barang fisiknya sudah tidak ada di gudang
-  beratTitipBelumPutusKg?: number; // Total tonase (Kg) titip panen belum putus harga pada baris ini
+  beratTitipBelumPutusKg?: number; // Total tonase (Kg) titip panen / jual belum putus harga pada baris ini
+  isPenjualanHb?: boolean;        // True jika baris adalah transaksi penjualan hasil bumi (JHB-...)
+  isDpPenjualanHb?: boolean;      // True jika baris adalah setoran DP untuk penjualan hasil bumi (UMS-...)
+  noPenjualanHbTerkait?: string;  // Ref noPenjualan JHB terkait untuk baris DP
+  komoditasNamaHb?: string;       // Nama komoditas penjualan hasil bumi
+  beratAwalHbKg?: number;         // Tonase awal gudang (Kg)
+  tonaseAkhirHbKg?: number;       // Tonase akhir pembeli/pabrik (Kg)
+  hargaDealHbPerKg?: number;      // Harga deal per Kg (Rp)
+  dpTerkumpulHb?: number;         // Akumulasi DP / uang masuk pada nota JHB ini
+  bayarBonTerkumpulHb?: number;   // Akumulasi pelunasan Bayar Bon pada nota JHB ini
+  modalHppHb?: number;            // Modal HPP pengurang stok pada nota JHB ini
+  noSuratJalanHb?: string;        // Nomor DO / Plat Truk
+  canEditTonaseHarga?: boolean;   // True jika baris dapat diedit Tonase Akhir & Harga Deal langsung dari Rekening Koran
+  isRekapKasbonBulanan?: boolean; // True jika baris adalah rekap gabungan kasbon barang & uang bulanan khusus Karyawan
+  periodeBulanKasbon?: string;    // e.g. 'November 2026'
+  periodeKeyKasbon?: string;      // e.g. '2026-11'
+  rentangTanggalKasbon?: string;  // e.g. '03/11/2026 – 28/11/2026'
 }
 
 export interface RekeningKoranMitraSummary {
@@ -1560,6 +1606,9 @@ export interface RekeningKoranMitraSummary {
   totalTitipBerjalanTampil?: number;    // Total kolom TITIP pada Rekening Koran Saldo Berjalan (Titip + Bayar Bon siklus aktif)
   totalTitipBelumPutusKg?: number;      // Total tonase (Kg) hasil bumi titip panen mitra yang masih Belum Putus Harga
   jumlahNotaBelumPutusHarga?: number;   // Jumlah nota/transaksi titip panen mitra yang masih Belum Putus Harga
+  totalJualBelumPutusKg?: number;       // Total tonase awal (Kg) pengiriman jual hasil bumi yang masih Belum Putus Harga
+  jumlahNotaJualBelumPutus?: number;    // Jumlah nota penjualan hasil bumi ke mitra yang masih Belum Putus Harga
+  totalDpJualBelumPutus?: number;       // Total DP masuk dari mitra untuk nota penjualan hasil bumi yang belum putus harga
   isNotaNgunci?: boolean;
   catatanNgunci?: string;
   nominalNotaNgunci?: number;
@@ -1870,6 +1919,7 @@ export interface TransaksiUangMasuk {
   hargaDealPerKg?: number;
   hargaRealisasiPerKg?: number;
   tandaiPutusLunas?: boolean;
+  isDpPenjualanHb?: boolean;     // True jika pembayaran DP sebelum ada Tonase Akhir & Harga Deal
   prevJhbIdMitra?: string;
   prevJhbNamaMitra?: string;
   keterangan: string;
@@ -2661,6 +2711,197 @@ export function computeSuratJalanKeuntunganPtEntries(
 }
 
 /**
+ * Mengidentifikasi produk/item kategori ALAT atau 6 item sewa armada/alat berat
+ * (Sewa Dump, Sewa Truck, Sewa L300, Sewa Towing/Toing, Sewa Exca 1, Sewa Exca 2)
+ * yang masuk ke divisi Wijaya Transport.
+ */
+export function isWijayaTransportAlatItem(kategori?: string, namaProduk?: string): boolean {
+  const kat = String(kategori || '').trim().toUpperCase();
+  if (kat === 'ALAT') return true;
+  const nama = String(namaProduk || '').trim().toUpperCase();
+  if (!nama) return false;
+  return (
+    nama.includes('SEWA DUMP') ||
+    nama.includes('SEWA TRUCK') ||
+    nama.includes('SEWA TRUK') ||
+    nama.includes('SEWA L300') ||
+    nama.includes('SEWA TOWING') ||
+    nama.includes('SEWA TOING') ||
+    nama.includes('SEWA EXCA 1') ||
+    nama.includes('SEWA EXCA 2') ||
+    nama.includes('SEWA EXCA')
+  );
+}
+
+export interface DivisionPayrollOutEntry {
+  id: string;
+  refId: string;
+  source: 'UPAH_HARIAN' | 'PENGGJIAN';
+  tanggal: string;
+  jam: string;
+  namaKaryawan: string;
+  divisi?: string;
+  rekeningSumber?: string;
+  metode: string;
+  nominal: number;
+  statusLabel: string;
+  keterangan: string;
+  createdAt?: string;
+}
+
+/**
+ * Mendeteksi slip penggajian bulan sebelumnya (mis. Gaji Bulan Oktober 2026 yang dicairkan di awal November 2026)
+ * agar tidak membebani OUT arus kas divisi bulan berjalan — arus kas divisi fokus ke gaji berjalan bulan aktif.
+ */
+export function isPreviousMonthPayrollSlip(sl: TransaksiPenggajian): boolean {
+  const ket = String(sl.keterangan || '').replace(/\s+/g, ' ').trim().toUpperCase();
+  const per = String(sl.periodeBulan || '').replace(/\s+/g, ' ').trim().toUpperCase();
+  if (ket.includes('BULAN SEBELUMNYA') || ket.includes('BULAN LALU')) return true;
+  if (per.includes('BULAN SEBELUMNYA') || per.includes('BULAN LALU')) return true;
+
+  const MONTHS = [
+    'JANUARI',
+    'FEBRUARI',
+    'MARET',
+    'APRIL',
+    'MEI',
+    'JUNI',
+    'JULI',
+    'AGUSTUS',
+    'SEPTEMBER',
+    'OKTOBER',
+    'NOVEMBER',
+    'DESEMBER',
+  ];
+  const parts = String(sl.tanggal || '').trim().split('/');
+  const txMonthIdx = parts.length === 3 ? Number(parts[1]) - 1 : -1;
+  for (let i = 0; i < MONTHS.length; i++) {
+    const mName = MONTHS[i];
+    const mentionedInPer = new RegExp(`\\b${mName}\\b`).test(per);
+    const mentionedInKet = new RegExp(`GAJI\\s+(BULAN\\s+)?${mName}\\b`).test(ket);
+    if ((mentionedInPer || mentionedInKet) && txMonthIdx >= 0 && i !== txMonthIdx) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Menghitung seluruh beban upah/gaji karyawan per divisi (OUT Arus Kas Divisi) secara akurat tanpa double-count:
+ * 1. Seluruh catatan kerja/upah harian (db.upahHarian) — BAIK YANG BELUM DICAIRKAN ('TERCATAT') MAUPUN SUDAH DICAIRKAN ('SUDAH_DIBAYAR') —
+ *    dicatat langsung sebagai OUT di divisi & tanggal kerja masing-masing baris (mis. Argon Widodo SURJAL di PT Wijaya Agro Perkasa).
+ * 2. Slip pencairan gaji bulan sebelumnya (mis. Gaji Oktober dicairkan di awal November) dikecualikan dari OUT divisi
+ *    agar arus kas divisi fokus pada gaji berjalan & IN/OUT bulan aktif (pencairan fisiknya tetap tercatat di KAS01).
+ * 3. Slip pencairan (db.penggajian) bulan berjalan yang melunasi catatan upahHarian hanya menambahkan selisih tambahan (bonus/pokok di atas total upahHarian terkait),
+ *    sehingga saat nanti gaji dicairkan tidak pernah terjadi double-count atau perpindahan divisi/bulan.
+ */
+export function computeDivisionPayrollEntries(
+  upahHarian?: CatatanUpahHarian[],
+  penggajian?: TransaksiPenggajian[]
+): DivisionPayrollOutEntry[] {
+  const entries: DivisionPayrollOutEntry[] = [];
+  const upahById = new Map<string, CatatanUpahHarian>();
+  const settledIdsByPayrollId = new Map<string, Set<string>>();
+
+  const addSettledLink = (payrollId: string | undefined, upahId: string) => {
+    if (!payrollId) return;
+    let set = settledIdsByPayrollId.get(payrollId);
+    if (!set) {
+      set = new Set<string>();
+      settledIdsByPayrollId.set(payrollId, set);
+    }
+    set.add(upahId);
+  };
+
+  for (const u of upahHarian || []) {
+    if (!u || !u.id) continue;
+    upahById.set(u.id, u);
+    const nom = Math.round(Number(u.totalUpahHarian ?? u.jumlah ?? u.upahHarian) || 0);
+    if (nom <= 0) continue;
+
+    if (u.status === 'SUDAH_DIBAYAR' && u.idPayrollSettlement) {
+      addSettledLink(u.idPayrollSettlement, u.id);
+    }
+
+    const isPaid = u.status === 'SUDAH_DIBAYAR';
+    const itemLabel = (u.item || 'Kerja Harian').trim();
+    const detailKet = (u.keterangan || '').trim();
+    const ketSuffix = detailKet && detailKet.toUpperCase() !== itemLabel.toUpperCase() ? ` — ${detailKet}` : '';
+    const statusTag = isPaid ? 'Sudah Cair' : 'Belum Cair / Hutang Upah';
+
+    entries.push({
+      id: `UPH-OUT-${u.id}`,
+      refId: u.id,
+      source: 'UPAH_HARIAN',
+      tanggal: u.tanggalKerja,
+      jam: '00:00:00',
+      namaKaryawan: u.namaKaryawan || 'Karyawan',
+      divisi: u.divisi,
+      rekeningSumber: u.rekening || 'HUTANG',
+      metode: isPaid ? 'UPAH_CAIR' : 'HUTANG_UPAH',
+      nominal: nom,
+      statusLabel: statusTag,
+      keterangan: `Upah ${itemLabel}: ${u.namaKaryawan || 'Karyawan'}${ketSuffix} [${statusTag}]`,
+      createdAt: u.createdAt,
+    });
+  }
+
+  for (const g of penggajian || []) {
+    if (!g || !g.id) continue;
+    for (const uid of g.daftarUpahHarianIds || []) {
+      addSettledLink(g.id, uid);
+    }
+  }
+
+  for (const g of penggajian || []) {
+    if (!g || !g.id) continue;
+    // Abaikan pencairan gaji bulan sebelumnya (mis. Gaji Oktober dicairkan di awal November) dari OUT divisi
+    if (isPreviousMonthPayrollSlip(g)) continue;
+
+    const settledSet = settledIdsByPayrollId.get(g.id);
+    let settledUpahSum = 0;
+    if (settledSet && settledSet.size > 0) {
+      for (const uid of settledSet) {
+        const u = upahById.get(uid);
+        if (u) {
+          settledUpahSum += Math.round(Number(u.totalUpahHarian ?? u.jumlah ?? u.upahHarian) || 0);
+        }
+      }
+    }
+
+    let nominal = 0;
+    if (settledUpahSum > 0) {
+      const gross = Math.round(Number(g.totalGajiKotor) || Number(g.gajiBersihDibayar) || 0);
+      nominal = Math.max(0, gross - settledUpahSum);
+    } else {
+      nominal = Math.round(Number(g.gajiBersihDibayar) || 0);
+    }
+
+    if (nominal <= 0) continue;
+
+    entries.push({
+      id: g.id,
+      refId: g.slipNomor || g.id,
+      source: 'PENGGJIAN',
+      tanggal: g.tanggal,
+      jam: g.jam || '00:00:00',
+      namaKaryawan: g.namaKaryawan || 'Karyawan',
+      divisi: g.divisi,
+      rekeningSumber: g.rekeningSumber || '-',
+      metode: g.metodePembayaran || g.rekeningSumber || 'TUNAI',
+      nominal,
+      statusLabel: 'Slip Gaji Dicairkan',
+      keterangan:
+        settledUpahSum > 0
+          ? `Tambahan Gaji / Bonus: ${g.namaKaryawan} (${g.periodeBulan || g.tipeGaji})`
+          : `Gaji / Upah Karyawan: ${g.namaKaryawan} (${g.periodeBulan || g.tipeGaji})`,
+    });
+  }
+
+  return entries;
+}
+
+/**
  * Mengubah tanggal transaksi bisnis (DD/MM/YYYY, DD-MM-YYYY, atau YYYY-MM-DD) + jam (HH:mm:ss)
  * menjadi epoch milliseconds untuk pengurutan kronologis yang konsisten di seluruh aplikasi.
  */
@@ -2797,6 +3038,199 @@ export interface TagihanPiutangMitraSummary {
   totalBayarMingguIni: number;
   items: TagihanPiutangMitraLiveRow[];
 }
+
+// ==========================================
+// TUTUP BUKU BULANAN & ARSIP LENGKAP BULANAN
+// ==========================================
+export interface TutupBukuRekeningRow {
+  kode: string;
+  nama: string;
+  nomorRekening: string;
+  kategori: KategoriRekening;
+  saldoAkhir: number;
+}
+
+export interface TutupBukuKomoditasHbRow {
+  kode: string;
+  nama: string;
+  satuan: string;
+  stokAwalBulanKg: number;
+  masukBulanIniKg: number;
+  masukBulanIniNominal: number;
+  terjualBulanIniKg: number;
+  terjualBulanIniOmzet: number;
+  labaBulanIni: number;
+  stokAkhirReadyKg: number;
+  rataRataModalPerKg: number;
+  nilaiModalAkhir: number;
+}
+
+export interface TutupBukuStokBarangRow {
+  kode: string;
+  nama: string;
+  kategori: string;
+  satuan: string;
+  divisi: 'WT' | 'CVWA' | 'OKUSSA' | 'WK';
+  stokAkhir: number;
+  hargaBeli: number;
+  hargaJual: number;
+  nilaiModal: number;
+  nilaiJual: number;
+}
+
+export interface TutupBukuMitraSaldoRow {
+  id: string;
+  kode: string;
+  nama: string;
+  role: RoleMitra;
+  isBuyer: boolean;
+  piutangKotor: number;
+  saldoTitipan: number;
+  piutangBersih: number;
+  titipanBersih: number;
+}
+
+export interface TutupBukuDivisiRow {
+  idDivisi: string;
+  kodeSingkat: string;
+  nama: string;
+  themeKey: 'WAP' | 'GWA' | 'CVWA' | 'WT' | 'BRILINK' | 'OKUSSA' | 'WK' | 'OTHER';
+  inNominal: number;
+  outNominal: number;
+  barangNominal: number;
+  labaRugi: number;
+}
+
+export interface TutupBukuGajiRow {
+  id: string;
+  nama: string;
+  jabatan: string;
+  gajiHarian: number;
+  gajiBulanan: number;
+  total: number;
+}
+
+export interface TutupBukuPengeluaranRow {
+  no: number;
+  kode: string;
+  nama: string;
+  kelompok: KelompokItemPengeluaran;
+  nominal: number;
+  jumlahTrx: number;
+}
+
+export interface TutupBukuRingkasanKategoriTrx {
+  kategori: string;
+  label: string;
+  jumlahTrx: number;
+  totalMasuk: number;
+  totalKeluar: number;
+  totalNominal: number;
+}
+
+export interface ArsipTutupBukuBulanan {
+  id: string; // "TB-2026-11"
+  periodeKey: string; // "2026-11"
+  bulan: number; // 1..12
+  tahun: number;
+  periodeLabel: string; // "NOVEMBER 2026"
+  periodeBerikutnyaKey: string; // "2026-12"
+  periodeBerikutnyaLabel: string; // "DESEMBER 2026"
+  tanggalPembukaBerikutnya: string; // "01/12/2026"
+  tanggalTutupBuku: string; // DD/MM/YYYY WIB
+  jamTutupBuku: string; // HH:mm:ss WIB
+  closedAt: string; // ISO
+  ditutupOleh: string;
+  catatanTutupBuku: string;
+  sudahStokOpname: boolean;
+  jumlahLogStokOpnameBulanIni: number;
+
+  // 1. MODAL PEMBUKA BULAN BERIKUTNYA (TANGGAL 1 BULAN DEPAN)
+  modalPembukaKas: {
+    totalKasPerusahaan: number;
+    saldoKasTunai: number;
+    saldoBankPerusahaan: number;
+    totalKasTitipKaryawan: number;
+    totalSaldoAnakPerusahaan: number;
+    rincianRekening: TutupBukuRekeningRow[];
+  };
+  modalPembukaHasilBumi: {
+    totalStokReadyKg: number;
+    totalNilaiModalHb: number;
+    rincianKomoditas: TutupBukuKomoditasHbRow[];
+  };
+  modalPembukaStokBarang: {
+    totalItemAktif: number;
+    totalQtyFisik: number;
+    totalNilaiModalBarang: number;
+    totalNilaiJualBarang: number;
+    perDivisiNilai: {
+      wt: number;
+      cvWa: number;
+      okussa: number;
+      wk: number;
+    };
+    rincianProduk: TutupBukuStokBarangRow[];
+  };
+  modalPembukaPiutangHutang: {
+    totalPiutangMitra: number;
+    totalPiutangBuyer: number;
+    totalPiutangNonBuyer: number;
+    totalHutangTitipanMitra: number;
+    notaSuplayer: number;
+    totalKasbonUangAktif: number;
+    jumlahMitraBerpiutang: number;
+    jumlahMitraBertitipan: number;
+    rincianMitra: TutupBukuMitraSaldoRow[];
+  };
+  ringkasanModalBaru: {
+    totalKasPerusahaan: number;
+    totalModalHasilBumi: number;
+    totalModalStokBarang: number;
+    totalNilaiBarangKeseluruhan: number;
+    notaSuplayer: number;
+    totalModalKerjaPembuka: number;
+  };
+
+  // 2. PERFORMA & ARUS KAS BULAN DITUTUP
+  rekapDivisi: {
+    items: TutupBukuDivisiRow[];
+    totalIn: number;
+    totalOut: number;
+    totalBarang: number;
+    totalLabaRugi: number;
+  };
+  rekapGaji: {
+    items: TutupBukuGajiRow[];
+    subTotGajiHarian: number;
+    subTotGajiBulanan: number;
+    totalGaji: number;
+  };
+  rekapPengeluaran: {
+    items: TutupBukuPengeluaranRow[];
+    totalInventaris: number;
+    totalBiasa: number;
+    totalPengeluaran: number;
+  };
+  totalKeluarGabungan: number;
+  totalTransaksiBulanIni: number;
+  ringkasanPerKategori: TutupBukuRingkasanKategoriTrx[];
+}
+
+export interface ArsipTutupBukuLengkapBundle {
+  generatedAt: string;
+  tanggalCetakWIB: string;
+  jamCetakWIB: string;
+  statusArsip: 'RESMI_TERTUTUP' | 'PREVIEW_BELUM_DITUTUP';
+  profilPerusahaan: ProfilPerusahaan;
+  snapshot: ArsipTutupBukuBulanan;
+  penjualanHasilBumiBulanIni: TransaksiPenjualanHasilBumi[];
+  suratJalanBulanIni: InvoiceSuratJalanRecord[];
+  penggajianBulanIni: TransaksiPenggajian[];
+  riwayatStokOpnameBulanIni: AuditStokOpnameLog[];
+  semuaTransaksiBulanIni: UnifiedTransactionItem[];
+}
+
 
 
 

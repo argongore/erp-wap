@@ -511,22 +511,60 @@ export const PenjualanView: React.FC<Props> = ({
     }
   }, [cart]);
 
-  // Auto-sync Divisi: Semua Barang Toko -> Wijaya Karya, kecuali Kategori OKUSSA -> Okussa
+  // Auto-sync Divisi: OKUSSA -> Okussa, PUPUK/SAPROTAN -> CV Wijaya Agro, ALAT/Sewa Alat -> Wijaya Transport, lainnya -> Wijaya Karya
   useEffect(() => {
     if (metode === 'INTERNAL_PT' || metode === 'PEMAKAIAN_PENGELUARAN') return;
+    const isPupukKat = (kat?: string) => {
+      const k = String(kat || '').trim().toUpperCase();
+      return k === 'PUPUK' || k === 'SAPROTAN';
+    };
+    const isAlatWt = (kat?: string, nama?: string) => {
+      const k = String(kat || '').trim().toUpperCase();
+      if (k === 'ALAT') return true;
+      const n = String(nama || '').trim().toUpperCase();
+      return (
+        n.includes('SEWA DUMP') ||
+        n.includes('SEWA TRUCK') ||
+        n.includes('SEWA TRUK') ||
+        n.includes('SEWA L300') ||
+        n.includes('SEWA TOWING') ||
+        n.includes('SEWA TOING') ||
+        n.includes('SEWA EXCA')
+      );
+    };
     if (cart.length > 0) {
       const allOkussa = cart.every((it) => {
         const p = produkList.find((pr) => pr.kode === it.kodeProduk);
         return String(p?.kategori || '').toUpperCase().includes('OKUSSA');
       });
-      const targetDiv = allOkussa ? 'Okussa' : 'Wijaya Karya';
+      const allPupuk = cart.every((it) => {
+        const p = produkList.find((pr) => pr.kode === it.kodeProduk);
+        return isPupukKat(p?.kategori);
+      });
+      const allAlat = cart.every((it) => {
+        const p = produkList.find((pr) => pr.kode === it.kodeProduk);
+        return isAlatWt(p?.kategori, p?.nama);
+      });
+      const targetDiv = allOkussa
+        ? 'Okussa'
+        : allPupuk
+        ? 'CV Wijaya Agro'
+        : allAlat
+        ? 'Wijaya Transport'
+        : 'Wijaya Karya';
       if (divisi !== targetDiv) setDivisi(targetDiv);
     } else if (currentProduct) {
       const isOkussa = String(currentProduct.kategori || '').toUpperCase().includes('OKUSSA');
-      const targetDiv = isOkussa ? 'Okussa' : 'Wijaya Karya';
+      const targetDiv = isOkussa
+        ? 'Okussa'
+        : isPupukKat(currentProduct.kategori)
+        ? 'CV Wijaya Agro'
+        : isAlatWt(currentProduct.kategori, currentProduct.nama)
+        ? 'Wijaya Transport'
+        : 'Wijaya Karya';
       if (divisi !== targetDiv) setDivisi(targetDiv);
     }
-  }, [cart, currentProduct?.kode, currentProduct?.kategori, metode]);
+  }, [cart, currentProduct?.kode, currentProduct?.kategori, currentProduct?.nama, metode]);
 
   const handleResetToSuggestion = () => {
     setHargaNegoInput(currentSugestiPrice);
@@ -2342,7 +2380,7 @@ export const PenjualanView: React.FC<Props> = ({
 
               <div className="p-2.5 rounded-lg bg-emerald-950/50 border border-emerald-800/80 text-[11px] text-emerald-200 flex items-center justify-between gap-2">
                 <span>
-                  <strong>Aturan Otomatis Arus Kas Barang Toko:</strong> Semua produk toko masuk ke <strong>Wijaya Karya</strong>, kecuali kategori <strong>OKUSSA</strong> otomatis masuk ke <strong>Okussa</strong>.
+                  <strong>Aturan Otomatis Arus Kas Barang Toko:</strong> Kategori <strong>OKUSSA</strong> masuk ke <strong>Okussa</strong>, kategori <strong>PUPUK</strong> masuk ke <strong>CV Wijaya Agro</strong>, kategori <strong>ALAT / Sewa Armada</strong> masuk ke <strong>Wijaya Transport</strong>, dan produk lainnya masuk ke <strong>Wijaya Karya</strong>.
                 </span>
                 <span className="px-2 py-0.5 rounded bg-emerald-900 text-emerald-100 font-mono font-bold shrink-0">
                   {divisi}

@@ -53,6 +53,8 @@ import {
   NotaSilangItemInput,
   NotaSilangRecordSummary,
   InvoiceSuratJalanRecord,
+  ArsipTutupBukuBulanan,
+  ArsipTutupBukuLengkapBundle,
   AuditStokResponse,
   AuditStokOpnameLog,
   RekapCtrContract,
@@ -934,6 +936,7 @@ export const api = {
     tonaseAkhirKg?: number;
     hargaPerKg?: number;
     tandaiPutusLunas?: boolean;
+    isDpPenjualanHb?: boolean;
     tanggal?: string;
     fotoBukti?: string;
   }): Promise<TransaksiUangMasuk> => {
@@ -991,6 +994,34 @@ export const api = {
       body: JSON.stringify(payload),
     });
     if (!data.success) throw new Error(data.message || 'Gagal mencatat penjualan hasil bumi');
+    return data.data;
+  },
+
+  finalisasiPenjualanHasilBumi: async (
+    noPenjualan: string,
+    payload: {
+      tonaseAkhirKg: number;
+      hargaDealPerKg: number;
+      keterangan?: string;
+    }
+  ): Promise<{
+    penjualan: TransaksiPenjualanHasilBumi;
+    totalNilaiDeal: number;
+    totalDpTerkumpul: number;
+    totalBayarBon: number;
+    sisaPiutang: number;
+  }> => {
+    const data = await requestJson(
+      `/api/transaksi/penjualan-hasil-bumi/${encodeURIComponent(noPenjualan)}/finalisasi`,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }
+    );
+    if (!data.success) {
+      throw new Error(data.message || 'Gagal menyimpan Tonase Akhir & Harga Deal');
+    }
     return data.data;
   },
 
@@ -2706,6 +2737,86 @@ export const api = {
     });
     if (!data.success) throw new Error(data.message || 'Gagal mengeluarkan mitra terpilih dari daftar tagihan');
     return data.data;
+  },
+
+  // ==========================================
+  // TUTUP BUKU BULANAN & ARSIP LENGKAP BULANAN
+  // ==========================================
+  getTutupBukuList: async (): Promise<{
+    todayWib: string;
+    jamWib: string;
+    currentBulan: number;
+    currentTahun: number;
+    currentPeriodeKey: string;
+    archives: ArsipTutupBukuBulanan[];
+    availableMonths: Array<{
+      periodeKey: string;
+      bulan: number;
+      tahun: number;
+      label: string;
+      isClosed: boolean;
+    }>;
+  }> => {
+    const data = await requestJson('/api/tutup-buku');
+    if (!data.success) throw new Error(data.message || 'Gagal memuat daftar tutup buku bulanan');
+    return data.data;
+  },
+
+  getTutupBukuPreview: async (params?: {
+    bulan?: number;
+    tahun?: number;
+  }): Promise<{
+    periodeKey: string;
+    bulan: number;
+    tahun: number;
+    isCurrentMonth: boolean;
+    isClosed: boolean;
+    savedArchive: ArsipTutupBukuBulanan | null;
+    liveSnapshot: ArsipTutupBukuBulanan;
+    modalPembukaDariBulanLalu: ArsipTutupBukuBulanan | null;
+  }> => {
+    const qs = new URLSearchParams();
+    if (params?.bulan) qs.set('bulan', String(params.bulan));
+    if (params?.tahun) qs.set('tahun', String(params.tahun));
+    const url = qs.toString() ? `/api/tutup-buku/preview?${qs.toString()}` : '/api/tutup-buku/preview';
+    const data = await requestJson(url);
+    if (!data.success) throw new Error(data.message || 'Gagal memuat pratinjau tutup buku');
+    return data.data;
+  },
+
+  getTutupBukuArsipLengkap: async (params?: {
+    bulan?: number;
+    tahun?: number;
+    useSavedSnapshot?: boolean;
+  }): Promise<ArsipTutupBukuLengkapBundle> => {
+    const qs = new URLSearchParams();
+    if (params?.bulan) qs.set('bulan', String(params.bulan));
+    if (params?.tahun) qs.set('tahun', String(params.tahun));
+    if (typeof params?.useSavedSnapshot === 'boolean') {
+      qs.set('useSavedSnapshot', params.useSavedSnapshot ? 'true' : 'false');
+    }
+    const url = qs.toString()
+      ? `/api/tutup-buku/arsip-lengkap?${qs.toString()}`
+      : '/api/tutup-buku/arsip-lengkap';
+    const data = await requestJson(url);
+    if (!data.success) throw new Error(data.message || 'Gagal menyusun paket arsip lengkap bulanan');
+    return data.data;
+  },
+
+  simpanTutupBukuBulanan: async (payload: {
+    bulan: number;
+    tahun: number;
+    ditutupOleh?: string;
+    catatanTutupBuku?: string;
+    sudahStokOpname?: boolean;
+  }): Promise<{ message: string; data: ArsipTutupBukuBulanan }> => {
+    const data = await requestJson('/api/tutup-buku/simpan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!data.success) throw new Error(data.message || 'Gagal menyimpan tutup buku bulanan');
+    return { message: data.message, data: data.data };
   },
 };
 

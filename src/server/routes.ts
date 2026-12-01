@@ -5,6 +5,12 @@ import { dbManager, getWIBDateTime } from './db.ts';
 import { TransactionService } from './services/transactionService.ts';
 import { getBillboardRekapEksekutif } from './services/billboardRekapService.ts';
 import {
+  listTutupBukuSummary,
+  getTutupBukuPreview,
+  getArsipTutupBukuLengkapBundle,
+  simpanTutupBukuBulanan,
+} from './services/tutupBukuService.ts';
+import {
   getMutasiRekeningKas,
   getMutasiDivisi,
   sinkronkanSaldoRekeningKeMutasi,
@@ -2317,6 +2323,18 @@ apiRouter.post('/transaksi/penjualan-hasil-bumi', async (req, res) => {
   }
 });
 
+apiRouter.put('/transaksi/penjualan-hasil-bumi/:noPenjualan/finalisasi', async (req, res) => {
+  try {
+    const result = await TransactionService.updateFinalisasiPenjualanHasilBumi(
+      req.params.noPenjualan,
+      req.body
+    );
+    res.json({ success: true, data: result });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
 apiRouter.delete('/transaksi/penjualan-hasil-bumi/:noPenjualan', async (req, res) => {
   try {
     const result = await TransactionService.deletePenjualanHasilBumi(req.params.noPenjualan);
@@ -3659,6 +3677,9 @@ apiRouter.get('/billboard', (_req, res) => {
     const bankAccounts = db.rekening.filter(
       (r) =>
         (r.kategori === 'PERUSAHAAN' || (!r.isVirtual && !r.kode.startsWith('REK-'))) &&
+        !r.isVirtual &&
+        !r.isRekeningTitip &&
+        !r.isAnakPerusahaan &&
         r.kode !== 'KAS01' &&
         r.status === 'AKTIF'
     );
@@ -3796,6 +3817,70 @@ apiRouter.get('/billboard/rekap-eksekutif', (req, res) => {
     const data = getBillboardRekapEksekutif({ periode: 'BULAN', bulan, tahun });
     res.setHeader('Cache-Control', 'no-store');
     res.json({ success: true, data });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ==========================================
+// TUTUP BUKU BULANAN & ARSIP LENGKAP BULANAN (NON-DESTRUKTIF)
+// ==========================================
+apiRouter.get('/tutup-buku', (_req, res) => {
+  try {
+    const data = listTutupBukuSummary();
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ success: true, data });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.get('/tutup-buku/preview', (req, res) => {
+  try {
+    const bulan = req.query.bulan ? Number(req.query.bulan) : undefined;
+    const tahun = req.query.tahun ? Number(req.query.tahun) : undefined;
+    const data = getTutupBukuPreview({ bulan, tahun });
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ success: true, data });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.get('/tutup-buku/arsip-lengkap', (req, res) => {
+  try {
+    const bulan = req.query.bulan ? Number(req.query.bulan) : undefined;
+    const tahun = req.query.tahun ? Number(req.query.tahun) : undefined;
+    const useSavedSnapshot =
+      req.query.useSavedSnapshot === 'false' || req.query.useSavedSnapshot === '0' ? false : true;
+    const data = getArsipTutupBukuLengkapBundle({ bulan, tahun, useSavedSnapshot });
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ success: true, data });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.post('/tutup-buku/simpan', async (req, res) => {
+  try {
+    const { bulan, tahun, ditutupOleh, catatanTutupBuku, sudahStokOpname } = req.body || {};
+    const numBulan = Number(bulan);
+    const numTahun = Number(tahun);
+    if (!numBulan || numBulan < 1 || numBulan > 12 || !numTahun || numTahun < 2020) {
+      return res.status(400).json({ success: false, message: 'Bulan dan tahun tutup buku tidak valid' });
+    }
+    const saved = await simpanTutupBukuBulanan({
+      bulan: numBulan,
+      tahun: numTahun,
+      ditutupOleh,
+      catatanTutupBuku,
+      sudahStokOpname: typeof sudahStokOpname === 'boolean' ? sudahStokOpname : undefined,
+    });
+    res.json({
+      success: true,
+      message: `Arsip Tutup Buku ${saved.periodeLabel} berhasil disimpan. Seluruh saldo kas, stok hasil bumi, dan stok barang telah dikunci sebagai Modal Pembuka ${saved.periodeBerikutnyaLabel}.`,
+      data: saved,
+    });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
   }
