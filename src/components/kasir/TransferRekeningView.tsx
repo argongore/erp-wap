@@ -1,10 +1,24 @@
 import React, { useState } from 'react';
-import { ArrowLeftRight, CheckCircle2, AlertCircle, Info, Landmark, History, AlertTriangle, Pencil } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  ArrowUpDown,
+  AlertCircle,
+  Info,
+  History,
+  AlertTriangle,
+  Pencil,
+} from 'lucide-react';
 import { Rekening, TransaksiTransferRekening } from '../../server/types.ts';
 import { formatRupiah, dmyToIsoInput, normalizeDateToDmy } from '../../utils/format.ts';
 import { api } from '../../api/client.ts';
 import { ReceiptData } from '../common/PrintReceiptModal.tsx';
 import { ModalEditTransaksiUniversal } from '../common/ModalEditTransaksiUniversal.tsx';
+import {
+  RekeningColorPicker,
+  getRekeningTheme,
+  isAnakPerusahaanAcc,
+  isRekeningTitipAcc,
+} from '../common/RekeningColorPicker.tsx';
 
 interface Props {
   rekeningList: Rekening[];
@@ -22,8 +36,16 @@ export const TransferRekeningView: React.FC<Props> = ({
   // Only real active accounts, exclude virtual accounts BON01 and TIT01
   const validAccounts = rekeningList.filter((r) => !r.isVirtual && r.status === 'AKTIF');
 
-  const [rekeningSumber, setRekeningSumber] = useState<string>(validAccounts[0]?.kode || 'KAS01');
-  const [rekeningTujuan, setRekeningTujuan] = useState<string>(validAccounts[1]?.kode || 'BNI01');
+  const defaultSumberKode =
+    validAccounts.find((r) => r.kode === 'BRK01')?.kode || validAccounts[0]?.kode || 'KAS01';
+  const defaultTujuanKode =
+    validAccounts.find((r) => r.kode === 'KAS01' && r.kode !== defaultSumberKode)?.kode ||
+    validAccounts.find((r) => r.kode !== defaultSumberKode)?.kode ||
+    'BNI01';
+
+  const [rekeningSumber, setRekeningSumber] = useState<string>(defaultSumberKode);
+  const [rekeningTujuan, setRekeningTujuan] = useState<string>(defaultTujuanKode);
+  const [openPicker, setOpenPicker] = useState<'sumber' | 'tujuan' | null>(null);
   const [nominalInput, setNominalInput] = useState<string>('');
   const [tanggalTransfer, setTanggalTransfer] = useState<string>(dmyToIsoInput());
   const [keterangan, setKeterangan] = useState<string>('');
@@ -35,13 +57,17 @@ export const TransferRekeningView: React.FC<Props> = ({
 
   const nominal = Number(nominalInput) || 0;
 
-  const isAnakPerusahaanAccount = (r?: Rekening) =>
-    Boolean(r && (r.isAnakPerusahaan || r.kategori === 'ANAK_PERUSAHAAN' || r.kode === 'REK-DPPARABO'));
-  const isRekeningTitipAccount = (r?: Rekening) =>
-    Boolean(r && !isAnakPerusahaanAccount(r) && (r.isRekeningTitip || r.kategori === 'REKENING_TITIP'));
+  const isAnakPerusahaanAccount = isAnakPerusahaanAcc;
+  const isRekeningTitipAccount = isRekeningTitipAcc;
 
   const sourceObj = validAccounts.find((r) => r.kode === rekeningSumber);
   const destObj = validAccounts.find((r) => r.kode === rekeningTujuan);
+
+  const handleSwapAccounts = () => {
+    setOpenPicker(null);
+    setRekeningSumber(rekeningTujuan);
+    setRekeningTujuan(rekeningSumber);
+  };
 
   const isSourceAnakPerusahaan = isAnakPerusahaanAccount(sourceObj);
   const isDestAnakPerusahaan = isAnakPerusahaanAccount(destObj);
@@ -92,6 +118,8 @@ export const TransferRekeningView: React.FC<Props> = ({
       });
 
       setShowConfirmModal(false);
+      setNominalInput('');
+      setKeterangan('');
       onRefresh();
 
       const receipt: ReceiptData = {
@@ -207,63 +235,46 @@ export const TransferRekeningView: React.FC<Props> = ({
               Formulir Transfer Dana Internal
             </h2>
 
-            {/* Rekening Sumber */}
-            <div>
-              <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
-                Rekening Sumber (Pengirim Dana) <span className="text-rose-500">*</span>
-              </label>
-              <select
-                value={rekeningSumber}
-                onChange={(e) => setRekeningSumber(e.target.value)}
-                className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-medium focus:ring-1 focus:ring-sky-600"
+            {/* Rekening Sumber (Berwarna & Dikelompokkan) */}
+            <RekeningColorPicker
+              label="Rekening Sumber (Pengirim Dana)"
+              value={rekeningSumber}
+              onChange={setRekeningSumber}
+              accounts={validAccounts}
+              oppositeKode={rekeningTujuan}
+              oppositeLabel="Rekening Tujuan"
+              quickPresetMode="INTERNAL"
+              isOpen={openPicker === 'sumber'}
+              onToggle={() => setOpenPicker((prev) => (prev === 'sumber' ? null : 'sumber'))}
+              onClose={() => setOpenPicker((prev) => (prev === 'sumber' ? null : prev))}
+            />
+
+            {/* Tombol Tukar Arah Sumber <-> Tujuan */}
+            <div className="flex items-center justify-center -my-1">
+              <button
+                type="button"
+                onClick={handleSwapAccounts}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md border border-zinc-200 dark:border-slate-700 bg-zinc-50 dark:bg-slate-800/80 hover:bg-zinc-100 dark:hover:bg-slate-700 text-[11px] font-semibold text-zinc-600 dark:text-slate-300 transition-colors cursor-pointer"
+                title="Tukar Rekening Sumber dan Rekening Tujuan"
               >
-                {validAccounts.map((r) => (
-                  <option key={r.kode} value={r.kode}>
-                    {isAnakPerusahaanAccount(r)
-                      ? `[ANAK PERUSAHAAN] ${r.nama} (${r.kode})`
-                      : isRekeningTitipAccount(r)
-                      ? `[REKENING TITIP · ${r.namaKaryawanTerkait || r.atasNama || 'Karyawan'}] ${r.nama} (${r.kode})`
-                      : `${r.nama} (${r.kode})`}{' '}
-                    — Saldo: {formatRupiah(r.saldoSaatIni)}
-                  </option>
-                ))}
-              </select>
-              <div className="flex justify-between text-[11px] text-zinc-500 dark:text-slate-400 mt-1">
-                <span>Saldo Aktual Sumber:</span>
-                <span className="font-bold text-emerald-800 dark:text-emerald-300 font-mono tabular-nums">
-                  {formatRupiah(sourceObj?.saldoSaatIni || 0)}
-                </span>
-              </div>
+                <ArrowUpDown className="w-3.5 h-3.5" />
+                <span>Tukar Sumber &amp; Tujuan</span>
+              </button>
             </div>
 
-            {/* Rekening Tujuan */}
-            <div>
-              <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
-                Rekening Tujuan (Penerima Dana) <span className="text-rose-500">*</span>
-              </label>
-              <select
-                value={rekeningTujuan}
-                onChange={(e) => setRekeningTujuan(e.target.value)}
-                className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-medium focus:ring-1 focus:ring-sky-600"
-              >
-                {validAccounts.map((r) => (
-                  <option key={r.kode} value={r.kode}>
-                    {isAnakPerusahaanAccount(r)
-                      ? `[ANAK PERUSAHAAN] ${r.nama} (${r.kode})`
-                      : isRekeningTitipAccount(r)
-                      ? `[REKENING TITIP · ${r.namaKaryawanTerkait || r.atasNama || 'Karyawan'}] ${r.nama} (${r.kode})`
-                      : `${r.nama} (${r.kode})`}{' '}
-                    — Saldo: {formatRupiah(r.saldoSaatIni)}
-                  </option>
-                ))}
-              </select>
-              <div className="flex justify-between text-[11px] text-zinc-500 dark:text-slate-400 mt-1">
-                <span>Saldo Aktual Tujuan:</span>
-                <span className="font-bold text-sky-800 dark:text-sky-300 font-mono tabular-nums">
-                  {formatRupiah(destObj?.saldoSaatIni || 0)}
-                </span>
-              </div>
-            </div>
+            {/* Rekening Tujuan (Berwarna & Dikelompokkan) */}
+            <RekeningColorPicker
+              label="Rekening Tujuan (Penerima Dana)"
+              value={rekeningTujuan}
+              onChange={setRekeningTujuan}
+              accounts={validAccounts}
+              oppositeKode={rekeningSumber}
+              oppositeLabel="Rekening Sumber"
+              quickPresetMode="INTERNAL"
+              isOpen={openPicker === 'tujuan'}
+              onToggle={() => setOpenPicker((prev) => (prev === 'tujuan' ? null : 'tujuan'))}
+              onClose={() => setOpenPicker((prev) => (prev === 'tujuan' ? null : prev))}
+            />
 
             {/* Banner Mode Piutang Anak Perusahaan (DP Parabot) */}
             {isTouchAnakPerusahaan && !isSameAccount && (
@@ -407,9 +418,25 @@ export const TransferRekeningView: React.FC<Props> = ({
                     </div>
 
                     <div className="flex items-center space-x-2 text-[11px] font-medium text-zinc-700 dark:text-slate-200">
-                      <span className="bg-zinc-100 dark:bg-slate-800 px-1.5 py-0.5 rounded font-mono">{t.rekeningSumber}</span>
+                      <span
+                        className={`px-1.5 py-0.5 rounded font-mono font-bold ${
+                          getRekeningTheme(
+                            rekeningList.find((r) => r.kode === t.rekeningSumber),
+                            t.rekeningSumber
+                          ).historyCodeClass
+                        }`}
+                      >
+                        {t.rekeningSumber}
+                      </span>
                       <ArrowLeftRight className="w-3.5 h-3.5 text-zinc-400" />
-                      <span className="bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 px-1.5 py-0.5 rounded font-mono font-bold">
+                      <span
+                        className={`px-1.5 py-0.5 rounded font-mono font-bold ${
+                          getRekeningTheme(
+                            rekeningList.find((r) => r.kode === t.rekeningTujuan),
+                            t.rekeningTujuan
+                          ).historyCodeClass
+                        }`}
+                      >
                         {t.rekeningTujuan}
                       </span>
                       {t.namaKaryawanTerkait ? (

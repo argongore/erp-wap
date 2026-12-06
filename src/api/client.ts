@@ -34,6 +34,7 @@ import {
   ProfilPerusahaan,
   TransaksiPengeluaran,
   TransaksiPencairanTitipan,
+  MitraTitipGajiStatus,
   UnifiedTransactionItem,
   RekapSemuaTransaksiResponse,
   SmartControlOverviewResponse,
@@ -82,6 +83,7 @@ export interface KaryawanWithBon extends Karyawan {
   totalKasbonAktif: number;
   totalUpahBelumDibayar?: number;
   totalHariBelumDibayar?: number;
+  totalSisaGajiTermin?: number;
   totalGajiSudahDibayar?: number;
   totalTitipHasilPanen?: number;
   saldoBersihTerpaduMitra?: number;
@@ -663,14 +665,21 @@ export const api = {
     tipePembeli?: 'UMUM' | 'REKANAN';
     divisi?: string;
     tanggal?: string;
-    metode: 'TUNAI' | 'TRANSFER' | 'KASBON' | 'INTERNAL_PT' | 'SINKRON' | 'PEMAKAIAN_PENGELUARAN';
+    metode: 'TUNAI' | 'TRANSFER' | 'SPLIT' | 'KASBON' | 'INTERNAL_PT' | 'SINKRON' | 'PEMAKAIAN_PENGELUARAN';
     rekeningTujuan?: string;
+    nominalTunai?: number;
+    rekeningTujuanTunai?: string;
+    nominalTransfer?: number;
+    rekeningTujuanTransfer?: string;
     dpNominal?: number;
     dpMetode?: 'TUNAI' | 'TRANSFER';
     dpRekeningTujuan?: string;
     kategoriPengeluaran?: string;
     idInventaris?: string;
     penerimaPengeluaran?: string;
+    potonganUangJalan?: number;
+    penerimaUangJalan?: string;
+    kategoriUangJalan?: string;
     items: Array<{ kodeProduk: string; qty: number; harga?: number; hargaSugesti?: number }>;
     keterangan?: string;
   }): Promise<TransaksiPenjualan> => {
@@ -765,8 +774,12 @@ export const api = {
     tanggalNotaLalu?: string;
     tanggal?: string;
     divisi?: string;
-    metodePembayaran: 'TUNAI' | 'TRANSFER' | 'TITIP' | 'SINKRON';
+    metodePembayaran: 'TUNAI' | 'TRANSFER' | 'SPLIT' | 'TITIP' | 'SINKRON';
     rekeningSumber?: string;
+    nominalTunai?: number;
+    rekeningSumberTunai?: string;
+    nominalTransfer?: number;
+    rekeningSumberTransfer?: string;
     keterangan?: string;
   }): Promise<TransaksiPembelianHasilBumi> => {
     const data = await requestJson('/api/transaksi/pembelian-hasil-bumi', {
@@ -789,8 +802,12 @@ export const api = {
     tanggalNotaLalu?: string;
     tanggal?: string;
     divisi?: string;
-    metodePembayaran: 'TUNAI' | 'TRANSFER' | 'TITIP' | 'SINKRON';
+    metodePembayaran: 'TUNAI' | 'TRANSFER' | 'SPLIT' | 'TITIP' | 'SINKRON';
     rekeningSumber?: string;
+    nominalTunai?: number;
+    rekeningSumberTunai?: string;
+    nominalTransfer?: number;
+    rekeningSumberTransfer?: string;
     keterangan?: string;
     items: Array<{
       komoditasKode?: string;
@@ -832,8 +849,12 @@ export const api = {
     hargaDealPerKg: number;
     tanggal?: string;
     divisi?: string;
-    metodePembayaran: 'TUNAI' | 'TRANSFER' | 'TITIP' | 'SINKRON';
+    metodePembayaran: 'TUNAI' | 'TRANSFER' | 'SPLIT' | 'TITIP' | 'SINKRON';
     rekeningSumber?: string;
+    nominalTunai?: number;
+    rekeningSumberTunai?: string;
+    nominalTransfer?: number;
+    rekeningSumberTransfer?: string;
     keterangan?: string;
   }): Promise<TransaksiPembelianHasilBumi> => {
     const data = await requestJson('/api/transaksi/pembelian-hasil-bumi/putus-harga', {
@@ -975,8 +996,12 @@ export const api = {
     potonganRafaksi?: number;
     hargaJualPerKg?: number;
     divisi?: string;
-    metodePembayaran: 'TUNAI' | 'TRANSFER' | 'PIUTANG' | 'BELUM_PUTUS_HARGA' | 'SINKRON';
+    metodePembayaran: 'TUNAI' | 'TRANSFER' | 'SPLIT' | 'PIUTANG' | 'BELUM_PUTUS_HARGA' | 'SINKRON';
     rekeningTujuan?: string;
+    nominalTunai?: number;
+    rekeningTujuanTunai?: string;
+    nominalTransfer?: number;
+    rekeningTujuanTransfer?: string;
     noSuratJalan?: string;
     rekapCtrId?: string;
     rekapCtrNoUrut?: number;
@@ -1782,8 +1807,14 @@ export const api = {
       rekeningSumber?: string;
       persentasePotongKasbon?: number;
       nominalPotongKustom?: number;
+      nominalPakaiTitipan?: number;
       nominalDititipkan?: number;
-      metodePembayaran?: 'TUNAI' | 'TRANSFER' | 'SINKRON';
+      nominalSisaBelumCair?: number;
+      metodePembayaran?: 'TUNAI' | 'TRANSFER' | 'SPLIT' | 'SINKRON';
+      nominalTunai?: number;
+      rekeningSumberTunai?: string;
+      nominalTransfer?: number;
+      rekeningSumberTransfer?: string;
       keterangan?: string;
     }
   ): Promise<TransaksiPenggajian> => {
@@ -1793,6 +1824,26 @@ export const api = {
       body: JSON.stringify(payload),
     });
     if (!data.success) throw new Error(data.message || 'Gagal mencairkan hak upah karyawan');
+    return data.data;
+  },
+
+  kembalikanTitipGajiKeBelumCair: async (
+    idPayroll: string,
+    payload?: { nominalDikembalikan?: number; keterangan?: string }
+  ): Promise<{
+    slip: TransaksiPenggajian;
+    upahSisa: CatatanUpahHarian;
+    nominalDikembalikan: number;
+  }> => {
+    const data = await requestJson(
+      `/api/karyawan/penggajian/${encodeURIComponent(idPayroll)}/kembalikan-titip-ke-belum-cair`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload || {}),
+      }
+    );
+    if (!data.success) throw new Error(data.message || 'Gagal mengembalikan Titip Sisa Gaji ke Sisa Gaji Belum Cair');
     return data.data;
   },
 
@@ -1839,6 +1890,42 @@ export const api = {
     return data.data;
   },
 
+  pemindahbukuanBonAnakPerusahaan: async (payload: {
+    namaAnakPerusahaan?: string;
+    idMitraAnakPerusahaan?: string;
+    tanggal?: string;
+    periodeLabel?: string;
+    keterangan?: string;
+    items: Array<{ idKaryawan: string; nominal: number }>;
+  }): Promise<{
+    batchRef: string;
+    targetMitraId: string;
+    targetMitraNama: string;
+    tanggal: string;
+    totalNominal: number;
+    jumlahKaryawan: number;
+    rincian: Array<{
+      idKaryawan: string;
+      nik: string;
+      namaKaryawan: string;
+      idMitraKaryawan: string;
+      nominalDipindahkan: number;
+      sisaBonKaryawanSetelah: number;
+      idBayarBonKaryawan: string;
+      idPiutangAnakPerusahaan: string;
+    }>;
+  }> => {
+    const data = await requestJson('/api/karyawan/pemindahbukuan-anak-perusahaan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!data.success) {
+      throw new Error(data.message || 'Gagal memproses pemindahbukuan piutang ke anak perusahaan');
+    }
+    return data.data;
+  },
+
   // Penggajian & Potong Bon
   processPenggajian: async (payload: {
     idKaryawan: string;
@@ -1855,6 +1942,7 @@ export const api = {
     upahHarianIds?: string[];
     persentasePotongKasbon: number;
     nominalPotongKustom?: number;
+    nominalDititipkan?: number;
     metodePembayaran?: 'TUNAI' | 'TRANSFER' | 'SINKRON';
     rekeningSumber?: string;
     keterangan?: string;
@@ -1877,6 +1965,7 @@ export const api = {
       bonus?: number;
       persentasePotongKasbon?: number;
       nominalPotongKustom?: number;
+      nominalDititipkan?: number;
       metodePembayaran?: 'TUNAI' | 'TRANSFER' | 'SINKRON';
       rekeningSumber?: string;
       keterangan?: string;
@@ -2175,6 +2264,12 @@ export const api = {
     return data.data;
   },
 
+  getMitraTitipGajiStatus: async (idMitra: string): Promise<MitraTitipGajiStatus> => {
+    const data = await requestJson(`/api/mitra/${encodeURIComponent(idMitra)}/titip-gaji-status`);
+    if (!data.success) throw new Error(data.message || 'Gagal mengecek status titip gaji karyawan');
+    return data.data;
+  },
+
   cairkanTitipan: async (payload: {
     idMitra: string;
     nominal: number;
@@ -2184,6 +2279,9 @@ export const api = {
     tanggal?: string;
     potongBonOtomatis?: boolean;
     nominalPotongBon?: number;
+    sumberPencairan?: 'TITIP_GAJI' | 'TITIP_UMUM';
+    fotoBukti?: string;
+    attachment_url?: string;
   }): Promise<TransaksiPencairanTitipan> => {
     const data = await requestJson('/api/transaksi/cairkan-titipan', {
       method: 'POST',
@@ -2816,6 +2914,19 @@ export const api = {
       body: JSON.stringify(payload),
     });
     if (!data.success) throw new Error(data.message || 'Gagal menyimpan tutup buku bulanan');
+    return { message: data.message, data: data.data };
+  },
+
+  hapusTutupBukuBulanan: async (
+    periodeKey: string,
+    payload?: { dihapusOleh?: string; alasan?: string }
+  ): Promise<{ message: string; data: ArsipTutupBukuBulanan }> => {
+    const data = await requestJson(`/api/tutup-buku/${encodeURIComponent(periodeKey)}`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload || {}),
+    });
+    if (!data.success) throw new Error(data.message || 'Gagal membatalkan tutup buku bulanan');
     return { message: data.message, data: data.data };
   },
 };

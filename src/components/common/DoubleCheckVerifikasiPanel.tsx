@@ -14,6 +14,7 @@ import {
 import { Rekening, TANPA_DIVISI_VALUE, isTanpaDivisi } from '../../server/types.ts';
 import { api } from '../../api/client.ts';
 import { formatRupiah, formatRupiahSingkat } from '../../utils/format.ts';
+import { RekeningColorPicker, getRekeningTheme } from './RekeningColorPicker.tsx';
 
 export const DEFAULT_DIVISI_LIST: string[] = [
   'Gudang Wijaya Agro',
@@ -584,6 +585,8 @@ export interface DoubleCheckVerifikasiPanelProps {
   transactionKind?: 'PENJUALAN' | 'MODAL_PEMBELIAN' | 'BEBAN_PENGELUARAN';
   metode: string;
   nominal: number;
+  splitNominalTunai?: number;
+  splitNominalTransfer?: number;
   rekeningList: Rekening[];
   selectedTransferKode: string;
   onChangeTransferKode?: (kode: string) => void;
@@ -602,6 +605,8 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
   transactionKind,
   metode,
   nominal,
+  splitNominalTunai,
+  splitNominalTransfer,
   rekeningList,
   selectedTransferKode,
   onChangeTransferKode,
@@ -632,24 +637,53 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
     metode === 'PEMAKAIAN_PENGELUARAN' ||
     nominal === 0;
 
+  const isSplit = !isNonTunai && metode === 'SPLIT';
+
   const effectiveKind =
     transactionKind ?? (direction === 'MASUK' ? 'PENJUALAN' : 'MODAL_PEMBELIAN');
   const isModalPembelian = direction === 'KELUAR' && effectiveKind === 'MODAL_PEMBELIAN';
 
+  const kasAccount: Rekening | undefined = useMemo(
+    () => rekeningList.find((r) => r.kode === 'KAS01'),
+    [rekeningList]
+  );
+
+  const selectedBankAccount: Rekening | undefined = useMemo(
+    () =>
+      bankAccounts.find((r) => r.kode === selectedTransferKode) ||
+      rekeningList.find((r) => r.kode === selectedTransferKode) ||
+      bankAccounts[0],
+    [bankAccounts, rekeningList, selectedTransferKode]
+  );
+
   const activeRealAccount: Rekening | undefined = useMemo(() => {
     if (isNonTunai) return undefined;
     if (metode === 'TUNAI') {
-      return rekeningList.find((r) => r.kode === 'KAS01');
+      return kasAccount;
     }
-    if (metode === 'TRANSFER') {
-      return (
-        bankAccounts.find((r) => r.kode === selectedTransferKode) ||
-        rekeningList.find((r) => r.kode === selectedTransferKode) ||
-        bankAccounts[0]
-      );
+    if (metode === 'TRANSFER' || metode === 'SPLIT') {
+      return selectedBankAccount;
     }
     return undefined;
-  }, [isNonTunai, metode, rekeningList, bankAccounts, selectedTransferKode]);
+  }, [isNonTunai, metode, kasAccount, selectedBankAccount]);
+
+  const splitCashAmt = Math.max(0, Math.round(Number(splitNominalTunai) || 0));
+  const splitTrfAmt = Math.max(
+    0,
+    Math.round(
+      splitNominalTransfer !== undefined ? Number(splitNominalTransfer) || 0 : Math.max(0, nominal - splitCashAmt)
+    )
+  );
+  const splitInvalidNominal =
+    isSplit && (splitCashAmt <= 0 || splitTrfAmt <= 0 || splitCashAmt + splitTrfAmt !== Math.round(nominal));
+
+  const kasSaldoSaatIni = Number(kasAccount?.saldoSaatIni) || 0;
+  const kasSaldoAkhir =
+    direction === 'MASUK' ? kasSaldoSaatIni + splitCashAmt : kasSaldoSaatIni - splitCashAmt;
+
+  const bankSaldoSaatIni = Number(selectedBankAccount?.saldoSaatIni) || 0;
+  const bankSaldoAkhir =
+    direction === 'MASUK' ? bankSaldoSaatIni + splitTrfAmt : bankSaldoSaatIni - splitTrfAmt;
 
   const saldoSaatIni = Number(activeRealAccount?.saldoSaatIni) || 0;
   const estimasiSaldoAkhir =
@@ -679,8 +713,13 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
       activeRealAccount?.kode === 'REK-DPPARABO'
   );
 
-  const saldoTidakCukup =
-    !isNonTunai && direction === 'KELUAR' && !isAnakPerusahaan && estimasiSaldoAkhir < 0;
+  const splitKasTidakCukup = isSplit && direction === 'KELUAR' && kasSaldoAkhir < 0;
+  const splitBankTidakCukup =
+    isSplit && direction === 'KELUAR' && !isAnakPerusahaan && bankSaldoAkhir < 0;
+
+  const saldoTidakCukup = isSplit
+    ? splitKasTidakCukup || splitBankTidakCukup || splitInvalidNominal
+    : !isNonTunai && direction === 'KELUAR' && !isAnakPerusahaan && estimasiSaldoAkhir < 0;
 
   const nonTunaiLabel = useMemo(() => {
     if (isBelumPutusHarga) return 'TIT01 — Titip Timbang (Belum Putus Harga · Rp 0 Uang Keluar)';
@@ -711,6 +750,8 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
       : metode === 'PEMAKAIAN_PENGELUARAN'
       ? 'STOK -> PENGELUARAN (Rp 0 Kas)'
       : 'Non-Tunai (Rp 0 Uang Riil)'
+    : isSplit
+    ? `KAS01 (${formatRupiah(splitCashAmt)}) + ${selectedBankAccount?.kode || selectedTransferKode} (${formatRupiah(splitTrfAmt)})`
     : activeRealAccount
     ? `${activeRealAccount.kode} (${activeRealAccount.nama})`
     : metode;
@@ -780,14 +821,22 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
             />
             <span className={isDark ? 'text-zinc-200' : 'text-zinc-900 dark:text-slate-100'}>
               {direction === 'MASUK'
-                ? '1. Uang Riil Masuk ke Rekening Fisik Apa?'
+                ? isSplit
+                  ? '1. Split Masuk: Kas Tunai (KAS01) + Rekening Bank'
+                  : '1. Uang Riil Masuk ke Rekening Fisik Apa?'
+                : isSplit
+                ? '1. Split Keluar: Kas Tunai (KAS01) + Rekening Bank'
                 : '1. Uang Riil Keluar dari Rekening Fisik Apa?'}
             </span>
           </div>
           {!isNonTunai && (
             <span
-              className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded ${
-                direction === 'MASUK'
+              className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded whitespace-nowrap ${
+                isSplit
+                  ? isDark
+                    ? 'bg-indigo-950 text-indigo-300 border border-indigo-800'
+                    : 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-800 dark:text-indigo-200'
+                  : direction === 'MASUK'
                   ? isDark
                     ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
                     : 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300'
@@ -799,12 +848,12 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
               {direction === 'MASUK' ? (
                 <>
                   <ArrowDownLeft className="w-3 h-3" />
-                  <span>UANG MASUK</span>
+                  <span>{isSplit ? 'SPLIT MASUK' : 'UANG MASUK'}</span>
                 </>
               ) : (
                 <>
                   <ArrowUpRight className="w-3 h-3" />
-                  <span>UANG KELUAR</span>
+                  <span>{isSplit ? 'SPLIT KELUAR' : 'UANG KELUAR'}</span>
                 </>
               )}
             </span>
@@ -826,6 +875,213 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
               Tidak ada uang kas tunai maupun saldo rekening bank fisik yang berubah pada saat ini.
             </p>
           </div>
+        ) : isSplit ? (
+          <div className="space-y-2.5">
+            {/* Rekening 1: Kas Tunai KAS01 */}
+            <div
+              className={`p-2.5 rounded-lg border space-y-2 ${
+                isDark
+                  ? 'bg-zinc-950/80 border-zinc-800'
+                  : 'bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/70'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-emerald-700 text-white shrink-0">
+                    KAS01
+                  </span>
+                  <span className={`font-bold truncate ${isDark ? 'text-zinc-100' : 'text-zinc-900 dark:text-slate-100'}`}>
+                    {kasAccount?.nama || 'Kas Tunai Utama Kasir'}
+                  </span>
+                </div>
+                <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 whitespace-nowrap">
+                  Porsi Cash
+                </span>
+              </div>
+              <div
+                className={`grid grid-cols-3 gap-2 pt-1.5 border-t text-[11px] font-mono tabular-nums ${
+                  isDark ? 'border-zinc-800' : 'border-emerald-200/70 dark:border-emerald-800/50'
+                }`}
+              >
+                <div>
+                  <div className={`text-[10px] font-sans ${isDark ? 'text-zinc-400' : 'text-zinc-500 dark:text-slate-400'}`}>
+                    Saldo Saat Ini
+                  </div>
+                  <div className={`font-semibold ${isDark ? 'text-zinc-200' : 'text-zinc-800 dark:text-slate-100'}`}>
+                    {formatRupiah(kasSaldoSaatIni)}
+                  </div>
+                </div>
+                <div>
+                  <div className={`text-[10px] font-sans ${isDark ? 'text-zinc-400' : 'text-zinc-500 dark:text-slate-400'}`}>
+                    {direction === 'MASUK' ? 'Cash Masuk (+)' : 'Cash Keluar (-)'}
+                  </div>
+                  <div
+                    className={`font-bold ${
+                      direction === 'MASUK'
+                        ? isDark
+                          ? 'text-emerald-400'
+                          : 'text-emerald-700 dark:text-emerald-300'
+                        : isDark
+                        ? 'text-rose-400'
+                        : 'text-rose-700 dark:text-rose-300'
+                    }`}
+                  >
+                    {direction === 'MASUK' ? '+' : '-'}
+                    {formatRupiah(splitCashAmt)}
+                  </div>
+                </div>
+                <div>
+                  <div className={`text-[10px] font-sans ${isDark ? 'text-zinc-400' : 'text-zinc-500 dark:text-slate-400'}`}>
+                    Saldo Akhir
+                  </div>
+                  <div
+                    className={`font-bold ${
+                      splitKasTidakCukup
+                        ? isDark
+                          ? 'text-rose-400'
+                          : 'text-rose-700 dark:text-rose-300'
+                        : isDark
+                        ? 'text-amber-300'
+                        : 'text-zinc-900 dark:text-slate-100'
+                    }`}
+                  >
+                    {formatRupiah(kasSaldoAkhir)}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Rekening 2: Rekening Transfer Bank */}
+            <div
+              className={`p-2.5 rounded-lg border space-y-2 ${
+                isDark
+                  ? 'bg-zinc-950/80 border-zinc-800'
+                  : 'bg-indigo-50/40 dark:bg-indigo-950/20 border-indigo-200 dark:border-indigo-800/70'
+              }`}
+            >
+              {onChangeTransferKode && bankAccounts.length > 0 ? (
+                <div>
+                  <label
+                    className={`block text-[10px] font-semibold mb-1 ${
+                      isDark ? 'text-zinc-400' : 'text-zinc-600 dark:text-slate-300'
+                    }`}
+                  >
+                    {direction === 'MASUK'
+                      ? 'Rekening Bank Penerima Porsi Transfer:'
+                      : 'Rekening Bank Sumber Porsi Transfer:'}
+                  </label>
+                  <RekeningColorPicker
+                    accounts={bankAccounts}
+                    value={selectedBankAccount?.kode || selectedTransferKode}
+                    onChange={(kode) => {
+                      onToggleVerified(false);
+                      onChangeTransferKode(kode);
+                    }}
+                    compact
+                    showQuickUtama={false}
+                  />
+                </div>
+              ) : (
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-indigo-700 text-white shrink-0">
+                      {selectedBankAccount?.kode || selectedTransferKode}
+                    </span>
+                    <span className={`font-bold truncate ${isDark ? 'text-zinc-100' : 'text-zinc-900 dark:text-slate-100'}`}>
+                      {selectedBankAccount?.nama || 'Rekening Transfer'}
+                    </span>
+                  </div>
+                  <span className="text-[10px] font-semibold text-indigo-700 dark:text-indigo-300 whitespace-nowrap">
+                    Porsi Transfer
+                  </span>
+                </div>
+              )}
+
+              <div
+                className={`grid grid-cols-3 gap-2 pt-1.5 border-t text-[11px] font-mono tabular-nums ${
+                  isDark ? 'border-zinc-800' : 'border-indigo-200/70 dark:border-indigo-800/50'
+                }`}
+              >
+                <div>
+                  <div className={`text-[10px] font-sans ${isDark ? 'text-zinc-400' : 'text-zinc-500 dark:text-slate-400'}`}>
+                    Saldo Saat Ini
+                  </div>
+                  <div className={`font-semibold ${isDark ? 'text-zinc-200' : 'text-zinc-800 dark:text-slate-100'}`}>
+                    {formatRupiah(bankSaldoSaatIni)}
+                  </div>
+                </div>
+                <div>
+                  <div className={`text-[10px] font-sans ${isDark ? 'text-zinc-400' : 'text-zinc-500 dark:text-slate-400'}`}>
+                    {direction === 'MASUK' ? 'Transfer Masuk (+)' : 'Transfer Keluar (-)'}
+                  </div>
+                  <div
+                    className={`font-bold ${
+                      direction === 'MASUK'
+                        ? isDark
+                          ? 'text-emerald-400'
+                          : 'text-emerald-700 dark:text-emerald-300'
+                        : isDark
+                        ? 'text-rose-400'
+                        : 'text-rose-700 dark:text-rose-300'
+                    }`}
+                  >
+                    {direction === 'MASUK' ? '+' : '-'}
+                    {formatRupiah(splitTrfAmt)}
+                  </div>
+                </div>
+                <div>
+                  <div className={`text-[10px] font-sans ${isDark ? 'text-zinc-400' : 'text-zinc-500 dark:text-slate-400'}`}>
+                    Saldo Akhir
+                  </div>
+                  <div
+                    className={`font-bold ${
+                      splitBankTidakCukup
+                        ? isDark
+                          ? 'text-rose-400'
+                          : 'text-rose-700 dark:text-rose-300'
+                        : isDark
+                        ? 'text-amber-300'
+                        : 'text-zinc-900 dark:text-slate-100'
+                    }`}
+                  >
+                    {formatRupiah(bankSaldoAkhir)}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {splitInvalidNominal && (
+              <div
+                className={`p-2 rounded-md border flex items-center gap-1.5 text-[11px] font-semibold ${
+                  isDark
+                    ? 'bg-rose-950/70 border-rose-800 text-rose-300'
+                    : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/70 text-rose-700 dark:text-rose-300'
+                }`}
+              >
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                <span>Nominal Cash dan Transfer masing-masing harus &gt; Rp 0 dan totalnya harus sama dengan {formatRupiah(nominal)}!</span>
+              </div>
+            )}
+
+            {(splitKasTidakCukup || splitBankTidakCukup) && (
+              <div
+                className={`p-2 rounded-md border flex items-center gap-1.5 text-[11px] font-semibold ${
+                  isDark
+                    ? 'bg-rose-950/70 border-rose-800 text-rose-300'
+                    : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/70 text-rose-700 dark:text-rose-300'
+                }`}
+              >
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {splitKasTidakCukup && splitBankTidakCukup
+                    ? 'Saldo KAS01 maupun Rekening Bank Transfer tidak mencukupi!'
+                    : splitKasTidakCukup
+                    ? 'Saldo Kas Tunai (KAS01) tidak mencukupi untuk porsi Cash!'
+                    : `Saldo rekening ${selectedBankAccount?.kode || selectedTransferKode} tidak mencukupi untuk porsi Transfer!`}
+                </span>
+              </div>
+            )}
+          </div>
         ) : (
           <div className="space-y-2">
             {metode === 'TRANSFER' && onChangeTransferKode && bankAccounts.length > 0 ? (
@@ -839,40 +1095,40 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
                     ? 'Pastikan Rekening Bank Penerima Uang Riil:'
                     : 'Pastikan Rekening Bank Sumber Pengeluaran:'}
                 </label>
-                <select
+                <RekeningColorPicker
+                  accounts={bankAccounts}
                   value={activeRealAccount?.kode || selectedTransferKode}
-                  onChange={(e) => {
+                  onChange={(kode) => {
                     onToggleVerified(false);
-                    onChangeTransferKode(e.target.value);
+                    onChangeTransferKode(kode);
                   }}
-                  className={selectCls}
-                >
-                  {bankAccounts.map((rek) => (
-                    <option key={rek.kode} value={rek.kode}>
-                      {rek.kode} — {rek.nama} ({formatRupiah(rek.saldoSaatIni)})
-                    </option>
-                  ))}
-                </select>
+                  compact
+                  showQuickUtama={false}
+                />
               </div>
             ) : (
-              <div
-                className={`p-2 rounded-lg border ${
-                  isDark
-                    ? 'bg-zinc-950 border-zinc-800'
-                    : 'bg-zinc-50 dark:bg-slate-800/60 border-zinc-200 dark:border-slate-700/80'
-                }`}
-              >
-                <div className={`font-bold ${isDark ? 'text-zinc-100' : 'text-zinc-900 dark:text-slate-100'}`}>
-                  {activeRealAccount
-                    ? `${activeRealAccount.kode} — ${activeRealAccount.nama}`
-                    : 'KAS01 — Kas Tunai Utama'}
-                </div>
-                {activeRealAccount && (
-                  <div className={`text-[10px] ${isDark ? 'text-zinc-400' : 'text-zinc-500 dark:text-slate-400'}`}>
-                    a.n. {activeRealAccount.atasNama} · {activeRealAccount.nomorRekening}
+              (() => {
+                const th = getRekeningTheme(activeRealAccount, activeRealAccount?.kode || 'KAS01');
+                return (
+                  <div className={`p-2 rounded-lg border flex items-center gap-2 ${th.triggerClass}`}>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${th.codeClass}`}>
+                          {activeRealAccount?.kode || 'KAS01'}
+                        </span>
+                        <span className={`font-bold truncate ${th.nameClass}`}>
+                          {activeRealAccount ? activeRealAccount.nama : 'Kas Tunai Utama'}
+                        </span>
+                      </div>
+                      {activeRealAccount && (
+                        <div className="text-[10px] text-zinc-600 dark:text-slate-400 truncate mt-0.5">
+                          a.n. {activeRealAccount.atasNama} · {activeRealAccount.nomorRekening}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                )}
-              </div>
+                );
+              })()
             )}
 
             {/* Mutasi Saldo Riil Preview */}

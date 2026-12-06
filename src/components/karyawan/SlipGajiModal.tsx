@@ -1,14 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { Printer, Copy, Check, Download, X, Wallet, Building2, User, CheckCircle2, Receipt } from 'lucide-react';
+import { Printer, Copy, Check, Download, X, Wallet, Building2, User, CheckCircle2, Receipt, RotateCcw } from 'lucide-react';
 import { TransaksiPenggajian, CatatanUpahHarian, ProfilPerusahaan } from '../../server/types.ts';
 import { api } from '../../api/client.ts';
 import { DownloadHistoryGajiButton } from './DownloadHistoryGajiButton.tsx';
 import { PrintReceiptModal, ReceiptData } from '../common/PrintReceiptModal.tsx';
 import { buildThermalReceiptFromSlipGaji } from '../../utils/thermalPayrollReceipt.ts';
+import { ModalKembalikanTitipGaji } from './ModalKembalikanTitipGaji.tsx';
 
 interface SlipGajiModalProps {
   slip: TransaksiPenggajian | null;
   onClose: () => void;
+  onKembalikanTitipSuccess?: (updatedSlip: TransaksiPenggajian, message: string) => void;
 }
 
 const HARI_INDO = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -21,11 +23,16 @@ function getNamaHariIndo(dmy?: string): string {
   return HARI_INDO[d.getDay()] || '-';
 }
 
-export const SlipGajiModal: React.FC<SlipGajiModalProps> = ({ slip, onClose }) => {
+export const SlipGajiModal: React.FC<SlipGajiModalProps> = ({
+  slip,
+  onClose,
+  onKembalikanTitipSuccess,
+}) => {
   const [copied, setCopied] = useState(false);
   const [rincianKerja, setRincianKerja] = useState<CatatanUpahHarian[]>([]);
   const [profilPerusahaan, setProfilPerusahaan] = useState<ProfilPerusahaan | null>(null);
   const [thermalReceipt, setThermalReceipt] = useState<ReceiptData | null>(null);
+  const [showKembalikanModal, setShowKembalikanModal] = useState(false);
 
   useEffect(() => {
     if (!slip) {
@@ -84,11 +91,15 @@ export const SlipGajiModal: React.FC<SlipGajiModalProps> = ({ slip, onClose }) =
   };
 
   const generateTextSummary = () => {
+    const nominalPakaiTitipan = Math.max(0, Number(slip.nominalPakaiTitipan) || 0);
     const nominalDititipkan = Math.max(0, Number(slip.nominalDititipkan) || 0);
     const hakSetelahPotong =
       slip.hakGajiSetelahPotongBon !== undefined
         ? Number(slip.hakGajiSetelahPotongBon) || 0
-        : Math.max(0, (Number(slip.totalGajiKotor) || 0) - (Number(slip.potonganKasbon) || 0));
+        : Math.max(
+            0,
+            (Number(slip.totalGajiKotor) || 0) + nominalPakaiTitipan - (Number(slip.potonganKasbon) || 0)
+          );
 
     return `*SLIP GAJI KARYAWAN - PT WIJAYA AGRO*
 =========================================
@@ -108,7 +119,13 @@ Penugasan: ${slip.divisi || 'Gudang Wijaya Agro'}
 • Upah Pokok/Harian : ${formatRupiah(slip.gajiPokok)}
 • Tunjangan Tetap   : ${formatRupiah(slip.tunjangan)}
 • Bonus/Lembur      : ${formatRupiah(slip.bonus)}
-*Total Gaji Kotor   : ${formatRupiah(slip.totalGajiKotor)}*
+*Total Gaji Kotor   : ${formatRupiah(slip.totalGajiKotor)}*${
+      nominalPakaiTitipan > 0
+        ? `
+• + Pakai Uang Titip: +${formatRupiah(nominalPakaiTitipan)}
+*Total Hak Tersedia : ${formatRupiah((Number(slip.totalGajiKotor) || 0) + nominalPakaiTitipan)}*`
+        : ''
+    }
 -----------------------------------------
 *POTONGAN PIUTANG / KASBON*
 • Piutang/Bon Awal  : ${formatRupiah(slip.totalKasbonAwal)}
@@ -268,6 +285,20 @@ _Dokumen ini merupakan slip upah/gaji resmi PT Wijaya Agro._`;
                     <span>Total Penghasilan Kotor:</span>
                     <span className="font-mono">{formatRupiah(slip.totalGajiKotor)}</span>
                   </div>
+                  {(Number(slip.nominalPakaiTitipan) || 0) > 0 && (
+                    <>
+                      <div className="flex justify-between text-amber-800 dark:text-amber-300 font-semibold">
+                        <span>+ Gabung Saldo Uang Titip:</span>
+                        <span className="font-mono">+{formatRupiah(Number(slip.nominalPakaiTitipan) || 0)}</span>
+                      </div>
+                      <div className="pt-1.5 border-t border-dashed border-zinc-300 dark:border-slate-700 flex justify-between font-bold text-emerald-950 dark:text-emerald-200">
+                        <span>Total Hak Tersedia:</span>
+                        <span className="font-mono">
+                          {formatRupiah((Number(slip.totalGajiKotor) || 0) + (Number(slip.nominalPakaiTitipan) || 0))}
+                        </span>
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -339,9 +370,24 @@ _Dokumen ini merupakan slip upah/gaji resmi PT Wijaya Agro._`;
               </div>
             )}
 
+            {/* Alokasi Sisa Gaji Belum Cair (Pencairan Bertahap) */}
+            {(Number(slip.nominalSisaBelumCair) || 0) > 0 && (
+              <div className="bg-sky-50 dark:bg-sky-950/40 border border-sky-300 dark:border-sky-700/80 text-sky-950 dark:text-sky-200 p-3 rounded-lg mb-3 text-[11px] space-y-1">
+                <div className="flex justify-between font-semibold">
+                  <span>Pencairan Bertahap (Termin) — Sisa Tetap Menjadi Sisa Gaji:</span>
+                  <span className="font-mono font-bold text-sky-800 dark:text-sky-300">
+                    {formatRupiah(Number(slip.nominalSisaBelumCair) || 0)}
+                  </span>
+                </div>
+                <p className="text-[10px] text-sky-800/90 dark:text-sky-300/90">
+                  Sisa gaji belum cair tidak dimasukkan ke Saldo Titip (TIT01) dan dapat dilanjutkan pencairannya melalui tombol <strong>Lanjut Sisa</strong> di Menu Pencairan Gaji.
+                </p>
+              </div>
+            )}
+
             {/* Alokasi Titipan Sisa Gaji (jika ada) */}
             {(Number(slip.nominalDititipkan) || 0) > 0 && (
-              <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/80 text-amber-950 dark:text-amber-200 p-3 rounded-lg mb-3 text-[11px] space-y-1">
+              <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/80 text-amber-950 dark:text-amber-200 p-3 rounded-lg mb-3 text-[11px] space-y-1.5">
                 <div className="flex justify-between font-semibold">
                   <span>Hak Gaji Bersih (Setelah Potong Piutang/Bon):</span>
                   <span className="font-mono">
@@ -356,6 +402,18 @@ _Dokumen ini merupakan slip upah/gaji resmi PT Wijaya Agro._`;
                   <span>Dititipkan ke Saldo Titipan Karyawan/Mitra ({slip.idTitipanGajiTerkait || 'TIT01'}):</span>
                   <span className="font-mono">{formatRupiah(Number(slip.nominalDititipkan) || 0)}</span>
                 </div>
+                {onKembalikanTitipSuccess && (
+                  <div className="pt-1.5 border-t border-amber-200 dark:border-amber-800/60 flex justify-end print:hidden">
+                    <button
+                      type="button"
+                      onClick={() => setShowKembalikanModal(true)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-sky-600 hover:bg-sky-500 text-white font-bold text-[11px] cursor-pointer transition-colors"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      <span>Kembalikan Titip → Sisa Gaji Belum Cair</span>
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
@@ -370,6 +428,10 @@ _Dokumen ini merupakan slip upah/gaji resmi PT Wijaya Agro._`;
                 <p className="text-[11px] text-emerald-100">
                   {(Number(slip.nominalDititipkan) || 0) > 0 && slip.gajiBersihDibayar === 0 ? (
                     <>Seluruh sisa gaji dititipkan ke <span className="font-bold underline">Saldo Titipan (TIT01)</span></>
+                  ) : slip.metodePembayaran === 'SPLIT' ? (
+                    <>
+                      Cash ({slip.rekeningSumberTunai || 'KAS01'}): <span className="font-bold">{formatRupiah(Number(slip.nominalTunai) || 0)}</span> · Transfer ({slip.rekeningSumberTransfer || 'Bank'}): <span className="font-bold">{formatRupiah(Number(slip.nominalTransfer) || 0)}</span>
+                    </>
                   ) : (
                     <>Ditransfer / dibayarkan via rekening <span className="font-bold underline">{slip.rekeningSumber}</span></>
                   )}
@@ -466,6 +528,22 @@ _Dokumen ini merupakan slip upah/gaji resmi PT Wijaya Agro._`;
         onClose={() => setThermalReceipt(null)}
         profilPerusahaan={profilPerusahaan}
       />
+
+      {showKembalikanModal && slip && (
+        <ModalKembalikanTitipGaji
+          slip={slip}
+          onClose={() => setShowKembalikanModal(false)}
+          onSuccess={(res) => {
+            setShowKembalikanModal(false);
+            onKembalikanTitipSuccess?.(
+              res.slip,
+              `Titip Sisa Gaji ${res.slip.namaKaryawan} sebesar ${formatRupiah(
+                res.nominalDikembalikan
+              )} berhasil dikembalikan menjadi Sisa Gaji Belum Cair.`
+            );
+          }}
+        />
+      )}
     </div>
   );
 };

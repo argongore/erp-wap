@@ -3,6 +3,8 @@ import {
   computeSuratJalanKeuntunganPtEntries,
   computeDivisionPayrollEntries,
   isWijayaTransportAlatItem,
+  getPenjualanKasMasukBersih,
+  isNonKasRekeningSumber,
   isExcludedFromDivisi,
   isExcludedUangMasukFromDivisiCashflow,
   isTanpaDivisi,
@@ -247,9 +249,55 @@ export function getMutasiRekeningKas(kodeInput: string): AuditMutasiResponse {
       continue;
     }
 
+    if (p.metode === 'SPLIT') {
+      const rekTunai = String(p.rekeningTujuanTunai || 'KAS01').toUpperCase();
+      const rekTrf = String(p.rekeningTujuanTransfer || '').toUpperCase();
+      const nomTunai = Math.round(Number(p.nominalTunai) || 0);
+      const nomTrf = Math.round(Number(p.nominalTransfer) || 0);
+      const ringkas = (p.items || []).map((i) => `${i.namaProduk} (${i.qty})`).slice(0, 3).join(', ');
+      if (rekTunai === targetUp && nomTunai > 0) {
+        rawRows.push({
+          id: `PJ-TUNAI-${p.noPenjualan}`,
+          refId: p.noPenjualan,
+          tanggal: p.tanggal,
+          jam: p.jam || '00:00:00',
+          timestampMs: toTsMs(p.tanggal, p.jam, p.createdAt),
+          kategori: 'PENJUALAN_TOKO',
+          kategoriLabel: 'Penjualan Barang Toko (Split Tunai)',
+          uraian: `Penjualan SPLIT (Bagian Tunai)${ringkas ? `: ${ringkas}` : ''}`,
+          pihakTerkait: p.namaMitra || 'Umum',
+          divisi: p.divisi || 'Wijaya Karya',
+          rekeningTerkait: targetKode,
+          metode: 'SPLIT (TUNAI)',
+          masuk: nomTunai,
+          keluar: 0,
+        });
+      }
+      if (rekTrf === targetUp && nomTrf > 0) {
+        rawRows.push({
+          id: `PJ-TRF-${p.noPenjualan}`,
+          refId: p.noPenjualan,
+          tanggal: p.tanggal,
+          jam: p.jam || '00:00:00',
+          timestampMs: toTsMs(p.tanggal, p.jam, p.createdAt),
+          kategori: 'PENJUALAN_TOKO',
+          kategoriLabel: 'Penjualan Barang Toko (Split Transfer)',
+          uraian: `Penjualan SPLIT (Bagian Transfer)${ringkas ? `: ${ringkas}` : ''}`,
+          pihakTerkait: p.namaMitra || 'Umum',
+          divisi: p.divisi || 'Wijaya Karya',
+          rekeningTerkait: targetKode,
+          metode: 'SPLIT (TRANSFER)',
+          masuk: nomTrf,
+          keluar: 0,
+        });
+      }
+      continue;
+    }
+
     const rekTujuan = String(p.rekeningTujuan || (p.metode === 'TUNAI' ? 'KAS01' : '')).toUpperCase();
     if (rekTujuan === targetUp || (isKas01 && !p.rekeningTujuan && p.metode === 'TUNAI')) {
-      const nom = Math.round(Number(p.totalNominal) || 0);
+      const potUj = Math.max(0, Math.round(Number(p.potonganUangJalan) || 0));
+      const nom = getPenjualanKasMasukBersih(p);
       if (nom > 0) {
         const ringkas = (p.items || []).map((i) => `${i.namaProduk} (${i.qty})`).slice(0, 3).join(', ');
         rawRows.push({
@@ -261,9 +309,13 @@ export function getMutasiRekeningKas(kodeInput: string): AuditMutasiResponse {
           kategori: isNotaSilangLunasKasPt ? 'NOTA_SILANG_LUNAS_MASUK' : 'PENJUALAN_TOKO',
           kategoriLabel: isNotaSilangLunasKasPt
             ? `Titipan Lunas ${p.namaAnakPerusahaan || 'DP Parabot'} (Hutang PT)`
+            : potUj > 0
+            ? 'Sewa / Penjualan (Potong Uang Jalan)'
             : 'Penjualan Barang Toko',
           uraian: isNotaSilangLunasKasPt
             ? `Terima lunas (${p.metode}) belanja ${p.namaAnakPerusahaan || 'DP Parabot'} a.n. ${p.namaMitra || 'Customer Umum'} → Hutang PT ke ${p.namaAnakPerusahaan || 'DP Parabot'}${ringkas ? `: ${ringkas}` : ''}`
+            : potUj > 0
+            ? `${ringkas || p.noPenjualan} · Nilai Rp ${(Number(p.totalNominal) || 0).toLocaleString('id-ID')} − Uang Jalan Langsung Rp ${potUj.toLocaleString('id-ID')}${p.penerimaUangJalan ? ` (${p.penerimaUangJalan})` : ''}`
             : `Penjualan ${p.metode}${ringkas ? `: ${ringkas}` : ''}`,
           pihakTerkait: isNotaSilangLunasKasPt
             ? `${p.namaMitra || 'Customer Umum'} → ${p.namaAnakPerusahaan || 'DP Parabot'}`
@@ -284,6 +336,50 @@ export function getMutasiRekeningKas(kodeInput: string): AuditMutasiResponse {
     if (j.metodePembayaran === 'PIUTANG' || j.metodePembayaran === 'BELUM_PUTUS_HARGA' || j.metodePembayaran === 'SINKRON') {
       continue;
     }
+    if (j.metodePembayaran === 'SPLIT') {
+      const rekTunai = String(j.rekeningTujuanTunai || 'KAS01').toUpperCase();
+      const rekTrf = String(j.rekeningTujuanTransfer || '').toUpperCase();
+      const nomTunai = Math.round(Number(j.nominalTunai) || 0);
+      const nomTrf = Math.round(Number(j.nominalTransfer) || 0);
+      if (rekTunai === targetUp && nomTunai > 0) {
+        rawRows.push({
+          id: `JHB-TUNAI-${j.noPenjualan}`,
+          refId: j.noPenjualan,
+          tanggal: j.tanggal,
+          jam: j.jam || '00:00:00',
+          timestampMs: toTsMs(j.tanggal, j.jam, j.createdAt),
+          kategori: 'PENJUALAN_HB',
+          kategoriLabel: 'Penjualan Hasil Bumi (Split Tunai)',
+          uraian: `Jual ${j.komoditasNama} (${Number(j.beratBersih || 0).toLocaleString('id-ID')} Kg) [Bagian Tunai]${j.keterangan ? ` · ${j.keterangan}` : ''}`,
+          pihakTerkait: j.namaMitra || '-',
+          divisi: j.divisi || 'Gudang Wijaya Agro',
+          rekeningTerkait: targetKode,
+          metode: 'SPLIT (TUNAI)',
+          masuk: nomTunai,
+          keluar: 0,
+        });
+      }
+      if (rekTrf === targetUp && nomTrf > 0) {
+        rawRows.push({
+          id: `JHB-TRF-${j.noPenjualan}`,
+          refId: j.noPenjualan,
+          tanggal: j.tanggal,
+          jam: j.jam || '00:00:00',
+          timestampMs: toTsMs(j.tanggal, j.jam, j.createdAt),
+          kategori: 'PENJUALAN_HB',
+          kategoriLabel: 'Penjualan Hasil Bumi (Split Transfer)',
+          uraian: `Jual ${j.komoditasNama} (${Number(j.beratBersih || 0).toLocaleString('id-ID')} Kg) [Bagian Transfer]${j.keterangan ? ` · ${j.keterangan}` : ''}`,
+          pihakTerkait: j.namaMitra || '-',
+          divisi: j.divisi || 'Gudang Wijaya Agro',
+          rekeningTerkait: targetKode,
+          metode: 'SPLIT (TRANSFER)',
+          masuk: nomTrf,
+          keluar: 0,
+        });
+      }
+      continue;
+    }
+
     const rekTujuan = String(j.rekeningTujuan || (j.metodePembayaran === 'TUNAI' ? 'KAS01' : '')).toUpperCase();
     if (rekTujuan === targetUp || (isKas01 && !j.rekeningTujuan && j.metodePembayaran === 'TUNAI')) {
       const nom = Math.round(Number(j.totalNominal) || 0);
@@ -437,6 +533,50 @@ export function getMutasiRekeningKas(kodeInput: string): AuditMutasiResponse {
       continue;
     }
 
+    if (b.metodePembayaran === 'SPLIT') {
+      const rekTunai = String(b.rekeningSumberTunai || 'KAS01').toUpperCase();
+      const rekTrf = String(b.rekeningSumberTransfer || '').toUpperCase();
+      const nomTunai = Math.round(Number(b.nominalTunai) || 0);
+      const nomTrf = Math.round(Number(b.nominalTransfer) || 0);
+      if (rekTunai === targetUp && nomTunai > 0) {
+        rawRows.push({
+          id: `BHB-TUNAI-${b.noPembelian}`,
+          refId: b.noPembelian,
+          tanggal: b.tanggal,
+          jam: b.jam || '00:00:00',
+          timestampMs: toTsMs(b.tanggal, b.jam, b.createdAt),
+          kategori: 'PEMBELIAN_HB',
+          kategoriLabel: 'Pembelian Hasil Bumi (Split Tunai)',
+          uraian: `Beli ${b.komoditasNama} (${Number(b.beratBersih || 0).toLocaleString('id-ID')} Kg) [Bagian Tunai]${b.keterangan ? ` · ${b.keterangan}` : ''}`,
+          pihakTerkait: b.namaMitra || '-',
+          divisi: b.divisi || 'Gudang Wijaya Agro',
+          rekeningTerkait: targetKode,
+          metode: 'SPLIT (TUNAI)',
+          masuk: 0,
+          keluar: nomTunai,
+        });
+      }
+      if (rekTrf === targetUp && nomTrf > 0) {
+        rawRows.push({
+          id: `BHB-TRF-${b.noPembelian}`,
+          refId: b.noPembelian,
+          tanggal: b.tanggal,
+          jam: b.jam || '00:00:00',
+          timestampMs: toTsMs(b.tanggal, b.jam, b.createdAt),
+          kategori: 'PEMBELIAN_HB',
+          kategoriLabel: 'Pembelian Hasil Bumi (Split Transfer)',
+          uraian: `Beli ${b.komoditasNama} (${Number(b.beratBersih || 0).toLocaleString('id-ID')} Kg) [Bagian Transfer]${b.keterangan ? ` · ${b.keterangan}` : ''}`,
+          pihakTerkait: b.namaMitra || '-',
+          divisi: b.divisi || 'Gudang Wijaya Agro',
+          rekeningTerkait: targetKode,
+          metode: 'SPLIT (TRANSFER)',
+          masuk: 0,
+          keluar: nomTrf,
+        });
+      }
+      continue;
+    }
+
     const rekSumber = String(b.rekeningSumber || (b.metodePembayaran === 'TUNAI' ? 'KAS01' : '')).toUpperCase();
     if (rekSumber === targetUp || (isKas01 && !b.rekeningSumber && b.metodePembayaran === 'TUNAI')) {
       const nom = Math.round(Number(b.totalNominal) || 0);
@@ -493,11 +633,7 @@ export function getMutasiRekeningKas(kodeInput: string): AuditMutasiResponse {
   // 7. PENGELUARAN (termasuk Bayar Supplier Surat Jalan / Biaya Operasional)
   for (const ex of db.pengeluaran || []) {
     if (!inRange(ex.tanggal)) continue;
-    if (
-      ex.isNonKas ||
-      String(ex.rekeningSumber || '').toUpperCase() === 'SINKRON' ||
-      String(ex.rekeningSumber || '').toUpperCase() === 'STOK_INTERNAL'
-    ) {
+    if (isNonKasRekeningSumber(ex.rekeningSumber, ex.isNonKas)) {
       continue;
     }
     const rekSumber = String(ex.rekeningSumber || 'KAS01').toUpperCase();
@@ -938,7 +1074,7 @@ export function getMutasiDivisi(namaOrKodeInput: string): AuditMutasiResponse {
   };
 
   const resolveBebanDivNorm = (divisi?: string, rekeningSumber?: string) => {
-    if (isTanpaDivisi(divisi)) return '__tanpa_divisi__';
+    if (isTanpaDivisi(divisi) || isExcludedFromDivisi(divisi)) return '__tanpa_divisi__';
     const validDiv = cleanDiv(divisi);
     if (validDiv && String(validDiv).trim()) return norm(validDiv);
     if (rekeningSumber) {

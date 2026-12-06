@@ -1248,11 +1248,13 @@ export const MasterMitraView: React.FC<Props> = ({
                 filteredItems.map((m) => {
                   const hasTitip = m.totalHutangTitipPanen > 0;
                   const hasBon = m.totalBonMitra > 0;
-                  const isAnak = Boolean(m.isAnakPerusahaan || m.role === 'ANAK_PERUSAHAAN');
-                  const rekKode = m.kodeRekeningTerkait || (isAnak ? 'REK-DPPARABO' : undefined);
-                  const saldoRekAnak =
-                    m.saldoRekeningAnakPerusahaan ??
-                    (rekKode ? rekeningList.find((r) => r.kode === rekKode)?.saldoSaatIni || 0 : 0);
+                  const rekKode = m.kodeRekeningTerkait || undefined;
+                  const isAnak = Boolean(m.isAnakPerusahaan && rekKode);
+                  const hasDivisiLink = Boolean(!isAnak && m.kodeDivisiRekeningTerkait);
+                  const saldoRekAnak = isAnak
+                    ? m.saldoRekeningAnakPerusahaan ??
+                      (rekKode ? rekeningList.find((r) => r.kode === rekKode)?.saldoSaatIni || 0 : 0)
+                    : 0;
                   const posisiTerpadu =
                     m.posisiBersihTerpadu ?? m.saldoBersih - saldoRekAnak;
 
@@ -1294,6 +1296,11 @@ export const MasterMitraView: React.FC<Props> = ({
                             {isAnak && rekKode && (
                               <div className="text-[11px] text-teal-800 dark:text-teal-300 font-semibold mt-0.5">
                                 Terintegrasi 1 Transaksi dengan Rekening <span className="font-mono">{rekKode}</span>
+                              </div>
+                            )}
+                            {hasDivisiLink && (
+                              <div className="text-[11px] text-emerald-800 dark:text-emerald-300 font-semibold mt-0.5">
+                                Terintegrasi Divisi {m.namaDivisiTerkait} (<span className="font-mono">{m.kodeDivisiRekeningTerkait}</span>)
                               </div>
                             )}
                             {m.alamat && (
@@ -1576,10 +1583,10 @@ export const MasterMitraView: React.FC<Props> = ({
                             </button>
                           )}
 
-                          {isAnak && rekeningList.length > 0 && (
+                          {isAnak && rekKode && rekeningList.length > 0 && (
                             <button
                               type="button"
-                              onClick={() => setAnakPerusahaanRekKode(rekKode || 'REK-DPPARABO')}
+                              onClick={() => setAnakPerusahaanRekKode(rekKode)}
                               className="flex items-center space-x-1 px-2.5 py-1.5 text-[10px] font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-lg transition-colors shadow-2xs cursor-pointer"
                               title="Simpan atau tarik dana 1 transaksi terpadu dengan Master Rekening"
                             >
@@ -2183,7 +2190,7 @@ export const MasterMitraView: React.FC<Props> = ({
                     {formatRupiah(resetTargetMitra.totalBonMitra || 0)} → Rp 0
                   </span>
                 </div>
-                {(resetTargetMitra.isAnakPerusahaan || resetTargetMitra.role === 'ANAK_PERUSAHAAN') && (
+                {Boolean(resetTargetMitra.isAnakPerusahaan && resetTargetMitra.kodeRekeningTerkait) && (
                   <div className="flex justify-between">
                     <span className="font-sans text-zinc-500 dark:text-slate-400">Saldo Rekening Afiliasi:</span>
                     <span className="font-bold text-teal-900 dark:text-teal-200">
@@ -2252,7 +2259,7 @@ export const MasterMitraView: React.FC<Props> = ({
                   Mitra ini terhubung sebagai <strong>Karyawan</strong>. Menghapus mitra ini juga akan menghapus profil karyawan terkait agar tidak muncul kembali secara otomatis.
                 </div>
               )}
-              {(deleteTargetMitra.isAnakPerusahaan || deleteTargetMitra.role === 'ANAK_PERUSAHAAN') && (
+              {Boolean(deleteTargetMitra.isAnakPerusahaan && deleteTargetMitra.kodeRekeningTerkait) && (
                 <div className="p-3 bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800/70 rounded-xl text-teal-900 dark:text-teal-200">
                   Mitra ini terhubung ke rekening afiliasi{' '}
                   <strong className="font-mono">{deleteTargetMitra.kodeRekeningTerkait}</strong>. Rekening afiliasi terkait juga akan ikut dihapus.

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { RekeningColorPicker } from '../common/RekeningColorPicker.tsx';
 import {
   X,
   Calendar,
@@ -458,25 +459,21 @@ export const InputKerjaHarianModal: React.FC<InputKerjaHarianModalProps> = ({
               </span>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
-                    Rekening Pembayar Upah
-                  </label>
-                  <select
-                    value={rekeningSumber}
-                    onChange={(e) => setRekeningSumber(e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-semibold"
-                  >
-                    {validRekeningList.map((r) => (
-                      <option key={r.kode} value={r.kode}>
-                        {r.nama} ({r.kode}) - Saldo: {formatRupiah(r.saldoSaatIni)}
-                      </option>
-                    ))}
-                    <option value="SINKRON">
-                      Rekening SINKRON — Non-Kas (Rp 0 Uang Riil)
-                    </option>
-                  </select>
-                </div>
+                <RekeningColorPicker
+                  label="Rekening Pembayar Upah"
+                  value={rekeningSumber}
+                  onChange={setRekeningSumber}
+                  accounts={validRekeningList}
+                  extraOptions={[
+                    {
+                      value: 'SINKRON',
+                      code: 'SINKRON',
+                      label: 'Rekening SINKRON — Non-Kas',
+                      subtitle: 'Rp 0 Uang Riil',
+                    },
+                  ]}
+                  compact
+                />
 
                 <div>
                   <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">

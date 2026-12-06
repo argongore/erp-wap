@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { RekeningColorPicker } from '../common/RekeningColorPicker.tsx';
 import {
   Building2,
   DollarSign,
@@ -1227,25 +1228,18 @@ export const DivisiKeuanganView: React.FC<DivisiKeuanganViewProps> = ({
                 <label className="block text-zinc-400 font-medium mb-1">
                   Rekening Sumber Riil (Rekening Perusahaan):
                 </label>
-                <select
+                <RekeningColorPicker
                   value={dropSumberRek}
-                  onChange={(e) => setDropSumberRek(e.target.value)}
-                  className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 font-semibold focus:outline-hidden focus:border-emerald-500"
-                >
-                  {rekeningList
-                    .filter(
-                      (r) =>
-                        (r.kategori === 'PERUSAHAAN' ||
-                          (!r.kategori && !r.isVirtual && !r.kode.startsWith('REK-'))) &&
-                        !r.isRekeningTitip &&
-                        !r.isAnakPerusahaan
-                    )
-                    .map((r) => (
-                      <option key={r.kode} value={r.kode}>
-                        {r.nama} ({r.kode}) - Saldo Fisik: {formatRupiah(r.saldoSaatIni)}
-                      </option>
-                    ))}
-                </select>
+                  onChange={setDropSumberRek}
+                  accounts={rekeningList.filter(
+                    (r) =>
+                      (r.kategori === 'PERUSAHAAN' ||
+                        (!r.kategori && !r.isVirtual && !r.kode.startsWith('REK-'))) &&
+                      !r.isRekeningTitip &&
+                      !r.isAnakPerusahaan
+                  )}
+                  compact
+                />
                 <p className="text-[10px] text-zinc-500 mt-1">
                   *Dana riil ditarik dari Rekening Perusahaan ini untuk dialokasikan ke buku pergerakan operasional divisi.
                 </p>

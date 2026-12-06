@@ -17,6 +17,8 @@ import {
   computeSuratJalanKeuntunganPtEntries,
   computeDivisionPayrollEntries,
   isWijayaTransportAlatItem,
+  getPenjualanKasMasukBersih,
+  isNonKasRekeningSumber,
   normalizeRoleMitra,
   resolveKelompokItemPengeluaran,
 } from './types.ts';
@@ -1836,8 +1838,8 @@ class DatabaseManager {
     normalizeExcludedDivisi(this.db.pembelianHasilBumi);
     normalizeExcludedDivisi(this.db.pengeluaran);
     normalizeExcludedDivisi(this.db.brilink);
-    normalizeExcludedDivisi(this.db.upahHarian);
-    normalizeExcludedDivisi(this.db.penggajian);
+    // Catatan: upahHarian & penggajian sengaja TIDAK di-override agar karyawan Anak Perusahaan (mis. DP Parabot)
+    // tetap menyimpan klasifikasi divisi bayangannya di slip & rekap gaji tanpa ikut arus kas 6 divisi operasional.
 
     // 1. Pencairan gaji bulan lalu milik ARGON WIDODO (GAJI2611042435, Rp 340.000) dikeluarkan dari arus kas pengeluaran divisi
     //    (tetap tercatat sebagai arus kas fisik KAS01 & slip penggajian karyawan).
@@ -3008,10 +3010,7 @@ class DatabaseManager {
       if (!Array.isArray(kry.riwayatDivisi)) {
         kry.riwayatDivisi = [];
       }
-      if (isExcludedFromDivisi(kry.divisi) || isExcludedFromDivisi(kry.departemen)) {
-        kry.divisi = 'PT Wijaya Agro Perkasa';
-        kry.departemen = 'PT Wijaya Agro Perkasa';
-      }
+      // Biarkan klasifikasi divisi bayangan Anak Perusahaan (mis. DP Parabot) tetap utuh pada profil karyawan.
       const expectedMitraId = kry.idMitraTerkait || `MTR-${kry.id}`;
       const cleanNama = String(kry.nama || '').replace(/\s*\(Karyawan\)$/i, '').trim();
       kry.nama = cleanNama;
@@ -3896,7 +3895,7 @@ class DatabaseManager {
       const isSilangLunasKasPt = Boolean(
         p.isNotaSilang &&
           p.modeNotaSilang === 'BAYAR_LUNAS_KAS_PT' &&
-          (p.metode === 'TUNAI' || p.metode === 'TRANSFER')
+          (p.metode === 'TUNAI' || p.metode === 'TRANSFER' || p.metode === 'SPLIT')
       );
       if (
         p.metode === 'KASBON' ||
@@ -3907,11 +3906,21 @@ class DatabaseManager {
       ) {
         continue;
       }
-      if (p.rekeningTujuan === 'KAS01' || p.metode === 'TUNAI') netKasir += Math.round(Number(p.totalNominal) || 0);
+      if (p.metode === 'SPLIT') {
+        const rekTunai = p.rekeningTujuanTunai || 'KAS01';
+        if (rekTunai === 'KAS01') netKasir += Math.round(Number(p.nominalTunai) || 0);
+        continue;
+      }
+      if (p.rekeningTujuan === 'KAS01' || p.metode === 'TUNAI') netKasir += getPenjualanKasMasukBersih(p);
     }
     for (const j of this.db.penjualanHasilBumi || []) {
       if (!inRange(j.tanggal)) continue;
       if (j.metodePembayaran === 'PIUTANG' || j.metodePembayaran === 'BELUM_PUTUS_HARGA' || j.metodePembayaran === 'SINKRON') continue;
+      if (j.metodePembayaran === 'SPLIT') {
+        const rekTunai = j.rekeningTujuanTunai || 'KAS01';
+        if (rekTunai === 'KAS01') netKasir += Math.round(Number(j.nominalTunai) || 0);
+        continue;
+      }
       if (j.rekeningTujuan === 'KAS01' || j.metodePembayaran === 'TUNAI') netKasir += Math.round(Number(j.totalNominal) || 0);
     }
     for (const um of this.db.uangMasuk || []) {
@@ -3932,6 +3941,11 @@ class DatabaseManager {
         continue;
       }
       if (b.metodePembayaran === 'TITIP' || b.metodePembayaran === 'SINKRON' || b.isNotaSilang || b.komoditasKode === 'NOTA_SILANG' || isPinjamanDana) continue;
+      if (b.metodePembayaran === 'SPLIT') {
+        const rekTunai = b.rekeningSumberTunai || 'KAS01';
+        if (rekTunai === 'KAS01') netKasir -= Math.round(Number(b.nominalTunai) || 0);
+        continue;
+      }
       if (b.rekeningSumber === 'KAS01' || (!b.rekeningSumber && b.metodePembayaran === 'TUNAI')) netKasir -= Math.round(Number(b.totalNominal) || 0);
     }
     for (const br of this.db.brilink || []) {
@@ -3950,7 +3964,7 @@ class DatabaseManager {
     }
     for (const p of this.db.pengeluaran || []) {
       if (!inRange(p.tanggal)) continue;
-      if (p.isNonKas || p.rekeningSumber === 'SINKRON' || p.rekeningSumber === 'STOK_INTERNAL') continue;
+      if (isNonKasRekeningSumber(p.rekeningSumber, p.isNonKas)) continue;
       if (p.rekeningSumber === 'KAS01' || !p.rekeningSumber) netKasir -= Math.round(Number(p.nominal) || 0);
     }
     // Surat Jalan bersifat pencatatan administrasi & Rekap CTR — tidak mempengaruhi saldo kas/rekening berjalan
@@ -3972,6 +3986,11 @@ class DatabaseManager {
     for (const g of this.db.penggajian || []) {
       if (!inRange(g.tanggal)) continue;
       if (g.metodePembayaran === 'SINKRON') continue;
+      if (g.metodePembayaran === 'SPLIT') {
+        const rekTunai = g.rekeningSumberTunai || 'KAS01';
+        if (rekTunai === 'KAS01') netKasir -= Math.round(Number(g.nominalTunai) || 0);
+        continue;
+      }
       if (g.rekeningSumber === 'KAS01' || (!g.rekeningSumber && g.metodePembayaran === 'TUNAI')) netKasir -= Math.round(Number(g.gajiBersihDibayar) || 0);
     }
     for (const t of this.db.transferRekening || []) {

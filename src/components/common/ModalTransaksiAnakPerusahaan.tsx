@@ -4,6 +4,7 @@ import { Rekening, TransaksiTransferRekening } from '../../server/types.ts';
 import { formatRupiah } from '../../utils/format.ts';
 import { api } from '../../api/client.ts';
 import { ReceiptData } from './PrintReceiptModal.tsx';
+import { RekeningColorPicker } from './RekeningColorPicker.tsx';
 
 interface Props {
   isOpen: boolean;
@@ -236,17 +237,13 @@ export const ModalTransaksiAnakPerusahaan: React.FC<Props> = ({
               <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                 Rekening Anak Perusahaan
               </label>
-              <select
+              <RekeningColorPicker
+                accounts={anakPerusahaanAccounts}
                 value={kodeAnakPerusahaan}
-                onChange={(e) => setKodeAnakPerusahaan(e.target.value)}
-                className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-medium bg-white dark:bg-slate-900"
-              >
-                {anakPerusahaanAccounts.map((a) => (
-                  <option key={a.kode} value={a.kode}>
-                    {a.nama} ({a.kode}) — Saldo: {formatRupiah(a.saldoSaatIni)}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setKodeAnakPerusahaan(val)}
+                compact
+                showQuickUtama={false}
+              />
             </div>
           )}
 
@@ -258,17 +255,12 @@ export const ModalTransaksiAnakPerusahaan: React.FC<Props> = ({
                 : 'Tujuan Kas / Bank PT (Penerima Dana)'}{' '}
               <span className="text-rose-500">*</span>
             </label>
-            <select
+            <RekeningColorPicker
+              accounts={perusahaanAccounts}
               value={kodeRekeningLawannya}
-              onChange={(e) => setKodeRekeningLawannya(e.target.value)}
-              className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-semibold bg-white dark:bg-slate-900 focus:ring-1 focus:ring-teal-600"
-            >
-              {perusahaanAccounts.map((p) => (
-                <option key={p.kode} value={p.kode}>
-                  {p.nama} ({p.kode}) — Saldo: {formatRupiah(p.saldoSaatIni)}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setKodeRekeningLawannya(val)}
+              compact
+            />
           </div>
 
           {/* Nominal */}

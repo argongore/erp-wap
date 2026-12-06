@@ -46,6 +46,7 @@ import {
   RekapPayrollBulananSummary,
   TransaksiPenggajian,
   isKategoriAlatNonStok,
+  getAnakPerusahaanKaryawanOptions,
   Produk,
 } from '../../server/types.ts';
 import { formatRupiah, formatRupiahSingkat } from '../../utils/format.ts';
@@ -1150,12 +1151,21 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                       aria-label="Filter Divisi"
                       className="px-3 py-2 border border-slate-200 dark:border-slate-700/80 rounded-xl bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-600"
                     >
-                      <option value="ALL">Semua Divisi</option>
-                      {(divisiMasterList.length > 0 ? divisiMasterList : DAFTAR_DIVISI).map((d) => (
-                        <option key={d.id} value={d.nama}>
-                          {d.nama}
-                        </option>
-                      ))}
+                      <option value="ALL">Semua Divisi &amp; Anak Perusahaan</option>
+                      <optgroup label="Divisi Operasional Wijaya Agro">
+                        {(divisiMasterList.length > 0 ? divisiMasterList : DAFTAR_DIVISI).map((d) => (
+                          <option key={d.id} value={d.nama}>
+                            {d.nama}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="Anak Perusahaan (Divisi Bayangan)">
+                        {getAnakPerusahaanKaryawanOptions(safeRekening).map((ap) => (
+                          <option key={ap.nama} value={ap.nama}>
+                            {ap.nama} (Anak Perusahaan)
+                          </option>
+                        ))}
+                      </optgroup>
                     </select>
                   </div>
                 </div>
@@ -2562,6 +2572,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
           availableDivisiList={(divisiMasterList.length > 0 ? divisiMasterList : DAFTAR_DIVISI).map(
             (d) => d.nama
           )}
+          rekeningList={safeRekening}
           defaultPeriodeBulan={`${BULAN_OPTIONS[selectedBulan - 1]?.label || ''} ${selectedTahun}`}
           onClose={() => setEditingProfilKaryawan(null)}
           onSaved={() => {

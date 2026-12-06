@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { RekeningColorPicker } from '../common/RekeningColorPicker.tsx';
 import {
   ArrowLeftRight,
   ShoppingCart,
@@ -1078,30 +1079,20 @@ export const NotaSilangView: React.FC<Props> = ({
                   </div>
                 </div>
 
-                <div>
-                  <label className="block font-semibold text-emerald-950 dark:text-emerald-200 mb-1">
-                    Pilih Rekening Kas / Bank PT Penerima Uang <span className="text-rose-500">*</span>
-                  </label>
-                  <select
-                    value={rekeningTujuanKasPt}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setRekeningTujuanKasPt(val);
-                      if (val === 'KAS01') {
-                        setMetodeBayarKasPt('TUNAI');
-                      } else {
-                        setMetodeBayarKasPt('TRANSFER');
-                      }
-                    }}
-                    className="w-full px-3 py-2 border border-emerald-300 dark:border-emerald-700/80 rounded-lg bg-white dark:bg-slate-900 font-bold text-zinc-900 dark:text-slate-100"
-                  >
-                    {rekeningKasPtOptions.map((rk) => (
-                      <option key={rk.kode} value={rk.kode}>
-                        {rk.nama} ({rk.kode}) — Saldo: {formatRupiah(rk.saldoSaatIni)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <RekeningColorPicker
+                  label="Pilih Rekening Kas / Bank PT Penerima Uang"
+                  required
+                  value={rekeningTujuanKasPt}
+                  onChange={(val) => {
+                    setRekeningTujuanKasPt(val);
+                    if (val === 'KAS01') {
+                      setMetodeBayarKasPt('TUNAI');
+                    } else {
+                      setMetodeBayarKasPt('TRANSFER');
+                    }
+                  }}
+                  accounts={rekeningKasPtOptions}
+                />
               </div>
             )}
 

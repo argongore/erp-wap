@@ -8,12 +8,21 @@ import {
   RekeningKoranMitraSummary,
 } from '../server/types.ts';
 import { formatRupiah, formatTanggalIndo } from './format.ts';
+import {
+  buildMonthGroupedSequence,
+  buildPeriodeLabel,
+  filterRowsBySelectedMonths,
+  getAvailableMonthsFromRows,
+} from './rekeningKoranBulan.ts';
 
 export interface ExportRekeningKoranPdfOptions {
   printScope?: 'SALDO_BERJALAN' | 'SEMUA_HISTORY';
   includeNotaProofs?: boolean;
   customRows?: RekeningKoranHistoryItem[];
   scopeLabel?: string;
+  selectedMonths?: string[];
+  periodeLabel?: string;
+  includeMonthDividers?: boolean;
 }
 
 /**
@@ -146,11 +155,32 @@ export async function exportRekeningKoranToPdf(
     ? statement.historySaldoBerjalan
     : (statement.history || []).filter((h) => h.isSaldoBerjalan !== false);
 
-  const activeRows: RekeningKoranHistoryItem[] = Array.isArray(options.customRows)
+  const baseRows: RekeningKoranHistoryItem[] = Array.isArray(options.customRows)
     ? options.customRows
     : printScope === 'SALDO_BERJALAN'
     ? runningRows
     : statement.history || [];
+
+  const getRowPiutangVal = (row: RekeningKoranHistoryItem) =>
+    printScope === 'SALDO_BERJALAN'
+      ? row.piutangBerjalan ?? row.sisaPiutangNota ?? row.debet
+      : row.debet;
+
+  const getRowTitipVal = (row: RekeningKoranHistoryItem) =>
+    printScope === 'SALDO_BERJALAN'
+      ? row.titipBerjalan ?? (row.kredit === 0 ? row.nominalMutasiHak || 0 : 0)
+      : row.kredit > 0
+      ? row.kredit
+      : row.nominalMutasiHak || (row.debet === 0 ? row.nominalTransaksi || 0 : 0);
+
+  const availableMonths = getAvailableMonthsFromRows(baseRows, getRowPiutangVal, getRowTitipVal);
+  const periodeInfo = buildPeriodeLabel(availableMonths, options.selectedMonths);
+  const activePeriodeLabel = options.periodeLabel || periodeInfo.label;
+  const activeRows: RekeningKoranHistoryItem[] = filterRowsBySelectedMonths(
+    baseRows,
+    options.selectedMonths
+  );
+  const includeMonthDividers = options.includeMonthDividers !== false;
 
   // Extract uploaded physical nota proofs (HANYA NOTA LALU)
   const seenParentIds = new Set<string>();
@@ -224,26 +254,18 @@ export async function exportRekeningKoranToPdf(
     statement.sisaBonBersih ?? Math.max(0, statement.totalBonKeseluruhan - statement.totalTitip);
   const sisaTitipBersih =
     statement.sisaTitipanBersih ?? Math.max(0, statement.totalTitip - statement.totalBonKeseluruhan);
-  const displayPiutangTotal =
-    printScope === 'SALDO_BERJALAN'
-      ? (statement.totalPiutangBerjalanTampil ?? statement.totalBonKeseluruhan)
-      : statement.totalBonKeseluruhan;
-  const displayTitipTotal =
-    printScope === 'SALDO_BERJALAN'
-      ? (statement.totalTitipBerjalanTampil ?? statement.totalTitip)
-      : statement.totalTitip;
-
-  const getRowPiutangVal = (row: RekeningKoranHistoryItem) =>
-    printScope === 'SALDO_BERJALAN'
-      ? row.piutangBerjalan ?? row.sisaPiutangNota ?? row.debet
-      : row.debet;
-
-  const getRowTitipVal = (row: RekeningKoranHistoryItem) =>
-    printScope === 'SALDO_BERJALAN'
-      ? row.titipBerjalan ?? (row.kredit === 0 ? row.nominalMutasiHak || 0 : 0)
-      : row.kredit > 0
-      ? row.kredit
-      : row.nominalMutasiHak || (row.debet === 0 ? row.nominalTransaksi || 0 : 0);
+  const rowsPiutangSum = activeRows.reduce((sum, r) => sum + getRowPiutangVal(r), 0);
+  const rowsTitipSum = activeRows.reduce((sum, r) => sum + getRowTitipVal(r), 0);
+  const displayPiutangTotal = periodeInfo.isPartial
+    ? rowsPiutangSum
+    : printScope === 'SALDO_BERJALAN'
+    ? (statement.totalPiutangBerjalanTampil ?? statement.totalBonKeseluruhan)
+    : statement.totalBonKeseluruhan;
+  const displayTitipTotal = periodeInfo.isPartial
+    ? rowsTitipSum
+    : printScope === 'SALDO_BERJALAN'
+    ? (statement.totalTitipBerjalanTampil ?? statement.totalTitip)
+    : statement.totalTitip;
 
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -292,44 +314,50 @@ export async function exportRekeningKoranToPdf(
   doc.text(`EMAIL : ${activeProfil.email}`, headerTextX, 29.8);
 
   // Right Box: INVOICE / REKENING KORAN
-  const rightBoxW = 62;
+  const rightBoxW = 66;
   const rightBoxX = pageWidth - 14 - rightBoxW;
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(15, 23, 42);
   doc.setLineWidth(0.35);
-  doc.roundedRect(rightBoxX, 11, rightBoxW, 20, 1.5, 1.5, 'FD');
+  doc.roundedRect(rightBoxX, 10, rightBoxW, 22.5, 1.5, 1.5, 'FD');
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.5);
+  doc.setFontSize(8.2);
   doc.setTextColor(15, 23, 42);
-  doc.text('INVOICE / REKENING KORAN', rightBoxX + rightBoxW / 2, 15.5, { align: 'center' });
+  doc.text('INVOICE / REKENING KORAN', rightBoxX + rightBoxW / 2, 14.3, { align: 'center' });
   doc.setDrawColor(203, 213, 225);
   doc.setLineWidth(0.2);
-  doc.line(rightBoxX + 3, 17.2, rightBoxX + rightBoxW - 3, 17.2);
+  doc.line(rightBoxX + 3, 15.8, rightBoxX + rightBoxW - 3, 15.8);
 
   const roleLabelPdf = getRoleMitraLabel(statement.role, {
     isAnakPerusahaan: statement.isAnakPerusahaan,
     isKaryawan: statement.isKaryawan,
   });
 
+  const truncPeriodePdf =
+    activePeriodeLabel.length > 29 ? `${activePeriodeLabel.slice(0, 28)}...` : activePeriodeLabel;
+
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(6.8);
+  doc.setFontSize(6.5);
   doc.setTextColor(71, 85, 105);
-  doc.text(`No. Dok  : ${noDokumen}`, rightBoxX + 3, 21);
-  doc.text(`Tanggal  : ${tglCetak} ${jamCetak}`, rightBoxX + 3, 24.5);
+  doc.text(`No. Dok  : ${noDokumen}`, rightBoxX + 3, 19.3);
+  doc.text(`Tanggal  : ${tglCetak} ${jamCetak}`, rightBoxX + 3, 22.8);
   doc.text(
     `Buku     : ${
       options.scopeLabel ||
       (printScope === 'SALDO_BERJALAN' ? 'SALDO BERJALAN' : 'SEMUA + HISTORY')
     }`,
     rightBoxX + 3,
-    28
+    26.3
   );
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(146, 64, 14);
+  doc.text(`Periode  : ${truncPeriodePdf}`, rightBoxX + 3, 29.8);
 
   // Thick separator
   doc.setDrawColor(15, 23, 42);
   doc.setLineWidth(0.6);
-  doc.line(14, 33.5, pageWidth - 14, 33.5);
+  doc.line(14, 34, pageWidth - 14, 34);
 
   // 2. SUB-HEADER: KEPADA YTH (Left) & JUMLAH YANG HARUS DI BAYAR (Right)
   const subY = 36.5;
@@ -424,51 +452,142 @@ export async function exportRekeningKoranToPdf(
       'ITEM',
       'QTY',
       'HARGA',
-      printScope === 'SALDO_BERJALAN' ? 'PIUTANG' : 'BON (+)',
+      printScope === 'SALDO_BERJALAN'
+        ? (statement.totalPencairanTitipSiklusBerjalan || 0) > 0
+          ? 'PIUTANG / KELUAR'
+          : 'PIUTANG'
+        : 'BON (+)',
       printScope === 'SALDO_BERJALAN' ? 'TITIP' : 'BAYAR/TITIP',
       'KETERANGAN',
     ],
   ];
 
-  const tableBody =
-    activeRows.length === 0
-      ? [
-          [
-            '-',
-            '-',
-            printScope === 'SALDO_BERJALAN'
-              ? 'Tidak ada saldo piutang atau titipan yang sedang berjalan'
-              : 'Belum ada histori transaksi',
-            '-',
-            '-',
-            '-',
-            '-',
-            '-',
-          ],
-        ]
-      : activeRows.map((row, idx) => {
+  const groupedEntries = includeMonthDividers
+    ? buildMonthGroupedSequence(activeRows, getRowPiutangVal, getRowTitipVal)
+    : activeRows.map((row, idx) => ({
+        kind: 'ROW' as const,
+        row,
+        rowNumber: idx + 1,
+        monthKey: '',
+        monthLabel: '',
+      }));
+
+  // Map body row index to source row (null for month divider rows)
+  const bodyRowMeta: Array<
+    { kind: 'MONTH_DIVIDER' } | { kind: 'ROW'; row: RekeningKoranHistoryItem } | { kind: 'EMPTY' }
+  > = [];
+
+  const tableBody: any[] =
+    groupedEntries.length === 0
+      ? (() => {
+          bodyRowMeta.push({ kind: 'EMPTY' });
+          return [
+            [
+              '-',
+              '-',
+              periodeInfo.isPartial
+                ? 'Tidak ada transaksi pada bulan yang dipilih'
+                : printScope === 'SALDO_BERJALAN'
+                ? 'Tidak ada saldo piutang atau titipan yang sedang berjalan'
+                : 'Belum ada histori transaksi',
+              '-',
+              '-',
+              '-',
+              '-',
+              '-',
+            ],
+          ];
+        })()
+      : groupedEntries.map((entry) => {
+          if (entry.kind === 'MONTH_DIVIDER') {
+            bodyRowMeta.push({ kind: 'MONTH_DIVIDER' });
+            return [
+              {
+                content: `PERIODE BULAN: ${entry.label}  (${entry.count} Transaksi)`,
+                colSpan: 5,
+                styles: {
+                  fillColor: [226, 232, 240],
+                  textColor: [15, 23, 42],
+                  fontStyle: 'bold',
+                  fontSize: 7.2,
+                  halign: 'left',
+                  cellPadding: { top: 2.2, bottom: 2.2, left: 2.5, right: 2 },
+                },
+              },
+              {
+                content: entry.totalPiutang > 0 ? formatRupiah(entry.totalPiutang) : '-',
+                styles: {
+                  fillColor: [226, 232, 240],
+                  textColor: [159, 18, 57],
+                  font: 'courier',
+                  fontStyle: 'bold',
+                  fontSize: 6.8,
+                  halign: 'right',
+                  cellPadding: { top: 2.2, bottom: 2.2, left: 1.5, right: 2 },
+                },
+              },
+              {
+                content: entry.totalTitip > 0 ? formatRupiah(entry.totalTitip) : '-',
+                styles: {
+                  fillColor: [226, 232, 240],
+                  textColor: [6, 95, 70],
+                  font: 'courier',
+                  fontStyle: 'bold',
+                  fontSize: 6.8,
+                  halign: 'right',
+                  cellPadding: { top: 2.2, bottom: 2.2, left: 1.5, right: 2 },
+                },
+              },
+              {
+                content: `Pembatas ${entry.shortLabel}`,
+                styles: {
+                  fillColor: [226, 232, 240],
+                  textColor: [51, 65, 85],
+                  fontStyle: 'bold',
+                  fontSize: 6.6,
+                  halign: 'left',
+                  cellPadding: { top: 2.2, bottom: 2.2, left: 2, right: 2 },
+                },
+              },
+            ];
+          }
+
+          const row = entry.row;
+          bodyRowMeta.push({ kind: 'ROW', row });
           const formatted = formatItemTextForPdf(row);
           const piutangVal = getRowPiutangVal(row);
           const titipVal = getRowTitipVal(row);
-          const isBelumPutus = Boolean(row.isBelumPutusHarga || row.statusTransaksi === 'BELUM_PUTUS_HARGA');
+          const isBelumPutus = Boolean(
+            row.isBelumPutusHarga || row.statusTransaksi === 'BELUM_PUTUS_HARGA'
+          );
           return [
-            String(idx + 1),
+            String(entry.rowNumber),
             row.tanggal,
             formatted.itemText,
             formatted.qtyText,
             formatted.hargaText,
-            piutangVal > 0 ? formatRupiah(piutangVal) : '-',
+            piutangVal > 0
+              ? formatRupiah(piutangVal)
+              : row.isCatatPengambilanBahan
+              ? `Catat ${row.qtyDisplay || 'Kg'}`
+              : '-',
             titipVal > 0 ? formatRupiah(titipVal) : isBelumPutus ? 'Belum Putus' : '-',
             formatted.ketText,
           ];
         });
 
+  const bahanSummarySuffix =
+    (statement.rekapPengambilanBahan?.length || 0) > 0
+      ? `\nAmbil Bahan: ${(statement.rekapPengambilanBahan || [])
+          .map((b) => `${b.namaProduk} ${b.totalQty.toLocaleString('id-ID')} ${b.satuan}`)
+          .join(', ')}`
+      : '';
   const netSummaryLabel =
-    sisaBayarBersih > 0
+    (sisaBayarBersih > 0
       ? `Piutang: ${formatRupiah(sisaBayarBersih)}`
       : sisaTitipBersih > 0
       ? `Hutang: ${formatRupiah(sisaTitipBersih)}`
-      : 'IMPAS (Rp 0)';
+      : 'IMPAS (Rp 0)') + bahanSummarySuffix;
 
   autoTable(doc, {
     startY: 64,
@@ -505,16 +624,33 @@ export async function exportRekeningKoranToPdf(
     },
     didParseCell: (hookData) => {
       if (hookData.section === 'body') {
-        const srcRow = activeRows[hookData.row.index];
-        if (printScope === 'SALDO_BERJALAN' && srcRow?.isBayarBonSiklusBerjalan) {
+        const meta = bodyRowMeta[hookData.row.index];
+        if (meta?.kind === 'MONTH_DIVIDER') {
+          hookData.cell.styles.lineColor = [100, 116, 139];
+          hookData.cell.styles.lineWidth = 0.3;
+        } else if (
+          meta?.kind === 'ROW' &&
+          printScope === 'SALDO_BERJALAN' &&
+          meta.row.isBayarBonSiklusBerjalan
+        ) {
           hookData.cell.styles.fillColor = [240, 253, 244];
+        } else if (
+          meta?.kind === 'ROW' &&
+          printScope === 'SALDO_BERJALAN' &&
+          meta.row.isPencairanTitipSiklusBerjalan
+        ) {
+          hookData.cell.styles.fillColor = [240, 249, 255];
+        } else if (meta?.kind === 'ROW' && meta.row.isCatatPengambilanBahan) {
+          hookData.cell.styles.fillColor = [255, 251, 235];
         }
       }
     },
     foot: [
       [
         {
-          content: 'TOTAL SALDO BERJALAN :',
+          content: periodeInfo.isPartial
+            ? `TOTAL PERIODE TERPILIH (${activeRows.length} TRX) :`
+            : 'TOTAL SALDO BERJALAN :',
           colSpan: 5,
           styles: { halign: 'right', fontStyle: 'bold', fontSize: 7.5 },
         },
@@ -527,8 +663,8 @@ export async function exportRekeningKoranToPdf(
           styles: { halign: 'right', fontStyle: 'bold', fontSize: 7.5, textColor: [6, 95, 70] },
         },
         {
-          content: netSummaryLabel,
-          styles: { halign: 'left', fontStyle: 'bold', fontSize: 7, textColor: [15, 23, 42] },
+          content: periodeInfo.isPartial ? `Saldo Aktif: ${netSummaryLabel}` : netSummaryLabel,
+          styles: { halign: 'left', fontStyle: 'bold', fontSize: 6.6, textColor: [15, 23, 42] },
         },
       ],
     ],
@@ -674,6 +810,7 @@ export async function exportRekeningKoranToPdf(
   const safeMitraName = statement.namaMitra.replace(/[^a-zA-Z0-9_-]/g, '_');
   const filePrefix =
     printScope === 'SEMUA_HISTORY' ? 'History_Transaksi' : 'Rekening_Koran';
-  const filename = `${filePrefix}_${statement.kodeMitra}_${safeMitraName}.pdf`;
+  const monthSuffix = periodeInfo.fileSuffix ? `_${periodeInfo.fileSuffix}` : '';
+  const filename = `${filePrefix}_${statement.kodeMitra}_${safeMitraName}${monthSuffix}.pdf`;
   doc.save(filename);
 }

@@ -28,6 +28,8 @@ interface BatchRowItem {
   gajiNominal: number;
   bonus: number;
   persentasePotongKasbon: number;
+  modeTitip: 'AMBIL' | 'TITIP_SEMUA' | 'TITIP_SEBAGIAN';
+  nominalTitipCustom: number;
   keterangan: string;
 }
 
@@ -70,6 +72,8 @@ export const BatchGajiHarianModal: React.FC<BatchGajiHarianModalProps> = ({
         gajiNominal: estHarian,
         bonus: 0,
         persentasePotongKasbon: 0, // default 0 for daily, can be changed
+        modeTitip: 'AMBIL',
+        nominalTitipCustom: 0,
         keterangan: '',
       };
     });
@@ -97,6 +101,8 @@ export const BatchGajiHarianModal: React.FC<BatchGajiHarianModalProps> = ({
         gajiNominal: estHarian,
         bonus: 0,
         persentasePotongKasbon: 0,
+        modeTitip: 'AMBIL',
+        nominalTitipCustom: 0,
         keterangan: '',
       },
     ]);
@@ -131,10 +137,19 @@ export const BatchGajiHarianModal: React.FC<BatchGajiHarianModalProps> = ({
     if (r.persentasePotongKasbon > 0 && totalBon > 0) {
       potong = Math.min(Math.round((totalBon * r.persentasePotongKasbon) / 100), totalBon, kotor);
     }
-    return { kotor, potong, bersih: Math.max(0, kotor - potong), totalBon };
+    const hakBersih = Math.max(0, kotor - potong);
+    const titip =
+      r.modeTitip === 'TITIP_SEMUA'
+        ? hakBersih
+        : r.modeTitip === 'TITIP_SEBAGIAN'
+        ? Math.min(Math.max(0, Math.round(Number(r.nominalTitipCustom) || 0)), hakBersih)
+        : 0;
+    const bersih = Math.max(0, hakBersih - titip);
+    return { kotor, potong, hakBersih, titip, bersih, totalBon };
   };
 
   const totalUpahBersih = rows.reduce((sum, r) => sum + calculateRowBersih(r).bersih, 0);
+  const totalDititipkan = rows.reduce((sum, r) => sum + calculateRowBersih(r).titip, 0);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -153,12 +168,14 @@ export const BatchGajiHarianModal: React.FC<BatchGajiHarianModalProps> = ({
     try {
       const payloadItems = rows.map((r) => {
         const divLabel = isTanpaDivisi(r.divisi) ? 'Tanpa Divisi' : r.divisi;
+        const calc = calculateRowBersih(r);
         return {
           idKaryawan: r.idKaryawan,
           divisi: r.divisi,
           gajiNominal: Number(r.gajiNominal) || 0,
           bonus: Number(r.bonus) || 0,
           persentasePotongKasbon: Number(r.persentasePotongKasbon) || 0,
+          nominalDititipkan: calc.titip > 0 ? calc.titip : 0,
           ...(metodeBatch === 'SINKRON'
             ? { metodePembayaran: 'SINKRON' as const, rekeningSumber: 'SINKRON' }
             : {}),
@@ -283,7 +300,8 @@ export const BatchGajiHarianModal: React.FC<BatchGajiHarianModalProps> = ({
                   <th className="py-2.5 px-3 min-w-[120px]">Upah (Manual)</th>
                   <th className="py-2.5 px-3 min-w-[90px]">Lembur</th>
                   <th className="py-2.5 px-3 min-w-[110px]">Potong Bon</th>
-                  <th className="py-2.5 px-3 min-w-[120px] text-right">Bersih Dibayar</th>
+                  <th className="py-2.5 px-3 min-w-[130px]">Titip Gaji</th>
+                  <th className="py-2.5 px-3 min-w-[120px] text-right">Cair Cash/TF</th>
                   <th className="py-2.5 px-2 text-center">Aksi</th>
                 </tr>
               </thead>
@@ -414,6 +432,50 @@ export const BatchGajiHarianModal: React.FC<BatchGajiHarianModalProps> = ({
                         )}
                       </td>
 
+                      {/* Titip Gaji */}
+                      <td className="py-2.5 px-3 space-y-1">
+                        <select
+                          value={row.modeTitip}
+                          onChange={(e) =>
+                            handleUpdateRow(idx, {
+                              modeTitip: e.target.value as 'AMBIL' | 'TITIP_SEMUA' | 'TITIP_SEBAGIAN',
+                              nominalTitipCustom:
+                                e.target.value === 'TITIP_SEBAGIAN' && row.nominalTitipCustom <= 0
+                                  ? Math.floor(calc.hakBersih / 2)
+                                  : row.nominalTitipCustom,
+                            })
+                          }
+                          className={`w-full bg-zinc-800 border rounded px-1.5 py-1.5 font-semibold focus:outline-hidden text-[11px] ${
+                            row.modeTitip === 'AMBIL'
+                              ? 'border-zinc-700 text-zinc-300'
+                              : 'border-amber-600/80 text-amber-300'
+                          }`}
+                        >
+                          <option value="AMBIL">Ambil Semua</option>
+                          <option value="TITIP_SEBAGIAN">Titip Sebagian</option>
+                          <option value="TITIP_SEMUA">Titip 100%</option>
+                        </select>
+                        {row.modeTitip === 'TITIP_SEBAGIAN' && (
+                          <input
+                            type="number"
+                            min="0"
+                            max={calc.hakBersih}
+                            step="any"
+                            value={row.nominalTitipCustom || ''}
+                            onChange={(e) =>
+                              handleUpdateRow(idx, {
+                                nominalTitipCustom: Math.min(
+                                  Math.max(0, Number(e.target.value) || 0),
+                                  calc.hakBersih
+                                ),
+                              })
+                            }
+                            placeholder="Nominal titip"
+                            className="w-full bg-zinc-900 border border-amber-600/80 rounded px-2 py-1 text-amber-300 font-mono text-[11px] text-right"
+                          />
+                        )}
+                      </td>
+
                       {/* Bersih Dibayar */}
                       <td className="py-2.5 px-3 text-right">
                         <span className="font-mono font-bold text-emerald-400 text-xs block">
@@ -422,6 +484,11 @@ export const BatchGajiHarianModal: React.FC<BatchGajiHarianModalProps> = ({
                         {calc.potong > 0 && (
                           <span className="font-mono text-[10px] text-rose-400 block">
                             Potong: -{formatRupiah(calc.potong)}
+                          </span>
+                        )}
+                        {calc.titip > 0 && (
+                          <span className="font-mono text-[10px] text-amber-300 block">
+                            Titip: {formatRupiah(calc.titip)}
                           </span>
                         )}
                       </td>
@@ -465,10 +532,11 @@ export const BatchGajiHarianModal: React.FC<BatchGajiHarianModalProps> = ({
           <div className="bg-emerald-950 border border-emerald-600/80 p-4 rounded-xl flex items-center justify-between shadow-lg">
             <div>
               <span className="text-[10px] font-bold tracking-wider uppercase text-emerald-400 block">
-                TOTAL UPAH BERSIH {rows.length} KARYAWAN HARI INI
+                TOTAL CASH / TF KELUAR ({rows.length} KARYAWAN)
               </span>
               <p className="text-[11px] text-zinc-300 mt-0.5">
-                Kotor {formatRupiah(totalUpahKotor)} • Tanggal:{' '}
+                Kotor {formatRupiah(totalUpahKotor)}
+                {totalDititipkan > 0 ? ` • Dititipkan (TIT01): ${formatRupiah(totalDititipkan)}` : ''} • Tanggal:{' '}
                 {tanggalKerja.split('-').reverse().join('/')}
               </p>
             </div>
@@ -477,7 +545,9 @@ export const BatchGajiHarianModal: React.FC<BatchGajiHarianModalProps> = ({
                 {formatRupiah(totalUpahBersih)}
               </span>
               <span className="text-[10px] text-emerald-400 font-semibold">
-                Semua slip upah akan diterbitkan otomatis
+                {totalDititipkan > 0
+                  ? `Total Titip Gaji: ${formatRupiah(totalDititipkan)}`
+                  : 'Semua slip upah akan diterbitkan otomatis'}
               </span>
             </div>
           </div>

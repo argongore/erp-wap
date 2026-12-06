@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { RekeningColorPicker } from '../common/RekeningColorPicker.tsx';
 import {
   X,
   Calendar,
@@ -28,6 +29,8 @@ import {
   Rekening,
   TransaksiPenggajian,
   TANPA_DIVISI_VALUE,
+  getAnakPerusahaanKaryawanOptions,
+  isDivisiAnakPerusahaan,
   isTanpaDivisi,
   resolveDivisiKode,
 } from '../../server/types.ts';
@@ -417,6 +420,30 @@ export const InputPayrollHarianDivisiModal: React.FC<InputPayrollHarianDivisiMod
                   </button>
                 );
               })}
+              {getAnakPerusahaanKaryawanOptions(rekeningList).map((ap) => {
+                const isSelected = String(divisi || '').trim().toLowerCase() === ap.nama.toLowerCase();
+                return (
+                  <button
+                    key={ap.nama}
+                    type="button"
+                    onClick={() => {
+                      setDivisi(ap.nama as NamaDivisi);
+                      if (rekeningSumber !== 'SINKRON') setRekeningSumber('KAS01');
+                    }}
+                    className={`p-2.5 rounded-xl border text-left flex items-start space-x-2 transition-all cursor-pointer ${
+                      isSelected
+                        ? 'bg-cyan-950/80 border-cyan-400 text-cyan-200 shadow-md font-bold'
+                        : 'bg-zinc-800/80 border-cyan-900/70 text-cyan-300/90 hover:bg-zinc-800'
+                    }`}
+                  >
+                    <Building2 className={`w-4 h-4 shrink-0 mt-0.5 ${isSelected ? 'text-cyan-300' : 'text-cyan-500'}`} />
+                    <div className="truncate">
+                      <div className="text-xs truncate">{ap.nama}</div>
+                      <div className="text-[9px] font-mono opacity-75">Anak Perusahaan · Non-Divisi</div>
+                    </div>
+                  </button>
+                );
+              })}
               <button
                 type="button"
                 onClick={() => {
@@ -749,20 +776,20 @@ export const InputPayrollHarianDivisiModal: React.FC<InputPayrollHarianDivisiMod
                   <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
                     Rekening Kas / Bank Pembayar
                   </label>
-                  <select
+                  <RekeningColorPicker
                     value={rekeningSumber}
-                    onChange={(e) => setRekeningSumber(e.target.value)}
-                    className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-xs font-semibold"
-                  >
-                    {validRekeningList.map((r) => (
-                      <option key={r.kode} value={r.kode}>
-                        {r.nama} ({r.kode}) - {formatRupiah(r.saldoSaatIni)}
-                      </option>
-                    ))}
-                    <option value="SINKRON">
-                      SINKRON — Non-Kas (Rp 0 Uang Riil)
-                    </option>
-                  </select>
+                    onChange={setRekeningSumber}
+                    accounts={validRekeningList}
+                    extraOptions={[
+                      {
+                        value: 'SINKRON',
+                        code: 'SINKRON',
+                        label: 'SINKRON — Non-Kas',
+                        subtitle: 'Rp 0 Uang Riil',
+                      },
+                    ]}
+                    compact
+                  />
                 </div>
 
                 <div>
@@ -846,13 +873,16 @@ export const InputPayrollHarianDivisiModal: React.FC<InputPayrollHarianDivisiMod
             catatan: activeKry.catatan,
             riwayatDivisi: activeKry.riwayatDivisi,
           }}
+          rekeningList={rekeningList}
           onClose={() => setShowProfilModal(false)}
           onSaved={(updated) => {
             setLocalKryOverrides((prev) => ({ ...prev, [updated.id]: updated }));
             if (updated.divisi) {
               setDivisi(updated.divisi as NamaDivisi);
-              const dObj = DAFTAR_DIVISI.find((d) => d.nama === updated.divisi);
-              if (dObj) setRekeningSumber(dObj.kodeRekening);
+              if (!isDivisiAnakPerusahaan(updated.divisi, rekeningList)) {
+                const dObj = DAFTAR_DIVISI.find((d) => d.nama === updated.divisi);
+                if (dObj) setRekeningSumber(dObj.kodeRekening);
+              }
             }
             setShowProfilModal(false);
             window.dispatchEvent(new CustomEvent('erp:data-updated'));

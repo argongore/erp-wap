@@ -17,6 +17,7 @@ import {
   Landmark,
 } from 'lucide-react';
 import { api } from '../../api/client.ts';
+import { RekeningColorPicker, RekeningExtraOption } from './RekeningColorPicker.tsx';
 import {
   DAFTAR_24_ITEM_PENGELUARAN,
   ItemInventaris,
@@ -1686,30 +1687,22 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                         <label className="block font-semibold text-emerald-900 dark:text-emerald-200 mb-1">
                           Rekening Tujuan Kas / Bank PT
                         </label>
-                        <select
+                        <RekeningColorPicker
+                          accounts={activeRealAccounts.filter(
+                            (r) =>
+                              r.kategori !== 'OPERASIONAL_DIVISI' &&
+                              r.kode !== 'SINKRON' &&
+                              !r.isAnakPerusahaan &&
+                              !r.isRekeningTitip &&
+                              !r.kode.startsWith('REK-')
+                          )}
                           value={rekeningTujuan || 'KAS01'}
-                          onChange={(e) => {
-                            const rk = e.target.value;
+                          onChange={(rk) => {
                             setRekeningTujuan(rk);
                             setMetode(rk === 'KAS01' ? 'TUNAI' : 'TRANSFER');
                           }}
-                          className="w-full px-3 py-2 border border-emerald-300 dark:border-emerald-700/80 rounded-lg bg-white dark:bg-slate-900 font-bold"
-                        >
-                          {activeRealAccounts
-                            .filter(
-                              (r) =>
-                                r.kategori !== 'OPERASIONAL_DIVISI' &&
-                                r.kode !== 'SINKRON' &&
-                                !r.isAnakPerusahaan &&
-                                !r.isRekeningTitip &&
-                                !r.kode.startsWith('REK-')
-                            )
-                            .map((rk) => (
-                              <option key={rk.kode} value={rk.kode}>
-                                {rk.nama} ({rk.kode})
-                              </option>
-                            ))}
-                        </select>
+                          compact
+                        />
                       </div>
                     </div>
                   )}
@@ -2692,21 +2685,40 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                       <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         Rekening Sumber Dana
                       </label>
-                      <select
+                      <RekeningColorPicker
+                        accounts={activeRealAccounts}
                         value={rekeningSumber}
-                        onChange={(e) => setRekeningSumber(e.target.value)}
-                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
-                      >
-                        {activeRealAccounts.map((r) => (
-                          <option key={r.kode} value={r.kode}>
-                            {r.nama} ({r.kode}) — {formatRupiah(r.saldoSaatIni)}
-                          </option>
-                        ))}
-                        <option value="SINKRON">SINKRON (Non-Kas / Tanpa Potong Uang)</option>
-                        {record.rekeningSumber === 'STOK_INTERNAL' && (
-                          <option value="STOK_INTERNAL">STOK INTERNAL GUDANG</option>
-                        )}
-                      </select>
+                        onChange={(val) => setRekeningSumber(val)}
+                        compact
+                        extraOptions={[
+                          {
+                            value: 'SINKRON',
+                            code: 'SINKRON',
+                            label: 'SINKRON (Non-Kas / Tanpa Potong Uang)',
+                            subtitle: 'Penyesuaian pembukuan tanpa potong kas/bank',
+                          },
+                          ...(record.rekeningSumber === 'STOK_INTERNAL'
+                            ? ([
+                                {
+                                  value: 'STOK_INTERNAL',
+                                  code: 'STOK',
+                                  label: 'STOK INTERNAL GUDANG',
+                                  subtitle: 'Pemakaian stok barang gudang PT',
+                                },
+                              ] as RekeningExtraOption[])
+                            : []),
+                          ...(record.rekeningSumber === 'POTONG_LANGSUNG'
+                            ? ([
+                                {
+                                  value: 'POTONG_LANGSUNG',
+                                  code: 'POTONG',
+                                  label: 'POTONG LANGSUNG CUSTOMER KE SOPIR (Non-Kas)',
+                                  subtitle: 'Dibayar langsung oleh customer ke sopir',
+                                },
+                              ] as RekeningExtraOption[])
+                            : []),
+                        ]}
+                      />
                     </div>
                     <div>
                       <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
@@ -2931,17 +2943,13 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                         <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                           Rekening Bank Tujuan (Masuk)
                         </label>
-                        <select
+                        <RekeningColorPicker
+                          accounts={activeBankAccounts}
                           value={rekeningTujuan}
-                          onChange={(e) => setRekeningTujuan(e.target.value)}
-                          className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
-                        >
-                          {activeBankAccounts.map((b) => (
-                            <option key={b.kode} value={b.kode}>
-                              {b.nama} ({b.kode}) — {formatRupiah(b.saldoSaatIni)}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={(val) => setRekeningTujuan(val)}
+                          compact
+                          showQuickUtama={false}
+                        />
                       </div>
                     )}
                   </div>
@@ -3001,34 +3009,25 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                       <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                         Rekening Biaya Admin
                       </label>
-                      <select
+                      <RekeningColorPicker
+                        accounts={activeRealAccounts}
                         value={rekeningAdmin}
-                        onChange={(e) => setRekeningAdmin(e.target.value)}
-                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
-                      >
-                        {activeRealAccounts.map((r) => (
-                          <option key={r.kode} value={r.kode}>
-                            {r.nama} ({r.kode})
-                          </option>
-                        ))}
-                      </select>
+                        onChange={(val) => setRekeningAdmin(val)}
+                        compact
+                      />
                     </div>
                     {Number(nominalPokokInput) > 0 && (
                       <div>
                         <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                           Rekening Bank Mutasi Pokok
                         </label>
-                        <select
+                        <RekeningColorPicker
+                          accounts={activeBankAccounts}
                           value={rekeningBank}
-                          onChange={(e) => setRekeningBank(e.target.value)}
-                          className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
-                        >
-                          {activeBankAccounts.map((b) => (
-                            <option key={b.kode} value={b.kode}>
-                              {b.nama} ({b.kode})
-                            </option>
-                          ))}
-                        </select>
+                          onChange={(val) => setRekeningBank(val)}
+                          compact
+                          showQuickUtama={false}
+                        />
                       </div>
                     )}
                     <div>
@@ -3296,17 +3295,12 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
 
                   <div>
                     <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Rekening Sumber Pencairan Gaji</label>
-                    <select
+                    <RekeningColorPicker
+                      accounts={activeRealAccounts}
                       value={rekeningSumber}
-                      onChange={(e) => setRekeningSumber(e.target.value)}
-                      className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
-                    >
-                      {activeRealAccounts.map((r) => (
-                        <option key={r.kode} value={r.kode}>
-                          {r.nama} ({r.kode}) — Saldo: {formatRupiah(r.saldoSaatIni)}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(val) => setRekeningSumber(val)}
+                      compact
+                    />
                   </div>
                 </div>
               )}
@@ -3324,31 +3318,21 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Rekening Sumber (Keluar)</label>
-                        <select
+                        <RekeningColorPicker
+                          accounts={activeRealAccounts}
                           value={rekeningSumber}
-                          onChange={(e) => setRekeningSumber(e.target.value)}
-                          className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
-                        >
-                          {activeRealAccounts.map((r) => (
-                            <option key={r.kode} value={r.kode}>
-                              {r.nama} ({r.kode}) — {formatRupiah(r.saldoSaatIni)}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={(val) => setRekeningSumber(val)}
+                          compact
+                        />
                       </div>
                       <div>
                         <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Rekening Tujuan (Masuk)</label>
-                        <select
+                        <RekeningColorPicker
+                          accounts={activeRealAccounts}
                           value={rekeningTujuan}
-                          onChange={(e) => setRekeningTujuan(e.target.value)}
-                          className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
-                        >
-                          {activeRealAccounts.map((r) => (
-                            <option key={r.kode} value={r.kode}>
-                              {r.nama} ({r.kode}) — {formatRupiah(r.saldoSaatIni)}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={(val) => setRekeningTujuan(val)}
+                          compact
+                        />
                       </div>
                     </div>
                   )}
@@ -3456,7 +3440,8 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                             ? 'Rekening Bank Tujuan Uang Riil (Masuk)'
                             : 'Rekening Bank Sumber Uang Riil (Keluar)'}
                         </label>
-                        <select
+                        <RekeningColorPicker
+                          accounts={activeBankAccounts}
                           value={
                             jenis === 'PENJUALAN' ||
                             jenis === 'PENJUALAN_HASIL_BUMI' ||
@@ -3464,25 +3449,20 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                               ? rekeningTujuan
                               : rekeningSumber
                           }
-                          onChange={(e) => {
+                          onChange={(val) => {
                             if (
                               jenis === 'PENJUALAN' ||
                               jenis === 'PENJUALAN_HASIL_BUMI' ||
                               jenis === 'BAYAR_BON'
                             ) {
-                              setRekeningTujuan(e.target.value);
+                              setRekeningTujuan(val);
                             } else {
-                              setRekeningSumber(e.target.value);
+                              setRekeningSumber(val);
                             }
                           }}
-                          className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
-                        >
-                          {activeBankAccounts.map((b) => (
-                            <option key={b.kode} value={b.kode}>
-                              {b.nama} ({b.kode}) — {formatRupiah(b.saldoSaatIni)}
-                            </option>
-                          ))}
-                        </select>
+                          compact
+                          showQuickUtama={false}
+                        />
                       </div>
                     )}
 

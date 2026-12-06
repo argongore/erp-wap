@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { RekeningColorPicker } from '../common/RekeningColorPicker.tsx';
 import {
   HandCoins,
   CheckCircle2,
@@ -16,8 +17,17 @@ import {
   Search,
   Trash2,
   Pencil,
+  PiggyBank,
+  Wallet,
+  ShieldCheck,
 } from 'lucide-react';
-import { Mitra, Rekening, TransaksiKasbonUang } from '../../server/types.ts';
+import {
+  Mitra,
+  MitraTitipGajiStatus,
+  Rekening,
+  TransaksiKasbonUang,
+  TransaksiPencairanTitipan,
+} from '../../server/types.ts';
 import {
   formatRupiah,
   formatTanggalIndo,
@@ -104,9 +114,62 @@ export const KasbonUangView: React.FC<Props> = ({
     keterangan?: string;
   } | null>(null);
 
+  // State: Cek Saldo Titip Gaji Karyawan sebelum Kasbon / Piutang Uang
+  const [titipGajiStatus, setTitipGajiStatus] = useState<MitraTitipGajiStatus | null>(null);
+  const [loadingTitipStatus, setLoadingTitipStatus] = useState(false);
+  const [opsiPencairanKaryawan, setOpsiPencairanKaryawan] = useState<
+    'AMBIL_TITIP_GAJI' | 'PIUTANG_KASBON' | 'GABUNGAN_TITIP_DAN_PIUTANG'
+  >('PIUTANG_KASBON');
+
   const nominal = Number(nominalInput) || 0;
   const nominalNotaLalu = Number(nominalNotaLaluInput) || 0;
   const selectedMitra = activeMitras.find((m) => m.id === selectedMitraId);
+
+  const loadTitipGajiStatus = useCallback(async (mitraId: string) => {
+    if (!mitraId) {
+      setTitipGajiStatus(null);
+      setOpsiPencairanKaryawan('PIUTANG_KASBON');
+      return;
+    }
+    setLoadingTitipStatus(true);
+    try {
+      const status = await api.getMitraTitipGajiStatus(mitraId);
+      setTitipGajiStatus(status);
+      if (status && status.saldoTitipGaji > 0) {
+        setOpsiPencairanKaryawan('AMBIL_TITIP_GAJI');
+      } else {
+        setOpsiPencairanKaryawan('PIUTANG_KASBON');
+      }
+    } catch {
+      setTitipGajiStatus(null);
+      setOpsiPencairanKaryawan('PIUTANG_KASBON');
+    } finally {
+      setLoadingTitipStatus(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadTitipGajiStatus(selectedMitraId);
+  }, [selectedMitraId, loadTitipGajiStatus]);
+
+  const saldoTitipGajiTersedia = Math.max(0, titipGajiStatus?.saldoTitipGaji || 0);
+  const hasTitipGajiTersedia = saldoTitipGajiTersedia > 0;
+  const effectiveOpsiPencairan: 'AMBIL_TITIP_GAJI' | 'PIUTANG_KASBON' | 'GABUNGAN_TITIP_DAN_PIUTANG' =
+    hasTitipGajiTersedia ? opsiPencairanKaryawan : 'PIUTANG_KASBON';
+  const isAmbilTitipGajiOverflow =
+    effectiveOpsiPencairan === 'AMBIL_TITIP_GAJI' && nominal > saldoTitipGajiTersedia;
+  const nominalDariTitipGaji =
+    effectiveOpsiPencairan === 'AMBIL_TITIP_GAJI'
+      ? Math.min(nominal, saldoTitipGajiTersedia)
+      : effectiveOpsiPencairan === 'GABUNGAN_TITIP_DAN_PIUTANG'
+      ? Math.min(nominal, saldoTitipGajiTersedia)
+      : 0;
+  const nominalJadiPiutang =
+    effectiveOpsiPencairan === 'PIUTANG_KASBON'
+      ? nominal
+      : effectiveOpsiPencairan === 'GABUNGAN_TITIP_DAN_PIUTANG'
+      ? Math.max(0, nominal - saldoTitipGajiTersedia)
+      : 0;
 
   // Check live balance of chosen source account for Kasbon Baru
   const activeSourceAccount =
@@ -130,11 +193,20 @@ export const KasbonUangView: React.FC<Props> = ({
         : activeSourceAccount.saldoSaatIni >= nominal
       : false;
 
-  // Process standard Kasbon Uang Baru
+  // Process standard Kasbon Uang Baru OR Pengambilan Titip Gaji Karyawan (or Gabungan)
   const handleProcessSubmitKasbonBaru = async () => {
     setErrorMsg('');
     if (nominal <= 0) {
-      setErrorMsg('Nominal kasbon uang harus lebih dari Rp 0');
+      setErrorMsg('Nominal uang harus lebih dari Rp 0');
+      return;
+    }
+
+    if (effectiveOpsiPencairan === 'AMBIL_TITIP_GAJI' && nominal > saldoTitipGajiTersedia) {
+      setErrorMsg(
+        `Nominal pengambilan (${formatRupiah(nominal)}) melebihi Saldo Titip Gaji tersedia (${formatRupiah(
+          saldoTitipGajiTersedia
+        )}). Sesuaikan nominal atau pilih opsi Gabungan / Piutang Uang.`
+      );
       return;
     }
 
@@ -154,8 +226,143 @@ export const KasbonUangView: React.FC<Props> = ({
       }
     }
 
+    const rekSumberKode =
+      metode === 'SINKRON'
+        ? 'SINKRON'
+        : metode === 'TRANSFER'
+        ? rekeningSumber
+        : activeSourceAccount?.kode || 'KAS01';
+
     setSubmitting(true);
     try {
+      // CASE 1: AMBIL / TARIK TITIP GAJI (tidak menambah piutang / kasbon)
+      if (effectiveOpsiPencairan === 'AMBIL_TITIP_GAJI') {
+        const resTitip: TransaksiPencairanTitipan = await api.cairkanTitipan({
+          idMitra: selectedMitraId,
+          nominal,
+          rekeningSumber: rekSumberKode,
+          metode,
+          tanggal: normalizeDateToDmy(tanggalKasbon),
+          potongBonOtomatis: false,
+          sumberPencairan: 'TITIP_GAJI',
+          keterangan:
+            keterangan.trim() ||
+            `Pengambilan Titip Gaji Karyawan ${selectedMitra?.nama || ''} (${metode} via ${rekSumberKode})`,
+          fotoBukti: fotoKasbonBaru || undefined,
+          attachment_url: fotoKasbonBaru || undefined,
+        });
+
+        setShowConfirmModal(false);
+        setNominalInput('');
+        setKeterangan('');
+        onRefresh();
+        loadTitipGajiStatus(selectedMitraId);
+
+        const receipt: ReceiptData = {
+          title: 'BUKTI PENGAMBILAN TITIP GAJI KARYAWAN',
+          subtitle: 'Penarikan Saldo Titipan Gaji (Bukan Piutang / Kasbon)',
+          nomorTransaksi: resTitip?.idPencairan || `PCT-${Date.now().toString().slice(-4)}`,
+          tanggal: resTitip?.tanggal || normalizeDateToDmy(tanggalKasbon),
+          jam: resTitip?.jam || '00:00:00',
+          mitra: resTitip?.namaMitra || selectedMitra?.nama || 'Karyawan',
+          rekening: resTitip?.rekeningSumber || rekSumberKode,
+          kategori: 'CAIRKAN_TITIPAN',
+          fotoNota: resTitip?.fotoBukti || fotoKasbonBaru || undefined,
+          detailRows: [
+            { label: 'Karyawan Penerima', value: resTitip?.namaMitra || selectedMitra?.nama || '-' },
+            { label: 'Jenis Transaksi', value: 'AMBIL TITIP GAJI (BUKAN PIUTANG)', highlight: true },
+            { label: 'Saldo Titip Gaji Awal', value: resTitip?.saldoTitipanSebelum ?? saldoTitipGajiTersedia },
+            { label: 'Sisa Titip Gaji Setelahnya', value: resTitip?.saldoTitipanSisa ?? Math.max(0, saldoTitipGajiTersedia - nominal) },
+            { label: 'Metode / Rekening', value: metode === 'SINKRON' ? 'SINKRON (Non-Kas)' : `${metode} via ${rekSumberKode}` },
+            { label: 'Nominal Titip Gaji Diambil', value: resTitip?.nominalPencairan ?? nominal, isTotal: true },
+          ],
+          catatan: resTitip?.keterangan || keterangan,
+          kasir: 'Kasir Wijaya Agro',
+        };
+
+        setFotoKasbonBaru('');
+        try {
+          onSuccess(receipt);
+        } catch (err) {
+          console.warn('onSuccess callback error in KasbonUangView:', err);
+        }
+        return;
+      }
+
+      // CASE 2: GABUNGAN (Tarik semua Titip Gaji + sisanya catat Piutang / Kasbon Uang)
+      if (effectiveOpsiPencairan === 'GABUNGAN_TITIP_DAN_PIUTANG' && nominalDariTitipGaji > 0 && nominalJadiPiutang > 0) {
+        const resTitip: TransaksiPencairanTitipan = await api.cairkanTitipan({
+          idMitra: selectedMitraId,
+          nominal: nominalDariTitipGaji,
+          rekeningSumber: rekSumberKode,
+          metode,
+          tanggal: normalizeDateToDmy(tanggalKasbon),
+          potongBonOtomatis: false,
+          sumberPencairan: 'TITIP_GAJI',
+          keterangan:
+            keterangan.trim()
+              ? `${keterangan.trim()} (Tarik Titip Gaji ${formatRupiah(nominalDariTitipGaji)})`
+              : `Pengambilan Titip Gaji Karyawan ${selectedMitra?.nama || ''} (Gabungan dgn Kasbon)`,
+          fotoBukti: fotoKasbonBaru || undefined,
+          attachment_url: fotoKasbonBaru || undefined,
+        });
+
+        const resKasbon: TransaksiKasbonUang = await api.processKasbonUang({
+          idMitra: selectedMitraId,
+          metode,
+          rekeningSumber:
+            metode === 'SINKRON'
+              ? 'SINKRON'
+              : metode === 'TRANSFER'
+              ? rekeningSumber
+              : undefined,
+          nominal: nominalJadiPiutang,
+          tanggal: tanggalKasbon,
+          keterangan:
+            keterangan.trim()
+              ? `${keterangan.trim()} (Sisa Kekurangan jadi Piutang Kasbon)`
+              : `Kasbon Uang (Selisih setelah tarik penuh Titip Gaji ${formatRupiah(nominalDariTitipGaji)})`,
+          fotoNota: fotoKasbonBaru || undefined,
+        });
+
+        setShowConfirmModal(false);
+        setNominalInput('');
+        setKeterangan('');
+        onRefresh();
+        loadTitipGajiStatus(selectedMitraId);
+
+        const receipt: ReceiptData = {
+          title: 'BUKTI AMBIL TITIP GAJI + KASBON UANG',
+          subtitle: 'Penarikan Penuh Titip Gaji & Pencatatan Sisa sebagai Piutang',
+          nomorTransaksi: `${resTitip.idPencairan} / ${resKasbon.idTransaksi}`,
+          tanggal: resKasbon?.tanggal || normalizeDateToDmy(tanggalKasbon),
+          jam: resKasbon?.jam || '00:00:00',
+          mitra: selectedMitra?.nama || 'Karyawan',
+          rekening: rekSumberKode,
+          kategori: 'KASBON_UANG',
+          fotoNota: fotoKasbonBaru || undefined,
+          detailRows: [
+            { label: 'Karyawan Penerima', value: selectedMitra?.nama || '-' },
+            { label: '1. Tarik Titip Gaji (Lunas)', value: nominalDariTitipGaji },
+            { label: 'Sisa Titip Gaji Setelahnya', value: 0 },
+            { label: '2. Dicatat Piutang / Kasbon', value: nominalJadiPiutang, highlight: true },
+            { label: 'Metode / Rekening', value: metode === 'SINKRON' ? 'SINKRON (Non-Kas)' : `${metode} via ${rekSumberKode}` },
+            { label: 'Total Uang Diterima', value: nominal, isTotal: true },
+          ],
+          catatan: keterangan || 'Gabungan Penarikan Titip Gaji + Kasbon Uang',
+          kasir: 'Kasir Wijaya Agro',
+        };
+
+        setFotoKasbonBaru('');
+        try {
+          onSuccess(receipt);
+        } catch (err) {
+          console.warn('onSuccess callback error in KasbonUangView:', err);
+        }
+        return;
+      }
+
+      // CASE 3: STANDAR PIUTANG / KASBON UANG (BON01)
       const result: TransaksiKasbonUang = await api.processKasbonUang({
         idMitra: selectedMitraId,
         metode,
@@ -172,7 +379,10 @@ export const KasbonUangView: React.FC<Props> = ({
       });
 
       setShowConfirmModal(false);
+      setNominalInput('');
+      setKeterangan('');
       onRefresh();
+      loadTitipGajiStatus(selectedMitraId);
 
       const receipt: ReceiptData = {
         title: 'BUKTI PENGELUARAN KASBON UANG',
@@ -196,6 +406,9 @@ export const KasbonUangView: React.FC<Props> = ({
                 : `${result?.rekeningSumber || rekeningSumber} (${activeSourceAccount?.nama || ''})`,
           },
           { label: 'Status Pinjaman', value: result?.status || 'BELUM_LUNAS', highlight: true },
+          ...(hasTitipGajiTersedia
+            ? [{ label: 'Saldo Titip Gaji (Tetap Utuh)', value: saldoTitipGajiTersedia }]
+            : []),
           { label: 'Lampiran Foto Nota', value: (result?.fotoNota || fotoKasbonBaru) ? '✅ Tersimpan' : 'Tidak Ada' },
           { label: 'Nominal Kasbon Uang', value: result?.nominal ?? nominal, isTotal: true },
         ],
@@ -210,7 +423,7 @@ export const KasbonUangView: React.FC<Props> = ({
         console.warn('onSuccess callback error in KasbonUangView:', err);
       }
     } catch (err: any) {
-      setErrorMsg(err.message || 'Gagal memproses kasbon uang');
+      setErrorMsg(err.message || 'Gagal memproses transaksi');
     } finally {
       setSubmitting(false);
     }
@@ -506,12 +719,215 @@ export const KasbonUangView: React.FC<Props> = ({
                 />
               </div>
 
+              {/* Pengecekan Otomatis Saldo Titip Gaji Karyawan */}
+              {loadingTitipStatus && (
+                <div className="px-3 py-2 rounded-lg bg-zinc-50 dark:bg-slate-800/60 border border-zinc-200 dark:border-slate-700/80 text-[11px] text-zinc-500 dark:text-slate-400 flex items-center gap-2">
+                  <span className="w-3.5 h-3.5 border-2 border-amber-500 border-t-transparent rounded-full animate-spin shrink-0" />
+                  <span>Mengecek apakah penerima masih memiliki Saldo Titip Gaji...</span>
+                </div>
+              )}
+
+              {!loadingTitipStatus && hasTitipGajiTersedia && titipGajiStatus && (
+                <div className="p-3.5 rounded-xl border-2 border-emerald-400 dark:border-emerald-600/80 bg-emerald-50/70 dark:bg-emerald-950/35 space-y-3">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="flex items-start gap-2">
+                      <div className="p-1.5 rounded-lg bg-emerald-600 text-white shrink-0 mt-0.5">
+                        <PiggyBank className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-extrabold text-emerald-950 dark:text-emerald-200">
+                          {titipGajiStatus.isKaryawan
+                            ? 'Karyawan Ini Masih Memiliki Saldo Titip Gaji!'
+                            : 'Mitra Ini Masih Memiliki Saldo Titipan Dana!'}
+                        </div>
+                        <p className="text-[11px] text-emerald-800 dark:text-emerald-300 mt-0.5">
+                          Pilih apakah pencairan diambil dari <strong>Saldo Titip Gaji</strong> atau langsung dicatat sebagai{' '}
+                          <strong>Piutang / Kasbon Uang</strong>.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="text-right bg-white dark:bg-slate-900 px-3 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-700/80 shrink-0">
+                      <span className="block text-[10px] uppercase font-bold text-emerald-700 dark:text-emerald-400">
+                        Saldo Titip Gaji Tersedia
+                      </span>
+                      <span className="text-base font-black font-mono tabular-nums text-emerald-800 dark:text-emerald-300">
+                        {formatRupiah(saldoTitipGajiTersedia)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Info ringkas sumber titip gaji & piutang aktif */}
+                  {titipGajiStatus.rincianTitipGaji.length > 0 && (
+                    <div className="px-2.5 py-1.5 rounded-lg bg-white/80 dark:bg-slate-900/70 border border-emerald-200 dark:border-emerald-800/70 text-[11px] text-zinc-700 dark:text-slate-300 flex flex-wrap items-center justify-between gap-1.5">
+                      <span className="truncate">
+                        Sumber terakhir: <strong>{titipGajiStatus.rincianTitipGaji[0].tanggal}</strong> ·{' '}
+                        {titipGajiStatus.rincianTitipGaji[0].keterangan}
+                      </span>
+                      {titipGajiStatus.totalPiutangAktif > 0 && (
+                        <span className="text-[10px] font-mono font-bold text-rose-700 dark:text-rose-300 shrink-0">
+                          Piutang Aktif: {formatRupiah(titipGajiStatus.totalPiutangAktif)}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {/* 2 Opsi Pilihan Utama */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setOpsiPencairanKaryawan('AMBIL_TITIP_GAJI')}
+                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                        effectiveOpsiPencairan === 'AMBIL_TITIP_GAJI'
+                          ? 'bg-emerald-700 text-white border-emerald-700 shadow-sm ring-2 ring-emerald-400/50'
+                          : 'bg-white dark:bg-slate-900 text-zinc-800 dark:text-slate-200 border-emerald-300 dark:border-emerald-700/80 hover:bg-emerald-50 dark:hover:bg-emerald-950/60'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs font-extrabold flex items-center gap-1.5">
+                          <Wallet className="w-3.5 h-3.5" />
+                          <span>1. Ambil Titip Gaji</span>
+                        </span>
+                        <span
+                          className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
+                            effectiveOpsiPencairan === 'AMBIL_TITIP_GAJI'
+                              ? 'bg-emerald-900/60 text-emerald-100'
+                              : 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300'
+                          }`}
+                        >
+                          Bukan Hutang
+                        </span>
+                      </div>
+                      <p
+                        className={`text-[10px] mt-1 leading-snug ${
+                          effectiveOpsiPencairan === 'AMBIL_TITIP_GAJI'
+                            ? 'text-emerald-100'
+                            : 'text-zinc-500 dark:text-slate-400'
+                        }`}
+                      >
+                        Memotong saldo Titip Gaji (TIT01). Tidak menambah piutang / kasbon karyawan.
+                      </p>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setOpsiPencairanKaryawan('PIUTANG_KASBON')}
+                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                        effectiveOpsiPencairan === 'PIUTANG_KASBON'
+                          ? 'bg-rose-700 text-white border-rose-700 shadow-sm ring-2 ring-rose-400/50'
+                          : 'bg-white dark:bg-slate-900 text-zinc-800 dark:text-slate-200 border-zinc-300 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/50'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs font-extrabold flex items-center gap-1.5">
+                          <HandCoins className="w-3.5 h-3.5" />
+                          <span>2. Langsung Piutang Uang</span>
+                        </span>
+                        <span
+                          className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
+                            effectiveOpsiPencairan === 'PIUTANG_KASBON'
+                              ? 'bg-rose-900/60 text-rose-100'
+                              : 'bg-rose-100 dark:bg-rose-900/50 text-rose-800 dark:text-rose-300'
+                          }`}
+                        >
+                          Masuk BON01
+                        </span>
+                      </div>
+                      <p
+                        className={`text-[10px] mt-1 leading-snug ${
+                          effectiveOpsiPencairan === 'PIUTANG_KASBON'
+                            ? 'text-rose-100'
+                            : 'text-zinc-500 dark:text-slate-400'
+                        }`}
+                      >
+                        Titip Gaji tetap utuh ({formatRupiah(saldoTitipGajiTersedia)}). Dicatat sebagai kasbon baru.
+                      </p>
+                    </button>
+                  </div>
+
+                  {/* Penanganan cerdas jika nominal diminta melebihi Saldo Titip Gaji */}
+                  {isAmbilTitipGajiOverflow && (
+                    <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 text-[11px] text-amber-950 dark:text-amber-200 space-y-2">
+                      <div>
+                        Nominal diminta (<strong className="font-mono">{formatRupiah(nominal)}</strong>) melebihi Saldo Titip Gaji (
+                        <strong className="font-mono">{formatRupiah(saldoTitipGajiTersedia)}</strong>) sebesar{' '}
+                        <strong className="font-mono text-rose-700 dark:text-rose-300">
+                          {formatRupiah(nominal - saldoTitipGajiTersedia)}
+                        </strong>.
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setNominalInput(String(saldoTitipGajiTersedia))}
+                          className="px-2.5 py-1 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-[10px] cursor-pointer"
+                        >
+                          Sesuaikan ke Maks. Titip Gaji ({formatRupiah(saldoTitipGajiTersedia)})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setOpsiPencairanKaryawan('GABUNGAN_TITIP_DAN_PIUTANG')}
+                          className="px-2.5 py-1 rounded-md bg-amber-600 hover:bg-amber-700 text-white font-bold text-[10px] cursor-pointer"
+                        >
+                          Gabungan: Tarik Semua Titip Gaji + Piutang {formatRupiah(nominal - saldoTitipGajiTersedia)}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {effectiveOpsiPencairan === 'GABUNGAN_TITIP_DAN_PIUTANG' && (
+                    <div className="p-2.5 rounded-lg bg-amber-100/80 dark:bg-amber-950/60 border border-amber-400 dark:border-amber-700 text-[11px] text-amber-950 dark:text-amber-200 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <strong>Mode Gabungan Aktif:</strong> Tarik Titip Gaji{' '}
+                        <strong className="font-mono text-emerald-800 dark:text-emerald-300">
+                          {formatRupiah(nominalDariTitipGaji)}
+                        </strong>{' '}
+                        + Catat Piutang Kasbon{' '}
+                        <strong className="font-mono text-rose-700 dark:text-rose-300">
+                          {formatRupiah(nominalJadiPiutang)}
+                        </strong>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setOpsiPencairanKaryawan('AMBIL_TITIP_GAJI')}
+                        className="text-[10px] font-bold underline cursor-pointer"
+                      >
+                        Kembali ke Ambil Titip Saja
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {!loadingTitipStatus && titipGajiStatus?.isKaryawan && !hasTitipGajiTersedia && (
+                <div className="px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 text-[11px] text-slate-600 dark:text-slate-300 flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5">
+                    <ShieldCheck className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                    <span>
+                      Cek Titip Gaji: <strong>{titipGajiStatus.namaMitra}</strong> tidak memiliki saldo Titip Gaji (Rp 0) — dicatat langsung sebagai <strong>Piutang / Kasbon Uang</strong>.
+                    </span>
+                  </span>
+                </div>
+              )}
+
               {/* Nominal & Tanggal Kasbon */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2">
-                  <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
-                    Nominal Uang Diberikan (Rp) <span className="text-rose-500">*</span>
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200">
+                      {effectiveOpsiPencairan === 'AMBIL_TITIP_GAJI'
+                        ? 'Nominal Titip Gaji Diambil (Rp)'
+                        : 'Nominal Uang Diberikan (Rp)'}{' '}
+                      <span className="text-rose-500">*</span>
+                    </label>
+                    {hasTitipGajiTersedia && effectiveOpsiPencairan === 'AMBIL_TITIP_GAJI' && (
+                      <button
+                        type="button"
+                        onClick={() => setNominalInput(String(saldoTitipGajiTersedia))}
+                        className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 hover:underline cursor-pointer"
+                      >
+                        Ambil Penuh ({formatRupiah(saldoTitipGajiTersedia)})
+                      </button>
+                    )}
+                  </div>
                   <input
                     type="number"
                     min="1"
@@ -520,13 +936,34 @@ export const KasbonUangView: React.FC<Props> = ({
                     placeholder="Masukkan nominal rupiah..."
                     value={nominalInput}
                     onChange={(e) => setNominalInput(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-zinc-300 dark:border-slate-700 rounded-lg text-sm font-mono font-bold focus:ring-1 focus:ring-rose-600"
+                    className={`w-full px-3 py-2.5 border rounded-lg text-sm font-mono font-bold ${
+                      effectiveOpsiPencairan === 'AMBIL_TITIP_GAJI'
+                        ? 'border-emerald-400 dark:border-emerald-600 focus:ring-1 focus:ring-emerald-600'
+                        : 'border-zinc-300 dark:border-slate-700 focus:ring-1 focus:ring-rose-600'
+                    }`}
                   />
-                  <div className="text-xs font-semibold text-rose-700 dark:text-rose-300 mt-1">{formatRupiah(nominal)}</div>
+                  <div className="flex items-center justify-between mt-1 text-xs">
+                    <span
+                      className={`font-semibold ${
+                        effectiveOpsiPencairan === 'AMBIL_TITIP_GAJI'
+                          ? 'text-emerald-700 dark:text-emerald-300'
+                          : 'text-rose-700 dark:text-rose-300'
+                      }`}
+                    >
+                      {formatRupiah(nominal)}
+                    </span>
+                    {hasTitipGajiTersedia && effectiveOpsiPencairan === 'AMBIL_TITIP_GAJI' && nominal > 0 && !isAmbilTitipGajiOverflow && (
+                      <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-300">
+                        Sisa Titip Gaji: <strong>{formatRupiah(saldoTitipGajiTersedia - nominal)}</strong>
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
-                    Tanggal Kasbon (Fleksibel)
+                    {effectiveOpsiPencairan === 'AMBIL_TITIP_GAJI'
+                      ? 'Tanggal Pengambilan'
+                      : 'Tanggal Kasbon (Fleksibel)'}
                   </label>
                   <input
                     type="date"
@@ -611,38 +1048,32 @@ export const KasbonUangView: React.FC<Props> = ({
                   )}
                 </div>
               ) : (
-                <div className="space-y-2">
-                  <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200">
-                    Pilih Rekening Bank Pengirim <span className="text-rose-500">*</span>
-                  </label>
-                  <select
-                    value={rekeningSumber}
-                    onChange={(e) => setRekeningSumber(e.target.value)}
-                    className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-semibold focus:ring-1 focus:ring-rose-600 bg-white dark:bg-slate-900"
-                  >
-                    {availableBanks.map((b) => (
-                      <option key={b.kode} value={b.kode}>
-                        {b.nama} ({b.kode})
-                        {b.isAnakPerusahaan || b.kategori === 'ANAK_PERUSAHAAN' || b.kode === 'REK-DPPARABO'
-                          ? ' [Anak Perusahaan & Mitra - 1 Transaksi]'
-                          : ''}{' '}
-                        - Saldo: {formatRupiah(b.saldoSaatIni)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <RekeningColorPicker
+                  label="Pilih Rekening Bank / Berangkas Pengirim"
+                  required
+                  value={rekeningSumber}
+                  onChange={setRekeningSumber}
+                  accounts={availableBanks}
+                  compact
+                />
               )}
 
               {/* Keterangan */}
               <div>
                 <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
-                  Keterangan Kasbon Uang
+                  {effectiveOpsiPencairan === 'AMBIL_TITIP_GAJI'
+                    ? 'Keterangan Pengambilan Titip Gaji'
+                    : 'Keterangan Kasbon Uang'}
                 </label>
                 <input
                   type="text"
                   value={keterangan}
                   onChange={(e) => setKeterangan(e.target.value)}
-                  placeholder="Misal: Kasbon uang operasional tanam kopi"
+                  placeholder={
+                    effectiveOpsiPencairan === 'AMBIL_TITIP_GAJI'
+                      ? 'Misal: Pengambilan sebagian titip gaji bulan lalu'
+                      : 'Misal: Kasbon uang operasional tanam kopi'
+                  }
                   className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs focus:ring-1 focus:ring-rose-600"
                 />
               </div>
@@ -650,8 +1081,12 @@ export const KasbonUangView: React.FC<Props> = ({
               {/* Capture Foto Kuitansi / Bukti Serah Terima Kasbon */}
               <div className="pt-2 border-t border-zinc-200 dark:border-slate-700/80">
                 <ImageUploadZone
-                  label="Sisipkan / Foto Kuitansi Tanda Terima Kasbon"
-                  sublabel="Lampirkan foto kuitansi bermaterai, slip penarikan, atau slip serah terima fisik uang kasbon"
+                  label={
+                    effectiveOpsiPencairan === 'AMBIL_TITIP_GAJI'
+                      ? 'Sisipkan / Foto Bukti Pengambilan Titip Gaji'
+                      : 'Sisipkan / Foto Kuitansi Tanda Terima Kasbon'
+                  }
+                  sublabel="Lampirkan foto kuitansi, slip transfer, atau bukti serah terima fisik uang"
                   value={fotoKasbonBaru}
                   onChange={setFotoKasbonBaru}
                 />
@@ -660,11 +1095,21 @@ export const KasbonUangView: React.FC<Props> = ({
               {/* Submit Button */}
               <button
                 type="button"
-                disabled={nominal <= 0 || !isBalanceSufficient}
+                disabled={nominal <= 0 || !isBalanceSufficient || isAmbilTitipGajiOverflow}
                 onClick={() => setShowConfirmModal(true)}
-                className="w-full py-2.5 bg-rose-700 hover:bg-rose-800 disabled:opacity-50 text-white font-bold text-xs rounded-lg shadow-sm transition-all cursor-pointer"
+                className={`w-full py-2.5 disabled:opacity-50 text-white font-bold text-xs rounded-lg shadow-sm transition-all cursor-pointer ${
+                  effectiveOpsiPencairan === 'AMBIL_TITIP_GAJI'
+                    ? 'bg-emerald-700 hover:bg-emerald-800'
+                    : effectiveOpsiPencairan === 'GABUNGAN_TITIP_DAN_PIUTANG'
+                    ? 'bg-amber-600 hover:bg-amber-700'
+                    : 'bg-rose-700 hover:bg-rose-800'
+                }`}
               >
-                Proses &amp; Konfirmasi Kasbon Uang ({formatRupiah(nominal)})
+                {effectiveOpsiPencairan === 'AMBIL_TITIP_GAJI'
+                  ? `Proses & Konfirmasi Ambil Titip Gaji (${formatRupiah(nominal)})`
+                  : effectiveOpsiPencairan === 'GABUNGAN_TITIP_DAN_PIUTANG'
+                  ? `Proses Gabungan: Titip Gaji ${formatRupiah(nominalDariTitipGaji)} + Piutang ${formatRupiah(nominalJadiPiutang)}`
+                  : `Proses & Konfirmasi Kasbon Uang (${formatRupiah(nominal)})`}
               </button>
             </div>
           ) : (
@@ -1133,13 +1578,27 @@ export const KasbonUangView: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Confirmation Modal for Standard Kasbon Baru */}
+      {/* Confirmation Modal for Kasbon Baru / Ambil Titip Gaji / Gabungan */}
       {showConfirmModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <div className="bg-white dark:bg-slate-900 rounded-xl shadow-2xl w-full max-w-md overflow-hidden border border-zinc-200 dark:border-slate-700/80 animate-in fade-in">
-            <div className="p-4 bg-rose-800 text-white font-bold text-sm flex justify-between items-center">
-              <span>Konfirmasi Pengeluaran Kasbon Uang Baru</span>
-              <button onClick={() => setShowConfirmModal(false)} className="text-rose-200 hover:text-white cursor-pointer">
+            <div
+              className={`p-4 text-white font-bold text-sm flex justify-between items-center ${
+                effectiveOpsiPencairan === 'AMBIL_TITIP_GAJI'
+                  ? 'bg-emerald-800'
+                  : effectiveOpsiPencairan === 'GABUNGAN_TITIP_DAN_PIUTANG'
+                  ? 'bg-amber-700'
+                  : 'bg-rose-800'
+              }`}
+            >
+              <span>
+                {effectiveOpsiPencairan === 'AMBIL_TITIP_GAJI'
+                  ? 'Konfirmasi Pengambilan Titip Gaji Karyawan'
+                  : effectiveOpsiPencairan === 'GABUNGAN_TITIP_DAN_PIUTANG'
+                  ? 'Konfirmasi Gabungan Titip Gaji + Piutang Uang'
+                  : 'Konfirmasi Pengeluaran Kasbon Uang Baru'}
+              </span>
+              <button onClick={() => setShowConfirmModal(false)} className="text-white/80 hover:text-white cursor-pointer">
                 ✕
               </button>
             </div>
@@ -1147,14 +1606,32 @@ export const KasbonUangView: React.FC<Props> = ({
             <div className="p-5 space-y-3.5 text-xs text-zinc-700 dark:text-slate-200">
               <div className="p-3 bg-zinc-50 dark:bg-slate-800/60 rounded-lg border border-zinc-200 dark:border-slate-700/80 space-y-1.5">
                 <div className="flex justify-between">
-                  <span className="text-zinc-500 dark:text-slate-400">Tanggal Kasbon:</span>
+                  <span className="text-zinc-500 dark:text-slate-400">Tanggal Transaksi:</span>
                   <span className="font-mono font-bold text-zinc-900 dark:text-slate-100">
                     {normalizeDateToDmy(tanggalKasbon)}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-zinc-500 dark:text-slate-400">Mitra Penerima:</span>
+                  <span className="text-zinc-500 dark:text-slate-400">Penerima:</span>
                   <span className="font-bold text-zinc-900 dark:text-slate-100">{selectedMitra?.nama}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-zinc-500 dark:text-slate-400">Skema Pencatatan:</span>
+                  <span
+                    className={`font-bold ${
+                      effectiveOpsiPencairan === 'AMBIL_TITIP_GAJI'
+                        ? 'text-emerald-700 dark:text-emerald-300'
+                        : effectiveOpsiPencairan === 'GABUNGAN_TITIP_DAN_PIUTANG'
+                        ? 'text-amber-700 dark:text-amber-300'
+                        : 'text-rose-700 dark:text-rose-300'
+                    }`}
+                  >
+                    {effectiveOpsiPencairan === 'AMBIL_TITIP_GAJI'
+                      ? 'Ambil Titip Gaji (Bukan Piutang)'
+                      : effectiveOpsiPencairan === 'GABUNGAN_TITIP_DAN_PIUTANG'
+                      ? 'Gabungan (Titip Gaji + Piutang)'
+                      : 'Piutang / Kasbon Uang (BON01)'}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-zinc-500 dark:text-slate-400">Rekening Sumber Kas:</span>
@@ -1172,10 +1649,61 @@ export const KasbonUangView: React.FC<Props> = ({
                     </span>
                   </div>
                 )}
-                <div className="flex justify-between pt-1 border-t border-zinc-200 dark:border-slate-700/80">
-                  <span className="text-zinc-500 dark:text-slate-400 font-bold">Nominal Kasbon:</span>
-                  <span className="font-bold text-sm text-rose-700 dark:text-rose-300">{formatRupiah(nominal)}</span>
-                </div>
+
+                {effectiveOpsiPencairan === 'AMBIL_TITIP_GAJI' && (
+                  <>
+                    <div className="flex justify-between pt-1 border-t border-zinc-200 dark:border-slate-700/80">
+                      <span className="text-zinc-500 dark:text-slate-400">Saldo Titip Gaji Awal:</span>
+                      <span className="font-mono font-semibold">{formatRupiah(saldoTitipGajiTersedia)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-zinc-500 dark:text-slate-400 font-bold">Nominal Diambil:</span>
+                      <span className="font-bold text-sm text-emerald-700 dark:text-emerald-300">{formatRupiah(nominal)}</span>
+                    </div>
+                    <div className="flex justify-between text-[11px] text-emerald-800 dark:text-emerald-300">
+                      <span>Sisa Titip Gaji Setelahnya:</span>
+                      <span className="font-mono font-bold">
+                        {formatRupiah(Math.max(0, saldoTitipGajiTersedia - nominal))}
+                      </span>
+                    </div>
+                  </>
+                )}
+
+                {effectiveOpsiPencairan === 'GABUNGAN_TITIP_DAN_PIUTANG' && (
+                  <>
+                    <div className="flex justify-between pt-1 border-t border-zinc-200 dark:border-slate-700/80">
+                      <span className="text-emerald-700 dark:text-emerald-300 font-semibold">1. Tarik Titip Gaji (Sisa Rp 0):</span>
+                      <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300">
+                        {formatRupiah(nominalDariTitipGaji)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-rose-700 dark:text-rose-300 font-semibold">2. Catat Piutang / Kasbon (BON01):</span>
+                      <span className="font-mono font-bold text-rose-700 dark:text-rose-300">
+                        {formatRupiah(nominalJadiPiutang)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between pt-1 border-t border-zinc-200 dark:border-slate-700/80">
+                      <span className="text-zinc-700 dark:text-slate-200 font-bold">Total Uang Diberikan:</span>
+                      <span className="font-bold text-sm text-amber-700 dark:text-amber-300">{formatRupiah(nominal)}</span>
+                    </div>
+                  </>
+                )}
+
+                {effectiveOpsiPencairan === 'PIUTANG_KASBON' && (
+                  <>
+                    <div className="flex justify-between pt-1 border-t border-zinc-200 dark:border-slate-700/80">
+                      <span className="text-zinc-500 dark:text-slate-400 font-bold">Nominal Kasbon:</span>
+                      <span className="font-bold text-sm text-rose-700 dark:text-rose-300">{formatRupiah(nominal)}</span>
+                    </div>
+                    {hasTitipGajiTersedia && (
+                      <div className="text-[11px] text-amber-800 dark:text-amber-300 font-medium">
+                        ℹ️ Saldo Titip Gaji ({formatRupiah(saldoTitipGajiTersedia)}) tetap utuh dan tidak dipotong.
+                      </div>
+                    )}
+                  </>
+                )}
+
                 {metode !== 'SINKRON' && (
                   <div className="flex justify-between text-[11px] text-zinc-500 dark:text-slate-400">
                     <span>Estimasi Saldo Sumber Setelahnya:</span>
@@ -1186,7 +1714,7 @@ export const KasbonUangView: React.FC<Props> = ({
                 )}
                 {fotoKasbonBaru && (
                   <div className="text-[11px] text-emerald-700 dark:text-emerald-300 font-semibold pt-1 border-t border-zinc-200 dark:border-slate-700/80">
-                    ✅ Lampiran foto fisik kuitansi kasbon siap disimpan
+                    ✅ Lampiran foto fisik bukti siap disimpan
                   </div>
                 )}
               </div>
@@ -1203,9 +1731,21 @@ export const KasbonUangView: React.FC<Props> = ({
                   type="button"
                   disabled={submitting}
                   onClick={handleProcessSubmitKasbonBaru}
-                  className="px-4 py-1.5 bg-rose-700 text-white font-bold rounded-md hover:bg-rose-800 disabled:opacity-50 cursor-pointer"
+                  className={`px-4 py-1.5 text-white font-bold rounded-md disabled:opacity-50 cursor-pointer ${
+                    effectiveOpsiPencairan === 'AMBIL_TITIP_GAJI'
+                      ? 'bg-emerald-700 hover:bg-emerald-800'
+                      : effectiveOpsiPencairan === 'GABUNGAN_TITIP_DAN_PIUTANG'
+                      ? 'bg-amber-600 hover:bg-amber-700'
+                      : 'bg-rose-700 hover:bg-rose-800'
+                  }`}
                 >
-                  {submitting ? 'Memproses...' : 'Konfirmasi & Berikan Uang'}
+                  {submitting
+                    ? 'Memproses...'
+                    : effectiveOpsiPencairan === 'AMBIL_TITIP_GAJI'
+                    ? 'Konfirmasi & Cairkan Titip Gaji'
+                    : effectiveOpsiPencairan === 'GABUNGAN_TITIP_DAN_PIUTANG'
+                    ? 'Konfirmasi Gabungan'
+                    : 'Konfirmasi & Berikan Uang'}
                 </button>
               </div>
             </div>

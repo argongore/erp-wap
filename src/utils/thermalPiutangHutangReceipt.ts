@@ -66,14 +66,21 @@ function mapHistoryItemToThermalItems(
         jenisUpper.includes('POTONG TITIPAN') ||
         jenisUpper.includes('PEMBAYARAN GAJI')));
 
-  const isPiutangRow = h.debet > 0 || (h.piutangBerjalan ?? 0) > 0;
+  const isPiutangRow =
+    !isTitipKeluar &&
+    !h.isPencairanTitipSiklusBerjalan &&
+    (h.debet > 0 || (h.piutangBerjalan ?? 0) > 0);
   const isBayarRow = h.kredit > 0 && !isTitipMasuk;
 
   let tag = '';
   let nominal = 0;
   let subtotalText = '';
 
-  if (h.isBelumPutusHarga && (h.beratTitipBelumPutusKg || 0) > 0) {
+  if (h.isCatatPengambilanBahan) {
+    tag = 'AMBIL BAHAN';
+    nominal = 0;
+    subtotalText = h.qtyDisplay || `${Number(h.qtyBahanKg || 0).toLocaleString('id-ID')} Kg`;
+  } else if (h.isBelumPutusHarga && (h.beratTitipBelumPutusKg || 0) > 0) {
     tag = h.isTitipNonFisik ? 'TITIP NON-FISIK' : 'TITIP BLM PUTUS';
     nominal = 0;
     subtotalText = `${Number(h.beratTitipBelumPutusKg).toLocaleString('id-ID')} Kg`;
@@ -90,8 +97,10 @@ function mapHistoryItemToThermalItems(
     nominal = h.kredit;
     subtotalText = `-${formatRupiah(nominal)}`;
   } else if (isTitipKeluar) {
-    tag = 'CAIR TITIP';
-    nominal = h.nominalMutasiHak ?? h.nominalTransaksi ?? h.debet ?? h.kredit ?? 0;
+    tag = h.isPencairanTitipSiklusBerjalan ? 'UANG KELUAR' : 'CAIR TITIP';
+    nominal = h.isPencairanTitipSiklusBerjalan
+      ? h.piutangBerjalan ?? h.nominalMutasiHak ?? 0
+      : h.nominalMutasiHak ?? h.nominalTransaksi ?? h.debet ?? h.kredit ?? 0;
     subtotalText = `-${formatRupiah(nominal)}`;
   } else {
     tag = h.metodePembayaran || 'TRX';

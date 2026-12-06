@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { RekeningColorPicker } from '../common/RekeningColorPicker.tsx';
 import {
   X,
   Calendar,
@@ -1653,23 +1654,21 @@ export const DetailHarianKaryawanModal: React.FC<DetailHarianKaryawanModalProps>
                 </select>
               </div>
 
-              <div>
-                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
-                  Rekening Kas / Bank Pencairan
-                </label>
-                <select
-                  value={settleRekening}
-                  onChange={(e) => setSettleRekening(e.target.value)}
-                  className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-semibold"
-                >
-                  {validRekeningList.map((r) => (
-                    <option key={r.kode} value={r.kode}>
-                      {r.nama} ({r.kode}) - Saldo: {formatRupiah(r.saldoSaatIni)}
-                    </option>
-                  ))}
-                  <option value="SINKRON">SINKRON — Non-Kas (Rp 0 Uang Riil)</option>
-                </select>
-              </div>
+              <RekeningColorPicker
+                label="Rekening Kas / Bank Pencairan"
+                value={settleRekening}
+                onChange={setSettleRekening}
+                accounts={validRekeningList}
+                extraOptions={[
+                  {
+                    value: 'SINKRON',
+                    code: 'SINKRON',
+                    label: 'SINKRON — Non-Kas',
+                    subtitle: 'Rp 0 Uang Riil',
+                  },
+                ]}
+                compact
+              />
 
               <div>
                 <div className="flex items-center justify-between mb-1">

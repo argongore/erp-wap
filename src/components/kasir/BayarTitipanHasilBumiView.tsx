@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { RekeningColorPicker } from '../common/RekeningColorPicker.tsx';
 import {
   Wheat,
   HandCoins,
@@ -997,16 +998,20 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
             {/* Sumber Dana & Metode */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Sumber Kas / Bank PT</label>
                 {metode === 'SINKRON' || (parsedNominalFisik === 0 && parsedPotongBon > 0) ? (
-                  <div className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 bg-zinc-100 dark:bg-slate-800 text-zinc-700 dark:text-slate-200 rounded-lg font-mono font-bold text-xs">
-                    NON-KAS (Rp 0 Uang Keluar)
-                  </div>
+                  <>
+                    <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
+                      Sumber Kas / Bank PT
+                    </label>
+                    <div className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 bg-zinc-100 dark:bg-slate-800 text-zinc-700 dark:text-slate-200 rounded-lg font-mono font-bold text-xs">
+                      NON-KAS (Rp 0 Uang Keluar)
+                    </div>
+                  </>
                 ) : (
-                  <select
+                  <RekeningColorPicker
+                    label="Sumber Kas / Bank PT"
                     value={rekeningSumber}
-                    onChange={(e) => {
-                      const val = e.target.value;
+                    onChange={(val) => {
                       setRekeningSumber(val);
                       if (val === 'KAS01') {
                         setMetode('TUNAI');
@@ -1014,17 +1019,10 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
                         setMetode('TRANSFER');
                       }
                     }}
+                    accounts={rekeningList.filter((r) => !r.isVirtual && r.status === 'AKTIF')}
                     disabled={!selectedMitraId || selectedMitraTitipanKotor <= 0}
-                    className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-zinc-900 text-zinc-800 dark:text-slate-100 disabled:bg-zinc-100 dark:disabled:bg-slate-800"
-                  >
-                    {rekeningList
-                      .filter((r) => !r.isVirtual && r.status === 'AKTIF')
-                      .map((r) => (
-                        <option key={r.kode} value={r.kode}>
-                          {r.nama} ({formatRupiah(r.saldoSaatIni)})
-                        </option>
-                      ))}
-                  </select>
+                    compact
+                  />
                 )}
               </div>
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { RekeningColorPicker } from './RekeningColorPicker.tsx';
 import {
   HandCoins,
   X,
@@ -221,26 +222,23 @@ export const ModalPinjamUangMitra: React.FC<ModalPinjamUangMitraProps> = ({
 
             {/* Pilihan Rekening Kas/Bank PT Penerima Dana */}
             <div>
-              <label className="block text-xs font-bold text-zinc-700 dark:text-slate-200 mb-1.5 flex items-center justify-between">
+              <div className="text-xs font-bold text-zinc-700 dark:text-slate-200 mb-1 flex items-center justify-between">
                 <span>Rekening Kas/Bank PT (Uang Masuk):</span>
-                <span className="text-[10px] font-normal text-emerald-600 dark:text-emerald-400 font-semibold">Kas PT Bertambah</span>
-              </label>
-              <select
+                <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">Kas PT Bertambah</span>
+              </div>
+              <RekeningColorPicker
                 value={selectedRekeningKode}
-                onChange={(e) => setSelectedRekeningKode(e.target.value)}
-                className="w-full bg-zinc-50 dark:bg-slate-800/60 border border-zinc-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs font-semibold text-zinc-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
-              >
-                {internalRekening
-                  .filter((r) => !r.isVirtual && r.kode !== 'BON01' && r.kode !== 'TIT01')
-                  .map((r) => (
-                    <option key={r.kode} value={r.kode}>
-                      {r.nama} ({r.kode}) · Saldo Saat Ini: {formatRupiah(r.saldoSaatIni)}
-                    </option>
-                  ))}
-                <option value="SINKRON">
-                  Rekening SINKRON — Non-Kas (Rp 0 Uang Masuk Riil)
-                </option>
-              </select>
+                onChange={setSelectedRekeningKode}
+                accounts={internalRekening.filter((r) => !r.isVirtual && r.kode !== 'BON01' && r.kode !== 'TIT01')}
+                extraOptions={[
+                  {
+                    value: 'SINKRON',
+                    code: 'SINKRON',
+                    label: 'Rekening SINKRON — Non-Kas',
+                    subtitle: 'Rp 0 Uang Masuk Riil',
+                  },
+                ]}
+              />
               {selectedRekeningKode === 'SINKRON' ? (
                 <div className="mt-1 text-[11px] text-cyan-800 dark:text-cyan-300 bg-cyan-50 dark:bg-cyan-950/40 px-2.5 py-1 rounded-lg border border-cyan-200 dark:border-cyan-800/70 font-medium">
                   Dicatat ke Saldo Titip Mitra secara <strong>SINKRON (Rp 0 Uang Riil)</strong>

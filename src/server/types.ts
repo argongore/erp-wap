@@ -254,6 +254,9 @@ export interface RekapMitraItem {
   isAnakPerusahaan?: boolean;
   kodeRekeningTerkait?: string;
   namaRekeningTerkait?: string;
+  kodeDivisiRekeningTerkait?: string;
+  namaDivisiTerkait?: string;
+  saldoBukuDivisi?: number;
   // Integrasi Karyawan <-> Mitra (1 Akun Terpadu: Karyawan juga bisa jadi Mitra)
   isKaryawan?: boolean;
   idKaryawanTerkait?: string;
@@ -449,6 +452,8 @@ export interface ItemRincianHarianPayroll {
   status: 'TERCATAT' | 'SUDAH_DIBAYAR';
   refSlipGaji?: string;
   tanggalDibayar?: string;
+  isSisaGajiTermin?: boolean;
+  asalDariUpahHarian?: boolean;
 }
 
 export interface ItemDetailProdukBon {
@@ -482,6 +487,12 @@ export interface ItemBonUangKaryawan {
   status: 'BELUM LUNAS' | 'SEBAGIAN' | 'LUNAS';
 }
 
+export interface RincianRekeningPencairanGaji {
+  kodeRekening: string;
+  namaRekening: string;
+  nominal: number;
+}
+
 export interface ItemRekapPayrollBulanan {
   idKaryawan: string;
   nik: string;
@@ -506,7 +517,13 @@ export interface ItemRekapPayrollBulanan {
   tunjanganTetap?: number;
   totalUpahBelumDibayarSemuaPeriode?: number;
   totalHariBelumDibayarSemuaPeriode?: number;
+  totalSisaGajiTermin?: number;
   saldoTitipHasilPanenMitra?: number;
+  slipTitipGajiTerbaru?: TransaksiPenggajian;
+  totalPencairanCash?: number;
+  totalPencairanTransfer?: number;
+  rincianPencairanCash?: RincianRekeningPencairanGaji[];
+  rincianPencairanTransfer?: RincianRekeningPencairanGaji[];
   idMitraTerkait?: string;
   sisaKasbonBarang: number;
   sisaKasbonUang: number;
@@ -529,6 +546,8 @@ export interface RekapPayrollBulananSummary {
   totalGajiBersihDibayar: number;
   totalHakUpahPending: number;
   totalSisaBonKaryawan: number;
+  totalPencairanCash?: number;
+  totalPencairanTransfer?: number;
   items: ItemRekapPayrollBulanan[];
 }
 
@@ -635,6 +654,76 @@ export function isExcludedFromDivisi(rawNama?: string | null): boolean {
   );
 }
 
+export const DAFTAR_ANAK_PERUSAHAAN_KARYAWAN: Array<{
+  id: string;
+  nama: string;
+  kodeRekening: string;
+  kodeSingkat: string;
+  deskripsi: string;
+}> = [
+  {
+    id: 'ANAK-DPPARABOT',
+    nama: 'DP Parabot',
+    kodeRekening: 'REK-DPPARABO',
+    kodeSingkat: 'DP-PRB',
+    deskripsi: 'Anak Perusahaan (Divisi Bayangan — Klasifikasi Karyawan, Non-Transaksi Divisi)',
+  },
+];
+
+export function getAnakPerusahaanKaryawanOptions(
+  rekeningList?: Array<{
+    nama?: string;
+    kode?: string;
+    isAnakPerusahaan?: boolean;
+    kategori?: string;
+    status?: string;
+  }>
+): Array<{ nama: string; kodeRekening: string; kodeSingkat: string }> {
+  const map = new Map<string, { nama: string; kodeRekening: string; kodeSingkat: string }>();
+  for (const def of DAFTAR_ANAK_PERUSAHAAN_KARYAWAN) {
+    map.set(def.nama.toLowerCase(), {
+      nama: def.nama,
+      kodeRekening: def.kodeRekening,
+      kodeSingkat: def.kodeSingkat,
+    });
+  }
+  for (const r of rekeningList || []) {
+    if (r.status === 'NONAKTIF') continue;
+    if (r.isAnakPerusahaan || r.kategori === 'ANAK_PERUSAHAAN' || r.kode === 'REK-DPPARABO') {
+      const nama = String(r.nama || '').trim();
+      if (!nama) continue;
+      const key = nama.toLowerCase();
+      if (!map.has(key)) {
+        map.set(key, {
+          nama,
+          kodeRekening: r.kode || '',
+          kodeSingkat: nama.replace(/[^a-zA-Z0-9]/g, '').slice(0, 6).toUpperCase() || 'ANAK',
+        });
+      }
+    }
+  }
+  return Array.from(map.values());
+}
+
+export function isDivisiAnakPerusahaan(
+  rawNama?: string | null,
+  rekeningList?: Array<{
+    nama?: string;
+    kode?: string;
+    isAnakPerusahaan?: boolean;
+    kategori?: string;
+  }>
+): boolean {
+  if (isExcludedFromDivisi(rawNama)) return true;
+  const norm = String(rawNama || '').trim().toLowerCase();
+  if (!norm) return false;
+  return (rekeningList || []).some(
+    (r) =>
+      (r.isAnakPerusahaan || r.kategori === 'ANAK_PERUSAHAAN') &&
+      String(r.nama || '').trim().toLowerCase() === norm
+  );
+}
+
 export interface Produk {
   kode: string;
   kategori: string;
@@ -700,8 +789,13 @@ export interface TransaksiPenjualan {
   namaMitra: string;
   tipePembeli?: 'UMUM' | 'REKANAN'; // Pelanggan Umum atau Mitra Rekanan
   divisi?: string;       // Divisi usaha terkait saat transaksi
-  metode: 'TUNAI' | 'TRANSFER' | 'KASBON' | 'SINKRON' | 'INTERNAL_PT' | 'PEMAKAIAN_PENGELUARAN';
-  rekeningTujuan: string; // KAS01, bank, BON01, SINKRON, INTERNAL_PT, PENGELUARAN
+  metode: 'TUNAI' | 'TRANSFER' | 'SPLIT' | 'KASBON' | 'SINKRON' | 'INTERNAL_PT' | 'PEMAKAIAN_PENGELUARAN';
+  rekeningTujuan: string; // KAS01, bank, KAS01+BANK (SPLIT), BON01, SINKRON, INTERNAL_PT, PENGELUARAN
+  // Split payment fields (sebagian Cash + sebagian Transfer)
+  nominalTunai?: number;
+  rekeningTujuanTunai?: string;
+  nominalTransfer?: number;
+  rekeningTujuanTransfer?: string;
   items: ItemPenjualan[];
   totalModalHpp?: number;  // Akumulasi modal HPP
   totalNominal: number;    // Akumulasi harga jual / omzet
@@ -720,6 +814,12 @@ export interface TransaksiPenjualan {
   kategoriPengeluaran?: string;
   idPengeluaranTerkait?: string;
   idInventaris?: string;
+  // Potongan Uang Jalan / Biaya Operasional yang dibayar langsung customer ke sopir/operator
+  // (mis. Sewa Truck 8 jt, customer bayar 4,5 jt langsung ke sopir -> masuk kas/bank fisik 3,5 jt + otomatis Pengeluaran Non-Kas 4,5 jt)
+  potonganUangJalan?: number;
+  penerimaUangJalan?: string;
+  kategoriUangJalan?: string;
+  idPengeluaranUangJalan?: string;
   // Pembukuan Nota Silang (Utama: Mitra ⇄ Anak Perusahaan seperti DP Parabot | Bayar Lunas Masuk Kas PT | Opsi: Sesama Mitra)
   isNotaSilang?: boolean;
   modeNotaSilang?: ModeNotaSilang;
@@ -886,8 +986,13 @@ export interface TransaksiPembelianHasilBumi {
   hargaPerKg: number;
   totalNominal: number;
   divisi?: string;       // Divisi usaha terkait saat pembelian hasil bumi (otomatis Gudang Wijaya Agro)
-  metodePembayaran: 'TUNAI' | 'TRANSFER' | 'TITIP' | 'SINKRON';
-  rekeningSumber: string; // KAS01 for TUNAI, bank for TRANSFER, TIT01 for TITIP, SINKRON for non-cash sync
+  metodePembayaran: 'TUNAI' | 'TRANSFER' | 'SPLIT' | 'TITIP' | 'SINKRON';
+  rekeningSumber: string; // KAS01 for TUNAI, bank for TRANSFER, KAS01+BANK for SPLIT, TIT01 for TITIP, SINKRON for non-cash sync
+  // Split payment fields (sebagian Cash + sebagian Transfer)
+  nominalTunai?: number;
+  rekeningSumberTunai?: string;
+  nominalTransfer?: number;
+  rekeningSumberTransfer?: string;
   status: 'LUNAS' | 'BELUM_DIAMBIL' | 'TITIP' | 'BELUM_PUTUS_HARGA';
   isBelumPutusHarga?: boolean;
   isTitipNonFisik?: boolean; // True jika kopi titip lama yang barang fisiknya sudah tidak ada di gudang (tidak menambah stok fisik gudang)
@@ -973,8 +1078,13 @@ export interface TransaksiPenjualanHasilBumi {
   totalNominal: number;  // Omzet penjualan langsung (0 jika BELUM_PUTUS_HARGA karena uang masuk dicatat lewat menu Uang Masuk)
   labaKotor: number;     // Realisasi selisih terhadap modal HPP
   divisi?: string;       // Divisi usaha terkait saat penjualan hasil bumi
-  metodePembayaran: 'TUNAI' | 'TRANSFER' | 'PIUTANG' | 'BELUM_PUTUS_HARGA' | 'SINKRON';
-  rekeningTujuan: string; // KAS01, bank, BON01, SINKRON, atau MENUNGGU_UANG_MASUK
+  metodePembayaran: 'TUNAI' | 'TRANSFER' | 'SPLIT' | 'PIUTANG' | 'BELUM_PUTUS_HARGA' | 'SINKRON';
+  rekeningTujuan: string; // KAS01, bank, KAS01+BANK (SPLIT), BON01, SINKRON, atau MENUNGGU_UANG_MASUK
+  // Split payment fields (sebagian Cash + sebagian Transfer)
+  nominalTunai?: number;
+  rekeningTujuanTunai?: string;
+  nominalTransfer?: number;
+  rekeningTujuanTransfer?: string;
   statusPembayaran: 'LUNAS' | 'BELUM_BAYAR' | 'MENUNGGU_UANG_MASUK';
   sisaPiutang: number;
   isBelumPutusHargaJual?: boolean;
@@ -1231,6 +1341,12 @@ export interface CatatanUpahHarian {
   status: 'TERCATAT' | 'SUDAH_DIBAYAR'; // TERCATAT = akumulasi berjalan di rekening karyawan, SUDAH_DIBAYAR = sudah di-settle di tgl 1
   idPayrollSettlement?: string; // ID transaksi penggajian bulanan saat dicairkan
   tanggalDibayar?: string;
+  // Penanda khusus jika baris ini merupakan Sisa Gaji Belum Cair dari pencairan bertahap (Termin 1 -> Termin 2, dst.)
+  isSisaGajiTermin?: boolean;
+  asalDariUpahHarian?: boolean; // true jika berasal dari catatan upah harian yang sudah dibebankan ke divisi
+  isBulanSebelumnya?: boolean;  // true jika berasal dari slip gaji bulan sebelumnya (non-beban divisi bulan berjalan)
+  idPayrollAsal?: string;       // ID slip penggajian termin sebelumnya
+  slipNomorAsal?: string;       // Nomor slip penggajian termin sebelumnya
   createdAt: string;
 }
 
@@ -1318,6 +1434,7 @@ export function resolveDivisiKode(
   const clean = (divisi || '').trim();
   if (!clean) return 'GWA';
   if (isTanpaDivisi(clean)) return 'NON-DIV';
+  if (isExcludedFromDivisi(clean)) return 'DP-PRB';
 
   const lower = clean.toLowerCase();
   const builtIn = DAFTAR_DIVISI.find((d) => d.nama.toLowerCase() === lower);
@@ -1358,10 +1475,19 @@ export interface TransaksiPenggajian {
   persentasePotongKasbon: number; // e.g. 100, 50, 25, 0 atau persentase kustom
   potonganKasbon: number;
   sisaKasbonAkhir: number;
-  hakGajiSetelahPotongBon?: number; // totalGajiKotor - potonganKasbon
+  hakGajiSetelahPotongBon?: number; // (totalGajiKotor + nominalPakaiTitipan) - potonganKasbon
+  saldoTitipAwal?: number;          // Saldo uang titip karyawan sebelum pencairan gaji ini
+  nominalPakaiTitipan?: number;     // Nominal saldo uang titip sebelumnya yang digabungkan/ditarik pada pencairan ini
+  idPencairanTitipTerkait?: string; // ID record pencairanTitipan (CTI...) untuk penarikan saldo titipan di slip ini
   nominalDititipkan?: number;       // Nominal sisa gaji yang dititipkan ke Saldo Titipan karyawan/mitra
+  saldoTitipAkhir?: number;         // Saldo uang titip karyawan setelah pencairan gaji ini
   idTitipanGajiTerkait?: string;    // ID record pembelianHasilBumi (TTG...) untuk saldo titipan sisa gaji
-  gajiBersihDibayar: number; // Uang riil yang diambil cash/transfer (hakGajiSetelahPotongBon - nominalDititipkan)
+  // Pencairan Gaji Bertahap (Termin 1, Termin 2, dst. — sisa tetap berstatus Sisa Gaji Belum Cair, bukan Uang Titip)
+  totalGajiKotorAsal?: number;      // Total gaji kotor sebelum sisa belum cair dipindahkan ke termin berikutnya
+  nominalSisaBelumCair?: number;    // Nominal sisa gaji yang dibiarkan tetap berstatus Sisa Gaji Belum Cair
+  idUpahSisaTerkait?: string;       // ID record CatatanUpahHarian carry-over (isSisaGajiTermin=true)
+  isPencairanBertahap?: boolean;    // true jika slip ini bagian dari pencairan bertahap
+  gajiBersihDibayar: number; // Uang riil yang diambil cash/transfer (hakGajiSetelahPotongBon - nominalDititipkan - nominalSisaBelumCair)
   metodePembayaran: 'TUNAI' | 'TRANSFER' | 'SPLIT' | 'SINKRON';
   rekeningSumber: string;  // Rekening kas/bank utama pembayaran (KAS01, REK-GWA, etc.)
   // Split payment fields (jika sebagian cash dan sebagian transfer)
@@ -1521,10 +1647,12 @@ export interface RekeningKoranHistoryItem {
   isNotaNgunci?: boolean;
   catatanNgunci?: string;
   sisaPiutangNota?: number;
+  sisaTitipNota?: number;     // Sisa saldo titipan asli pada baris TITIP_MASUK setelah dipotong pencairan FIFO
   isSaldoBerjalan?: boolean;  // true = masih berjalan (piutang belum lunas / titipan & upah belum cair), false = sudah lunas/cair (masuk history)
-  piutangBerjalan?: number;   // Sisa nominal piutang berjalan pada baris ini
+  piutangBerjalan?: number;   // Sisa nominal piutang berjalan (atau porsi Pencairan Titip siklus berjalan) pada baris ini
   titipBerjalan?: number;     // Sisa nominal titip/hak mitra berjalan pada baris ini (termasuk Bayar Bon siklus berjalan)
   isBayarBonSiklusBerjalan?: boolean; // True jika baris adalah setoran Bayar Bon pada siklus bon aktif yang belum lunas penuh
+  isPencairanTitipSiklusBerjalan?: boolean; // True jika baris adalah Pencairan Titipan (Uang Keluar) yang memotong saldo titip aktif yang belum habis penuh
   isNotaSilang?: boolean;
   noNotaToko?: string;
   pihakNotaSilang?: string;
@@ -1555,6 +1683,8 @@ export interface RekeningKoranHistoryItem {
   periodeBulanKasbon?: string;    // e.g. 'November 2026'
   periodeKeyKasbon?: string;      // e.g. '2026-11'
   rentangTanggalKasbon?: string;  // e.g. '03/11/2026 – 28/11/2026'
+  isCatatPengambilanBahan?: boolean; // True jika pencatatan pengambilan bahan baku (misal KOPI PIXEL Kg Rp 0) tanpa rupiah
+  qtyBahanKg?: number;            // Total qty (Kg) bahan baku yang diambil pada baris ini
 }
 
 export interface RekeningKoranMitraSummary {
@@ -1584,6 +1714,19 @@ export interface RekeningKoranMitraSummary {
   totalSimpanKeAnakPerusahaan?: number;
   totalPakaiDariAnakPerusahaan?: number;
   posisiBersihTerpadu?: number;
+  linkedDivisiOperasional?: {
+    idDivisi: string;
+    namaDivisi: string;
+    kodeRekening: string;
+    namaRekening: string;
+    saldoSaatIni: number;
+    totalArusMasuk: number;
+    totalArusKeluar: number;
+    labaRugiBersih: number;
+    jumlahTransaksiDivisi: number;
+    jumlahSuratJalanMitra: number;
+    mutasiTerbaru: MutasiKeuanganDivisi[];
+  };
   rekeningTitipList?: RekeningTitipAuditSummary[];
   profilPerusahaan?: ProfilPerusahaan;
   rekeningUtamaDetail?: {
@@ -1602,13 +1745,21 @@ export interface RekeningKoranMitraSummary {
   sisaBonBersih?: number;           // max(0, totalBonKeseluruhan - totalTitip) -> bon bersih wajib dibayar mitra
   sisaTitipanBersih?: number;       // max(0, totalTitip - totalBonKeseluruhan) -> sisa bersih wajib dibayar PT ke mitra
   totalBayarBonSiklusBerjalan?: number; // Total pembayaran bon pada siklus piutang aktif yang masih berjalan
-  totalPiutangBerjalanTampil?: number;  // Total kolom PIUTANG pada Rekening Koran Saldo Berjalan (sebelum dikurangi Bayar Bon siklus aktif)
-  totalTitipBerjalanTampil?: number;    // Total kolom TITIP pada Rekening Koran Saldo Berjalan (Titip + Bayar Bon siklus aktif)
+  totalPencairanTitipSiklusBerjalan?: number; // Total pencairan titipan (uang keluar) pada siklus titipan aktif yang belum habis penuh
+  totalPiutangBerjalanTampil?: number;  // Total kolom PIUTANG/KELUAR pada Rekening Koran Saldo Berjalan
+  totalTitipBerjalanTampil?: number;    // Total kolom TITIP/HAK pada Rekening Koran Saldo Berjalan
   totalTitipBelumPutusKg?: number;      // Total tonase (Kg) hasil bumi titip panen mitra yang masih Belum Putus Harga
   jumlahNotaBelumPutusHarga?: number;   // Jumlah nota/transaksi titip panen mitra yang masih Belum Putus Harga
   totalJualBelumPutusKg?: number;       // Total tonase awal (Kg) pengiriman jual hasil bumi yang masih Belum Putus Harga
   jumlahNotaJualBelumPutus?: number;    // Jumlah nota penjualan hasil bumi ke mitra yang masih Belum Putus Harga
   totalDpJualBelumPutus?: number;       // Total DP masuk dari mitra untuk nota penjualan hasil bumi yang belum putus harga
+  totalPengambilanBahanKg?: number;     // Total akumulasi Kg pengambilan bahan baku gudang (misal KOPI PIXEL) ke mitra ini
+  rekapPengambilanBahan?: Array<{
+    namaProduk: string;
+    satuan: string;
+    totalQty: number;
+    jumlahTrx: number;
+  }>;
   isNotaNgunci?: boolean;
   catatanNgunci?: string;
   nominalNotaNgunci?: number;
@@ -1859,11 +2010,35 @@ export interface TransaksiPencairanTitipan {
   saldoTitipanSisa: number;
   metodePembayaran: 'TUNAI' | 'TRANSFER' | 'SINKRON' | 'KOMPENSASI_BON';
   isKompensasiBon?: boolean;
+  sumberPencairan?: 'TITIP_GAJI' | 'TITIP_UMUM';
   keterangan: string;
   fotoNota?: string;
   fotoBukti?: string;
   attachment_url?: string;
   createdAt: string;
+}
+
+export interface MitraTitipGajiStatus {
+  idMitra: string;
+  namaMitra: string;
+  isKaryawan: boolean;
+  idKaryawan?: string;
+  jabatan?: string;
+  divisi?: string;
+  saldoTitipGaji: number;
+  saldoTitipanTotal: number;
+  saldoTitipHasilPanen: number;
+  totalPiutangAktif: number;
+  totalKasbonUang: number;
+  totalKasbonBarang: number;
+  rincianTitipGaji: Array<{
+    id: string;
+    tanggal: string;
+    judul: string;
+    keterangan: string;
+    nominal: number;
+    noReferensi?: string;
+  }>;
 }
 // ==========================================
 // TRANSAKSI AGEN BRILINK (ADM TARIK TUNAI & ADM TUKAR CASH RUPIAH PT)
@@ -2733,6 +2908,29 @@ export function isWijayaTransportAlatItem(kategori?: string, namaProduk?: string
   );
 }
 
+/**
+ * Menghitung uang fisik bersih yang benar-benar masuk ke Kas/Bank kantor dari transaksi Penjualan / Sewa Alat
+ * setelah dikurangi potongan uang jalan yang dibayar langsung oleh customer ke sopir.
+ */
+export function getPenjualanKasMasukBersih(p?: {
+  totalNominal?: number;
+  potonganUangJalan?: number;
+}): number {
+  const gross = Math.max(0, Math.round(Number(p?.totalNominal) || 0));
+  const pot = Math.max(0, Math.round(Number(p?.potonganUangJalan) || 0));
+  return Math.max(0, gross - pot);
+}
+
+/**
+ * Menentukan apakah sumber pengeluaran bersifat Non-Kas (tidak mengurangi saldo KAS01/Bank PT):
+ * SINKRON, STOK_INTERNAL (pemakaian stok), atau POTONG_LANGSUNG (uang jalan dibayar langsung customer ke sopir).
+ */
+export function isNonKasRekeningSumber(rekeningSumber?: string, isNonKasFlag?: boolean): boolean {
+  if (isNonKasFlag) return true;
+  const clean = String(rekeningSumber || '').trim().toUpperCase();
+  return clean === 'SINKRON' || clean === 'STOK_INTERNAL' || clean === 'POTONG_LANGSUNG';
+}
+
 export interface DivisionPayrollOutEntry {
   id: string;
   refId: string;
@@ -2821,6 +3019,13 @@ export function computeDivisionPayrollEntries(
 
     if (u.status === 'SUDAH_DIBAYAR' && u.idPayrollSettlement) {
       addSettledLink(u.idPayrollSettlement, u.id);
+    }
+
+    // Jika baris ini adalah Sisa Gaji Belum Cair (carry-over dari termin sebelumnya) yang berasal dari
+    // upah harian (sudah dihitung sebagai beban divisi saat dicatat) atau gaji bulan sebelumnya,
+    // jangan push beban divisi duplikat (cukup masuk upahById & settledIdsByPayrollId agar termin berikutnya tidak double-count).
+    if (u.isSisaGajiTermin && (u.asalDariUpahHarian || u.isBulanSebelumnya)) {
+      continue;
     }
 
     const isPaid = u.status === 'SUDAH_DIBAYAR';

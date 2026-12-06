@@ -18,6 +18,7 @@ import {
   PackagePlus,
   FileText,
   ShieldCheck,
+  Truck,
 } from 'lucide-react';
 import { DashboardStatsResponse } from '../../api/client.ts';
 import { formatRupiah, formatRupiahSingkat } from '../../utils/format.ts';
@@ -143,6 +144,23 @@ export const DashboardView: React.FC<Props> = ({
                 </div>
               </div>
               <span className="font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300 shrink-0">+</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigate('kasir-sewa-alat')}
+              className="flex items-center justify-between gap-2 p-3 rounded-xl bg-sky-50/50 dark:bg-sky-950/40 hover:bg-sky-50 dark:hover:bg-sky-950/60 border border-sky-200/80 dark:border-sky-800/70 hover:border-sky-400 transition-all text-left group cursor-pointer"
+            >
+              <div className="flex items-center space-x-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-sky-100/80 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300 flex items-center justify-center shrink-0 group-hover:bg-sky-600 group-hover:text-white transition-colors">
+                  <Truck className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">Sewa Alat</div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">Exca, Dump, Truck &amp; Toing</div>
+                </div>
+              </div>
+              <span className="font-mono text-[10px] font-bold text-sky-700 dark:text-sky-300 shrink-0">+</span>
             </button>
 
             <button

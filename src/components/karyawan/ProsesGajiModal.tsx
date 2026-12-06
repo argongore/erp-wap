@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { RekeningColorPicker } from '../common/RekeningColorPicker.tsx';
 import {
   X,
   CreditCard,
@@ -17,6 +18,7 @@ import {
   Truck,
   Wrench,
   Store,
+  PiggyBank,
 } from 'lucide-react';
 import { api, KaryawanWithBon } from '../../api/client.ts';
 import {
@@ -90,6 +92,8 @@ export const ProsesGajiModal: React.FC<ProsesGajiModalProps> = ({
   const [metodePembayaran, setMetodePembayaran] = useState<'TUNAI' | 'TRANSFER' | 'SINKRON'>('TUNAI');
 
   const [rekeningSumber, setRekeningSumber] = useState<string>('KAS01');
+  const [modeAlokasiGaji, setModeAlokasiGaji] = useState<'AMBIL_SEMUA' | 'SEBAGIAN_TITIP' | 'TITIP_SEMUA'>('AMBIL_SEMUA');
+  const [nominalAmbilSebagian, setNominalAmbilSebagian] = useState<number>(0);
   const [keterangan, setKeterangan] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -127,17 +131,30 @@ export const ProsesGajiModal: React.FC<ProsesGajiModalProps> = ({
   }
 
   const sisaKasbonAkhir = Math.max(0, totalBon - potonganKasbon);
-  const gajiBersih = Math.max(0, gajiKotor - potonganKasbon);
+  const hakGajiBersih = Math.max(0, gajiKotor - potonganKasbon);
+  const nominalDititipkan =
+    hakGajiBersih <= 0
+      ? 0
+      : modeAlokasiGaji === 'TITIP_SEMUA'
+      ? hakGajiBersih
+      : modeAlokasiGaji === 'SEBAGIAN_TITIP'
+      ? Math.max(
+          0,
+          hakGajiBersih - Math.min(Math.max(0, Math.round(nominalAmbilSebagian || 0)), hakGajiBersih)
+        )
+      : 0;
+  const gajiBersih = Math.max(0, hakGajiBersih - nominalDititipkan);
 
   const isSinkronMode = metodePembayaran === 'SINKRON' || rekeningSumber === 'SINKRON';
   const selectedRek = isSinkronMode
     ? undefined
     : rekeningList.find((r) => r.kode === rekeningSumber);
-  const saldoCukup = isSinkronMode
-    ? true
-    : selectedRek
-    ? selectedRek.saldoSaatIni >= gajiBersih
-    : false;
+  const saldoCukup =
+    isSinkronMode || gajiBersih === 0
+      ? true
+      : selectedRek
+      ? selectedRek.saldoSaatIni >= gajiBersih
+      : false;
 
   const formatRupiah = (val: number) => {
     return 'Rp ' + Number(val || 0).toLocaleString('id-ID');
@@ -209,11 +226,14 @@ export const ProsesGajiModal: React.FC<ProsesGajiModalProps> = ({
             ? Math.round((potonganKasbon / (totalBon || 1)) * 100)
             : persentasePilihan,
         nominalPotongKustom: persentasePilihan === -1 ? nominalKustom : undefined,
+        nominalDititipkan: nominalDititipkan > 0 ? nominalDititipkan : 0,
         metodePembayaran: isSinkronMode ? 'SINKRON' : metodePembayaran,
         rekeningSumber: isSinkronMode ? 'SINKRON' : rekeningSumber,
         keterangan:
           keterangan ||
-          `Upah ${tipeGaji === 'HARIAN' ? 'Harian' : 'Bulanan'} [${divLabel}] ${activeKaryawan.nama} (${formattedTanggalKerja})`,
+          `Upah ${tipeGaji === 'HARIAN' ? 'Harian' : 'Bulanan'} [${divLabel}] ${activeKaryawan.nama} (${formattedTanggalKerja})${
+            nominalDititipkan > 0 ? ` · Dititipkan ${formatRupiah(nominalDititipkan)}` : ''
+          }`,
       });
 
       onSuccess(res);
@@ -542,31 +562,138 @@ export const ProsesGajiModal: React.FC<ProsesGajiModalProps> = ({
             )}
           </div>
 
+          {/* Section 3: Opsi Pengambilan Cash / Transfer & Titipan Sisa Gaji */}
+          <div className="bg-amber-950/30 p-3.5 rounded-lg border border-amber-700/70 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
+                <PiggyBank className="w-3.5 h-3.5 text-amber-400" />
+                <span>3. Opsi Pengambilan &amp; Titip Gaji Karyawan</span>
+              </span>
+              <span className="text-[11px] font-mono text-zinc-200">
+                Hak Gaji Bersih: <strong className="text-amber-300">{formatRupiah(hakGajiBersih)}</strong>
+              </span>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setModeAlokasiGaji('AMBIL_SEMUA');
+                  setNominalAmbilSebagian(hakGajiBersih);
+                }}
+                className={`py-2 px-2 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer ${
+                  modeAlokasiGaji === 'AMBIL_SEMUA'
+                    ? 'bg-emerald-700 text-white border-emerald-500'
+                    : 'bg-zinc-800 text-zinc-300 border-zinc-700 hover:bg-zinc-700'
+                }`}
+              >
+                Ambil Semua (100%)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setModeAlokasiGaji('SEBAGIAN_TITIP');
+                  if (nominalAmbilSebagian <= 0 || nominalAmbilSebagian >= hakGajiBersih) {
+                    setNominalAmbilSebagian(
+                      hakGajiBersih >= 100000 ? 100000 : Math.floor(hakGajiBersih / 2)
+                    );
+                  }
+                }}
+                className={`py-2 px-2 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer ${
+                  modeAlokasiGaji === 'SEBAGIAN_TITIP'
+                    ? 'bg-amber-600 text-zinc-950 border-amber-400'
+                    : 'bg-zinc-800 text-zinc-300 border-zinc-700 hover:bg-zinc-700'
+                }`}
+              >
+                Ambil + Titip Sisa
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setModeAlokasiGaji('TITIP_SEMUA');
+                  setNominalAmbilSebagian(0);
+                }}
+                className={`py-2 px-2 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer ${
+                  modeAlokasiGaji === 'TITIP_SEMUA'
+                    ? 'bg-amber-500 text-zinc-950 border-amber-300'
+                    : 'bg-zinc-800 text-zinc-300 border-zinc-700 hover:bg-zinc-700'
+                }`}
+              >
+                Titipkan 100%
+              </button>
+            </div>
+
+            {modeAlokasiGaji === 'SEBAGIAN_TITIP' && hakGajiBersih > 0 && (
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                <div>
+                  <label className="block text-[10px] text-zinc-300 mb-1">
+                    Diambil Cash / Transfer Sekarang (Rp):
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max={hakGajiBersih}
+                    step="any"
+                    value={gajiBersih}
+                    onChange={(e) => {
+                      const v = Math.min(Math.max(0, Math.round(Number(e.target.value) || 0)), hakGajiBersih);
+                      setNominalAmbilSebagian(v);
+                    }}
+                    className="w-full bg-zinc-800 border border-emerald-600/80 rounded-md px-3 py-1.5 text-emerald-300 font-mono font-bold focus:outline-hidden focus:border-emerald-400"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-zinc-300 mb-1">
+                    Dititipkan ke Saldo Titip Gaji (Rp):
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max={hakGajiBersih}
+                    step="any"
+                    value={nominalDititipkan}
+                    onChange={(e) => {
+                      const t = Math.min(Math.max(0, Math.round(Number(e.target.value) || 0)), hakGajiBersih);
+                      setNominalAmbilSebagian(Math.max(0, hakGajiBersih - t));
+                    }}
+                    className="w-full bg-zinc-800 border border-amber-500/80 rounded-md px-3 py-1.5 text-amber-300 font-mono font-bold focus:outline-hidden focus:border-amber-400"
+                  />
+                </div>
+              </div>
+            )}
+
+            {nominalDititipkan > 0 && (
+              <div className="p-2 bg-zinc-900/90 border border-amber-800/70 rounded flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span className="text-amber-300 font-semibold">
+                  Masuk Saldo Titip Gaji (TIT01): <strong className="font-mono">{formatRupiah(nominalDititipkan)}</strong>
+                </span>
+                <span className="text-emerald-400 font-semibold">
+                  Cash / TF Keluar: <strong className="font-mono">{formatRupiah(gajiBersih)}</strong>
+                </span>
+              </div>
+            )}
+          </div>
+
           {/* Rekening Pembayaran Khusus Divisi */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-[11px] font-medium text-zinc-300 mb-1">
                 Rekening Kas / Bank Pembayar:
               </label>
-              <select
+              <RekeningColorPicker
                 value={rekeningSumber}
-                onChange={(e) => setRekeningSumber(e.target.value)}
-                className="w-full bg-zinc-800 border border-zinc-700 rounded-md px-3 py-2 text-zinc-100 text-xs focus:outline-hidden focus:border-emerald-500"
-                required
-              >
-                <optgroup label="Kas Utama & Bank Perusahaan">
-                  {validRekening.map((rek) => (
-                    <option key={rek.kode} value={rek.kode}>
-                      {rek.nama} ({rek.kode}) - Saldo: {formatRupiah(rek.saldoSaatIni)}
-                    </option>
-                  ))}
-                </optgroup>
-                <optgroup label="Metode Non-Kas (Sinkron)">
-                  <option value="SINKRON">
-                    SINKRON — Non-Kas (Rp 0 Uang Riil Keluar)
-                  </option>
-                </optgroup>
-              </select>
+                onChange={setRekeningSumber}
+                accounts={validRekening}
+                extraOptions={[
+                  {
+                    value: 'SINKRON',
+                    code: 'SINKRON',
+                    label: 'SINKRON — Non-Kas',
+                    subtitle: 'Rp 0 Uang Riil Keluar',
+                  },
+                ]}
+                compact
+              />
               {isSinkronMode ? (
                 <span className="block text-[10px] mt-1 font-mono text-cyan-400 font-semibold">
                   Metode SINKRON: Rp 0 uang kas keluar (tidak menggerakkan uang riil)
@@ -655,11 +782,14 @@ export const ProsesGajiModal: React.FC<ProsesGajiModalProps> = ({
           <div className="bg-emerald-950 border border-emerald-600/80 p-4 rounded-xl flex items-center justify-between shadow-lg">
             <div>
               <span className="text-[10px] font-bold tracking-wider uppercase text-emerald-400 block">
-                UPAH BERSIH YANG DIBAYARKAN (TAKE HOME PAY)
+                {nominalDititipkan > 0
+                  ? 'UANG DIAMBIL CASH / TRANSFER SEKARANG'
+                  : 'UPAH BERSIH YANG DIBAYARKAN (TAKE HOME PAY)'}
               </span>
               <p className="text-[11px] text-zinc-300 mt-0.5">
-                Upah Kotor {formatRupiah(gajiKotor)}{' '}
+                Upah Kotor {formatRupiah(gajiKotor)}
                 {potonganKasbon > 0 && ` - Potong Kasbon ${formatRupiah(potonganKasbon)}`}
+                {nominalDititipkan > 0 && ` - Dititipkan ${formatRupiah(nominalDititipkan)}`}
               </p>
             </div>
             <div className="text-right">
@@ -667,7 +797,9 @@ export const ProsesGajiModal: React.FC<ProsesGajiModalProps> = ({
                 {formatRupiah(gajiBersih)}
               </span>
               <span className="text-[10px] text-emerald-400 font-semibold">
-                Divisi: {isTanpaDivisi(divisi) ? 'Tanpa Divisi' : divisi}
+                {nominalDititipkan > 0
+                  ? `Titip Gaji: ${formatRupiah(nominalDititipkan)} · ${isTanpaDivisi(divisi) ? 'Tanpa Divisi' : divisi}`
+                  : `Divisi: ${isTanpaDivisi(divisi) ? 'Tanpa Divisi' : divisi}`}
               </span>
             </div>
           </div>

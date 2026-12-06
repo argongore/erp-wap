@@ -654,11 +654,17 @@ export const PengeluaranBosView: React.FC<PengeluaranBosViewProps> = ({
 
                         <td className="py-3.5 px-4 hidden md:table-cell whitespace-nowrap">
                           <div className="font-mono font-semibold text-slate-800 dark:text-slate-100">
-                            {tx.rekeningSumber}
+                            {tx.rekeningSumber === 'POTONG_LANGSUNG'
+                              ? 'POTONG LANGSUNG'
+                              : tx.rekeningSumber}
                           </div>
-                          {tx.isNonKas && (
+                          {tx.rekeningSumber === 'POTONG_LANGSUNG' ? (
+                            <div className="text-[11px] text-amber-600 dark:text-amber-400">
+                              Potong Customer ke Sopir (Non-Kas)
+                            </div>
+                          ) : tx.isNonKas ? (
                             <div className="text-[11px] text-slate-500 dark:text-slate-400">Pemakaian Non-Kas</div>
-                          )}
+                          ) : null}
                         </td>
 
                         <td

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { RekeningColorPicker } from '../common/RekeningColorPicker.tsx';
 import {
   ArrowLeftRight,
   RefreshCw,
@@ -83,6 +84,9 @@ export const PusatKontrolKasirView: React.FC<Props> = ({
   const [nominalFisikInput, setNominalFisikInput] = useState<string>('');
   const [metodeFisik, setMetodeFisik] = useState<'TUNAI' | 'TRANSFER'>('TUNAI');
   const [rekeningFisik, setRekeningFisik] = useState<string>('BNI01');
+  const [tanggalKliringInput, setTanggalKliringInput] = useState<string>(() =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
+  );
   const [keteranganKliring, setKeteranganKliring] = useState<string>('');
   const [submittingKliring, setSubmittingKliring] = useState<boolean>(false);
   const [lastKliringResult, setLastKliringResult] = useState<HasilKliringSilangResponse | null>(null);
@@ -209,7 +213,7 @@ export const PusatKontrolKasirView: React.FC<Props> = ({
         const list = extractOpenBonNotesFromRekeningKoran(stmt.history || []);
         setOpenBonNotes(list);
         const defaultSisaStay = Math.max(0, totalKasbon - potensiPotong);
-        if (list.length >= 2 && defaultSisaStay > 0) {
+        if (list.length >= 2) {
           setCaraAlokasiKliring('PILIH_STAY');
           setStayBonIds(findSuggestedStayBonIds(list, defaultSisaStay));
         } else {
@@ -287,6 +291,20 @@ export const PusatKontrolKasirView: React.FC<Props> = ({
     };
   }, [activeKliringCandidate, parsedPotongSilang, parsedNominalFisik, aksiSisa]);
 
+  const applyKliringNominalPotong = (rawPotong: number) => {
+    const cleanPotong = Math.max(0, Math.round(rawPotong || 0));
+    setNominalPotongInput(String(cleanPotong));
+    if (!activeKliringCandidate) return;
+    const validPotong = Math.min(cleanPotong, activeKliringCandidate.potensiPotongSilang);
+    const nextSisaTitip = Math.max(0, activeKliringCandidate.saldoTitipan - validPotong);
+    const nextSisaBon = Math.max(0, activeKliringCandidate.totalKasbon - validPotong);
+    if (aksiSisa === 'CAIRKAN_SISA_TITIPAN') {
+      setNominalFisikInput(String(nextSisaTitip));
+    } else if (aksiSisa === 'TERIMA_PELUNASAN_SISA_BON') {
+      setNominalFisikInput(String(nextSisaBon));
+    }
+  };
+
   // Execute single Mitra Kliring Silang
   const handleSubmitKliring = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -352,6 +370,7 @@ export const PusatKontrolKasirView: React.FC<Props> = ({
           selectedTargetBonIds.length > 0
             ? selectedTargetBonIds
             : undefined,
+        tanggal: tanggalKliringInput || undefined,
         keterangan: keteranganKliring.trim() || undefined,
       });
 
@@ -924,7 +943,7 @@ export const PusatKontrolKasirView: React.FC<Props> = ({
                       <button
                         type="button"
                         onClick={() =>
-                          setNominalPotongInput(String(activeKliringCandidate.potensiPotongSilang))
+                          applyKliringNominalPotong(activeKliringCandidate.potensiPotongSilang)
                         }
                         className="px-2 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 text-white text-[10px] font-bold cursor-pointer"
                       >
@@ -937,7 +956,10 @@ export const PusatKontrolKasirView: React.FC<Props> = ({
                     min={0}
                     max={activeKliringCandidate.potensiPotongSilang}
                     value={nominalPotongInput}
-                    onChange={(e) => setNominalPotongInput(e.target.value)}
+                    onChange={(e) => {
+                      const val = Math.max(0, Math.round(Number(e.target.value) || 0));
+                      applyKliringNominalPotong(val);
+                    }}
                     className="w-full px-3 py-2 text-sm font-mono tabular-nums font-bold border border-zinc-300 dark:border-slate-700 rounded-lg text-zinc-900 dark:text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-zinc-900"
                   />
                 </div>
@@ -955,16 +977,22 @@ export const PusatKontrolKasirView: React.FC<Props> = ({
                       if (nextMode === 'OTOMATIS_FIFO') {
                         setStayBonIds([]);
                         setSelectedTargetBonIds([]);
-                        setNominalPotongInput(String(activeKliringCandidate.potensiPotongSilang));
+                        applyKliringNominalPotong(activeKliringCandidate.potensiPotongSilang);
                       } else if (nextMode === 'PILIH_STAY') {
                         setSelectedTargetBonIds([]);
+                        const currentStaySum = openBonNotes
+                          .filter((n) => stayBonIds.includes(n.refId))
+                          .reduce((s, n) => s + n.sisa, 0);
                         const nextPotong =
-                          parsedPotongSilang > 0
-                            ? parsedPotongSilang
-                            : activeKliringCandidate.potensiPotongSilang;
-                        if (parsedPotongSilang <= 0 && activeKliringCandidate.potensiPotongSilang > 0) {
-                          setNominalPotongInput(String(activeKliringCandidate.potensiPotongSilang));
-                        }
+                          stayBonIds.length > 0
+                            ? Math.min(
+                                activeKliringCandidate.potensiPotongSilang,
+                                Math.max(0, activeKliringCandidate.totalKasbon - currentStaySum)
+                              )
+                            : parsedPotongSilang > 0
+                              ? parsedPotongSilang
+                              : activeKliringCandidate.potensiPotongSilang;
+                        applyKliringNominalPotong(nextPotong);
                         const targetStay = Math.max(
                           0,
                           activeKliringCandidate.totalKasbon - nextPotong
@@ -982,17 +1010,24 @@ export const PusatKontrolKasirView: React.FC<Props> = ({
                           );
                           if (exactMatch) {
                             setSelectedTargetBonIds([exactMatch.refId]);
-                            setNominalPotongInput(String(exactMatch.sisa));
+                            applyKliringNominalPotong(exactMatch.sisa);
+                          } else {
+                            applyKliringNominalPotong(0);
                           }
                         }
                       }
                     }}
                     stayBonIds={stayBonIds}
-                    onChangeStayBonIds={setStayBonIds}
+                    onChangeStayBonIds={(nextIds, suggestedPotong) => {
+                      setStayBonIds(nextIds);
+                      setErrorMsg(null);
+                      applyKliringNominalPotong(suggestedPotong);
+                    }}
                     selectedTargetBonIds={selectedTargetBonIds}
                     onChangeSelectedTargetBonIds={(nextIds, suggestedPotong) => {
                       setSelectedTargetBonIds(nextIds);
-                      setNominalPotongInput(String(suggestedPotong));
+                      setErrorMsg(null);
+                      applyKliringNominalPotong(suggestedPotong);
                     }}
                     totalPiutang={activeKliringCandidate.totalKasbon}
                     nominalPotong={parsedPotongSilang}
@@ -1076,40 +1111,44 @@ export const PusatKontrolKasirView: React.FC<Props> = ({
                         </div>
 
                         {metodeFisik === 'TRANSFER' && (
-                          <div>
-                            <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
-                              Pilih Rekening Bank
-                            </label>
-                            <select
-                              value={rekeningFisik}
-                              onChange={(e) => setRekeningFisik(e.target.value)}
-                              className="w-full text-xs bg-white dark:bg-slate-900 border border-zinc-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-zinc-900 dark:text-slate-100 font-mono"
-                            >
-                              {realBankAccounts.map((rek) => (
-                                <option key={rek.kode} value={rek.kode}>
-                                  {rek.kode} ({formatRupiah(rek.saldoSaatIni)})
-                                </option>
-                              ))}
-                            </select>
-                          </div>
+                          <RekeningColorPicker
+                            label="Pilih Rekening Bank / Berangkas"
+                            value={rekeningFisik}
+                            onChange={setRekeningFisik}
+                            accounts={realBankAccounts}
+                            compact
+                          />
                         )}
                       </div>
                     </div>
                   )}
                 </div>
 
-                {/*Catatan*/}
-                <div>
-                  <label className="block text-xs font-semibold text-zinc-700 dark:text-slate-200 mb-1">
-                    Catatan Bukti Kliring (Opsional)
-                  </label>
-                  <input
-                    type="text"
-                    value={keteranganKliring}
-                    onChange={(e) => setKeteranganKliring(e.target.value)}
-                    placeholder="Contoh: Potong bon pupuk dari timbangan sawit..."
-                    className="w-full px-3 py-2 text-xs border border-zinc-300 dark:border-slate-700 rounded-lg text-zinc-800 dark:text-slate-100"
-                  />
+                {/* Tanggal & Catatan */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-700 dark:text-slate-200 mb-1">
+                      Tanggal Transaksi
+                    </label>
+                    <input
+                      type="date"
+                      value={tanggalKliringInput}
+                      onChange={(e) => setTanggalKliringInput(e.target.value)}
+                      className="w-full px-2.5 py-2 text-xs font-mono border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-zinc-800 dark:text-slate-100"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-zinc-700 dark:text-slate-200 mb-1">
+                      Catatan Bukti Kliring (Opsional)
+                    </label>
+                    <input
+                      type="text"
+                      value={keteranganKliring}
+                      onChange={(e) => setKeteranganKliring(e.target.value)}
+                      placeholder="Contoh: Potong bon & cairkan sisa titipan (racun rumput dipisah)"
+                      className="w-full px-3 py-2 text-xs border border-zinc-300 dark:border-slate-700 rounded-lg text-zinc-800 dark:text-slate-100"
+                    />
+                  </div>
                 </div>
 
                 {/* Pratinjau Saldo Akhir */}

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { RekeningColorPicker } from '../common/RekeningColorPicker.tsx';
 import {
   FileSpreadsheet,
   Search,
@@ -34,6 +35,7 @@ import {
   FileDown,
   Pencil,
   Printer,
+  RotateCcw,
 } from 'lucide-react';
 import { api, KaryawanWithBon } from '../../api/client.ts';
 import {
@@ -46,6 +48,8 @@ import {
   ProfilPerusahaan,
   RekapPayrollBulananSummary,
   Rekening,
+  TransaksiPenggajian,
+  getAnakPerusahaanKaryawanOptions,
 } from '../../server/types.ts';
 import { formatHariTanggalLabel, formatRupiah, formatRupiahSingkat } from '../../utils/format.ts';
 import {
@@ -59,6 +63,7 @@ import { DownloadHistoryGajiButton } from './DownloadHistoryGajiButton.tsx';
 import { ModalEditTransaksiUniversal } from '../common/ModalEditTransaksiUniversal.tsx';
 import { PrintReceiptModal, ReceiptData } from '../common/PrintReceiptModal.tsx';
 import { buildThermalReceiptDraftPencairan } from '../../utils/thermalPayrollReceipt.ts';
+import { ModalKembalikanTitipGaji } from './ModalKembalikanTitipGaji.tsx';
 
 interface RekapitulasiPayrollBulananTableProps {
   rekeningList: Rekening[];
@@ -104,6 +109,7 @@ const DIVISI_BADGES: Record<string, string> = {
   'CV Wijaya Agro': 'bg-emerald-950/80 text-emerald-300 border-emerald-800',
   'PT Wijaya Agro Perkasa': 'bg-purple-950/80 text-purple-300 border-purple-800',
   'Okussa': 'bg-rose-950/80 text-rose-300 border-rose-800',
+  'DP Parabot': 'bg-cyan-950/80 text-cyan-300 border-cyan-700',
 };
 
 export const RekapitulasiPayrollBulananTable: React.FC<RekapitulasiPayrollBulananTableProps> = ({
@@ -160,6 +166,10 @@ export const RekapitulasiPayrollBulananTable: React.FC<RekapitulasiPayrollBulana
   const [editUpahId, setEditUpahId] = useState<string | null>(null);
   const [profilPerusahaan, setProfilPerusahaan] = useState<ProfilPerusahaan | null>(null);
   const [thermalReceipt, setThermalReceipt] = useState<ReceiptData | null>(null);
+  const [titipToReturn, setTitipToReturn] = useState<{
+    slip: TransaksiPenggajian;
+    saldoTitipAktif: number;
+  } | null>(null);
 
   useEffect(() => {
     api
@@ -171,7 +181,9 @@ export const RekapitulasiPayrollBulananTable: React.FC<RekapitulasiPayrollBulana
   }, []);
 
   const handleOpenThermalItem = (item: ItemRekapPayrollBulanan) => {
-    const rincian = item.rincianHarian || [];
+    const rincian = (item.rincianHarian || []).filter(
+      (l) => !(l.isSisaGajiTermin && l.asalDariUpahHarian)
+    );
     const totalUpahMurni =
       rincian.length > 0
         ? rincian.reduce((acc, l) => acc + (l.totalUpah ?? l.jumlah ?? 0), 0)
@@ -317,11 +329,16 @@ export const RekapitulasiPayrollBulananTable: React.FC<RekapitulasiPayrollBulana
           ? Math.max(0, hakSetelahBon - Math.min(Math.max(0, Math.round(settleNominalAmbilSebagian || 0)), hakSetelahBon))
           : 0;
 
+      const monthPendingIds = (settleKaryawan.rincianHarian || [])
+        .filter((r) => r.status === 'TERCATAT')
+        .map((r) => r.id);
+
       await api.settleHakUpahKaryawan(settleKaryawan.idKaryawan, {
         divisi: settleKaryawan.divisiUtama,
         tanggalBayar: formattedTanggalBayar,
         tanggalKerja: formattedTanggalBayar,
         periodeBulan: rekapData?.periodeBulan,
+        ...(monthPendingIds.length > 0 ? { upahHarianIds: monthPendingIds } : {}),
         rekeningSumber: settleRekening,
         metodePembayaran:
           settleRekening === 'SINKRON'
@@ -544,12 +561,21 @@ export const RekapitulasiPayrollBulananTable: React.FC<RekapitulasiPayrollBulana
               onChange={(e) => setSelectedDivisi(e.target.value)}
               className="w-full bg-zinc-800 border border-zinc-700 text-zinc-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold focus:outline-hidden focus:border-amber-500"
             >
-              <option value="ALL">Semua Divisi (Konsolidasi 6 Unit)</option>
-              {DAFTAR_DIVISI.map((d) => (
-                <option key={d.id} value={d.nama}>
-                  {d.nama}
-                </option>
-              ))}
+              <option value="ALL">Semua Divisi &amp; Anak Perusahaan</option>
+              <optgroup label="Divisi Operasional Wijaya Agro">
+                {DAFTAR_DIVISI.map((d) => (
+                  <option key={d.id} value={d.nama}>
+                    {d.nama}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Anak Perusahaan (Divisi Bayangan)">
+                {getAnakPerusahaanKaryawanOptions(rekeningList).map((ap) => (
+                  <option key={ap.nama} value={ap.nama}>
+                    {ap.nama} (Anak Perusahaan)
+                  </option>
+                ))}
+              </optgroup>
             </select>
           </div>
 
@@ -672,7 +698,7 @@ export const RekapitulasiPayrollBulananTable: React.FC<RekapitulasiPayrollBulana
                 <th className="py-2.5 px-3 text-right" title="Diambil murni dari inputan akumulasi gaji harian bulan berjalan">
                   Hak Upah (Gaji Berjalan)
                 </th>
-                <th className="py-2.5 px-3 text-center min-w-[170px]" title="Jika Gaji + Titip > Bon = HUTANG PT; Jika Gaji + Titip < Bon = PIUTANG">
+                <th className="py-2.5 px-3 text-center min-w-[170px]" title="Jika Upah Belum Cair + Titip > Bon = HUTANG PT; Jika < Bon = PIUTANG; Jika gaji sudah cair & tanpa bon/titip = LUNAS">
                   Keterangan (Posisi Neraca)
                 </th>
                 <th className="py-2.5 px-3 text-center w-28">Aksi</th>
@@ -700,9 +726,14 @@ export const RekapitulasiPayrollBulananTable: React.FC<RekapitulasiPayrollBulana
                   const currentSubTab = activeSubTabs[item.idKaryawan] || 'HARIAN';
                   const badgeClass = DIVISI_BADGES[item.divisiUtama] || 'bg-zinc-800 text-zinc-300 border-zinc-700';
 
-                  const hakUpahMurni = item.rincianHarian?.length > 0
-                    ? item.rincianHarian.reduce((acc, l) => acc + (l.totalUpah || l.jumlah || 0), 0)
+                  const regularRincian = (item.rincianHarian || []).filter(
+                    (l) => !(l.isSisaGajiTermin && l.asalDariUpahHarian)
+                  );
+                  const hakUpahMurni = regularRincian.length > 0
+                    ? regularRincian.reduce((acc, l) => acc + (l.totalUpah || l.jumlah || 0), 0)
                     : (item.totalGajiKotor || 0);
+                  const hakPendingVal = Number(item.totalHakUpahPending || 0);
+                  const sisaGajiTerminVal = Number(item.totalSisaGajiTermin || 0);
                   const titipUangVal = Number(item.saldoTitipHasilPanenMitra || 0);
                   const bonUangVal = Number(item.sisaKasbonUang || 0);
                   const bonBarangVal = Number(item.sisaKasbonBarang || 0);
@@ -711,8 +742,9 @@ export const RekapitulasiPayrollBulananTable: React.FC<RekapitulasiPayrollBulana
                   const rincianBonBarang = item.rincianBonBarang || [];
                   const rincianBonUang = item.rincianBonUang || [];
 
-                  // Rumus Posisi: (Hak Upah Gaji Berjalan + Titip Uang) - Total Bon Aktif
-                  const netBalance = (hakUpahMurni + titipUangVal) - totalBonAktifVal;
+                  // Rumus Posisi Neraca Riil: (Hak Upah Belum Cair + Titip Uang) - Total Bon Aktif
+                  // Upah yang sudah dicairkan (LUNAS) tidak lagi dihitung sebagai hutang PT.
+                  const netBalance = (hakPendingVal + titipUangVal) - totalBonAktifVal;
 
                   return (
                     <React.Fragment key={item.idKaryawan}>
@@ -795,18 +827,37 @@ export const RekapitulasiPayrollBulananTable: React.FC<RekapitulasiPayrollBulana
                         {/* 5. Titip Uang */}
                         <td className="py-3 px-3 text-right font-mono">
                           {titipUangVal > 0 ? (
-                            <span
-                              className="font-bold text-purple-300 hover:text-purple-200 cursor-pointer underline underline-offset-2"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                if (onOpenStatement && item.idMitraTerkait) {
-                                  onOpenStatement(item.idMitraTerkait);
-                                }
-                              }}
-                              title="Klik untuk membuka Rekening Koran Titip Panen / Dana"
-                            >
-                              {formatRupiah(titipUangVal)}
-                            </span>
+                            <div className="inline-flex flex-col items-end gap-1">
+                              <span
+                                className="font-bold text-purple-300 hover:text-purple-200 cursor-pointer underline underline-offset-2"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (onOpenStatement && item.idMitraTerkait) {
+                                    onOpenStatement(item.idMitraTerkait);
+                                  }
+                                }}
+                                title="Klik untuk membuka Rekening Koran Titip Panen / Dana"
+                              >
+                                {formatRupiah(titipUangVal)}
+                              </span>
+                              {item.slipTitipGajiTerbaru && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setTitipToReturn({
+                                      slip: item.slipTitipGajiTerbaru!,
+                                      saldoTitipAktif: titipUangVal,
+                                    });
+                                  }}
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500 text-sky-300 hover:text-zinc-950 border border-sky-500/40 font-sans text-[10px] font-bold transition-colors cursor-pointer whitespace-nowrap"
+                                  title="Kembalikan Titip Sisa Gaji menjadi Sisa Gaji Belum Cair periode ini"
+                                >
+                                  <RotateCcw className="w-2.5 h-2.5" />
+                                  <span>Balikkan ke Gaji</span>
+                                </button>
+                              )}
+                            </div>
                           ) : (
                             <span className="text-zinc-500">Rp 0</span>
                           )}
@@ -814,7 +865,20 @@ export const RekapitulasiPayrollBulananTable: React.FC<RekapitulasiPayrollBulana
 
                         {/* 6. Hak Upah (Gaji Harian Berjalan) */}
                         <td className="py-3 px-3 text-right font-mono font-bold text-emerald-400">
-                          {formatRupiah(hakUpahMurni)}
+                          <div>{formatRupiah(hakUpahMurni)}</div>
+                          {sisaGajiTerminVal > 0 ? (
+                            <div className="text-[10px] font-sans font-bold text-sky-400 mt-0.5 whitespace-nowrap">
+                              Sisa blm cair: {formatRupiah(sisaGajiTerminVal)}
+                            </div>
+                          ) : hakUpahMurni > 0 && hakPendingVal === 0 ? (
+                            <div className="text-[10px] font-sans font-semibold text-emerald-400/80 mt-0.5 whitespace-nowrap">
+                              ✓ Sudah Cair
+                            </div>
+                          ) : hakPendingVal > 0 && hakPendingVal < hakUpahMurni ? (
+                            <div className="text-[10px] font-sans font-semibold text-amber-400 mt-0.5 whitespace-nowrap">
+                              Blm cair: {formatRupiah(hakPendingVal)}
+                            </div>
+                          ) : null}
                         </td>
 
                         {/* 7. Keterangan (Hutang / Piutang) */}
@@ -825,7 +889,11 @@ export const RekapitulasiPayrollBulananTable: React.FC<RekapitulasiPayrollBulana
                                 HUTANG: {formatRupiah(netBalance)}
                               </span>
                               <span className="text-[9px] text-emerald-400/80 mt-0.5">
-                                PT Berhutang ke Karyawan
+                                {hakPendingVal > 0 && titipUangVal > 0
+                                  ? 'PT Berhutang (Upah + Titip)'
+                                  : hakPendingVal > 0
+                                  ? 'PT Berhutang Upah Belum Cair'
+                                  : 'PT Berhutang Saldo Titip'}
                               </span>
                             </div>
                           ) : netBalance < 0 ? (
@@ -835,6 +903,15 @@ export const RekapitulasiPayrollBulananTable: React.FC<RekapitulasiPayrollBulana
                               </span>
                               <span className="text-[9px] text-amber-400/80 mt-0.5">
                                 Karyawan Berhutang ke PT
+                              </span>
+                            </div>
+                          ) : hakUpahMurni > 0 && hakPendingVal === 0 ? (
+                            <div className="inline-flex flex-col items-center">
+                              <span className="text-[10px] font-bold px-2.5 py-1 rounded-md bg-teal-950/80 text-teal-300 border border-teal-800/80">
+                                SUDAH CAIR / LUNAS (Rp 0)
+                              </span>
+                              <span className="text-[9px] text-teal-400/80 mt-0.5">
+                                Gaji periode ini telah cair
                               </span>
                             </div>
                           ) : (
@@ -901,10 +978,16 @@ export const RekapitulasiPayrollBulananTable: React.FC<RekapitulasiPayrollBulana
                             <button
                               onClick={() => {
                                 if (onOpenBayarGaji) {
+                                  const hasPendingThisMonth = (item.totalHakUpahPending || 0) > 0;
                                   const isPrevMonthSelected =
                                     selectedBulan !== currentMonth || selectedTahun !== currentYear;
                                   onOpenBayarGaji(item.idKaryawan, {
-                                    mode: isPrevMonthSelected ? 'BULAN_SEBELUMNYA_LANGSUNG' : 'AKUMULASI_HARIAN',
+                                    mode:
+                                      hasPendingThisMonth
+                                        ? 'AKUMULASI_HARIAN'
+                                        : isPrevMonthSelected
+                                        ? 'BULAN_SEBELUMNYA_LANGSUNG'
+                                        : 'AKUMULASI_HARIAN',
                                     bulan: selectedBulan,
                                     tahun: selectedTahun,
                                   });
@@ -912,8 +995,16 @@ export const RekapitulasiPayrollBulananTable: React.FC<RekapitulasiPayrollBulana
                                   setSettleKaryawan(item);
                                 }
                               }}
-                              className="p-1.5 bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 border border-emerald-800 rounded transition-colors cursor-pointer"
-                              title="Proses Pencairan Gaji / Settlement Neraca"
+                              className={`p-1.5 border rounded transition-colors cursor-pointer ${
+                                sisaGajiTerminVal > 0
+                                  ? 'bg-sky-500/25 hover:bg-sky-500 text-sky-300 hover:text-zinc-950 border-sky-500/60'
+                                  : 'bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 border-emerald-800'
+                              }`}
+                              title={
+                                sisaGajiTerminVal > 0
+                                  ? `Lanjut Cairkan Sisa Gaji (${formatRupiah(sisaGajiTerminVal)})`
+                                  : 'Proses Pencairan Gaji / Settlement Neraca'
+                              }
                             >
                               <DollarSign className="w-3.5 h-3.5" />
                             </button>
@@ -1503,6 +1594,12 @@ export const RekapitulasiPayrollBulananTable: React.FC<RekapitulasiPayrollBulana
                                         <span>Hak Upah Pending (Belum Cair):</span>
                                         <span className="font-mono text-amber-300 font-bold">{formatRupiah(item.totalHakUpahPending)}</span>
                                       </div>
+                                      {titipUangVal > 0 && (
+                                        <div className="flex justify-between text-zinc-400 text-[11px] pt-0.5">
+                                          <span>Saldo Titip Uang Aktif:</span>
+                                          <span className="font-mono text-purple-300 font-bold">{formatRupiah(titipUangVal)}</span>
+                                        </div>
+                                      )}
                                     </div>
 
                                     <div className="space-y-2 bg-zinc-950 p-4 rounded-lg border border-zinc-800">
@@ -1532,7 +1629,7 @@ export const RekapitulasiPayrollBulananTable: React.FC<RekapitulasiPayrollBulana
                                   <div className="p-4 bg-zinc-950 rounded-xl border border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                                     <div>
                                       <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
-                                        SALDO BERSIH AKHIR (HAK UPAH PENDING DIKURANGI BON)
+                                        SALDO BERSIH AKHIR (UPAH BELUM CAIR + TITIP UANG - BON)
                                       </span>
                                       <div className="flex items-center space-x-2 mt-1">
                                         <span className={`text-2xl font-black font-mono ${item.saldoBersih >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
@@ -1643,18 +1740,20 @@ export const RekapitulasiPayrollBulananTable: React.FC<RekapitulasiPayrollBulana
                   <label className="block text-zinc-300 font-semibold mb-1">
                     Rekening Kas / Bank Pencairan:
                   </label>
-                  <select
+                  <RekeningColorPicker
                     value={settleRekening}
-                    onChange={(e) => setSettleRekening(e.target.value)}
-                    className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-xs text-zinc-100 font-mono"
-                  >
-                    {validRekeningList.map((r) => (
-                      <option key={r.kode} value={r.kode}>
-                        {r.nama} ({r.kode}) — {formatRupiah(r.saldoSaatIni)}
-                      </option>
-                    ))}
-                    <option value="SINKRON">SINKRON — Non-Kas (Rp 0 Uang Riil)</option>
-                  </select>
+                    onChange={setSettleRekening}
+                    accounts={validRekeningList}
+                    extraOptions={[
+                      {
+                        value: 'SINKRON',
+                        code: 'SINKRON',
+                        label: 'SINKRON — Non-Kas',
+                        subtitle: 'Rp 0 Uang Riil',
+                      },
+                    ]}
+                    compact
+                  />
                 </div>
 
                 <div>
@@ -1664,10 +1763,14 @@ export const RekapitulasiPayrollBulananTable: React.FC<RekapitulasiPayrollBulana
                     </label>
                     <button
                       type="button"
-                      onClick={() => setSettleTanggalBayar(`${currentYear}-11-01`)}
+                      onClick={() =>
+                        setSettleTanggalBayar(
+                          `${currentYear}-${String(currentMonth).padStart(2, '0')}-01`
+                        )
+                      }
                       className="text-[10px] text-emerald-400 hover:underline font-bold cursor-pointer"
                     >
-                      Set 1 Nov
+                      Set 1 {(BULAN_LIST.find((b) => b.value === currentMonth)?.label || '').slice(0, 3)}
                     </button>
                   </div>
                   <input
@@ -2006,6 +2109,7 @@ export const RekapitulasiPayrollBulananTable: React.FC<RekapitulasiPayrollBulana
       {internalProfilKry && (
         <ModalProfilKaryawan
           karyawan={internalProfilKry}
+          rekeningList={rekeningList}
           defaultPeriodeBulan={rekapData?.periodeBulan}
           onClose={() => setInternalProfilKry(null)}
           onSaved={() => {
@@ -2053,6 +2157,25 @@ export const RekapitulasiPayrollBulananTable: React.FC<RekapitulasiPayrollBulana
         onClose={() => setThermalReceipt(null)}
         profilPerusahaan={profilPerusahaan}
       />
+
+      {titipToReturn && (
+        <ModalKembalikanTitipGaji
+          slip={titipToReturn.slip}
+          saldoTitipAktif={titipToReturn.saldoTitipAktif}
+          onClose={() => setTitipToReturn(null)}
+          onSuccess={(res) => {
+            setTitipToReturn(null);
+            setDownloadNotice(
+              `Titip Sisa Gaji ${res.slip.namaKaryawan} sebesar ${formatRupiah(
+                res.nominalDikembalikan
+              )} berhasil dikembalikan ke Sisa Gaji Belum Cair (${res.slip.periodeBulan}). Klik ikon $ untuk langsung mencairkan via Transfer / Cash.`
+            );
+            setTimeout(() => setDownloadNotice(''), 9000);
+            loadRekap(true);
+            onRefreshAll?.();
+          }}
+        />
+      )}
     </div>
   );
 };

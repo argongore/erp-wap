@@ -5,11 +5,20 @@ import {
   RekeningKoranMitraSummary,
 } from '../server/types.ts';
 import { formatRupiah } from './format.ts';
+import {
+  buildMonthGroupedSequence,
+  buildPeriodeLabel,
+  filterRowsBySelectedMonths,
+  getAvailableMonthsFromRows,
+} from './rekeningKoranBulan.ts';
 
 export interface ExportHistoryMitraOptions {
   scopeLabel?: string;
   filterLabel?: string;
   isSaldoBerjalanOnly?: boolean;
+  selectedMonths?: string[];
+  periodeLabel?: string;
+  includeMonthDividers?: boolean;
 }
 
 function sanitizeFilenamePart(val: string): string {
@@ -78,7 +87,9 @@ function getRowDisplayFields(
 
   const sisaPiutang = row.debet > 0 ? row.sisaPiutangNota ?? row.piutangBerjalan ?? 0 : 0;
   const sisaTitip =
-    row.kategoriMutasiHak === 'TITIP_MASUK' ? row.titipBerjalan ?? 0 : 0;
+    row.kategoriMutasiHak === 'TITIP_MASUK'
+      ? row.sisaTitipNota ?? row.titipBerjalan ?? 0
+      : 0;
 
   const isKliring =
     row.statusTransaksi === 'KLIRING_SILANG' ||
@@ -110,6 +121,8 @@ function getRowDisplayFields(
     statusLabel = 'GAJI BELUM CAIR';
   } else if (row.kategoriMutasiHak === 'UPAH_SUDAH_CAIR') {
     statusLabel = 'GAJI SUDAH CAIR';
+  } else if (row.isPencairanTitipSiklusBerjalan) {
+    statusLabel = 'UANG KELUAR (CAIR TITIP)';
   } else if (!row.isSaldoBerjalan) {
     statusLabel = 'SELESAI / LUNAS';
   }
@@ -155,6 +168,21 @@ export function exportHistoryMitraToXlsx(
   options: ExportHistoryMitraOptions = {}
 ): string {
   const isSaldoBerjalanOnly = Boolean(options.isSaldoBerjalanOnly);
+  const includeMonthDividers = options.includeMonthDividers !== false;
+  const getRowP = (r: RekeningKoranHistoryItem) =>
+    isSaldoBerjalanOnly ? r.piutangBerjalan ?? r.sisaPiutangNota ?? r.debet : r.debet || 0;
+  const getRowT = (r: RekeningKoranHistoryItem) =>
+    isSaldoBerjalanOnly
+      ? r.titipBerjalan ?? (r.kredit === 0 ? r.nominalMutasiHak || 0 : 0)
+      : r.kredit > 0
+      ? r.kredit
+      : r.nominalMutasiHak || (r.debet === 0 ? r.nominalTransaksi || 0 : 0);
+
+  const availableMonths = getAvailableMonthsFromRows(rows, getRowP, getRowT);
+  const periodeInfo = buildPeriodeLabel(availableMonths, options.selectedMonths);
+  const activePeriodeLabel = options.periodeLabel || periodeInfo.label;
+  const filteredRows = filterRowsBySelectedMonths(rows, options.selectedMonths);
+
   const namaPt =
     profilPerusahaan?.namaPerusahaan?.trim() ||
     statement.profilPerusahaan?.namaPerusahaan?.trim() ||
@@ -177,7 +205,8 @@ export function exportHistoryMitraToXlsx(
     ['HISTORY TRANSAKSI & REKENING KORAN MITRA'],
     ['Mitra', `${statement.namaMitra} (${statement.kodeMitra})`, '', 'Tanggal Unduh', nowStr],
     ['Telepon', statement.telepon || '-', '', 'Cakupan Data', options.scopeLabel || 'Seluruh History Transaksi'],
-    ['Alamat', statement.alamat || '-', '', 'Filter Aktif', options.filterLabel || 'Semua Transaksi'],
+    ['Alamat', statement.alamat || '-', '', 'Periode Bulan', activePeriodeLabel],
+    ['Filter Aktif', options.filterLabel || 'Semua Transaksi', '', 'Jumlah Baris', filteredRows.length],
     [
       isSaldoBerjalanOnly ? 'Total Piutang Siklus Berjalan (Rp)' : 'Total Piutang Aktif (Rp)',
       displayPiutangSummary,
@@ -193,8 +222,8 @@ export function exportHistoryMitraToXlsx(
         ? `Hutang PT Rp ${sisaTitipBersih.toLocaleString('id-ID')}`
         : 'IMPAS (Rp 0)',
       '',
-      'Jumlah Baris',
-      rows.length,
+      'Pembatas Bulan',
+      includeMonthDividers ? 'Aktif (Terlampir per Bulan)' : 'Nonaktif',
     ],
     [],
   ];
@@ -209,7 +238,11 @@ export function exportHistoryMitraToXlsx(
     'Item / Uraian Barang',
     'Qty',
     'Harga Satuan (Rp)',
-    isSaldoBerjalanOnly ? 'Piutang Berjalan (Rp)' : 'Bon / Piutang (Rp)',
+    isSaldoBerjalanOnly
+      ? (statement.totalPencairanTitipSiklusBerjalan || 0) > 0
+        ? 'Piutang / Uang Keluar (Rp)'
+        : 'Piutang Berjalan (Rp)'
+      : 'Bon / Piutang (Rp)',
     'Sisa Piutang Nota (Rp)',
     isSaldoBerjalanOnly ? 'Titip / Hak Berjalan (Rp)' : 'Bayar / Titip / Hak (Rp)',
     'Sisa Titip Berjalan (Rp)',
@@ -224,14 +257,47 @@ export function exportHistoryMitraToXlsx(
   let totalTitipCol = 0;
   let totalSisaTitipCol = 0;
 
-  const dataRows: (string | number)[][] = rows.map((row, idx) => {
+  const groupedEntries = includeMonthDividers
+    ? buildMonthGroupedSequence(filteredRows, getRowP, getRowT)
+    : filteredRows.map((row, idx) => ({
+        kind: 'ROW' as const,
+        row,
+        rowNumber: idx + 1,
+        monthKey: '',
+        monthLabel: '',
+      }));
+
+  const dataRows: (string | number)[][] = groupedEntries.map((entry) => {
+    if (entry.kind === 'MONTH_DIVIDER') {
+      return [
+        '',
+        `=== ${entry.label} ===`,
+        '',
+        '',
+        '',
+        'PEMBATAS BULAN',
+        `PERIODE BULAN: ${entry.label} (${entry.count} Transaksi)`,
+        `${entry.count} Trx`,
+        '',
+        entry.totalPiutang,
+        '',
+        entry.totalTitip,
+        '',
+        '',
+        '',
+        `BATAS ${entry.shortLabel.toUpperCase()}`,
+        `Subtotal Bulan ${entry.displayName}`,
+      ];
+    }
+
+    const row = entry.row;
     const f = getRowDisplayFields(row, isSaldoBerjalanOnly);
     totalPiutangCol += f.piutangVal;
     totalSisaPiutangCol += f.sisaPiutang;
     totalTitipCol += f.titipVal;
     totalSisaTitipCol += f.sisaTitip;
     return [
-      idx + 1,
+      entry.rowNumber,
       row.tanggal || '-',
       row.jam || '-',
       f.parentTxId,
@@ -258,7 +324,7 @@ export function exportHistoryMitraToXlsx(
     '',
     '',
     '',
-    `TOTAL (${rows.length} TRANSAKSI)`,
+    `TOTAL (${filteredRows.length} TRANSAKSI · ${activePeriodeLabel})`,
     '',
     '',
     totalPiutangCol,
@@ -291,7 +357,7 @@ export function exportHistoryMitraToXlsx(
   // Sheet 2: Detail Item Per Transaksi (jika ada rincian item)
   const itemRows: (string | number)[][] = [];
   let itemNo = 1;
-  rows.forEach((row) => {
+  filteredRows.forEach((row) => {
     const items = row.itemsDetail || [];
     items.forEach((it) => {
       itemRows.push([
@@ -337,7 +403,8 @@ export function exportHistoryMitraToXlsx(
 
   const safeMitra = sanitizeFilenamePart(statement.namaMitra);
   const prefix = isSaldoBerjalanOnly ? 'Rekening_Koran_Berjalan' : 'History_Transaksi';
-  const filename = `${prefix}_${statement.kodeMitra}_${safeMitra}_${getFileDateStamp()}.xlsx`;
+  const monthSuffix = periodeInfo.fileSuffix ? `_${periodeInfo.fileSuffix}` : '';
+  const filename = `${prefix}_${statement.kodeMitra}_${safeMitra}${monthSuffix}_${getFileDateStamp()}.xlsx`;
   XLSX.writeFile(wb, filename);
   return filename;
 }
@@ -359,6 +426,20 @@ export function exportHistoryMitraToCsv(
   options: ExportHistoryMitraOptions = {}
 ): string {
   const isSaldoBerjalanOnly = Boolean(options.isSaldoBerjalanOnly);
+  const includeMonthDividers = options.includeMonthDividers !== false;
+  const getRowP = (r: RekeningKoranHistoryItem) =>
+    isSaldoBerjalanOnly ? r.piutangBerjalan ?? r.sisaPiutangNota ?? r.debet : r.debet || 0;
+  const getRowT = (r: RekeningKoranHistoryItem) =>
+    isSaldoBerjalanOnly
+      ? r.titipBerjalan ?? (r.kredit === 0 ? r.nominalMutasiHak || 0 : 0)
+      : r.kredit > 0
+      ? r.kredit
+      : r.nominalMutasiHak || (r.debet === 0 ? r.nominalTransaksi || 0 : 0);
+
+  const availableMonths = getAvailableMonthsFromRows(rows, getRowP, getRowT);
+  const periodeInfo = buildPeriodeLabel(availableMonths, options.selectedMonths);
+  const filteredRows = filterRowsBySelectedMonths(rows, options.selectedMonths);
+
   const headers = [
     'No',
     'Tanggal',
@@ -381,10 +462,45 @@ export function exportHistoryMitraToCsv(
 
   const lines: string[] = [headers.map(escapeCsvCell).join(',')];
 
-  rows.forEach((row, idx) => {
+  const groupedEntries = includeMonthDividers
+    ? buildMonthGroupedSequence(filteredRows, getRowP, getRowT)
+    : filteredRows.map((row, idx) => ({
+        kind: 'ROW' as const,
+        row,
+        rowNumber: idx + 1,
+        monthKey: '',
+        monthLabel: '',
+      }));
+
+  groupedEntries.forEach((entry) => {
+    if (entry.kind === 'MONTH_DIVIDER') {
+      const dividerCols: (string | number)[] = [
+        '',
+        `=== ${entry.label} ===`,
+        '',
+        '',
+        '',
+        'PEMBATAS BULAN',
+        `PERIODE BULAN: ${entry.label} (${entry.count} Transaksi)`,
+        `${entry.count} Trx`,
+        '',
+        entry.totalPiutang,
+        '',
+        entry.totalTitip,
+        '',
+        '',
+        '',
+        `BATAS ${entry.shortLabel.toUpperCase()}`,
+        `Subtotal Bulan ${entry.displayName}`,
+      ];
+      lines.push(dividerCols.map(escapeCsvCell).join(','));
+      return;
+    }
+
+    const row = entry.row;
     const f = getRowDisplayFields(row, isSaldoBerjalanOnly);
     const cols: (string | number)[] = [
-      idx + 1,
+      entry.rowNumber,
       row.tanggal || '-',
       row.jam || '-',
       f.parentTxId,
@@ -411,7 +527,8 @@ export function exportHistoryMitraToCsv(
   const a = document.createElement('a');
   const safeMitra = sanitizeFilenamePart(statement.namaMitra);
   const prefix = isSaldoBerjalanOnly ? 'Rekening_Koran_Berjalan' : 'History_Transaksi';
-  const filename = `${prefix}_${statement.kodeMitra}_${safeMitra}_${getFileDateStamp()}.csv`;
+  const monthSuffix = periodeInfo.fileSuffix ? `_${periodeInfo.fileSuffix}` : '';
+  const filename = `${prefix}_${statement.kodeMitra}_${safeMitra}${monthSuffix}_${getFileDateStamp()}.csv`;
   a.href = url;
   a.download = filename;
   document.body.appendChild(a);

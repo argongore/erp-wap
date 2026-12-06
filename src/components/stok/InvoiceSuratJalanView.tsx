@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { RekeningColorPicker } from '../common/RekeningColorPicker.tsx';
 import {
   FileSpreadsheet,
   PlusCircle,
@@ -1315,22 +1316,13 @@ export const InvoiceSuratJalanView: React.FC<InvoiceSuratJalanViewProps> = ({
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                    Masuk ke Rekening PT / Bank Penerima
-                  </label>
-                  <select
-                    value={terimaBuyerRekening}
-                    onChange={(e) => setTerimaBuyerRekening(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold bg-white dark:bg-slate-900"
-                  >
-                    {activeRealRekeningList.map((r) => (
-                      <option key={r.kode} value={r.kode}>
-                        {r.kode} - {getRekDisplayLabel(r)} (Saldo: {formatRupiah(r.saldoSaatIni)})
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <RekeningColorPicker
+                  label="Masuk ke Rekening PT / Bank Penerima"
+                  value={terimaBuyerRekening}
+                  onChange={setTerimaBuyerRekening}
+                  accounts={activeRealRekeningList}
+                  compact
+                />
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
@@ -1599,20 +1591,13 @@ export const InvoiceSuratJalanView: React.FC<InvoiceSuratJalanViewProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                    {cairkanCatatKas ? 'Rekening Sumber Pembayaran' : 'Rekening Keterangan (Non-Kas)'}
-                  </label>
-                  <select
+                  <RekeningColorPicker
+                    label={cairkanCatatKas ? 'Rekening Sumber Pembayaran' : 'Rekening Keterangan (Non-Kas)'}
                     value={cairkanRekening}
-                    onChange={(e) => setCairkanRekening(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold bg-white dark:bg-slate-900"
-                  >
-                    {activeRealRekeningList.map((r) => (
-                      <option key={r.kode} value={r.kode}>
-                        {r.kode} - {getRekDisplayLabel(r)} ({formatRupiah(r.saldoSaatIni)})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setCairkanRekening}
+                    accounts={activeRealRekeningList}
+                    compact
+                  />
                 </div>
               </div>
 

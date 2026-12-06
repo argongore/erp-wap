@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { RekeningColorPicker } from '../common/RekeningColorPicker.tsx';
 import {
   X,
   Printer,
@@ -2462,22 +2463,13 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 dark:text-slate-200 mb-1">
-                    Rekening Keterangan Pencairan (Non-Kas · Tidak Memotong Saldo)
-                  </label>
-                  <select
+                  <RekeningColorPicker
+                    label="Rekening Keterangan Pencairan (Non-Kas · Tidak Memotong Saldo)"
                     value={cairkanRekening}
-                    onChange={(e) => setCairkanRekening(e.target.value)}
-                    className="w-full px-3 py-1.5 rounded-lg border border-zinc-300 dark:border-slate-700 text-xs font-semibold"
-                  >
-                    {rekeningList
-                      .filter((r) => !r.isVirtual && r.status === 'AKTIF')
-                      .map((r) => (
-                        <option key={r.kode} value={r.kode}>
-                          {r.kode} - {r.kode === 'BNI01' && !/direct/i.test(r.nama || '') ? 'BNI DIRECT' : r.nama}
-                        </option>
-                      ))}
-                  </select>
+                    onChange={setCairkanRekening}
+                    accounts={rekeningList.filter((r) => !r.isVirtual && r.status === 'AKTIF')}
+                    compact
+                  />
                 </div>
               </div>
 

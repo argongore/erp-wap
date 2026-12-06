@@ -17,6 +17,8 @@ import {
   DEFAULT_PT_LOGO_URL,
   ProfilPerusahaan,
   RekapPayrollBulananSummary,
+  RincianRekeningPencairanGaji,
+  getAnakPerusahaanKaryawanOptions,
 } from '../../server/types.ts';
 import { api } from '../../api/client.ts';
 import { formatHariTanggalLabel, formatRupiah, getWIBTodayString } from '../../utils/format.ts';
@@ -26,6 +28,7 @@ import {
   describeRekapGajiFilter,
   exportRekapGajiToPdf,
   filterAndComputeRekapGajiForPrint,
+  formatRekeningTransferLabel,
   getPatokanBulanBerikutnyaLabel,
   RekapGajiPrintFilter,
   RekapGajiScopeFilter,
@@ -179,6 +182,21 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
     const totalBelumCair = computedRows.reduce((s, r) => s + r.hakUpahBelumCair, 0);
     const totalBon = computedRows.reduce((s, r) => s + r.totalSisaBon, 0);
     const totalTitip = computedRows.reduce((s, r) => s + r.titipPanen, 0);
+    const totalPencairanCash = computedRows.reduce((s, r) => s + r.pencairanCash, 0);
+    const totalPencairanTransfer = computedRows.reduce((s, r) => s + r.pencairanTransfer, 0);
+    const transferBankMap = new Map<string, RincianRekeningPencairanGaji>();
+    for (const r of computedRows) {
+      for (const t of r.rincianPencairanTransfer || []) {
+        const key = String(t.kodeRekening || '').toUpperCase();
+        const existing = transferBankMap.get(key);
+        if (existing) {
+          existing.nominal += t.nominal;
+        } else {
+          transferBankMap.set(key, { ...t });
+        }
+      }
+    }
+    const transferBankSummary = Array.from(transferBankMap.values());
     const totalPatokanBersihSiapCair = computedRows.reduce(
       (s, r) => s + (r.patokanBersihAwalBulan > 0 ? r.patokanBersihAwalBulan : 0),
       0
@@ -191,6 +209,9 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
       totalBelumCair,
       totalBon,
       totalTitip,
+      totalPencairanCash,
+      totalPencairanTransfer,
+      transferBankSummary,
       totalPatokanBersihSiapCair,
       totalNetKeseluruhan,
       totalHari,
@@ -262,6 +283,9 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
       'SISA BON BARANG',
       'TOTAL SISA BON',
       'TITIP PANEN',
+      'PENCAIRAN CASH (KASIR UTAMA)',
+      'PENCAIRAN TRANSFER (REK. PERUSAHAAN)',
+      'NAMA REKENING TRANSFER',
       'PATOKAN BERSIH AWAL BULAN',
     ];
 
@@ -269,6 +293,10 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
 
     for (const emp of computedRows) {
       const divAktif = emp.item.divisiAktifSaatIni || emp.item.divisiUtama;
+      const namaRekTransferCsv =
+        emp.pencairanTransfer > 0
+          ? formatRekeningTransferLabel(emp.rincianPencairanTransfer, '; ')
+          : '-';
       if (emp.pekerjaanList.length === 0) {
         lines.push(
           [
@@ -294,6 +322,9 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
             emp.sisaBonBarang,
             emp.totalSisaBon,
             emp.titipPanen,
+            emp.pencairanCash,
+            emp.pencairanTransfer,
+            escapeCsv(namaRekTransferCsv),
             emp.patokanBersihAwalBulan,
           ].join(',')
         );
@@ -331,6 +362,9 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
               emp.sisaBonBarang,
               emp.totalSisaBon,
               emp.titipPanen,
+              emp.pencairanCash,
+              emp.pencairanTransfer,
+              escapeCsv(namaRekTransferCsv),
               emp.patokanBersihAwalBulan,
             ].join(',')
           );
@@ -373,6 +407,12 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
       `• Total Gaji Kotor : ${formatRupiah(summaryStats.totalGajiKotor)} (${summaryStats.totalLogs} log)`,
       `• Upah Belum Cair  : ${formatRupiah(summaryStats.totalBelumCair)}`,
       `• Sisa Bon Aktif   : ${formatRupiah(summaryStats.totalBon)}`,
+      `• Cair Cash Kasir  : ${formatRupiah(summaryStats.totalPencairanCash)}`,
+      `• Cair Transfer    : ${formatRupiah(summaryStats.totalPencairanTransfer)}${
+        summaryStats.transferBankSummary.length > 0
+          ? ` (${formatRekeningTransferLabel(summaryStats.transferBankSummary)})`
+          : ''
+      }`,
       `• Patokan Cair     : ${formatRupiah(summaryStats.totalPatokanBersihSiapCair)}`,
       divider,
     ];
@@ -388,12 +428,25 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
           ? 'SUDAH CAIR'
           : 'IMPAS Rp 0';
 
+      const cairParts: string[] = [];
+      if (emp.pencairanCash > 0) {
+        cairParts.push(`Cash Kasir Utama ${formatRupiah(emp.pencairanCash)}`);
+      }
+      if (emp.pencairanTransfer > 0) {
+        cairParts.push(
+          `Transfer ${formatRupiah(emp.pencairanTransfer)} (${formatRekeningTransferLabel(
+            emp.rincianPencairanTransfer
+          )})`
+        );
+      }
+      const cairInfo = cairParts.length > 0 ? ` | Cair: ${cairParts.join(' + ')}` : '';
+
       lines.push(
         `*${idx + 1}. ${emp.item.nama}* (${divAktif}) · ${emp.totalHariDitampilkan} Hr | Kotor ${formatRupiah(
           emp.totalGajiKotorDisplayed
         )} | Pending ${formatRupiah(emp.hakUpahBelumCair)} | Bon ${formatRupiah(
           emp.totalSisaBon
-        )} => *${statusStr}*`
+        )}${cairInfo} => *${statusStr}*`
       );
       if (includeDetailPekerjaan && emp.pekerjaanList.length > 0) {
         emp.pekerjaanList.forEach((log) => {
@@ -626,12 +679,21 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
                   onChange={(e) => setFilter((prev) => ({ ...prev, divisi: e.target.value }))}
                   className="w-full px-2.5 py-1.5 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-medium bg-white dark:bg-slate-900"
                 >
-                  <option value="ALL">Semua Divisi</option>
-                  {DAFTAR_DIVISI.map((d) => (
-                    <option key={d.id} value={d.nama}>
-                      {d.nama}
-                    </option>
-                  ))}
+                  <option value="ALL">Semua Divisi &amp; Anak Perusahaan</option>
+                  <optgroup label="Divisi Operasional Wijaya Agro">
+                    {DAFTAR_DIVISI.map((d) => (
+                      <option key={d.id} value={d.nama}>
+                        {d.nama}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Anak Perusahaan (Divisi Bayangan)">
+                    {getAnakPerusahaanKaryawanOptions().map((ap) => (
+                      <option key={ap.nama} value={ap.nama}>
+                        {ap.nama} (Anak Perusahaan)
+                      </option>
+                    ))}
+                  </optgroup>
                 </select>
               </div>
 
@@ -859,21 +921,34 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
                     <table className="w-full text-[11px] text-left border-collapse">
                       <thead className="bg-zinc-900 text-white uppercase text-[9.5px] tracking-wider">
                         <tr>
-                          <th className="py-2 px-2 text-center w-8 border-r border-zinc-700">NO</th>
-                          <th className="py-2 px-2.5 border-r border-zinc-700">NAMA KARYAWAN &amp; NIK</th>
-                          <th className="py-2 px-2 border-r border-zinc-700">DIVISI AKTIF</th>
-                          <th className="py-2 px-2 text-center border-r border-zinc-700">HARI</th>
-                          <th className="py-2 px-2.5 text-right border-r border-zinc-700">GAJI KOTOR</th>
-                          <th className="py-2 px-2.5 text-right border-r border-zinc-700">BELUM CAIR</th>
-                          <th className="py-2 px-2.5 text-right border-r border-zinc-700">SISA BON</th>
-                          <th className="py-2 px-2.5 text-right border-r border-zinc-700">TITIP PANEN</th>
-                          <th className="py-2 px-2.5 text-right">PATOKAN BERSIH</th>
+                          <th rowSpan={2} className="py-2 px-2 text-center w-8 border-r border-zinc-700 align-middle">NO</th>
+                          <th rowSpan={2} className="py-2 px-2.5 border-r border-zinc-700 align-middle">NAMA KARYAWAN &amp; NIK</th>
+                          <th rowSpan={2} className="py-2 px-2 border-r border-zinc-700 align-middle">DIVISI AKTIF</th>
+                          <th rowSpan={2} className="py-2 px-2 text-center border-r border-zinc-700 align-middle">HARI</th>
+                          <th rowSpan={2} className="py-2 px-2.5 text-right border-r border-zinc-700 align-middle">GAJI KOTOR</th>
+                          <th rowSpan={2} className="py-2 px-2.5 text-right border-r border-zinc-700 align-middle">BELUM CAIR</th>
+                          <th rowSpan={2} className="py-2 px-2.5 text-right border-r border-zinc-700 align-middle">SISA BON</th>
+                          <th rowSpan={2} className="py-2 px-2.5 text-right border-r border-zinc-700 align-middle">TITIP PANEN</th>
+                          <th colSpan={2} className="py-1.5 px-2 text-center border-r border-b border-zinc-700 bg-teal-900/90 text-teal-100">
+                            PENCAIRAN GAJI
+                          </th>
+                          <th rowSpan={2} className="py-2 px-2.5 text-right align-middle">PATOKAN BERSIH</th>
+                        </tr>
+                        <tr>
+                          <th className="py-1.5 px-2 text-right border-r border-zinc-700 bg-teal-950/90 text-teal-200 whitespace-nowrap">
+                            <div>CASH</div>
+                            <div className="text-[8px] font-semibold text-teal-300/90 tracking-normal">KASIR UTAMA</div>
+                          </th>
+                          <th className="py-1.5 px-2 text-right border-r border-zinc-700 bg-indigo-950/90 text-indigo-200 whitespace-nowrap">
+                            <div>TRANSFER</div>
+                            <div className="text-[8px] font-semibold text-indigo-300/90 tracking-normal">REK. PERUSAHAAN</div>
+                          </th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-zinc-200 dark:divide-slate-700/80">
                         {computedRows.length === 0 ? (
                           <tr>
-                            <td colSpan={9} className="py-6 text-center text-zinc-500 dark:text-slate-400 italic">
+                            <td colSpan={11} className="py-6 text-center text-zinc-500 dark:text-slate-400 italic">
                               Tidak ada data karyawan sesuai filter yang dipilih.
                             </td>
                           </tr>
@@ -925,6 +1000,40 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
                                 <td className="py-1.5 px-2.5 text-right font-mono text-purple-800 dark:text-purple-300 border-r border-zinc-200 dark:border-slate-700/80 whitespace-nowrap">
                                   {emp.titipPanen > 0 ? formatRupiah(emp.titipPanen) : '-'}
                                 </td>
+                                <td className="py-1.5 px-2 text-right font-mono text-teal-800 dark:text-teal-300 border-r border-zinc-200 dark:border-slate-700/80 whitespace-nowrap">
+                                  {emp.pencairanCash > 0 ? (
+                                    <div>
+                                      <div className="font-bold">{formatRupiah(emp.pencairanCash)}</div>
+                                      <div className="text-[8.5px] font-sans font-semibold text-teal-700 dark:text-teal-400">
+                                        Kasir Utama
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <span className="text-zinc-400 dark:text-slate-500">-</span>
+                                  )}
+                                </td>
+                                <td className="py-1.5 px-2 text-right font-mono text-indigo-800 dark:text-indigo-300 border-r border-zinc-200 dark:border-slate-700/80">
+                                  {emp.pencairanTransfer > 0 ? (
+                                    <div>
+                                      <div className="font-bold whitespace-nowrap">{formatRupiah(emp.pencairanTransfer)}</div>
+                                      <div className="text-[8.5px] font-sans font-semibold text-indigo-700 dark:text-indigo-400 leading-tight mt-0.5 space-y-0.5">
+                                        {emp.rincianPencairanTransfer.length <= 1 ? (
+                                          <div>
+                                            {formatRekeningTransferLabel(emp.rincianPencairanTransfer)}
+                                          </div>
+                                        ) : (
+                                          emp.rincianPencairanTransfer.map((rek) => (
+                                            <div key={rek.kodeRekening}>
+                                              {rek.namaRekening} ({rek.kodeRekening}): {formatRupiah(rek.nominal)}
+                                            </div>
+                                          ))
+                                        )}
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <span className="text-zinc-400 dark:text-slate-500">-</span>
+                                  )}
+                                </td>
                                 <td className="py-1.5 px-2.5 text-right font-mono font-bold whitespace-nowrap">
                                   {emp.patokanBersihAwalBulan > 0 ? (
                                     <span className="text-sky-800 dark:text-sky-300">
@@ -965,6 +1074,36 @@ export const CetakRekapGajiModal: React.FC<Props> = ({
                             </td>
                             <td className="py-2 px-2.5 text-right font-mono text-purple-900 dark:text-purple-200 border-r border-zinc-300 dark:border-slate-700 whitespace-nowrap">
                               {formatRupiah(summaryStats.totalTitip)}
+                            </td>
+                            <td className="py-2 px-2 text-right font-mono text-teal-900 dark:text-teal-200 border-r border-zinc-300 dark:border-slate-700 whitespace-nowrap">
+                              {summaryStats.totalPencairanCash > 0 ? (
+                                <div>
+                                  <div>{formatRupiah(summaryStats.totalPencairanCash)}</div>
+                                  <div className="text-[8.5px] font-sans font-semibold text-teal-700 dark:text-teal-300">
+                                    Kasir Utama
+                                  </div>
+                                </div>
+                              ) : (
+                                '-'
+                              )}
+                            </td>
+                            <td className="py-2 px-2 text-right font-mono text-indigo-900 dark:text-indigo-200 border-r border-zinc-300 dark:border-slate-700">
+                              {summaryStats.totalPencairanTransfer > 0 ? (
+                                <div>
+                                  <div className="whitespace-nowrap">
+                                    {formatRupiah(summaryStats.totalPencairanTransfer)}
+                                  </div>
+                                  <div className="text-[8.5px] font-sans font-semibold text-indigo-700 dark:text-indigo-300 leading-tight mt-0.5 space-y-0.5">
+                                    {summaryStats.transferBankSummary.map((rek) => (
+                                      <div key={rek.kodeRekening}>
+                                        {rek.namaRekening} ({rek.kodeRekening}): {formatRupiah(rek.nominal)}
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              ) : (
+                                '-'
+                              )}
                             </td>
                             <td className="py-2 px-2.5 text-right font-mono text-sky-900 dark:text-sky-200 whitespace-nowrap">
                               {summaryStats.totalNetKeseluruhan < 0

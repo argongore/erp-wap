@@ -9,6 +9,7 @@ import {
   getTutupBukuPreview,
   getArsipTutupBukuLengkapBundle,
   simpanTutupBukuBulanan,
+  hapusTutupBukuBulanan,
 } from './services/tutupBukuService.ts';
 import {
   getMutasiRekeningKas,
@@ -639,6 +640,15 @@ apiRouter.get('/mitra/rekap', (_req, res) => {
     res.json({ success: true, data: rekap });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.get('/mitra/:id/titip-gaji-status', (req, res) => {
+  try {
+    const status = TransactionService.getMitraTitipGajiStatus(req.params.id);
+    res.json({ success: true, data: status });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
   }
 });
 
@@ -3003,7 +3013,10 @@ apiRouter.get('/karyawan', (req, res) => {
         (u) => u.idKaryawan === k.id && u.status === 'TERCATAT'
       );
       const totalUpahBelumDibayar = unpaidRows.reduce((sum, u) => sum + (u.totalUpahHarian || 0), 0);
-      const totalHariBelumDibayar = unpaidRows.length;
+      const totalHariBelumDibayar = unpaidRows.filter((u) => !u.isSisaGajiTermin).length;
+      const totalSisaGajiTermin = unpaidRows
+        .filter((u) => Boolean(u.isSisaGajiTermin))
+        .reduce((sum, u) => sum + (u.totalUpahHarian || 0), 0);
 
       const totalGajiSudahDibayar = (db.penggajian || [])
         .filter((g) => g.idKaryawan === k.id)
@@ -3041,6 +3054,7 @@ apiRouter.get('/karyawan', (req, res) => {
         totalKasbonAktif,
         totalUpahBelumDibayar,
         totalHariBelumDibayar,
+        totalSisaGajiTermin,
         totalGajiSudahDibayar,
         totalTitipHasilPanen,
         saldoBersihTerpaduMitra: totalTitipHasilPanen + totalUpahBelumDibayar - totalKasbonAktif,
@@ -3133,6 +3147,46 @@ apiRouter.post('/karyawan/:id/settle-gaji', async (req, res) => {
   }
 });
 
+apiRouter.post('/karyawan/penggajian/:idPayroll/kembalikan-titip-ke-belum-cair', async (req, res) => {
+  try {
+    const idPayroll = String(req.params.idPayroll || '').trim();
+    if (!idPayroll) {
+      return res.status(400).json({ success: false, message: 'ID Slip Penggajian wajib diisi.' });
+    }
+    const { nominalDikembalikan, keterangan } = req.body || {};
+    const result = await TransactionService.kembalikanTitipGajiKeBelumCair({
+      idPayroll,
+      nominalDikembalikan:
+        nominalDikembalikan !== undefined && nominalDikembalikan !== null && nominalDikembalikan !== ''
+          ? Number(nominalDikembalikan)
+          : undefined,
+      keterangan: typeof keterangan === 'string' ? keterangan : undefined,
+    });
+    res.json({ success: true, data: result });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.post('/karyawan/penggajian/:idPayroll/lepas-upah-harian', async (req, res) => {
+  try {
+    const idPayroll = String(req.params.idPayroll || '').trim();
+    if (!idPayroll) {
+      return res.status(400).json({ success: false, message: 'ID Slip Penggajian wajib diisi.' });
+    }
+    const { upahHarianIds, periodeBulanBaru, alasan } = req.body || {};
+    const result = await TransactionService.lepasUpahHarianDariSlip({
+      idPayroll,
+      upahHarianIds: Array.isArray(upahHarianIds) ? upahHarianIds : [],
+      periodeBulanBaru: typeof periodeBulanBaru === 'string' ? periodeBulanBaru : undefined,
+      alasan: typeof alasan === 'string' ? alasan : undefined,
+    });
+    res.json({ success: true, data: result });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
 apiRouter.post('/karyawan', async (req, res) => {
   try {
     const {
@@ -3164,7 +3218,7 @@ apiRouter.post('/karyawan', async (req, res) => {
       }
       const idMitra = `MTR-${id}`;
       const rawDiv = String(divisi || departemen || 'Gudang Wijaya Agro').trim();
-      const selectedDivisi = isExcludedFromDivisi(rawDiv) ? 'PT Wijaya Agro Perkasa' : rawDiv;
+      const selectedDivisi = rawDiv || 'Gudang Wijaya Agro';
       const tglMasukVal = tanggalMasuk || getWIBDateTime().tanggal;
 
       const initialRiwayat: RiwayatDivisiKaryawan[] = [
@@ -3224,7 +3278,9 @@ apiRouter.post('/karyawan', async (req, res) => {
           db.mitra[existingMitraIdx].alamat = newKaryawan.alamat;
         }
         db.mitra[existingMitraIdx].status = 'AKTIF';
-        db.mitra[existingMitraIdx].catatan = `Karyawan: ${newKaryawan.jabatan} (Divisi ${newKaryawan.divisi})`;
+        db.mitra[existingMitraIdx].catatan = isExcludedFromDivisi(newKaryawan.divisi)
+          ? `Karyawan Anak Perusahaan: ${newKaryawan.jabatan} (${newKaryawan.divisi})`
+          : `Karyawan: ${newKaryawan.jabatan} (Divisi ${newKaryawan.divisi})`;
       } else {
         db.mitra.push({
           id: idMitra,
@@ -3237,7 +3293,9 @@ apiRouter.post('/karyawan', async (req, res) => {
           fotoUrl: newKaryawan.fotoUrl,
           isKaryawan: true,
           idKaryawanTerkait: newKaryawan.id,
-          catatan: `Karyawan: ${newKaryawan.jabatan} (Divisi ${newKaryawan.divisi})`,
+          catatan: isExcludedFromDivisi(newKaryawan.divisi)
+            ? `Karyawan Anak Perusahaan: ${newKaryawan.jabatan} (${newKaryawan.divisi})`
+            : `Karyawan: ${newKaryawan.jabatan} (Divisi ${newKaryawan.divisi})`,
         });
       }
 
@@ -3289,11 +3347,11 @@ async function executeUpdateProfilKaryawan(id: string, body: any) {
 
     let newDivisi = oldDivisi;
     if (divisi) {
-      newDivisi = isExcludedFromDivisi(divisi) ? 'PT Wijaya Agro Perkasa' : String(divisi).trim();
+      newDivisi = String(divisi).trim();
       kry.divisi = newDivisi;
       kry.departemen = newDivisi;
     } else if (departemen) {
-      newDivisi = isExcludedFromDivisi(departemen) ? 'PT Wijaya Agro Perkasa' : String(departemen).trim();
+      newDivisi = String(departemen).trim();
       kry.divisi = newDivisi;
       kry.departemen = newDivisi;
     }
@@ -3434,6 +3492,16 @@ apiRouter.post('/karyawan/update-profil', async (req, res) => {
     }
     const updated = await executeUpdateProfilKaryawan(id, req.body);
     res.json({ success: true, data: updated });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+// Pemindahbukuan Piutang / Bon Karyawan Anak Perusahaan (mis. DP Parabot) ke Rekening Koran Anak Perusahaan
+apiRouter.post('/karyawan/pemindahbukuan-anak-perusahaan', async (req, res) => {
+  try {
+    const result = await TransactionService.pemindahbukuanBonAnakPerusahaan(req.body || {});
+    res.json({ success: true, data: result });
   } catch (err: any) {
     res.status(400).json({ success: false, message: err.message });
   }
@@ -3883,6 +3951,21 @@ apiRouter.post('/tutup-buku/simpan', async (req, res) => {
     });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.delete('/tutup-buku/:periodeKey', async (req, res) => {
+  try {
+    const periodeKey = decodeURIComponent(String(req.params.periodeKey || '')).trim();
+    const { dihapusOleh, alasan } = req.body || {};
+    const removed = await hapusTutupBukuBulanan({ periodeKey, dihapusOleh, alasan });
+    res.json({
+      success: true,
+      message: `Tutup Buku ${removed.periodeLabel} berhasil dibatalkan. Periode ${removed.periodeLabel} kembali terbuka dan data transaksi/saldo tetap utuh.`,
+      data: removed,
+    });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message || 'Gagal membatalkan tutup buku bulanan' });
   }
 });
 

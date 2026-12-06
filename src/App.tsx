@@ -1134,6 +1134,8 @@ export default function App() {
 
               {activeTab === 'kasir-penjualan' && (
                 <PenjualanView
+                  key="penjualan-toko"
+                  mode="TOKO"
                   produkList={produkList}
                   stokList={stokList}
                   mitraList={mitraList}
@@ -1144,6 +1146,25 @@ export default function App() {
                   onRefresh={loadAllData}
                   onOpenLabaRugi={() => setActiveTab('laba-rugi-produk')}
                   onNavigateToKulakan={() => setActiveTab('kasir-pembelian-barang')}
+                  onNavigateToSewaAlat={() => setActiveTab('kasir-sewa-alat')}
+                />
+              )}
+
+              {activeTab === 'kasir-sewa-alat' && (
+                <PenjualanView
+                  key="sewa-alat"
+                  mode="SEWA_ALAT"
+                  produkList={produkList}
+                  stokList={stokList}
+                  mitraList={mitraList}
+                  rekeningList={rekeningList}
+                  penjualanList={penjualanList}
+                  inventarisList={inventarisList}
+                  onSuccess={handleTransactionSuccess}
+                  onRefresh={loadAllData}
+                  onOpenLabaRugi={() => setActiveTab('laba-rugi-produk')}
+                  onNavigateToPenjualan={() => setActiveTab('kasir-penjualan')}
+                  onNavigateToMasterProduk={() => setActiveTab('master-produk')}
                 />
               )}
 

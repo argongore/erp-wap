@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { RekeningColorPicker } from '../common/RekeningColorPicker.tsx';
 import {
   Printer,
   AlertCircle,
@@ -8,6 +9,7 @@ import {
   Eye,
   LayoutTemplate,
   Building2,
+  Package,
   Calendar,
   User,
   Phone,
@@ -42,6 +44,8 @@ import {
   ArrowUpCircle,
   HardHat,
   Scale,
+  CheckSquare,
+  Square,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -102,6 +106,16 @@ import {
   exportRekeningTitipToPdf,
   exportRekeningTitipToXlsx,
 } from '../../utils/exportRekeningTitip.ts';
+import {
+  buildMonthGroupedSequence,
+  buildPeriodeLabel,
+  filterRowsBySelectedMonths,
+  getAvailableMonthsFromRows,
+} from '../../utils/rekeningKoranBulan.ts';
+import {
+  ModalPilihBulanDownloadRekeningKoran,
+  RekeningKoranExportFormat,
+} from './ModalPilihBulanDownloadRekeningKoran.tsx';
 
 // Generated authentic visual preview mockup
 import rekeningKoranMockupImg from '../../assets/images/rekening_koran_preview_1790406863342.jpg';
@@ -160,6 +174,11 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
   const [downloadingTitipFormat, setDownloadingTitipFormat] = useState<
     'xlsx' | 'pdf' | 'csv' | 'jpg' | 'png' | null
   >(null);
+  const [selectedViewMonths, setSelectedViewMonths] = useState<string[] | null>(null); // null = semua bulan
+  const [downloadModalConfig, setDownloadModalConfig] = useState<{
+    format: RekeningKoranExportFormat;
+    source: 'ALL_HISTORY' | 'CURRENT_VIEW' | 'SALDO_BERJALAN';
+  } | null>(null);
   const [showMockupPreview, setShowMockupPreview] = useState<boolean>(false);
   const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
 
@@ -191,6 +210,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
   const [confirmResetOpen, setConfirmResetOpen] = useState<boolean>(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState<boolean>(false);
   const [partnerActionBusy, setPartnerActionBusy] = useState<boolean>(false);
+  const [showDivisiMutasi, setShowDivisiMutasi] = useState<boolean>(false);
 
   // Modal Ubah Status Nota Piutang <-> Nota Kunci (dengan catatan kronologi)
   const [toggleNgunciTarget, setToggleNgunciTarget] = useState<{
@@ -977,7 +997,78 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
     });
   }, [allMitraHistoryList, historyFilterType, historySearch]);
 
-  const displayedRows = ledgerTab === 'SALDO_BERJALAN' ? historyBerjalanList : historySelesaiList;
+  const rawTabRows = ledgerTab === 'SALDO_BERJALAN' ? historyBerjalanList : historySelesaiList;
+
+  const getViewRowPiutang = (row: RekeningKoranHistoryItem) =>
+    ledgerTab === 'SALDO_BERJALAN'
+      ? row.piutangBerjalan ?? row.sisaPiutangNota ?? row.debet
+      : row.debet;
+
+  const getViewRowTitip = (row: RekeningKoranHistoryItem) =>
+    ledgerTab === 'SALDO_BERJALAN'
+      ? row.titipBerjalan ?? (row.kredit === 0 ? row.nominalMutasiHak || 0 : 0)
+      : row.kredit > 0
+      ? row.kredit
+      : row.nominalMutasiHak || (row.debet === 0 ? row.nominalTransaksi || 0 : 0);
+
+  const availableViewMonths = useMemo(
+    () =>
+      getAvailableMonthsFromRows(
+        rawTabRows,
+        getViewRowPiutang,
+        getViewRowTitip,
+        ledgerTab === 'SALDO_BERJALAN' ? 'ASC' : 'DESC'
+      ),
+    [rawTabRows, ledgerTab]
+  );
+
+  // Reset checklist bulan layar saat ganti mitra atau tab
+  useEffect(() => {
+    setSelectedViewMonths(null);
+  }, [currentMitraId, ledgerTab]);
+
+  const effectiveViewSelectedMonths = useMemo(() => {
+    if (selectedViewMonths === null) return undefined;
+    if (selectedViewMonths.length >= availableViewMonths.length) return undefined;
+    return selectedViewMonths;
+  }, [selectedViewMonths, availableViewMonths.length]);
+
+  const isAllViewMonthsChecked =
+    selectedViewMonths === null ||
+    (availableViewMonths.length > 0 && selectedViewMonths.length >= availableViewMonths.length);
+
+  const activeViewMonthSet = useMemo(() => {
+    if (selectedViewMonths === null) {
+      return new Set(availableViewMonths.map((m) => m.key));
+    }
+    return new Set(selectedViewMonths);
+  }, [selectedViewMonths, availableViewMonths]);
+
+  const viewPeriodeInfo = useMemo(
+    () => buildPeriodeLabel(availableViewMonths, effectiveViewSelectedMonths),
+    [availableViewMonths, effectiveViewSelectedMonths]
+  );
+
+  const displayedRows = useMemo(() => {
+    if (selectedViewMonths !== null && selectedViewMonths.length === 0) return [];
+    return filterRowsBySelectedMonths(rawTabRows, effectiveViewSelectedMonths);
+  }, [rawTabRows, selectedViewMonths, effectiveViewSelectedMonths]);
+
+  const groupedDisplayedEntries = useMemo(
+    () => buildMonthGroupedSequence(displayedRows, getViewRowPiutang, getViewRowTitip),
+    [displayedRows, ledgerTab]
+  );
+
+  const toggleViewMonthKey = (key: string) => {
+    const allKeys = availableViewMonths.map((m) => m.key);
+    setSelectedViewMonths((prev) => {
+      const base = prev === null ? allKeys : prev;
+      const next = base.includes(key)
+        ? base.filter((k) => k !== key)
+        : [...base, key];
+      return next.length >= allKeys.length ? null : next;
+    });
+  };
 
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1098,18 +1189,33 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
     return historySearch.trim() ? `${base} (Cari: "${historySearch.trim()}")` : base;
   };
 
-  const handleDownloadHistoryTransaksi = async (
-    format: 'xlsx' | 'pdf' | 'csv' | 'jpg' | 'png',
+  const handleDownloadHistoryTransaksi = (
+    format: RekeningKoranExportFormat,
     source: 'ALL_HISTORY' | 'CURRENT_VIEW' | 'SALDO_BERJALAN'
   ) => {
     if (!statement) return;
+    setDownloadHistoryMenuOpen(false);
+    setDownloadModalConfig({ format, source });
+  };
+
+  const executeDownloadHistoryTransaksi = async (params: {
+    format: RekeningKoranExportFormat;
+    source: 'ALL_HISTORY' | 'CURRENT_VIEW' | 'SALDO_BERJALAN';
+    selectedMonths?: string[];
+    includeMonthDividers: boolean;
+    includeNotaProofs: boolean;
+    periodeLabel: string;
+  }) => {
+    if (!statement) return;
+    const { format, source, selectedMonths, includeMonthDividers, includeNotaProofs, periodeLabel } =
+      params;
     setDownloadHistoryMenuOpen(false);
     setDownloadingHistoryFormat(format);
     setErrorMsg('');
 
     const isSaldoBerjalanView =
       source === 'SALDO_BERJALAN' || (source === 'CURRENT_VIEW' && ledgerTab === 'SALDO_BERJALAN');
-    const targetRows =
+    const baseTargetRows =
       source === 'ALL_HISTORY'
         ? allMitraHistoryList
         : source === 'SALDO_BERJALAN'
@@ -1117,17 +1223,18 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
         : ledgerTab === 'HISTORY_SELESAI'
         ? historySelesaiList
         : historyBerjalanList;
+    const filteredCount = filterRowsBySelectedMonths(baseTargetRows, selectedMonths).length;
     const scopeLabel =
       source === 'ALL_HISTORY'
-        ? `Seluruh History Transaksi (${allMitraHistoryList.length} Transaksi)`
+        ? `Seluruh History Transaksi (${filteredCount} Transaksi)`
         : isSaldoBerjalanView
-        ? `Saldo Berjalan (${historyBerjalanList.length} Transaksi)`
-        : `History Transaksi — ${getHistoryFilterLabel()} (${historySelesaiList.length} Transaksi)`;
+        ? `Saldo Berjalan (${filteredCount} Transaksi)`
+        : `History Transaksi — ${getHistoryFilterLabel()} (${filteredCount} Transaksi)`;
     const shortScopeTitle = isSaldoBerjalanView ? 'Rekening Koran Berjalan' : 'History Transaksi';
 
     try {
       if (format === 'xlsx') {
-        const filename = exportHistoryMitraToXlsx(statement, targetRows, activeProfil, {
+        const filename = exportHistoryMitraToXlsx(statement, baseTargetRows, activeProfil, {
           isSaldoBerjalanOnly: isSaldoBerjalanView,
           scopeLabel,
           filterLabel:
@@ -1136,40 +1243,53 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
               : isSaldoBerjalanView
               ? 'Saldo Berjalan'
               : getHistoryFilterLabel(),
+          selectedMonths,
+          periodeLabel,
+          includeMonthDividers,
         });
         setEditSuccessMsg(
-          `${shortScopeTitle} berhasil diunduh ke Excel (${filename} · ${targetRows.length} transaksi).`
+          `${shortScopeTitle} (${periodeLabel}) berhasil diunduh ke Excel (${filename} · ${filteredCount} transaksi).`
         );
       } else if (format === 'csv') {
-        const filename = exportHistoryMitraToCsv(statement, targetRows, {
+        const filename = exportHistoryMitraToCsv(statement, baseTargetRows, {
           isSaldoBerjalanOnly: isSaldoBerjalanView,
           scopeLabel,
+          selectedMonths,
+          periodeLabel,
+          includeMonthDividers,
         });
         setEditSuccessMsg(
-          `${shortScopeTitle} berhasil diunduh ke CSV (${filename} · ${targetRows.length} transaksi).`
+          `${shortScopeTitle} (${periodeLabel}) berhasil diunduh ke CSV (${filename} · ${filteredCount} transaksi).`
         );
       } else if (format === 'jpg' || format === 'png') {
         const res = await exportRekeningKoranToImage(statement, activeProfil, activeRekeningUtama, {
           format,
           printScope: isSaldoBerjalanView ? 'SALDO_BERJALAN' : 'SEMUA_HISTORY',
-          includeNotaProofs: true,
-          customRows: targetRows,
+          includeNotaProofs,
+          customRows: baseTargetRows,
           scopeLabel: isSaldoBerjalanView ? 'SALDO BERJALAN' : 'HISTORY TRANSAKSI MITRA',
+          selectedMonths,
+          periodeLabel,
+          includeMonthDividers,
         });
         setEditSuccessMsg(
-          `${shortScopeTitle} berhasil diunduh sebagai gambar ${format.toUpperCase()} (${res.filenames[0]}${res.pageCount > 1 ? ` · ${res.pageCount} halaman` : ''}).`
+          `${shortScopeTitle} (${periodeLabel}) berhasil diunduh sebagai gambar ${format.toUpperCase()} (${res.filenames[0]}${res.pageCount > 1 ? ` · ${res.pageCount} halaman` : ''}).`
         );
       } else {
         await exportRekeningKoranToPdf(statement, activeProfil, activeRekeningUtama, {
           printScope: isSaldoBerjalanView ? 'SALDO_BERJALAN' : 'SEMUA_HISTORY',
-          includeNotaProofs: true,
-          customRows: targetRows,
+          includeNotaProofs,
+          customRows: baseTargetRows,
           scopeLabel: isSaldoBerjalanView ? 'SALDO BERJALAN' : 'HISTORY TRANSAKSI MITRA',
+          selectedMonths,
+          periodeLabel,
+          includeMonthDividers,
         });
         setEditSuccessMsg(
-          `${shortScopeTitle} berhasil diunduh dalam format PDF (${targetRows.length} transaksi).`
+          `${shortScopeTitle} (${periodeLabel}) berhasil diunduh dalam format PDF (${filteredCount} transaksi).`
         );
       }
+      setDownloadModalConfig(null);
       setTimeout(() => setEditSuccessMsg(''), 6000);
     } catch (err: any) {
       setErrorMsg(err?.message || `Gagal mengunduh ${shortScopeTitle} (${format.toUpperCase()})`);
@@ -2291,8 +2411,8 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
             </div>
           )}
 
-          {/* PANEL INTEGRASI 1 TRANSAKSI TERPADU: ANAK PERUSAHAAN & REKENING (DP PARABOT <-> REK-DPPARABO) */}
-          {(statement.isAnakPerusahaan || statement.role === 'ANAK_PERUSAHAAN') && (
+          {/* PANEL INTEGRASI 1 TRANSAKSI TERPADU: ANAK PERUSAHAAN & REKENING (HANYA BILA MEMILIKI REKENING ANAK PERUSAHAAN TERKAIT, MISAL DP PARABOT <-> REK-DPPARABO) */}
+          {statement.isAnakPerusahaan && Boolean(statement.kodeRekeningTerkait) && (
             <div className="bg-teal-50/60 dark:bg-teal-950/40 border border-teal-300 dark:border-teal-700/80 rounded-xl p-4 sm:p-5 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-start space-x-3">
@@ -2301,11 +2421,11 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                   </div>
                   <div>
                     <div className="text-sm font-bold text-teal-950 dark:text-teal-200">
-                      Integrasi 1 Transaksi Terpadu: {statement.namaMitra} ↔ Master Rekening ({statement.kodeRekeningTerkait || 'REK-DPPARABO'})
+                      Integrasi 1 Transaksi Terpadu: {statement.namaMitra} ↔ Master Rekening ({statement.kodeRekeningTerkait})
                     </div>
                     <p className="text-xs text-zinc-600 dark:text-slate-300 mt-0.5">
                       {statement.namaMitra} merupakan Anak Perusahaan {activeProfil.namaPerusahaan} sekaligus Mitra. Setiap mutasi pada rekening{' '}
-                      <strong className="font-mono text-teal-900 dark:text-teal-200">{statement.kodeRekeningTerkait || 'REK-DPPARABO'}</strong>{' '}
+                      <strong className="font-mono text-teal-900 dark:text-teal-200">{statement.kodeRekeningTerkait}</strong>{' '}
                       dan transaksi kemitraan tersimpan otomatis menjadi satu transaksi yang sama di Cloud Supabase.
                     </p>
                   </div>
@@ -2326,7 +2446,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                 <div className="p-3.5 bg-white dark:bg-slate-900 rounded-lg border border-teal-200 dark:border-teal-800/70 space-y-1 min-w-0 overflow-hidden">
                   <div className="text-[10px] font-bold text-teal-900 dark:text-teal-200 uppercase tracking-wider truncate">
-                    Saldo Rekening {statement.kodeRekeningTerkait || 'REK-DPPARABO'}
+                    Saldo Rekening {statement.kodeRekeningTerkait}
                   </div>
                   <div
                     className={`text-lg font-black font-mono tabular-nums truncate whitespace-nowrap ${
@@ -2356,7 +2476,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                     {formatRupiahSingkat(statement.totalSimpanKeAnakPerusahaan || 0)}
                   </div>
                   <div className="text-[11px] text-zinc-500 dark:text-slate-400 truncate">
-                    Akumulasi dana PT masuk ke {statement.kodeRekeningTerkait || 'REK-DPPARABO'}
+                    Akumulasi dana PT masuk ke {statement.kodeRekeningTerkait}
                   </div>
                 </div>
 
@@ -2371,7 +2491,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                     {formatRupiahSingkat(statement.totalPakaiDariAnakPerusahaan || 0)}
                   </div>
                   <div className="text-[11px] text-zinc-500 dark:text-slate-400 truncate">
-                    Akumulasi penarikan &amp; pembayaran via {statement.kodeRekeningTerkait || 'REK-DPPARABO'}
+                    Akumulasi penarikan &amp; pembayaran via {statement.kodeRekeningTerkait}
                   </div>
                 </div>
 
@@ -2402,6 +2522,176 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
               </div>
             </div>
           )}
+
+          {/* PANEL INTEGRASI DIVISI OPERASIONAL (MISAL: GUDANG WIJAYA AGRO <-> REK-GWA) */}
+          {statement.linkedDivisiOperasional && (() => {
+            const divInfo = statement.linkedDivisiOperasional;
+            return (
+              <div className="bg-slate-50 dark:bg-slate-900/70 border border-slate-300 dark:border-slate-700 rounded-xl p-4 sm:p-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-start space-x-3">
+                    <div className="w-9 h-9 rounded-lg bg-emerald-800 text-white flex items-center justify-center shrink-0">
+                      <Building2 className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                        Integrasi Divisi Operasional: {divInfo.namaDivisi} ↔ Buku Divisi ({divInfo.kodeRekening})
+                      </div>
+                      <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                        Mitra ini terhubung dengan buku operasional{' '}
+                        <strong className="font-mono text-emerald-800 dark:text-emerald-300">{divInfo.kodeRekening}</strong>{' '}
+                        ({divInfo.namaRekening}) dan terpisah dari DP Parabot.
+                        {divInfo.jumlahSuratJalanMitra > 0 && (
+                          <span>
+                            {' '}Tercatat <strong>{divInfo.jumlahSuratJalanMitra} Invoice Surat Jalan</strong> menggunakan nama Mitra ini (lihat tab <strong>History Selesai</strong> di bawah).
+                          </span>
+                        )}
+                      </p>
+                    </div>
+                  </div>
+
+                  {divInfo.mutasiTerbaru.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowDivisiMutasi((prev) => !prev)}
+                      className="flex items-center space-x-1.5 px-3.5 py-2 text-xs font-bold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg transition-colors cursor-pointer shrink-0 self-start sm:self-center whitespace-nowrap"
+                    >
+                      {showDivisiMutasi ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                      <span>
+                        {showDivisiMutasi
+                          ? 'Sembunyikan Transaksi Divisi'
+                          : `Lihat Transaksi Divisi (${divInfo.jumlahTransaksiDivisi})`}
+                      </span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3.5 bg-white dark:bg-slate-950/70 rounded-lg border border-slate-200 dark:border-slate-800 space-y-1 min-w-0 overflow-hidden">
+                    <div className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider truncate">
+                      Saldo Buku {divInfo.kodeRekening}
+                    </div>
+                    <div
+                      className={`text-lg font-black font-mono tabular-nums truncate whitespace-nowrap ${
+                        divInfo.saldoSaatIni >= 0
+                          ? 'text-emerald-800 dark:text-emerald-300'
+                          : 'text-rose-700 dark:text-rose-300'
+                      }`}
+                      title={formatRupiah(divInfo.saldoSaatIni)}
+                    >
+                      {formatRupiahSingkat(divInfo.saldoSaatIni)}
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                      Buku tracking kas divisi (dana fisik di Kas/Bank PT)
+                    </div>
+                  </div>
+
+                  <div className="p-3.5 bg-white dark:bg-slate-950/70 rounded-lg border border-slate-200 dark:border-slate-800 space-y-1 min-w-0 overflow-hidden">
+                    <div className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider truncate">
+                      Total Arus Masuk Divisi
+                    </div>
+                    <div
+                      className="text-lg font-bold text-emerald-700 dark:text-emerald-300 font-mono tabular-nums truncate whitespace-nowrap"
+                      title={formatRupiah(divInfo.totalArusMasuk)}
+                    >
+                      {formatRupiahSingkat(divInfo.totalArusMasuk)}
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                      Penjualan hasil bumi, surat jalan &amp; dropping masuk
+                    </div>
+                  </div>
+
+                  <div className="p-3.5 bg-white dark:bg-slate-950/70 rounded-lg border border-slate-200 dark:border-slate-800 space-y-1 min-w-0 overflow-hidden">
+                    <div className="text-[10px] font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wider truncate">
+                      Total Arus Keluar Divisi
+                    </div>
+                    <div
+                      className="text-lg font-bold text-rose-700 dark:text-rose-300 font-mono tabular-nums truncate whitespace-nowrap"
+                      title={formatRupiah(divInfo.totalArusKeluar)}
+                    >
+                      {formatRupiahSingkat(divInfo.totalArusKeluar)}
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                      Pembelian, operasional &amp; pencairan gaji divisi
+                    </div>
+                  </div>
+
+                  <div className="p-3.5 bg-white dark:bg-slate-950/70 rounded-lg border border-slate-200 dark:border-slate-800 space-y-1 min-w-0 overflow-hidden">
+                    <div className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider truncate">
+                      Laba / Rugi Bersih Divisi
+                    </div>
+                    <div
+                      className={`text-lg font-black font-mono tabular-nums truncate whitespace-nowrap ${
+                        divInfo.labaRugiBersih >= 0
+                          ? 'text-sky-700 dark:text-sky-300'
+                          : 'text-rose-700 dark:text-rose-300'
+                      }`}
+                      title={formatRupiah(divInfo.labaRugiBersih)}
+                    >
+                      {formatRupiahSingkat(divInfo.labaRugiBersih)}
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                      {divInfo.jumlahTransaksiDivisi} transaksi tercatat di Divisi {divInfo.namaDivisi}
+                    </div>
+                  </div>
+                </div>
+
+                {showDivisiMutasi && divInfo.mutasiTerbaru.length > 0 && (
+                  <div className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden bg-white dark:bg-slate-950/70">
+                    <div className="px-3.5 py-2 bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between text-[11px]">
+                      <span className="font-bold text-slate-700 dark:text-slate-200">
+                        Mutasi Terbaru Divisi {divInfo.namaDivisi} ({divInfo.kodeRekening})
+                      </span>
+                      <span className="text-slate-500 dark:text-slate-400">
+                        Menampilkan {divInfo.mutasiTerbaru.length} dari {divInfo.jumlahTransaksiDivisi} transaksi
+                      </span>
+                    </div>
+                    <div className="overflow-x-auto max-h-72 overflow-y-auto">
+                      <table className="w-full text-left text-[11px] border-collapse">
+                        <thead className="bg-slate-50 dark:bg-slate-900/90 text-slate-500 dark:text-slate-400 sticky top-0 border-b border-slate-200 dark:border-slate-800">
+                          <tr>
+                            <th className="py-2 px-3 font-semibold">Tanggal</th>
+                            <th className="py-2 px-3 font-semibold">Jenis</th>
+                            <th className="py-2 px-3 font-semibold">Keterangan</th>
+                            <th className="py-2 px-3 font-semibold text-right">Nominal</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                          {divInfo.mutasiTerbaru.map((mt) => {
+                            const isMasuk = (mt.masuk || 0) > 0;
+                            const nominalVal = isMasuk ? mt.masuk : mt.keluar;
+                            return (
+                              <tr key={mt.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                                <td className="py-2 px-3 font-mono whitespace-nowrap text-slate-600 dark:text-slate-300">
+                                  {mt.tanggal}
+                                </td>
+                                <td className="py-2 px-3 whitespace-nowrap font-semibold text-slate-700 dark:text-slate-200">
+                                  {mt.jenis.replace(/_/g, ' ')}
+                                </td>
+                                <td className="py-2 px-3 text-slate-600 dark:text-slate-300 max-w-md truncate" title={mt.keterangan}>
+                                  {mt.keterangan}
+                                </td>
+                                <td
+                                  className={`py-2 px-3 text-right font-mono tabular-nums font-bold whitespace-nowrap ${
+                                    isMasuk
+                                      ? 'text-emerald-700 dark:text-emerald-400'
+                                      : 'text-rose-700 dark:text-rose-400'
+                                  }`}
+                                >
+                                  {isMasuk ? '+' : '-'}
+                                  {formatRupiah(nominalVal)}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {/* PANEL AUDIT REKENING TITIP UANG PERUSAHAAN (AMANAH TRANSAKSI KARYAWAN) */}
           {statement.rekeningTitipList && statement.rekeningTitipList.length > 0 && (() => {
@@ -3231,6 +3521,85 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                 </div>
               </div>
             )}
+
+            {/* CHECKLIST PEMBATAS & FILTER BULAN PADA PENCATATAN REKENING KORAN */}
+            {availableViewMonths.length > 0 && (
+              <div className="pt-2 border-t border-zinc-100 dark:border-slate-800">
+                <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-lg px-3 py-2.5 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <div className="flex items-center gap-2 text-slate-800 dark:text-slate-100">
+                      <Calendar className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                      <span className="font-extrabold">
+                        Pembatas &amp; Checklist Bulan:
+                      </span>
+                      <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold">
+                        {viewPeriodeInfo.label} · {displayedRows.length} baris
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedViewMonths(null)}
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-colors cursor-pointer ${
+                          isAllViewMonthsChecked
+                            ? 'bg-slate-900 text-white border-slate-900 dark:bg-amber-500 dark:text-slate-950 dark:border-amber-500'
+                            : 'bg-white dark:bg-slate-900 text-zinc-700 dark:text-slate-200 border-zinc-300 dark:border-slate-600 hover:bg-zinc-100 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        Semua Bulan ({availableViewMonths.length})
+                      </button>
+                      {!isAllViewMonthsChecked && (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedViewMonths(null)}
+                          className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 hover:bg-emerald-100 transition-colors cursor-pointer"
+                        >
+                          Reset Lengkap
+                        </button>
+                      )}
+                      {availableViewMonths.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedViewMonths([])}
+                          className="px-2 py-0.5 rounded text-[10px] font-bold bg-white dark:bg-slate-900 text-rose-700 dark:text-rose-300 border border-zinc-300 dark:border-slate-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                        >
+                          Kosongkan
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {availableViewMonths.map((m) => {
+                      const checked = activeViewMonthSet.has(m.key);
+                      return (
+                        <button
+                          key={m.key}
+                          type="button"
+                          onClick={() => toggleViewMonthKey(m.key)}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold border transition-colors cursor-pointer ${
+                            checked
+                              ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-950 dark:text-amber-200 border-amber-400 dark:border-amber-600 shadow-2xs'
+                              : 'bg-white dark:bg-slate-900 text-zinc-500 dark:text-slate-400 border-zinc-200 dark:border-slate-700 hover:text-zinc-800 dark:hover:text-slate-200'
+                          }`}
+                          title={`${m.displayName}: ${m.count} transaksi · Piutang ${formatRupiah(m.totalPiutang)} · Titip ${formatRupiah(m.totalTitip)}`}
+                        >
+                          {checked ? (
+                            <CheckSquare className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                          ) : (
+                            <Square className="w-3.5 h-3.5 text-zinc-400 dark:text-slate-500 shrink-0" />
+                          )}
+                          <span>{m.displayName}</span>
+                          <span className="font-mono text-[10px] px-1 rounded bg-black/5 dark:bg-white/10">
+                            {m.count}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* VIEW MODE 1: MODERN CORPORATE INVOICE TABLE VIEW */}
@@ -3342,6 +3711,31 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                 </div>
               </div>
 
+              {(statement.rekapPengambilanBahan?.length || 0) > 0 && (
+                <div className="px-4 py-2.5 bg-amber-50/90 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-800/70 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-2 font-bold text-amber-900 dark:text-amber-200">
+                    <Package className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                    <span>Akumulasi Pengambilan Bahan Gudang:</span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {(statement.rekapPengambilanBahan || []).map((b) => (
+                      <span
+                        key={`${b.namaProduk}-${b.satuan}`}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 text-amber-950 dark:text-amber-100 font-mono font-bold text-[11px]"
+                      >
+                        <span>{b.namaProduk}:</span>
+                        <span className="text-amber-700 dark:text-amber-300">
+                          {b.totalQty.toLocaleString('id-ID')} {b.satuan}
+                        </span>
+                        <span className="text-[10px] font-sans font-normal text-zinc-500 dark:text-slate-400">
+                          ({b.jumlahTrx}x ambil)
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="overflow-x-auto">
                 <table className="w-full text-xs text-left border-collapse">
                   <thead className="bg-zinc-100 dark:bg-slate-800 border-b-2 border-zinc-300 dark:border-slate-700 text-zinc-800 dark:text-slate-100 font-extrabold uppercase tracking-wider text-[10px]">
@@ -3352,7 +3746,11 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                       <th className="py-3 px-3 text-center w-20">QTY</th>
                       <th className="py-3 px-3 text-right w-28">HARGA</th>
                       <th className="py-3 px-3 text-right w-32 bg-rose-50/60 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200">
-                        {ledgerTab === 'SALDO_BERJALAN' ? 'PIUTANG' : 'BON / PIUTANG'}
+                        {ledgerTab === 'SALDO_BERJALAN'
+                          ? (statement.totalPencairanTitipSiklusBerjalan || 0) > 0
+                            ? 'PIUTANG / KELUAR'
+                            : 'PIUTANG'
+                          : 'BON / PIUTANG'}
                       </th>
                       <th className="py-3 px-3 text-right w-32 bg-emerald-50/60 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200">
                         {ledgerTab === 'SALDO_BERJALAN' ? 'TITIP / HAK' : 'BAYAR / NILAI'}
@@ -3362,16 +3760,51 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-200 dark:divide-slate-700/80 text-zinc-800 dark:text-slate-100">
-                    {displayedRows.length === 0 ? (
+                    {groupedDisplayedEntries.length === 0 ? (
                       <tr>
                         <td colSpan={9} className="py-10 text-center text-zinc-500 dark:text-slate-400">
-                          {ledgerTab === 'SALDO_BERJALAN'
+                          {viewPeriodeInfo.isPartial
+                            ? 'Tidak ada transaksi pada bulan yang diceklis — silakan pilih minimal 1 bulan di atas atau klik "Semua Bulan".'
+                            : ledgerTab === 'SALDO_BERJALAN'
                             ? 'Tidak ada saldo piutang atau titipan yang sedang berjalan (Semua transaksi sudah Lunas / Cair).'
                             : 'Tidak ada riwayat transaksi yang cocok dengan filter / pencarian untuk mitra ini.'}
                         </td>
                       </tr>
                     ) : (
-                      displayedRows.map((row, rowIdx) => {
+                      groupedDisplayedEntries.map((entry) => {
+                        if (entry.kind === 'MONTH_DIVIDER') {
+                          return (
+                            <tr
+                              key={`tbl-divider-${entry.monthKey}-${entry.segmentIndex}`}
+                              className="bg-slate-200/85 dark:bg-slate-800/95 border-y-2 border-slate-400/90 dark:border-slate-600"
+                            >
+                              <td colSpan={5} className="py-2.5 px-3">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="inline-block w-1.5 h-4 rounded-xs bg-slate-900 dark:bg-amber-400 shrink-0" />
+                                  <Calendar className="w-3.5 h-3.5 text-slate-700 dark:text-amber-300 shrink-0" />
+                                  <span className="text-[11px] font-black uppercase tracking-wider text-slate-900 dark:text-white">
+                                    PEMBATAS BULAN: {entry.label}
+                                  </span>
+                                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-white/90 dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700">
+                                    {entry.count} Transaksi
+                                  </span>
+                                </div>
+                              </td>
+                              <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[11px] font-extrabold text-rose-900 dark:text-rose-300 whitespace-nowrap">
+                                {entry.totalPiutang > 0 ? formatRupiah(entry.totalPiutang) : '-'}
+                              </td>
+                              <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[11px] font-extrabold text-emerald-900 dark:text-emerald-300 whitespace-nowrap">
+                                {entry.totalTitip > 0 ? formatRupiah(entry.totalTitip) : '-'}
+                              </td>
+                              <td colSpan={2} className="py-2.5 px-3 text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase">
+                                Subtotal Periode {entry.displayName}
+                              </td>
+                            </tr>
+                          );
+                        }
+
+                        const row = entry.row;
+                        const rowIdx = entry.rowNumber - 1;
                         const items = row.itemsDetail || [];
                         const isMultiItem = items.length > 1;
                         const singleItem = items.length === 1 ? items[0] : null;
@@ -3421,8 +3854,12 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                             className={
                               isBelumPutusRow
                                 ? 'bg-amber-50/50 dark:bg-amber-950/40 hover:bg-amber-50/80 dark:hover:bg-amber-950/60 transition-colors align-top'
+                                : row.isCatatPengambilanBahan
+                                ? 'bg-amber-50/35 dark:bg-amber-950/25 hover:bg-amber-50/70 dark:hover:bg-amber-950/45 transition-colors align-top'
                                 : (row.isBayarBonSiklusBerjalan || isDpPenjualanHbRow) && ledgerTab === 'SALDO_BERJALAN'
                                 ? 'bg-emerald-50/50 dark:bg-emerald-950/40 hover:bg-emerald-50/80 dark:hover:bg-emerald-950/60 transition-colors align-top'
+                                : row.isPencairanTitipSiklusBerjalan && ledgerTab === 'SALDO_BERJALAN'
+                                ? 'bg-sky-50/40 dark:bg-sky-950/30 hover:bg-sky-50/70 dark:hover:bg-sky-950/50 transition-colors align-top'
                                 : 'hover:bg-amber-50/30 dark:hover:bg-amber-950/60 transition-colors align-top'
                             }
                           >
@@ -3464,6 +3901,23 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                     {isDpPenjualanHbRow && (
                                       <span className="px-1.5 py-0.5 rounded border border-emerald-300 dark:border-emerald-700/80 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-900 dark:text-emerald-200 font-bold text-[9px] uppercase">
                                         DP Masuk
+                                      </span>
+                                    )}
+                                    {row.isPencairanTitipSiklusBerjalan && ledgerTab === 'SALDO_BERJALAN' && (
+                                      <span className="px-1.5 py-0.5 rounded border border-sky-300 dark:border-sky-700/80 bg-sky-100 dark:bg-sky-900/50 text-sky-900 dark:text-sky-200 font-bold text-[9px] uppercase">
+                                        Uang Keluar · Cair Titip
+                                        {row.rekeningKode &&
+                                        row.rekeningKode !== 'BON01' &&
+                                        row.rekeningKode !== 'TIT01' &&
+                                        row.rekeningKode !== 'SINKRON' &&
+                                        row.rekeningKode !== 'KOMPENSASI_TITIP'
+                                          ? ` · ${row.rekeningKode}`
+                                          : ''}
+                                      </span>
+                                    )}
+                                    {row.isCatatPengambilanBahan && (
+                                      <span className="px-1.5 py-0.5 rounded border border-amber-300 dark:border-amber-700/80 bg-amber-100 dark:bg-amber-900/50 text-amber-900 dark:text-amber-200 font-bold text-[9px] uppercase">
+                                        Ambil Bahan · {row.qtyDisplay}
                                       </span>
                                     )}
                                     {isBelumPutusRow && (
@@ -3524,9 +3978,9 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                             Lunas
                                           </span>
                                         )
-                                      ) : row.kategoriMutasiHak === 'TITIP_MASUK' && (row.titipBerjalan ?? 0) > 0 ? (
+                                      ) : row.kategoriMutasiHak === 'TITIP_MASUK' && (row.sisaTitipNota ?? row.titipBerjalan ?? 0) > 0 ? (
                                         <span className="px-1.5 py-0.5 rounded border border-amber-300 dark:border-amber-700/80 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 font-bold text-[9px] uppercase">
-                                          Titip Berjalan · Sisa {formatRupiah(row.titipBerjalan || 0)}
+                                          Titip Berjalan · Sisa {formatRupiah(row.sisaTitipNota ?? row.titipBerjalan ?? 0)}
                                         </span>
                                       ) : row.kategoriMutasiHak === 'UPAH_TERCATAT' ? (
                                         <span className="px-1.5 py-0.5 rounded border border-amber-300 dark:border-amber-700/80 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 font-bold text-[9px] uppercase">
@@ -3924,10 +4378,26 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                               )}
                             </td>
 
-                            {/* PIUTANG */}
+                            {/* PIUTANG / UANG KELUAR */}
                             <td className="py-3 px-3 text-right font-mono tabular-nums font-bold text-rose-800 dark:text-rose-300 bg-rose-50/20 whitespace-nowrap text-xs">
                               {nominalPiutangCol > 0 ? (
-                                formatRupiah(nominalPiutangCol)
+                                <>
+                                  <span className={row.isPencairanTitipSiklusBerjalan && ledgerTab === 'SALDO_BERJALAN' ? 'text-sky-800 dark:text-sky-300' : ''}>
+                                    {formatRupiah(nominalPiutangCol)}
+                                  </span>
+                                  {row.isPencairanTitipSiklusBerjalan && ledgerTab === 'SALDO_BERJALAN' && (
+                                    <div className="text-[9px] font-semibold text-sky-700 dark:text-sky-300">
+                                      Uang Keluar (Cair Titip)
+                                    </div>
+                                  )}
+                                  {row.isPencairanTitipSiklusBerjalan &&
+                                    ledgerTab === 'SALDO_BERJALAN' &&
+                                    (row.nominalMutasiHak || 0) > nominalPiutangCol && (
+                                      <div className="text-[9px] font-normal text-zinc-500 dark:text-slate-400">
+                                        Total cair: {formatRupiah(row.nominalMutasiHak || 0)}
+                                      </div>
+                                    )}
+                                </>
                               ) : isJualHbBelumPutusRow ? (
                                 <div>
                                   <span className="text-amber-800 dark:text-amber-300 font-bold text-[11px]">
@@ -3938,6 +4408,15 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                       DP: {formatRupiah(row.dpTerkumpulHb || 0)}
                                     </div>
                                   )}
+                                </div>
+                              ) : row.isCatatPengambilanBahan ? (
+                                <div>
+                                  <span className="text-amber-700 dark:text-amber-300 font-bold text-[11px]">
+                                    Catat {row.qtyDisplay || 'Kg'}
+                                  </span>
+                                  <div className="text-[9px] font-normal text-zinc-500 dark:text-slate-400">
+                                    Rp 0 (Non-Kas)
+                                  </div>
                                 </div>
                               ) : (
                                 '-'
@@ -4007,17 +4486,20 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                 )}
                               {ledgerTab === 'HISTORY_SELESAI' &&
                                 row.kategoriMutasiHak === 'TITIP_MASUK' &&
-                                (row.nominalMutasiHak || 0) > 0 && (
-                                  <div
-                                    className={`text-[10px] font-semibold mt-0.5 ${
-                                      (row.titipBerjalan ?? 0) > 0 ? 'text-amber-800 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-300'
-                                    }`}
-                                  >
-                                    {(row.titipBerjalan ?? 0) > 0
-                                      ? `Sisa Titip: ${formatRupiah(row.titipBerjalan || 0)}`
-                                      : 'Sudah Cair / Kliring'}
-                                  </div>
-                                )}
+                                (row.nominalMutasiHak || 0) > 0 && (() => {
+                                  const sisaTitipRow = row.sisaTitipNota ?? row.titipBerjalan ?? 0;
+                                  return (
+                                    <div
+                                      className={`text-[10px] font-semibold mt-0.5 ${
+                                        sisaTitipRow > 0 ? 'text-amber-800 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-300'
+                                      }`}
+                                    >
+                                      {sisaTitipRow > 0
+                                        ? `Sisa Titip: ${formatRupiah(sisaTitipRow)}`
+                                        : 'Sudah Cair / Kliring'}
+                                    </div>
+                                  );
+                                })()}
                             </td>
 
                             {/* KETERANGAN TRANSAKSI (JELAS UNTUK MITRA) */}
@@ -4238,7 +4720,9 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                     <tfoot className="bg-zinc-100 dark:bg-slate-800 font-bold border-t-2 border-zinc-300 dark:border-slate-700 text-xs">
                       <tr>
                         <td colSpan={5} className="py-3 px-4 text-right uppercase text-[11px] text-zinc-700 dark:text-slate-200">
-                          Total Saldo Berjalan (Piutang − Titip/Bayar Bon):
+                          {(statement.totalPencairanTitipSiklusBerjalan || 0) > 0
+                            ? 'Total Saldo Berjalan (Piutang/Keluar − Titip/Hak):'
+                            : 'Total Saldo Berjalan (Piutang − Titip/Bayar Bon):'}
                         </td>
                         <td className="py-3 px-3 text-right font-mono tabular-nums text-rose-800 dark:text-rose-300 bg-rose-50/50 dark:bg-rose-950/40">
                           {formatRupiah(statement.totalPiutangBerjalanTampil ?? statement.totalBonKeseluruhan)}
@@ -4266,6 +4750,14 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                               {(statement.totalDpJualBelumPutus || 0) > 0
                                 ? ` · Sudah DP Masuk: ${formatRupiah(statement.totalDpJualBelumPutus || 0)}`
                                 : ''}
+                            </div>
+                          )}
+                          {(statement.rekapPengambilanBahan?.length || 0) > 0 && (
+                            <div className="text-[10px] text-amber-800 dark:text-amber-300 font-bold mt-0.5">
+                              + Ambil Bahan Gudang:{' '}
+                              {(statement.rekapPengambilanBahan || [])
+                                .map((b) => `${b.namaProduk} ${b.totalQty.toLocaleString('id-ID')} ${b.satuan}`)
+                                .join(' · ')}
                             </div>
                           )}
                         </td>
@@ -4410,6 +4902,12 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                           {ledgerTab === 'SALDO_BERJALAN' ? 'SALDO BERJALAN' : 'HISTORY TRANSAKSI (SEMUA)'}
                         </strong>
                       </div>
+                      <div className="flex justify-between gap-3">
+                        <span className="text-zinc-500 dark:text-slate-400 font-sans">Periode Bulan:</span>
+                        <strong className="text-indigo-900 dark:text-indigo-200 text-right">
+                          {viewPeriodeInfo.label}
+                        </strong>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -4509,22 +5007,61 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                         <th className="py-2 px-2.5">ITEM</th>
                         <th className="py-2 px-2 text-center w-16">QTY</th>
                         <th className="py-2 px-2 text-right w-24">HARGA</th>
-                        <th className="py-2 px-2 text-right w-26">PIUTANG</th>
+                        <th className="py-2 px-2 text-right w-26">
+                          {ledgerTab === 'SALDO_BERJALAN' && (statement.totalPencairanTitipSiklusBerjalan || 0) > 0
+                            ? 'PIUTANG / KELUAR'
+                            : 'PIUTANG'}
+                        </th>
                         <th className="py-2 px-2 text-right w-26">TITIP</th>
                         <th className="py-2 px-2.5 w-44">KETERANGAN</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-300 text-zinc-900 dark:text-slate-100 text-[10px]">
-                      {displayedRows.length === 0 ? (
+                      {groupedDisplayedEntries.length === 0 ? (
                         <tr>
                           <td colSpan={8} className="py-8 text-center text-zinc-400">
-                            {ledgerTab === 'SALDO_BERJALAN'
+                            {viewPeriodeInfo.isPartial
+                              ? 'Tidak ada transaksi pada bulan yang diceklis'
+                              : ledgerTab === 'SALDO_BERJALAN'
                               ? 'Tidak ada transaksi saldo berjalan pada rekening koran ini'
                               : 'Tidak ada riwayat transaksi yang cocok dengan filter'}
                           </td>
                         </tr>
                       ) : (
-                        displayedRows.map((row, rIdx) => {
+                        groupedDisplayedEntries.map((entry) => {
+                          if (entry.kind === 'MONTH_DIVIDER') {
+                            return (
+                              <tr
+                                key={`nota-divider-${entry.monthKey}-${entry.segmentIndex}`}
+                                className="bg-slate-200/90 dark:bg-slate-800 border-y-2 border-slate-500 dark:border-slate-600 font-bold"
+                              >
+                                <td
+                                  colSpan={5}
+                                  className="py-2 px-2.5 text-slate-900 dark:text-slate-100 uppercase tracking-wide text-[10px]"
+                                >
+                                  <div className="flex items-center gap-2">
+                                    <span className="inline-block w-1.5 h-3.5 rounded-xs bg-slate-900 dark:bg-amber-400 shrink-0" />
+                                    <span>PERIODE BULAN: {entry.label}</span>
+                                    <span className="font-mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-white/80 dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700">
+                                      {entry.count} Transaksi
+                                    </span>
+                                  </div>
+                                </td>
+                                <td className="py-2 px-2 text-right font-mono tabular-nums font-extrabold text-rose-900 dark:text-rose-300 whitespace-nowrap">
+                                  {entry.totalPiutang > 0 ? formatRupiah(entry.totalPiutang) : '-'}
+                                </td>
+                                <td className="py-2 px-2 text-right font-mono tabular-nums font-extrabold text-emerald-900 dark:text-emerald-300 whitespace-nowrap">
+                                  {entry.totalTitip > 0 ? formatRupiah(entry.totalTitip) : '-'}
+                                </td>
+                                <td className="py-2 px-2.5 text-[9px] font-bold text-slate-600 dark:text-slate-300 uppercase">
+                                  Pembatas {entry.shortLabel}
+                                </td>
+                              </tr>
+                            );
+                          }
+
+                          const row = entry.row;
+                          const rIdx = entry.rowNumber - 1;
                           const items = row.itemsDetail || [];
                           const isMulti = items.length > 1;
                           const single = items.length === 1 ? items[0] : null;
@@ -4561,6 +5098,8 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                   ? 'align-top bg-amber-50/50 dark:bg-amber-950/40'
                                   : row.isBayarBonSiklusBerjalan && ledgerTab === 'SALDO_BERJALAN'
                                   ? 'align-top bg-emerald-50/50 dark:bg-emerald-950/40'
+                                  : row.isPencairanTitipSiklusBerjalan && ledgerTab === 'SALDO_BERJALAN'
+                                  ? 'align-top bg-sky-50/40 dark:bg-sky-950/30'
                                   : 'align-top'
                               }
                             >
@@ -4850,6 +5389,48 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
         />
       )}
 
+      {/* Modal Checklist Pilih Bulan Sebelum Download Rekening Koran */}
+      {downloadModalConfig && statement && (() => {
+        const isSaldoBerjalanModal =
+          downloadModalConfig.source === 'SALDO_BERJALAN' ||
+          (downloadModalConfig.source === 'CURRENT_VIEW' && ledgerTab === 'SALDO_BERJALAN');
+        const modalSourceRows =
+          downloadModalConfig.source === 'ALL_HISTORY'
+            ? allMitraHistoryList
+            : downloadModalConfig.source === 'SALDO_BERJALAN'
+            ? historyBerjalanList
+            : ledgerTab === 'HISTORY_SELESAI'
+            ? historySelesaiList
+            : historyBerjalanList;
+        const modalScopeTitle =
+          downloadModalConfig.source === 'ALL_HISTORY'
+            ? 'Semua History Transaksi'
+            : isSaldoBerjalanModal
+            ? 'Rekening Koran Aktif (Saldo Berjalan)'
+            : `History Transaksi (${getHistoryFilterLabel()})`;
+        const preselectedMonths =
+          downloadModalConfig.source === 'CURRENT_VIEW' ? effectiveViewSelectedMonths : undefined;
+
+        return (
+          <ModalPilihBulanDownloadRekeningKoran
+            statement={statement}
+            sourceRows={modalSourceRows}
+            isSaldoBerjalanOnly={isSaldoBerjalanModal}
+            scopeTitle={modalScopeTitle}
+            initialFormat={downloadModalConfig.format}
+            initialSelectedMonths={preselectedMonths}
+            isDownloading={downloadingHistoryFormat !== null}
+            onClose={() => setDownloadModalConfig(null)}
+            onConfirmDownload={(params) =>
+              void executeDownloadHistoryTransaksi({
+                ...params,
+                source: downloadModalConfig.source,
+              })
+            }
+          />
+        );
+      })()}
+
       {/* Foto Nota Preview Modal */}
       {previewPhoto && (
         <FotoNotaPreviewModal
@@ -5052,20 +5633,22 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
         />
       )}
 
-      {/* Modal Transaksi Terpadu Anak Perusahaan & Mitra (1 Transaksi) */}
-      <ModalTransaksiAnakPerusahaan
-        isOpen={anakPerusahaanModalOpen}
-        onClose={() => setAnakPerusahaanModalOpen(false)}
-        rekeningList={rekeningList}
-        targetRekeningKode={statement?.kodeRekeningTerkait || 'REK-DPPARABO'}
-        onSuccess={(receipt) => {
-          if (currentMitraId) loadStatementData(currentMitraId);
-          onRefreshParent?.();
-          if (receipt && onSuccessReceipt) {
-            onSuccessReceipt(receipt);
-          }
-        }}
-      />
+      {/* Modal Transaksi Terpadu Anak Perusahaan & Mitra (Hanya bila benar-benar memiliki kodeRekeningTerkait) */}
+      {Boolean(statement?.isAnakPerusahaan && statement?.kodeRekeningTerkait) && (
+        <ModalTransaksiAnakPerusahaan
+          isOpen={anakPerusahaanModalOpen}
+          onClose={() => setAnakPerusahaanModalOpen(false)}
+          rekeningList={rekeningList}
+          targetRekeningKode={statement?.kodeRekeningTerkait}
+          onSuccess={(receipt) => {
+            if (currentMitraId) loadStatementData(currentMitraId);
+            onRefreshParent?.();
+            if (receipt && onSuccessReceipt) {
+              onSuccessReceipt(receipt);
+            }
+          }}
+        />
+      )}
 
       {/* Modal Titip / Kembalikan Dana Rekening Titip Uang Karyawan */}
       <ModalTransaksiRekeningTitip
@@ -5463,22 +6046,14 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                 </div>
 
                 {quickPayMetode === 'TRANSFER' && (
-                  <div>
-                    <label className="block font-semibold text-zinc-800 dark:text-slate-100 mb-1">
-                      Rekening Bank Tujuan <span className="text-rose-500">*</span>
-                    </label>
-                    <select
-                      value={quickPayRekening}
-                      onChange={(e) => setQuickPayRekening(e.target.value)}
-                      className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-medium bg-white dark:bg-slate-900"
-                    >
-                      {availableBanks.map((b) => (
-                        <option key={b.kode} value={b.kode}>
-                          {b.nama} ({b.kode}) — Saldo: {formatRupiah(b.saldoSaatIni)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <RekeningColorPicker
+                    label="Rekening Bank / Berangkas Tujuan"
+                    required
+                    value={quickPayRekening}
+                    onChange={setQuickPayRekening}
+                    accounts={availableBanks}
+                    compact
+                  />
                 )}
 
                 <div>

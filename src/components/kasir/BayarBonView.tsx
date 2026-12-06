@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { RekeningColorPicker } from '../common/RekeningColorPicker.tsx';
 import {
   CheckCircle2,
   AlertCircle,
@@ -870,21 +871,15 @@ export const BayarBonView: React.FC<Props> = ({
                   </div>
                 </div>
               ) : (
-                <div className="space-y-2 p-3 bg-sky-50 dark:bg-sky-950/40 rounded-lg border border-sky-200 dark:border-sky-800/70 text-xs">
-                  <label className="block font-semibold text-sky-900 dark:text-sky-200">
-                    Pilih Rekening Bank Penerima Dana <span className="text-rose-500">*</span>:
-                  </label>
-                  <select
+                <div className="space-y-2 p-3 bg-sky-50/70 dark:bg-sky-950/30 rounded-lg border border-sky-200 dark:border-sky-800/70 text-xs">
+                  <RekeningColorPicker
+                    label="Pilih Rekening Bank / Berangkas Penerima Dana"
+                    required
                     value={rekeningTujuan}
-                    onChange={(e) => setRekeningTujuan(e.target.value)}
-                    className="w-full px-2.5 py-2 border border-sky-300 dark:border-sky-700/80 rounded bg-white dark:bg-slate-900 text-xs font-medium"
-                  >
-                    {availableBanks.map((b) => (
-                      <option key={b.kode} value={b.kode}>
-                        {b.nama} ({b.kode}) — Saldo: {formatRupiah(b.saldoSaatIni)}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setRekeningTujuan}
+                    accounts={availableBanks}
+                    compact
+                  />
                   {saldoTitipHasilBumi > 0 && (
                     <div className="text-[10px] text-sky-800 dark:text-sky-300">
                       Dana transfer langsung masuk ke rekening bank terpilih tanpa memotong Saldo Titipan / Uang Hasil Bumi mitra.

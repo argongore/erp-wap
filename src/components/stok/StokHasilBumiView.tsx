@@ -1214,12 +1214,12 @@ export const StokHasilBumiView: React.FC<Props> = ({
                 ? '...'
                 : formatKgSingkat(ringkasan?.totalReadyGudangKg ?? totalReadyGudangKg)}
             </div>
-            <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-emerald-800/80 dark:text-emerald-300 min-w-0">
+            <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-emerald-800/90 dark:text-emerald-300 min-w-0">
               <span
-                className="font-mono tabular-nums truncate"
+                className="font-mono tabular-nums font-bold truncate"
                 title={`Nilai Modal Stok Ready: ${formatRupiah(ringkasan?.totalNilaiModalReadyGudang || 0)}`}
               >
-                Modal: {formatRupiahSingkat(ringkasan?.totalNilaiModalReadyGudang || 0)}
+                Modal: {formatRupiah(ringkasan?.totalNilaiModalReadyGudang || 0)}
               </span>
               <span className="shrink-0 font-medium">
                 {ringkasan?.jumlahKomoditasReady || 0} Komoditas
@@ -1386,14 +1386,19 @@ export const StokHasilBumiView: React.FC<Props> = ({
                       {it.stokAkhirBulanKg.toLocaleString('id-ID')} {it.satuan}
                     </td>
                     <td className="py-2.5 px-3.5 text-right font-mono tabular-nums bg-emerald-50/40 dark:bg-emerald-950/40">
-                      <div className="font-bold text-emerald-900 dark:text-emerald-200">
+                      <div className="font-bold text-emerald-900 dark:text-emerald-200 whitespace-nowrap">
                         {it.readyGudangSaatIniKg.toLocaleString('id-ID')} {it.satuan}
                       </div>
+                      <div className="text-[10px] text-zinc-600 dark:text-slate-300 whitespace-nowrap">
+                        {it.rataRataModalGudangPerKg > 0
+                          ? `@ ${formatRupiah(it.rataRataModalGudangPerKg)}/${it.satuan}`
+                          : '-'}
+                      </div>
                       <div
-                        className="text-[10px] text-emerald-700 dark:text-emerald-300"
+                        className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300 whitespace-nowrap"
                         title={`Nilai Modal Ready: ${formatRupiah(it.nilaiModalReadyGudang)}`}
                       >
-                        {formatRupiahSingkat(it.nilaiModalReadyGudang)}
+                        {formatRupiah(it.nilaiModalReadyGudang)}
                       </div>
                     </td>
                     <td className="py-2.5 px-3 text-center whitespace-nowrap">
@@ -1474,7 +1479,10 @@ export const StokHasilBumiView: React.FC<Props> = ({
                       {ringkasan.stokAkhirBulanKg.toLocaleString('id-ID')} Kg
                     </td>
                     <td className="py-3 px-3.5 text-right font-mono tabular-nums bg-emerald-100/60 dark:bg-emerald-900/40 text-emerald-900 dark:text-emerald-200">
-                      {ringkasan.totalReadyGudangKg.toLocaleString('id-ID')} Kg
+                      <div className="whitespace-nowrap">{ringkasan.totalReadyGudangKg.toLocaleString('id-ID')} Kg</div>
+                      <div className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300 whitespace-nowrap">
+                        {formatRupiah(ringkasan.totalNilaiModalReadyGudang)}
+                      </div>
                     </td>
                     <td />
                   </tr>
@@ -1620,15 +1628,22 @@ export const StokHasilBumiView: React.FC<Props> = ({
             const showDualTitipTonnage = isKopiTitip || totalKgNonFisikAktif > 0;
             const totalKewajibanTitipKg = Math.round(((hb.stok || 0) + totalKgNonFisikAktif) * 100) / 100;
 
-            const rataRataModalPerKg =
-              totalKgPriced > 0 && totalUangKeluar > 0
-                ? Math.round(totalUangKeluar / totalKgPriced)
-                : hb.rataRataModalAwal || 0;
-
             const mvCard = movingAvgByKode.get(hb.kode);
+            const readyStokCardKg = mvCard ? mvCard.stokReadyKg : hb.stok || 0;
+            const rataRataModalPerKg = mvCard
+              ? mvCard.rataRataModalTerkini
+              : totalKgPriced > 0 && totalUangKeluar > 0
+              ? Math.round(totalUangKeluar / totalKgPriced)
+              : hb.rataRataModalAwal || 0;
+            const nilaiModalReadyRp = mvCard
+              ? mvCard.totalNilaiModalTerkini
+              : readyStokCardKg > 0 && rataRataModalPerKg > 0
+              ? Math.round(readyStokCardKg * rataRataModalPerKg)
+              : 0;
+
             const cardLebihMuatKg = mvCard?.totalLebihMuatKg ?? 0;
             const cardSusutKg = mvCard?.totalSusutKurangKg ?? 0;
-            const isStokMinus = (hb.stok || 0) < 0;
+            const isStokMinus = readyStokCardKg < 0;
 
             return (
               <div
@@ -1723,33 +1738,54 @@ export const StokHasilBumiView: React.FC<Props> = ({
                           isStokMinus ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-800 dark:text-emerald-300'
                         }`}
                       >
-                        {hb.stok.toLocaleString('id-ID')}{' '}
+                        {readyStokCardKg.toLocaleString('id-ID')}{' '}
                         <span className="text-xs font-medium text-zinc-500 dark:text-slate-400">{hb.satuan}</span>
                       </div>
                     </div>
                   )}
 
-                  {/* Ringkasan Masuk vs Terjual & Modal Rata-rata */}
-                  <div className="p-2.5 bg-zinc-50 dark:bg-slate-800/60 rounded-lg border border-zinc-200 dark:border-slate-700/80 space-y-1.5 text-xs min-w-0 overflow-hidden">
+                  {/* Sisa Ready Gudang Saat Ini (3 Data Utama: Berat Ready, Modal Rata-rata/Kg, Total Nilai Modal Ready) */}
+                  <div className="p-2.5 bg-emerald-50/75 dark:bg-emerald-950/35 rounded-lg border border-emerald-200 dark:border-emerald-800/70 space-y-1 text-xs min-w-0 overflow-hidden">
+                    <div className="text-[9px] font-extrabold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                      Sisa Ready Gudang Saat Ini
+                    </div>
                     <div className="flex items-center justify-between gap-2 text-[11px] min-w-0">
-                      <span className="text-zinc-600 dark:text-slate-300 font-medium shrink-0">Modal Rata-rata:</span>
+                      <span className="text-emerald-900/80 dark:text-emerald-200/90 font-medium shrink-0">
+                        Modal Rata-rata:
+                      </span>
                       <span
-                        className="font-bold font-mono tabular-nums text-zinc-900 dark:text-slate-100 truncate whitespace-nowrap"
+                        className="font-bold font-mono tabular-nums text-emerald-950 dark:text-emerald-100 truncate whitespace-nowrap"
                         title={
                           rataRataModalPerKg > 0
-                            ? `${formatRupiah(rataRataModalPerKg)} / Kg`
+                            ? `${formatRupiah(rataRataModalPerKg)} / ${hb.satuan}`
                             : undefined
                         }
                       >
                         {rataRataModalPerKg > 0
-                          ? `${formatRupiahSingkat(rataRataModalPerKg)}/Kg`
+                          ? `${formatRupiah(rataRataModalPerKg)}/${hb.satuan}`
                           : isKopiTitip
                           ? 'Belum Putus'
                           : 'Rp 0'}
                       </span>
                     </div>
+                    <div className="flex items-center justify-between gap-2 text-[11px] min-w-0 pt-1 border-t border-emerald-200/80 dark:border-emerald-800/60">
+                      <span className="text-emerald-900/80 dark:text-emerald-200/90 font-medium shrink-0">
+                        Nilai Modal Ready:
+                      </span>
+                      <span
+                        className="font-extrabold font-mono tabular-nums text-emerald-900 dark:text-emerald-200 truncate whitespace-nowrap"
+                        title={formatRupiah(nilaiModalReadyRp)}
+                      >
+                        {isKopiTitip && nilaiModalReadyRp <= 0
+                          ? 'Belum Putus'
+                          : formatRupiah(nilaiModalReadyRp)}
+                      </span>
+                    </div>
+                  </div>
 
-                    <div className="flex items-center justify-between gap-2 text-[10px] text-zinc-500 dark:text-slate-400 pt-1 border-t border-zinc-200/80 dark:border-slate-700/80 min-w-0">
+                  {/* Ringkasan Historis Masuk vs Terjual */}
+                  <div className="p-2.5 bg-zinc-50 dark:bg-slate-800/60 rounded-lg border border-zinc-200 dark:border-slate-700/80 space-y-1.5 text-xs min-w-0 overflow-hidden">
+                    <div className="flex items-center justify-between gap-2 text-[10px] text-zinc-500 dark:text-slate-400 min-w-0">
                       <span className="shrink-0">{showDualTitipTonnage ? 'Masuk Fisik Gudang:' : 'Total Masuk:'}</span>
                       <span className="font-mono tabular-nums font-semibold text-zinc-800 dark:text-slate-100 truncate">
                         {totalKgBeli.toLocaleString('id-ID')} Kg
@@ -1773,7 +1809,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                     </div>
 
                     <div className="flex items-center justify-between gap-2 text-[10px] text-zinc-500 dark:text-slate-400 min-w-0">
-                      <span className="shrink-0">Total Modal Beli:</span>
+                      <span className="shrink-0">Total Beli Kumulatif:</span>
                       <span
                         className="font-mono tabular-nums font-semibold text-zinc-800 dark:text-slate-100 truncate whitespace-nowrap"
                         title={formatRupiah(totalUangKeluar)}

@@ -774,9 +774,15 @@ export function getBillboardRekapEksekutif(params?: {
     const katCompact = compactText(katNorm);
     const nom = Math.round(Number(ex.nominal) || 0);
 
-    let matchedRow = ex.idInventaris
-      ? buildRows.find((r) => r.linkedInventarisId && r.linkedInventarisId === ex.idInventaris)
-      : undefined;
+    const exKel = resolveKelompokItemPengeluaran(katNorm, ex.kelompokPengeluaran);
+    let matchedRow =
+      exKel === 'BIASA' && katCompact
+        ? buildRows.find((r) => r.kelompok === 'BIASA' && compactText(r.nama) === katCompact)
+        : undefined;
+
+    if (!matchedRow && ex.idInventaris) {
+      matchedRow = buildRows.find((r) => r.linkedInventarisId && r.linkedInventarisId === ex.idInventaris);
+    }
 
     if (!matchedRow && katCompact) {
       matchedRow = buildRows.find((r) => {

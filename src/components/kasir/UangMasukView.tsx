@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { RekeningColorPicker } from '../common/RekeningColorPicker.tsx';
 import {
   ArrowDownLeft,
   CheckCircle2,
@@ -1563,25 +1564,15 @@ export const UangMasukView: React.FC<Props> = ({
         </div>
 
         {metode === 'TRANSFER' && (
-          <div>
-            <label className="block text-[11px] font-bold text-zinc-800 dark:text-slate-100 mb-1">
-              Pilih Rekening Bank PT Penerima Dana
-            </label>
-            <select
-              value={rekeningTujuan}
-              onChange={(e) => {
-                setRekeningTujuan(e.target.value);
-                setStepVerifikasi(false);
-              }}
-              className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 font-semibold focus:outline-none focus:border-emerald-600"
-            >
-              {bankAccounts.map((rek) => (
-                <option key={rek.kode} value={rek.kode}>
-                  {rek.kode} — {rek.nama} (Saldo: {formatRupiahSingkat(rek.saldoSaatIni)})
-                </option>
-              ))}
-            </select>
-          </div>
+          <RekeningColorPicker
+            label="Pilih Rekening Bank / Berangkas Penerima Dana"
+            value={rekeningTujuan}
+            onChange={(val) => {
+              setRekeningTujuan(val);
+              setStepVerifikasi(false);
+            }}
+            accounts={bankAccounts}
+          />
         )}
 
         {/* Pengirim, Kategori & Keterangan */}

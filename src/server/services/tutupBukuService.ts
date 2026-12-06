@@ -717,3 +717,49 @@ export async function simpanTutupBukuBulanan(params: {
 
   return snapshot;
 }
+
+/**
+ * Membatalkan / menghapus arsip Tutup Buku Bulanan tertentu (misal jika salah klik periode bulan).
+ * 100% NON-DESTRUKTIF terhadap transaksi, stok, dan saldo rekening.
+ */
+export async function hapusTutupBukuBulanan(params: {
+  periodeKey: string;
+  dihapusOleh?: string;
+  alasan?: string;
+}): Promise<ArsipTutupBukuBulanan> {
+  const key = String(params.periodeKey || '').trim();
+  if (!/^\d{4}-\d{2}$/.test(key)) {
+    throw new Error('Format periode tutup buku tidak valid (harus YYYY-MM)');
+  }
+
+  const wib = getWIBDateTime();
+  let removed: ArsipTutupBukuBulanan | null = null;
+
+  await dbManager.executeTransaction((db) => {
+    if (!Array.isArray(db.tutupBukuBulanan)) {
+      db.tutupBukuBulanan = [];
+    }
+    const idx = db.tutupBukuBulanan.findIndex((a) => a.periodeKey === key);
+    if (idx < 0) {
+      throw new Error(`Arsip tutup buku untuk periode ${key} tidak ditemukan.`);
+    }
+    removed = db.tutupBukuBulanan[idx];
+    db.tutupBukuBulanan.splice(idx, 1);
+
+    const operator = (params.dihapusOleh || 'Admin / Kasir Utama').trim() || 'Admin / Kasir Utama';
+    const alasan = (params.alasan || '').trim();
+    db.auditLogs.unshift({
+      id: `LOG-TB-DEL-${key}-${Date.now()}`,
+      timestamp: wib.iso,
+      tanggal: wib.tanggal,
+      jam: wib.jam,
+      user: operator,
+      jenisTransaksi: 'VOID',
+      idTransaksi: removed.id,
+      detail: `Pembatalan / Hapus Arsip Tutup Buku Bulanan ${removed.periodeLabel}${alasan ? ` — Alasan: ${alasan}` : ''}. Data transaksi, stok, & saldo tetap utuh.`,
+      nominal: removed.ringkasanModalBaru?.totalModalKerjaPembuka || 0,
+    });
+  });
+
+  return removed!;
+}

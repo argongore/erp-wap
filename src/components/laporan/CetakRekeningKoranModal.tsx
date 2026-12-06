@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Printer,
   X,
@@ -10,9 +10,10 @@ import {
   FileSpreadsheet,
   Camera,
   Share2,
+  Calendar,
+  CheckSquare,
+  Square,
 } from 'lucide-react';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import {
   DEFAULT_PT_LOGO_URL,
   getRoleMitraLabel,
@@ -25,6 +26,12 @@ import { ShareLinkModal } from '../public/ShareLinkModal.tsx';
 import { exportRekeningKoranToPdf } from '../../utils/exportRekeningKoranPdf.ts';
 import { exportHistoryMitraToXlsx } from '../../utils/exportHistoryMitra.ts';
 import { exportRekeningKoranToImage } from '../../utils/exportRekeningKoranImage.ts';
+import {
+  buildMonthGroupedSequence,
+  buildPeriodeLabel,
+  filterRowsBySelectedMonths,
+  getAvailableMonthsFromRows,
+} from '../../utils/rekeningKoranBulan.ts';
 
 interface Props {
   statement: RekeningKoranMitraSummary | null;
@@ -51,6 +58,8 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
   const [includeNotaProofs, setIncludeNotaProofs] = useState(true);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [printScope, setPrintScope] = useState<'SALDO_BERJALAN' | 'SEMUA_HISTORY'>('SALDO_BERJALAN');
+  const [selectedMonthKeys, setSelectedMonthKeys] = useState<string[] | null>(null); // null = semua bulan
+  const [includeMonthDividers, setIncludeMonthDividers] = useState(true);
 
   const activeProfil = useMemo<ProfilPerusahaan>(() => {
     const src = profilPerusahaan || statement?.profilPerusahaan;
@@ -87,10 +96,83 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
     return statement.history.filter((h) => h.isSaldoBerjalan !== false);
   }, [statement]);
 
-  const activeRows = useMemo<RekeningKoranHistoryItem[]>(() => {
+  const scopeRows = useMemo<RekeningKoranHistoryItem[]>(() => {
     if (!statement) return [];
     return printScope === 'SALDO_BERJALAN' ? runningRows : statement.history;
   }, [statement, printScope, runningRows]);
+
+  const getRowPiutangVal = (row: RekeningKoranHistoryItem) =>
+    printScope === 'SALDO_BERJALAN'
+      ? row.piutangBerjalan ?? row.sisaPiutangNota ?? row.debet
+      : row.debet;
+
+  const getRowTitipVal = (row: RekeningKoranHistoryItem) =>
+    printScope === 'SALDO_BERJALAN'
+      ? row.titipBerjalan ?? (row.kredit === 0 ? row.nominalMutasiHak || 0 : 0)
+      : row.kredit > 0
+      ? row.kredit
+      : row.nominalMutasiHak || (row.debet === 0 ? row.nominalTransaksi || 0 : 0);
+
+  const availableMonths = useMemo(
+    () => getAvailableMonthsFromRows(scopeRows, getRowPiutangVal, getRowTitipVal, 'ASC'),
+    [scopeRows, printScope]
+  );
+
+  // Reset to all months when switching mitra or scope
+  useEffect(() => {
+    setSelectedMonthKeys(null);
+  }, [statement?.idMitra, printScope]);
+
+  const effectiveSelectedMonths = useMemo(() => {
+    if (selectedMonthKeys === null) return undefined;
+    if (selectedMonthKeys.length >= availableMonths.length) return undefined;
+    return selectedMonthKeys;
+  }, [selectedMonthKeys, availableMonths.length]);
+
+  const isAllMonthsChecked =
+    selectedMonthKeys === null ||
+    (availableMonths.length > 0 && selectedMonthKeys.length >= availableMonths.length);
+
+  const activeMonthSet = useMemo(() => {
+    if (selectedMonthKeys === null) {
+      return new Set(availableMonths.map((m) => m.key));
+    }
+    return new Set(selectedMonthKeys);
+  }, [selectedMonthKeys, availableMonths]);
+
+  const periodeInfo = useMemo(
+    () => buildPeriodeLabel(availableMonths, effectiveSelectedMonths),
+    [availableMonths, effectiveSelectedMonths]
+  );
+
+  const activeRows = useMemo<RekeningKoranHistoryItem[]>(() => {
+    if (selectedMonthKeys !== null && selectedMonthKeys.length === 0) return [];
+    return filterRowsBySelectedMonths(scopeRows, effectiveSelectedMonths);
+  }, [scopeRows, selectedMonthKeys, effectiveSelectedMonths]);
+
+  const groupedEntries = useMemo(() => {
+    if (!includeMonthDividers) {
+      return activeRows.map((row, idx) => ({
+        kind: 'ROW' as const,
+        row,
+        rowNumber: idx + 1,
+        monthKey: '',
+        monthLabel: '',
+      }));
+    }
+    return buildMonthGroupedSequence(activeRows, getRowPiutangVal, getRowTitipVal);
+  }, [activeRows, includeMonthDividers, printScope]);
+
+  const toggleMonthKey = (key: string) => {
+    const allKeys = availableMonths.map((m) => m.key);
+    setSelectedMonthKeys((prev) => {
+      const base = prev === null ? allKeys : prev;
+      const next = base.includes(key)
+        ? base.filter((k) => k !== key)
+        : [...base, key];
+      return next.length >= allKeys.length ? null : next;
+    });
+  };
 
   // Extract uploaded physical nota proofs for the currently selected scope (deduplicated per parent Nota ID)
   // Hanya Nota Lalu yang memiliki bukti fisik nota
@@ -169,26 +251,18 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
     statement.sisaBonBersih ?? Math.max(0, statement.totalBonKeseluruhan - statement.totalTitip);
   const sisaTitipBersih =
     statement.sisaTitipanBersih ?? Math.max(0, statement.totalTitip - statement.totalBonKeseluruhan);
-  const displayPiutangTotal =
-    printScope === 'SALDO_BERJALAN'
-      ? (statement.totalPiutangBerjalanTampil ?? statement.totalBonKeseluruhan)
-      : statement.totalBonKeseluruhan;
-  const displayTitipTotal =
-    printScope === 'SALDO_BERJALAN'
-      ? (statement.totalTitipBerjalanTampil ?? statement.totalTitip)
-      : statement.totalTitip;
-
-  const getRowPiutangVal = (row: RekeningKoranHistoryItem) =>
-    printScope === 'SALDO_BERJALAN'
-      ? row.piutangBerjalan ?? row.sisaPiutangNota ?? row.debet
-      : row.debet;
-
-  const getRowTitipVal = (row: RekeningKoranHistoryItem) =>
-    printScope === 'SALDO_BERJALAN'
-      ? row.titipBerjalan ?? (row.kredit === 0 ? row.nominalMutasiHak || 0 : 0)
-      : row.kredit > 0
-      ? row.kredit
-      : row.nominalMutasiHak || (row.debet === 0 ? row.nominalTransaksi || 0 : 0);
+  const rowsPiutangSum = activeRows.reduce((s, r) => s + getRowPiutangVal(r), 0);
+  const rowsTitipSum = activeRows.reduce((s, r) => s + getRowTitipVal(r), 0);
+  const displayPiutangTotal = periodeInfo.isPartial
+    ? rowsPiutangSum
+    : printScope === 'SALDO_BERJALAN'
+    ? (statement.totalPiutangBerjalanTampil ?? statement.totalBonKeseluruhan)
+    : statement.totalBonKeseluruhan;
+  const displayTitipTotal = periodeInfo.isPartial
+    ? rowsTitipSum
+    : printScope === 'SALDO_BERJALAN'
+    ? (statement.totalTitipBerjalanTampil ?? statement.totalTitip)
+    : statement.totalTitip;
 
   const formatItemTextForPdfOrWa = (row: RekeningKoranHistoryItem): {
     itemText: string;
@@ -269,12 +343,19 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
    * Generates and downloads an authentic .pdf document matching PT Wijaya Agro Perkasa Invoice / Rekening Koran
    */
   const handleDownloadPdf = async () => {
+    if (availableMonths.length > 0 && selectedMonthKeys !== null && selectedMonthKeys.length === 0) {
+      setPrintWarning('Pilih minimal 1 bulan pada checklist periode sebelum mengunduh PDF.');
+      return;
+    }
     setIsGeneratingPdf(true);
     setPrintWarning('');
     try {
       await exportRekeningKoranToPdf(statement, activeProfil, activeRekeningUtama, {
         printScope,
         includeNotaProofs,
+        selectedMonths: effectiveSelectedMonths,
+        periodeLabel: periodeInfo.label,
+        includeMonthDividers,
       });
     } catch (err: any) {
       console.error('PDF generation error:', err);
@@ -285,9 +366,13 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
   };
 
   const handleDownloadExcel = () => {
+    if (availableMonths.length > 0 && selectedMonthKeys !== null && selectedMonthKeys.length === 0) {
+      setPrintWarning('Pilih minimal 1 bulan pada checklist periode sebelum mengunduh Excel.');
+      return;
+    }
     setPrintWarning('');
     try {
-      exportHistoryMitraToXlsx(statement, activeRows, activeProfil, {
+      exportHistoryMitraToXlsx(statement, scopeRows, activeProfil, {
         isSaldoBerjalanOnly: printScope === 'SALDO_BERJALAN',
         scopeLabel:
           printScope === 'SALDO_BERJALAN'
@@ -297,6 +382,9 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
           printScope === 'SALDO_BERJALAN'
             ? 'Hanya Saldo Berjalan'
             : 'Seluruh History Transaksi',
+        selectedMonths: effectiveSelectedMonths,
+        periodeLabel: periodeInfo.label,
+        includeMonthDividers,
       });
     } catch (err: any) {
       console.error('Excel generation error:', err);
@@ -305,6 +393,10 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
   };
 
   const handleDownloadImage = async (format: 'jpg' | 'png') => {
+    if (availableMonths.length > 0 && selectedMonthKeys !== null && selectedMonthKeys.length === 0) {
+      setPrintWarning(`Pilih minimal 1 bulan pada checklist periode sebelum mengunduh ${format.toUpperCase()}.`);
+      return;
+    }
     setGeneratingImageFormat(format);
     setPrintWarning('');
     try {
@@ -312,6 +404,9 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
         format,
         printScope,
         includeNotaProofs,
+        selectedMonths: effectiveSelectedMonths,
+        periodeLabel: periodeInfo.label,
+        includeMonthDividers,
       });
     } catch (err: any) {
       console.error('Image generation error:', err);
@@ -331,6 +426,7 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
       `EMAIL : ${activeProfil.email}`,
       `Tanggal Cetak: ${tglCetak} (${jamCetak} WIB)`,
       `Jenis Buku: ${printScope === 'SALDO_BERJALAN' ? 'SALDO SEDANG BERJALAN' : 'SEMUA + HISTORY SELESAI'}`,
+      `Periode Bulan: ${periodeInfo.label}`,
       divider,
       `*KEPADA YTH:*`,
       `NAMA   : ${statement.namaMitra} (${statement.kodeMitra})`,
@@ -342,16 +438,23 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
         : sisaTitipBersih > 0
         ? `*YANG HARUS DI BAYAR : HUTANG ${formatRupiah(sisaTitipBersih)}*`
         : `*STATUS SALDO : Rp 0 (IMPAS / LUNAS)*`,
-      `• Total Piutang Berjalan : ${formatRupiah(displayPiutangTotal)}`,
+      `• Total Piutang ${periodeInfo.isPartial ? 'Periode Terpilih' : 'Berjalan'} : ${formatRupiah(displayPiutangTotal)}`,
       `• Total Titip / Bayar Bon: ${formatRupiah(displayTitipTotal)}`,
       divider,
       `*RINCIAN TRANSAKSI (${activeRows.length} Baris):*`,
     ];
 
-    if (activeRows.length === 0) {
-      lines.push('Tidak ada saldo piutang atau titipan yang sedang berjalan.');
+    if (groupedEntries.length === 0) {
+      lines.push('Tidak ada transaksi pada periode yang dipilih.');
     } else {
-      activeRows.forEach((h, idx) => {
+      groupedEntries.forEach((entry) => {
+        if (entry.kind === 'MONTH_DIVIDER') {
+          lines.push(
+            `\n--- *PERIODE BULAN: ${entry.label}* (${entry.count} Trx | Piutang: ${formatRupiah(entry.totalPiutang)} | Titip: ${formatRupiah(entry.totalTitip)}) ---`
+          );
+          return;
+        }
+        const h = entry.row;
         const formatted = formatItemTextForPdfOrWa(h);
         const piutangVal = getRowPiutangVal(h);
         const titipVal = getRowTitipVal(h);
@@ -363,7 +466,7 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
           .join(' | ');
 
         lines.push(
-          `${idx + 1}. [${h.tanggal}] ${formatted.itemText.replace(/\n/g, '\n   ')}\n   Qty: ${formatted.qtyText} | Harga: ${formatted.hargaText}${nilaiInfo ? ` | ${nilaiInfo}` : ''}${formatted.ketText !== '-' ? `\n   Keterangan: ${formatted.ketText}` : ''}`
+          `${entry.rowNumber}. [${h.tanggal}] ${formatted.itemText.replace(/\n/g, '\n   ')}\n   Qty: ${formatted.qtyText} | Harga: ${formatted.hargaText}${nilaiInfo ? ` | ${nilaiInfo}` : ''}${formatted.ketText !== '-' ? `\n   Keterangan: ${formatted.ketText}` : ''}`
         );
       });
     }
@@ -625,6 +728,78 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
             </div>
           </div>
 
+          {/* Checklist Pilih Bulan (Non-Print Toolbar) */}
+          {availableMonths.length > 0 && (
+            <div className="px-5 py-2.5 bg-zinc-800/95 border-t border-zinc-700/80 text-white flex flex-col gap-2 shrink-0 print:hidden">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div className="flex items-center gap-2">
+                  <Calendar className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <span className="font-bold text-zinc-200">
+                    Pilih Bulan Unduhan / Cetak:
+                  </span>
+                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-zinc-900 text-amber-300 border border-zinc-700">
+                    {periodeInfo.label} · {activeRows.length} trx
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex items-center gap-1.5 text-[11px] text-emerald-300 font-semibold cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={includeMonthDividers}
+                      onChange={(e) => setIncludeMonthDividers(e.target.checked)}
+                      className="rounded text-emerald-500 focus:ring-0"
+                    />
+                    <span>Tampilkan Pembatas Bulan</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedMonthKeys(null)}
+                    className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-colors cursor-pointer ${
+                      isAllMonthsChecked
+                        ? 'bg-emerald-600 text-white border-emerald-500'
+                        : 'bg-zinc-900 text-zinc-300 border-zinc-700 hover:bg-zinc-700'
+                    }`}
+                  >
+                    Semua Bulan ({availableMonths.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedMonthKeys([])}
+                    className="px-2 py-0.5 rounded text-[10px] font-bold bg-zinc-900 text-rose-300 border border-zinc-700 hover:bg-rose-950/70 transition-colors cursor-pointer"
+                  >
+                    Kosongkan
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 max-h-24 overflow-y-auto">
+                {availableMonths.map((m) => {
+                  const isChecked = activeMonthSet.has(m.key);
+                  return (
+                    <button
+                      key={m.key}
+                      type="button"
+                      onClick={() => toggleMonthKey(m.key)}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold border transition-colors cursor-pointer ${
+                        isChecked
+                          ? 'bg-amber-500/20 text-amber-200 border-amber-400/70'
+                          : 'bg-zinc-900/80 text-zinc-400 border-zinc-700 hover:text-zinc-200'
+                      }`}
+                    >
+                      {isChecked ? (
+                        <CheckSquare className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                      ) : (
+                        <Square className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                      )}
+                      <span>{m.displayName}</span>
+                      <span className="font-mono text-[10px] opacity-80">({m.count})</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {printWarning && (
             <div className="px-5 py-2.5 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-800/70 text-xs text-amber-900 dark:text-amber-200 flex items-center space-x-2 shrink-0 print:hidden">
               <AlertCircle className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" />
@@ -681,6 +856,12 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
                       <span className="text-zinc-500 dark:text-slate-400 font-sans">Tampilan Buku:</span>
                       <strong className="text-amber-900 dark:text-amber-200">
                         {printScope === 'SALDO_BERJALAN' ? 'SALDO BERJALAN' : 'SEMUA + HISTORY'}
+                      </strong>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <span className="text-zinc-500 dark:text-slate-400 font-sans">Periode Bulan:</span>
+                      <strong className="text-indigo-900 dark:text-indigo-200 text-right">
+                        {periodeInfo.label}
                       </strong>
                     </div>
                   </div>
@@ -775,7 +956,11 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
                       <th className="py-2.5 px-2 text-center w-16">QTY</th>
                       <th className="py-2.5 px-2 text-right w-24">HARGA</th>
                       <th className="py-2.5 px-2 text-right w-26">
-                        {printScope === 'SALDO_BERJALAN' ? 'PIUTANG' : 'BON (+)'}
+                        {printScope === 'SALDO_BERJALAN'
+                          ? (statement.totalPencairanTitipSiklusBerjalan || 0) > 0
+                            ? 'PIUTANG / KELUAR'
+                            : 'PIUTANG'
+                          : 'BON (+)'}
                       </th>
                       <th className="py-2.5 px-2 text-right w-26">
                         {printScope === 'SALDO_BERJALAN' ? 'TITIP' : 'BAYAR / TITIP'}
@@ -784,16 +969,50 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-300 text-zinc-900 dark:text-slate-100 text-[10px]">
-                    {activeRows.length === 0 ? (
+                    {groupedEntries.length === 0 ? (
                       <tr>
                         <td colSpan={8} className="py-8 text-center text-zinc-400">
-                          {printScope === 'SALDO_BERJALAN'
+                          {periodeInfo.isPartial
+                            ? 'Tidak ada transaksi pada bulan yang dipilih — silakan ceklis minimal 1 bulan di atas.'
+                            : printScope === 'SALDO_BERJALAN'
                             ? 'Tidak ada saldo piutang atau titipan yang sedang berjalan (Transaksi lunas/cair tersimpan di History)'
                             : 'Belum ada histori transaksi untuk mitra ini'}
                         </td>
                       </tr>
                     ) : (
-                      activeRows.map((row, rIdx) => {
+                      groupedEntries.map((entry) => {
+                        if (entry.kind === 'MONTH_DIVIDER') {
+                          return (
+                            <tr
+                              key={`divider-${entry.monthKey}-${entry.segmentIndex}`}
+                              className="bg-slate-200/90 dark:bg-slate-800 border-y-2 border-slate-500 dark:border-slate-600 font-bold"
+                            >
+                              <td
+                                colSpan={5}
+                                className="py-2 px-2.5 text-slate-900 dark:text-slate-100 uppercase tracking-wide text-[10px]"
+                              >
+                                <div className="flex items-center gap-2">
+                                  <span className="inline-block w-1.5 h-3.5 rounded-xs bg-slate-900 dark:bg-amber-400 shrink-0" />
+                                  <span>PERIODE BULAN: {entry.label}</span>
+                                  <span className="font-mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-white/80 dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700">
+                                    {entry.count} Transaksi
+                                  </span>
+                                </div>
+                              </td>
+                              <td className="py-2 px-2 text-right font-mono tabular-nums font-extrabold text-rose-900 dark:text-rose-300 whitespace-nowrap">
+                                {entry.totalPiutang > 0 ? formatRupiah(entry.totalPiutang) : '-'}
+                              </td>
+                              <td className="py-2 px-2 text-right font-mono tabular-nums font-extrabold text-emerald-900 dark:text-emerald-300 whitespace-nowrap">
+                                {entry.totalTitip > 0 ? formatRupiah(entry.totalTitip) : '-'}
+                              </td>
+                              <td className="py-2 px-2.5 text-[9px] font-bold text-slate-600 dark:text-slate-300 uppercase">
+                                Pembatas {entry.shortLabel}
+                              </td>
+                            </tr>
+                          );
+                        }
+
+                        const row = entry.row;
                         const items = row.itemsDetail || [];
                         const isMulti = items.length > 1;
                         const single = items.length === 1 ? items[0] : null;
@@ -808,11 +1027,15 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
                             className={
                               row.isBayarBonSiklusBerjalan && printScope === 'SALDO_BERJALAN'
                                 ? 'align-top bg-emerald-50/50 dark:bg-emerald-950/40 hover:bg-emerald-50/80 dark:hover:bg-emerald-950/60'
+                                : row.isPencairanTitipSiklusBerjalan && printScope === 'SALDO_BERJALAN'
+                                ? 'align-top bg-sky-50/40 dark:bg-sky-950/30 hover:bg-sky-50/70 dark:hover:bg-sky-950/50'
+                                : row.isCatatPengambilanBahan
+                                ? 'align-top bg-amber-50/40 dark:bg-amber-950/25 hover:bg-amber-50/70 dark:hover:bg-amber-950/45'
                                 : 'align-top hover:bg-zinc-50/60 dark:hover:bg-slate-800/80'
                             }
                           >
                             <td className="py-2 px-2 text-center font-mono tabular-nums font-bold">
-                              {rIdx + 1}
+                              {entry.rowNumber}
                             </td>
                             <td className="py-2 px-2 font-mono tabular-nums whitespace-nowrap">
                               <div className="font-bold text-zinc-900 dark:text-slate-100">{row.tanggal}</div>
@@ -876,7 +1099,24 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
                                 : row.hargaSatuanDisplay || '-'}
                             </td>
                             <td className="py-2 px-2 text-right font-mono tabular-nums font-bold text-rose-800 dark:text-rose-300 whitespace-nowrap">
-                              {piutangVal > 0 ? formatRupiah(piutangVal) : '-'}
+                              {piutangVal > 0 ? (
+                                <span className={row.isPencairanTitipSiklusBerjalan && printScope === 'SALDO_BERJALAN' ? 'text-sky-800 dark:text-sky-300' : ''}>
+                                  {formatRupiah(piutangVal)}
+                                </span>
+                              ) : row.isCatatPengambilanBahan ? (
+                                <span className="text-amber-700 dark:text-amber-300 text-[9px] font-bold">
+                                  Catat {row.qtyDisplay || 'Kg'}
+                                </span>
+                              ) : (
+                                '-'
+                              )}
+                              {printScope === 'SALDO_BERJALAN' &&
+                                row.isPencairanTitipSiklusBerjalan &&
+                                piutangVal > 0 && (
+                                  <div className="text-[8px] font-semibold text-sky-700 dark:text-sky-300">
+                                    Uang Keluar (Cair Titip)
+                                  </div>
+                                )}
                               {printScope === 'SALDO_BERJALAN' &&
                                 row.debet > 0 &&
                                 piutangVal > 0 &&
@@ -900,7 +1140,9 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
                   <tfoot className="bg-zinc-100 dark:bg-slate-800 font-bold border-t-2 border-zinc-900 text-[10px]">
                     <tr>
                       <td colSpan={5} className="py-2.5 px-3 text-right uppercase">
-                        TOTAL SALDO BERJALAN :
+                        {periodeInfo.isPartial
+                          ? `TOTAL PERIODE TERPILIH (${activeRows.length} TRX) :`
+                          : 'TOTAL SALDO BERJALAN :'}
                       </td>
                       <td className="py-2.5 px-2 text-right font-mono tabular-nums text-rose-900 dark:text-rose-200">
                         {formatRupiah(displayPiutangTotal)}
@@ -909,11 +1151,22 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
                         {formatRupiah(displayTitipTotal)}
                       </td>
                       <td className="py-2.5 px-2.5 font-mono tabular-nums text-zinc-900 dark:text-slate-100">
-                        {sisaBayarBersih > 0
-                          ? `Piutang: ${formatRupiah(sisaBayarBersih)}`
-                          : sisaTitipBersih > 0
-                          ? `Hutang: ${formatRupiah(sisaTitipBersih)}`
-                          : 'IMPAS (Rp 0)'}
+                        <div>
+                          {periodeInfo.isPartial ? 'Aktif: ' : ''}
+                          {sisaBayarBersih > 0
+                            ? `Piutang: ${formatRupiah(sisaBayarBersih)}`
+                            : sisaTitipBersih > 0
+                            ? `Hutang: ${formatRupiah(sisaTitipBersih)}`
+                            : 'IMPAS (Rp 0)'}
+                        </div>
+                        {(statement.rekapPengambilanBahan?.length || 0) > 0 && (
+                          <div className="text-[9px] text-amber-800 dark:text-amber-300 mt-0.5">
+                            Ambil Bahan:{' '}
+                            {(statement.rekapPengambilanBahan || [])
+                              .map((b) => `${b.namaProduk} ${b.totalQty.toLocaleString('id-ID')} ${b.satuan}`)
+                              .join(', ')}
+                          </div>
+                        )}
                       </td>
                     </tr>
                   </tfoot>

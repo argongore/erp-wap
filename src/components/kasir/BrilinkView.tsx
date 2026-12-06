@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { RekeningColorPicker } from '../common/RekeningColorPicker.tsx';
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -772,23 +773,16 @@ export const BrilinkView: React.FC<Props> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-zinc-900 dark:text-slate-100 mb-1">
-                  Rekening Bank Penerima Transfer Pelanggan (Default BRI) <span className="text-rose-600 dark:text-rose-400">*</span>
-                </label>
-                <select
+                <RekeningColorPicker
+                  label="Rekening Bank Penerima Transfer Pelanggan (Default BRI)"
+                  required
                   value={rekeningBankPokok}
-                  onChange={(e) => {
-                    setRekeningBankPokok(e.target.value);
+                  onChange={(val) => {
+                    setRekeningBankPokok(val);
                     setStepVerifikasi(false);
                   }}
-                  className="w-full px-3 py-2.5 rounded-lg border border-sky-400 bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 font-bold focus:outline-none focus:border-sky-700"
-                >
-                  {bankAccounts.map((rek) => (
-                    <option key={rek.kode} value={rek.kode}>
-                      {rek.kode} — {rek.nama} (Saldo: {formatRupiah(rek.saldoSaatIni)})
-                    </option>
-                  ))}
-                </select>
+                  accounts={bankAccounts}
+                />
                 <p className="text-[10px] text-sky-800 dark:text-sky-300 mt-1.5">
                   Semua pelanggan tarik tunai diarahkan transfer ke rekening BRI kantor di atas sehingga uang kasir yang keluar otomatis tergantikan di saldo bank.
                 </p>
@@ -956,20 +950,15 @@ export const BrilinkView: React.FC<Props> = ({
               </div>
 
               {metodeAdmin === 'TRANSFER' && (
-                <select
+                <RekeningColorPicker
                   value={rekeningAdminBank}
-                  onChange={(e) => {
-                    setRekeningAdminBank(e.target.value);
+                  onChange={(val) => {
+                    setRekeningAdminBank(val);
                     setStepVerifikasi(false);
                   }}
-                  className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 font-semibold focus:outline-none focus:border-emerald-600"
-                >
-                  {bankAccounts.map((rek) => (
-                    <option key={rek.kode} value={rek.kode}>
-                      {rek.kode} — {rek.nama} ({formatRupiahSingkat(rek.saldoSaatIni)})
-                    </option>
-                  ))}
-                </select>
+                  accounts={bankAccounts}
+                  compact
+                />
               )}
 
               {isTarikTunai && (
@@ -1028,20 +1017,13 @@ export const BrilinkView: React.FC<Props> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
-                      Rekening Bank PT Sumber Tukar Cash
-                    </label>
-                    <select
+                    <RekeningColorPicker
+                      label="Rekening Bank PT Sumber Tukar Cash"
                       value={rekeningBankPokok}
-                      onChange={(e) => setRekeningBankPokok(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 font-semibold focus:outline-none focus:border-sky-600"
-                    >
-                      {bankAccounts.map((rek) => (
-                        <option key={rek.kode} value={rek.kode}>
-                          {rek.kode} — {rek.nama} ({formatRupiahSingkat(rek.saldoSaatIni)})
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setRekeningBankPokok}
+                      accounts={bankAccounts}
+                      compact
+                    />
                   </div>
                 </div>
               )}

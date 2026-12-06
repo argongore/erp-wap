@@ -46,6 +46,7 @@ export type ActiveTab =
   | 'kasir-uang-masuk'
   | 'kasir-brilink'
   | 'kasir-penjualan'
+  | 'kasir-sewa-alat'
   | 'kasir-pembelian-barang'
   | 'kasir-pembelian'
   | 'kasir-cairkan-titipan'
@@ -85,6 +86,7 @@ export const ACTIVE_TAB_LABELS: Record<ActiveTab, string> = {
   'kasir-uang-masuk': 'Uang Masuk & Pencairan Jual HB',
   'kasir-brilink': 'Agen BRILink (Adm Tarik Tunai & Tukar Cash)',
   'kasir-penjualan': 'Kasir Penjualan Toko',
+  'kasir-sewa-alat': 'Sewa Alat & Armada',
   'kasir-pembelian-barang': 'Pembelian Stok Pemasok',
   'kasir-pembelian': 'Pembelian Hasil Bumi (Gudang Wijaya Agro)',
   'kasir-cairkan-titipan': 'Pembayaran PT ke Mitra (Titipan)',
@@ -123,6 +125,7 @@ export const ACTIVE_TAB_CASH_FLOW: Record<ActiveTab, CashFlowDirection> = {
   'kasir-uang-masuk': 'MASUK',
   'kasir-brilink': null,
   'kasir-penjualan': 'MASUK',
+  'kasir-sewa-alat': 'MASUK',
   'kasir-bayar-bon': 'MASUK',
   'tagihan-piutang-mitra': null,
   'kasir-pembelian-barang': 'KELUAR',
@@ -291,6 +294,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
             icon: ShoppingCart,
             flow: 'MASUK',
             tab: 'kasir-penjualan',
+          },
+          {
+            id: 'kasir-sewa-alat',
+            label: 'Sewa Alat',
+            sublabel: 'Sewa Exca, Dump, Truck & Toing',
+            keywords: 'sewa alat berat armada exca excavator dump truck truk toing towing jasa non stok wijaya transport uang masuk kas in',
+            icon: Truck,
+            flow: 'MASUK',
+            tab: 'kasir-sewa-alat',
           },
           {
             id: 'kasir-bayar-bon',

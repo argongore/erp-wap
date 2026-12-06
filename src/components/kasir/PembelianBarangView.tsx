@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { RekeningColorPicker } from '../common/RekeningColorPicker.tsx';
 import {
   PackagePlus,
   ShoppingCart,
@@ -1079,23 +1080,14 @@ export const PembelianBarangView: React.FC<Props> = ({
               {metode === 'TRANSFER' && (
                 <div className="mt-3">
                   <label className="block text-xs font-medium text-zinc-300 mb-1.5">
-                    Pilih Rekening Bank Sumber Uang Riil
+                    Pilih Rekening Bank / Berangkas Sumber Uang Riil
                   </label>
-                  <select
+                  <RekeningColorPicker
                     value={rekeningSumber}
-                    onChange={(e) => setRekeningSumber(e.target.value)}
-                    className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-xs text-zinc-100 focus:outline-hidden focus:border-amber-500"
-                  >
-                    {availableBanks.map((b) => (
-                      <option key={b.kode} value={b.kode}>
-                        {b.nama} ({b.kode})
-                        {b.isAnakPerusahaan || b.kategori === 'ANAK_PERUSAHAAN' || b.kode === 'REK-DPPARABO'
-                          ? ' [Anak Perusahaan & Mitra - 1 Transaksi]'
-                          : ''}{' '}
-                        - Saldo: {formatRupiah(b.saldoSaatIni)}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setRekeningSumber}
+                    accounts={availableBanks}
+                    compact
+                  />
                 </div>
               )}
 

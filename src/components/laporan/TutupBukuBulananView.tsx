@@ -18,9 +18,12 @@ import {
   Wallet,
   Wheat,
   AlertCircle,
+  AlertTriangle,
   ArrowRight,
   FileJson,
+  Trash2,
   Tv,
+  X,
 } from 'lucide-react';
 import { api } from '../../api/client.ts';
 import type { ArsipTutupBukuBulanan } from '../../server/types.ts';
@@ -80,6 +83,9 @@ export const TutupBukuBulananView: React.FC<Props> = ({
   const [produkSearch, setProdukSearch] = useState('');
   const [produkDivFilter, setProdukDivFilter] = useState<'ALL' | 'WT' | 'CVWA' | 'OKUSSA' | 'WK'>('ALL');
   const [notice, setNotice] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
+  const [confirmCloseOpen, setConfirmCloseOpen] = useState(false);
+  const [confirmDeleteArchive, setConfirmDeleteArchive] = useState<ArsipTutupBukuBulanan | null>(null);
+  const [deletingArchive, setDeletingArchive] = useState(false);
 
   const loadListAndPreview = useCallback(
     async (targetBulan?: number, targetTahun?: number) => {
@@ -90,8 +96,27 @@ export const TutupBukuBulananView: React.FC<Props> = ({
         setAvailableMonths(listRes.availableMonths);
         setArchives(listRes.archives);
 
-        const useBulan = targetBulan ?? selectedBulan ?? listRes.currentBulan;
-        const useTahun = targetTahun ?? selectedTahun ?? listRes.currentTahun;
+        let defaultBulan = listRes.currentBulan;
+        let defaultTahun = listRes.currentTahun;
+
+        // Jika baru awal bulan (tgl 1–7) dan bulan sebelumnya belum ditutup,
+        // otomatis arahkan default ke bulan sebelumnya agar tidak salah tutup buku bulan berjalan!
+        if (targetBulan === undefined && selectedBulan === null) {
+          const dayNum = Number(String(listRes.todayWib || '').split('/')[0]) || 0;
+          if (dayNum >= 1 && dayNum <= 7) {
+            const prevB = listRes.currentBulan === 1 ? 12 : listRes.currentBulan - 1;
+            const prevT = listRes.currentBulan === 1 ? listRes.currentTahun - 1 : listRes.currentTahun;
+            const prevKey = `${prevT}-${String(prevB).padStart(2, '0')}`;
+            const prevEntry = listRes.availableMonths.find((m) => m.periodeKey === prevKey);
+            if (prevEntry && !prevEntry.isClosed) {
+              defaultBulan = prevB;
+              defaultTahun = prevT;
+            }
+          }
+        }
+
+        const useBulan = targetBulan ?? selectedBulan ?? defaultBulan;
+        const useTahun = targetTahun ?? selectedTahun ?? defaultTahun;
         setSelectedBulan(useBulan);
         setSelectedTahun(useTahun);
 
@@ -127,9 +152,21 @@ export const TutupBukuBulananView: React.FC<Props> = ({
       setSelectedBulan(bln);
       setSelectedTahun(thn);
       setNotice(null);
+      setConfirmCloseOpen(false);
       void loadListAndPreview(bln, thn);
     }
   };
+
+  // Cek apakah bulan sebelumnya masih belum ditutup (sebagai peringatan keras di pop-up konfirmasi)
+  const prevUnclosedMonth = useMemo(() => {
+    if (!previewData) return null;
+    const prevB = previewData.bulan === 1 ? 12 : previewData.bulan - 1;
+    const prevT = previewData.bulan === 1 ? previewData.tahun - 1 : previewData.tahun;
+    const prevKey = `${prevT}-${String(prevB).padStart(2, '0')}`;
+    const found = availableMonths.find((m) => m.periodeKey === prevKey);
+    if (found && !found.isClosed) return found;
+    return null;
+  }, [previewData, availableMonths]);
 
   // Gunakan liveSnapshot untuk bulan berjalan (agar perubahan stok opname langsung terbaca sebelum dikunci ulang),
   // dan gunakan savedArchive untuk bulan lampau yang sudah resmi ditutup.
@@ -153,6 +190,7 @@ export const TutupBukuBulananView: React.FC<Props> = ({
         catatanTutupBuku: catatanTutupBuku.trim(),
         sudahStokOpname,
       });
+      setConfirmCloseOpen(false);
       setNotice({ type: 'success', text: res.message });
       await loadListAndPreview(previewData.bulan, previewData.tahun);
       onRefreshParent?.();
@@ -160,6 +198,26 @@ export const TutupBukuBulananView: React.FC<Props> = ({
       setNotice({ type: 'error', text: err?.message || 'Gagal menyimpan tutup buku bulanan' });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleHapusTutupBuku = async () => {
+    if (!confirmDeleteArchive) return;
+    setDeletingArchive(true);
+    setNotice(null);
+    try {
+      const res = await api.hapusTutupBukuBulanan(confirmDeleteArchive.periodeKey, {
+        dihapusOleh: ditutupOleh.trim() || 'Admin / Kasir Utama',
+        alasan: 'Pembatalan tutup buku oleh operator melalui menu Tutup Buku Bulanan',
+      });
+      setConfirmDeleteArchive(null);
+      setNotice({ type: 'info', text: res.message });
+      await loadListAndPreview(selectedBulan ?? undefined, selectedTahun ?? undefined);
+      onRefreshParent?.();
+    } catch (err: any) {
+      setNotice({ type: 'error', text: err?.message || 'Gagal membatalkan tutup buku bulanan' });
+    } finally {
+      setDeletingArchive(false);
     }
   };
 
@@ -581,7 +639,7 @@ export const TutupBukuBulananView: React.FC<Props> = ({
                 <button
                   type="button"
                   disabled={saving}
-                  onClick={() => void handleSimpanTutupBuku()}
+                  onClick={() => setConfirmCloseOpen(true)}
                   className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-bold transition-colors cursor-pointer"
                 >
                   <BookOpenCheck className="w-4 h-4" />
@@ -604,7 +662,18 @@ export const TutupBukuBulananView: React.FC<Props> = ({
                   <strong>{previewData.savedArchive.jamTutupBuku} WIB</strong> oleh{' '}
                   <strong>{previewData.savedArchive.ditutupOleh}</strong> · Tersimpan permanen &amp; tersinkron Cloud.
                 </span>
-                <span className="font-mono font-bold">ID: {previewData.savedArchive.id}</span>
+                <div className="flex items-center gap-2.5">
+                  <span className="font-mono font-bold">ID: {previewData.savedArchive.id}</span>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteArchive(previewData.savedArchive)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/70 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 font-semibold transition-colors cursor-pointer"
+                    title={`Batalkan tutup buku ${previewData.savedArchive.periodeLabel}`}
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    <span>Batalkan Tutup Buku</span>
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -1044,6 +1113,15 @@ export const TutupBukuBulananView: React.FC<Props> = ({
                             <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                             <span>{xlBusy ? '...' : 'Excel'}</span>
                           </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteArchive(arc)}
+                            className="flex items-center gap-1 px-2.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/70 text-xs font-semibold transition-colors cursor-pointer"
+                            title={`Batalkan tutup buku ${arc.periodeLabel}`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span className="hidden sm:inline">Batalkan</span>
+                          </button>
                         </div>
                       </div>
                     );
@@ -1054,6 +1132,228 @@ export const TutupBukuBulananView: React.FC<Props> = ({
           )}
         </>
       ) : null}
+
+      {/* ================================================================= */}
+      {/* POP-UP KONFIRMASI PENGESAHAN TUTUP BUKU BULANAN                   */}
+      {/* ================================================================= */}
+      {confirmCloseOpen && activeSnapshot && previewData && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-konfirmasi-tutup-buku-title"
+        >
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl w-full max-w-lg overflow-hidden">
+            {/* Header */}
+            <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-emerald-600/20 border border-emerald-500/40 flex items-center justify-center shrink-0">
+                  <Lock className="w-4 h-4 text-emerald-400" />
+                </div>
+                <div>
+                  <h3 id="modal-konfirmasi-tutup-buku-title" className="text-sm font-bold tracking-tight">
+                    Konfirmasi {previewData.isClosed ? 'Pembaruan' : 'Pengesahan'} Tutup Buku Bulanan
+                  </h3>
+                  <p className="text-[11px] text-slate-300">
+                    Pastikan periode bulan yang dipilih sudah benar sebelum mengunci arsip.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => setConfirmCloseOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+                aria-label="Tutup pop-up"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4">
+              {/* Target Month Highlight */}
+              <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 p-3.5 text-center">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                  Periode yang Akan Ditutup
+                </div>
+                <div className="text-xl font-extrabold text-emerald-950 dark:text-emerald-100 mt-0.5">
+                  {activeSnapshot.periodeLabel}
+                </div>
+                <div className="text-[11px] text-emerald-800 dark:text-emerald-300 mt-1">
+                  Menjadi Modal Pembuka resmi tanggal <strong>{activeSnapshot.tanggalPembukaBerikutnya}</strong> (
+                  {activeSnapshot.periodeBerikutnyaLabel})
+                </div>
+              </div>
+
+              {/* Peringatan Keras Jika Memilih Bulan Berjalan atau Bulan Lalu Belum Ditutup */}
+              {(previewData.isCurrentMonth || prevUnclosedMonth) && (
+                <div className="rounded-xl bg-amber-50 dark:bg-amber-950/50 border-2 border-amber-400 dark:border-amber-600 p-3.5 space-y-2">
+                  <div className="flex items-start gap-2.5 text-amber-950 dark:text-amber-200">
+                    <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                    <div className="text-xs leading-relaxed space-y-1">
+                      <div className="font-extrabold uppercase tracking-wide text-amber-900 dark:text-amber-300">
+                        Periksa Kembali Bulan yang Dipilih!
+                      </div>
+                      {previewData.isCurrentMonth && (
+                        <p>
+                          Saat ini tanggal <strong>{todayWib}</strong> — periode{' '}
+                          <strong>{activeSnapshot.periodeLabel}</strong> masih merupakan{' '}
+                          <strong>bulan berjalan</strong> ({activeSnapshot.totalTransaksiBulanIni.toLocaleString('id-ID')}{' '}
+                          transaksi tercatat).
+                        </p>
+                      )}
+                      {prevUnclosedMonth && (
+                        <p>
+                          Bulan sebelumnya yaitu <strong>{prevUnclosedMonth.label}</strong> masih{' '}
+                          <strong>BELUM ditutup</strong>. Apakah Anda sebenarnya ingin menutup buku{' '}
+                          <strong>{prevUnclosedMonth.label}</strong>?
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  {prevUnclosedMonth && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => {
+                        setConfirmCloseOpen(false);
+                        handleChangeMonth(prevUnclosedMonth.periodeKey);
+                      }}
+                      className="w-full py-2 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors cursor-pointer"
+                    >
+                      Pindah ke Bulan {prevUnclosedMonth.label} Sekarang
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* Ringkasan Angka yang Akan Dikunci */}
+              <div className="rounded-xl border border-slate-200 dark:border-slate-700/80 divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                <div className="px-3.5 py-2 flex justify-between items-center">
+                  <span className="text-slate-500 dark:text-slate-400">Total Transaksi Diarsipkan</span>
+                  <span className="font-mono font-bold text-slate-900 dark:text-slate-100">
+                    {activeSnapshot.totalTransaksiBulanIni.toLocaleString('id-ID')} Transaksi
+                  </span>
+                </div>
+                <div className="px-3.5 py-2 flex justify-between items-center">
+                  <span className="text-slate-500 dark:text-slate-400">Total Kas Perusahaan</span>
+                  <span className="font-mono font-bold text-slate-900 dark:text-slate-100">
+                    {formatRupiah(activeSnapshot.ringkasanModalBaru.totalKasPerusahaan)}
+                  </span>
+                </div>
+                <div className="px-3.5 py-2 flex justify-between items-center">
+                  <span className="text-slate-500 dark:text-slate-400">Modal Hasil Bumi + Stok Barang</span>
+                  <span className="font-mono font-bold text-slate-900 dark:text-slate-100">
+                    {formatRupiah(activeSnapshot.ringkasanModalBaru.totalNilaiBarangKeseluruhan)}
+                  </span>
+                </div>
+                <div className="px-3.5 py-2 flex justify-between items-center bg-slate-50 dark:bg-slate-800/60">
+                  <span className="font-bold text-slate-700 dark:text-slate-200">
+                    Modal Kerja Pembuka {activeSnapshot.periodeBerikutnyaLabel}
+                  </span>
+                  <span className="font-mono font-extrabold text-emerald-700 dark:text-emerald-400">
+                    {formatRupiah(activeSnapshot.ringkasanModalBaru.totalModalKerjaPembuka)}
+                  </span>
+                </div>
+                <div className="px-3.5 py-2 flex justify-between items-center">
+                  <span className="text-slate-500 dark:text-slate-400">Penanggung Jawab</span>
+                  <span className="font-semibold text-slate-800 dark:text-slate-200">
+                    {ditutupOleh.trim() || 'Admin / Kasir Utama'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-1">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => setConfirmCloseOpen(false)}
+                  className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer"
+                >
+                  Batal (Cek Ulang)
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void handleSimpanTutupBuku()}
+                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-bold transition-colors cursor-pointer"
+                >
+                  <BookOpenCheck className="w-4 h-4" />
+                  <span>
+                    {saving
+                      ? 'Menyimpan...'
+                      : `Ya, Sahkan Tutup Buku ${activeSnapshot.periodeLabel}`}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================================================================= */}
+      {/* POP-UP KONFIRMASI BATALKAN / HAPUS TUTUP BUKU                     */}
+      {/* ================================================================= */}
+      {confirmDeleteArchive && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-batalkan-tutup-buku-title"
+        >
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl w-full max-w-md overflow-hidden">
+            <div className="px-5 py-4 bg-rose-700 text-white flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <Trash2 className="w-5 h-5 shrink-0" />
+                <div>
+                  <h3 id="modal-batalkan-tutup-buku-title" className="text-sm font-bold">
+                    Batalkan Tutup Buku {confirmDeleteArchive.periodeLabel}?
+                  </h3>
+                  <p className="text-[11px] text-rose-100">ID Arsip: {confirmDeleteArchive.id}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={deletingArchive}
+                onClick={() => setConfirmDeleteArchive(null)}
+                className="p-1.5 rounded-lg text-rose-200 hover:text-white hover:bg-rose-800 transition-colors cursor-pointer"
+                aria-label="Tutup pop-up"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 text-xs text-slate-700 dark:text-slate-300">
+              <p className="leading-relaxed">
+                Arsip tutup buku untuk periode <strong>{confirmDeleteArchive.periodeLabel}</strong> akan dihapus sehingga
+                periode tersebut kembali terbuka dan belum terkunci.
+              </p>
+              <div className="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-3 text-[11px] text-slate-600 dark:text-slate-300">
+                <strong>Aman &amp; Non-Destruktif:</strong> Pembatalan ini <strong>tidak menghapus</strong> transaksi,
+                saldo rekening, stok hasil bumi, maupun stok barang apa pun.
+              </div>
+              <div className="flex items-center justify-end gap-2.5 pt-1">
+                <button
+                  type="button"
+                  disabled={deletingArchive}
+                  onClick={() => setConfirmDeleteArchive(null)}
+                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold transition-colors cursor-pointer"
+                >
+                  Kembali
+                </button>
+                <button
+                  type="button"
+                  disabled={deletingArchive}
+                  onClick={() => void handleHapusTutupBuku()}
+                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white font-bold transition-colors cursor-pointer"
+                >
+                  {deletingArchive ? 'Membatalkan...' : `Ya, Batalkan ${confirmDeleteArchive.periodeLabel}`}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

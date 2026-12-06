@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { RekeningColorPicker } from '../common/RekeningColorPicker.tsx';
 import {
   Receipt,
   Plus,
@@ -18,6 +19,9 @@ import {
   Landmark,
   Pencil,
   Fuel,
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import {
   TransaksiPengeluaran,
@@ -97,6 +101,60 @@ function normalizeCompact(str: string): string {
     .replace(/[^A-Z0-9]/g, '');
 }
 
+const NAMA_BULAN_ID = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
+
+function extractYearMonth(tanggal?: string): string {
+  const s = String(tanggal || '').trim();
+  if (!s) return '';
+  // Format DD/MM/YYYY
+  const dmy = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (dmy) {
+    const mm = dmy[2].padStart(2, '0');
+    const yyyy = dmy[3];
+    return `${yyyy}-${mm}`;
+  }
+  // Format YYYY-MM-DD or YYYY-MM
+  const iso = s.match(/^(\d{4})-(\d{1,2})/);
+  if (iso) {
+    const yyyy = iso[1];
+    const mm = iso[2].padStart(2, '0');
+    return `${yyyy}-${mm}`;
+  }
+  return '';
+}
+
+function formatMonthKeyLabel(ym: string): string {
+  if (!ym || ym === 'ALL') return 'Semua Bulan';
+  const match = ym.match(/^(\d{4})-(\d{2})$/);
+  if (!match) return ym;
+  const year = Number(match[1]);
+  const monthIdx = Number(match[2]) - 1;
+  if (monthIdx < 0 || monthIdx > 11) return ym;
+  return `${NAMA_BULAN_ID[monthIdx]} ${year}`;
+}
+
+function shiftMonthKey(ym: string, deltaMonths: number): string {
+  const match = ym.match(/^(\d{4})-(\d{2})$/);
+  if (!match) return ym;
+  const year = Number(match[1]);
+  const monthIdx = Number(match[2]) - 1;
+  const d = new Date(year, monthIdx + deltaMonths, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
 export const PengeluaranView: React.FC<Props> = ({
   rekeningList,
   inventarisList = [],
@@ -162,11 +220,63 @@ export const PengeluaranView: React.FC<Props> = ({
   } | null>(null);
   const [deletingMasterItem, setDeletingMasterItem] = useState<boolean>(false);
 
-  // Filter states
+  // Filter states (Default bulan berjalan sesuai waktu WIB)
+  const currentMonthKey = useMemo(() => {
+    const ym = extractYearMonth(getWIBTodayString());
+    if (ym) return ym;
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  }, []);
+  const prevMonthKey = useMemo(() => shiftMonthKey(currentMonthKey, -1), [currentMonthKey]);
+
+  const [filterBulan, setFilterBulan] = useState<string>(() => {
+    const ym = extractYearMonth(getWIBTodayString());
+    if (ym) return ym;
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  });
   const [filterKategoriItem, setFilterKategoriItem] = useState<string>('ALL');
   const [filterKelompok, setFilterKelompok] = useState<'ALL' | KelompokItemPengeluaran>('ALL');
   const [filterDivisi, setFilterDivisi] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
+
+  // Ringkasan pengeluaran per bulan (untuk dropdown & tombol perbandingan Bulan Berjalan vs Bulan Lalu)
+  const monthSummaryMap = useMemo(() => {
+    const map = new Map<string, { total: number; count: number }>();
+    for (const tx of list) {
+      const ym = extractYearMonth(tx.tanggal);
+      if (!ym) continue;
+      const cur = map.get(ym) || { total: 0, count: 0 };
+      cur.total += Number(tx.nominal) || 0;
+      cur.count += 1;
+      map.set(ym, cur);
+    }
+    return map;
+  }, [list]);
+
+  const availableMonthKeys = useMemo(() => {
+    const set = new Set<string>([currentMonthKey, prevMonthKey]);
+    for (const ym of monthSummaryMap.keys()) {
+      set.add(ym);
+    }
+    if (filterBulan !== 'ALL' && /^\d{4}-\d{2}$/.test(filterBulan)) {
+      set.add(filterBulan);
+    }
+    return Array.from(set).sort((a, b) => b.localeCompare(a));
+  }, [currentMonthKey, prevMonthKey, monthSummaryMap, filterBulan]);
+
+  const monthFilteredList = useMemo(() => {
+    if (filterBulan === 'ALL') return list;
+    return list.filter((tx) => extractYearMonth(tx.tanggal) === filterBulan);
+  }, [list, filterBulan]);
+
+  const activePeriodLabel = useMemo(() => formatMonthKeyLabel(filterBulan), [filterBulan]);
+  const currentMonthSummary = monthSummaryMap.get(currentMonthKey) || { total: 0, count: 0 };
+  const prevMonthSummary = monthSummaryMap.get(prevMonthKey) || { total: 0, count: 0 };
+  const allTimeTotalPengeluaran = useMemo(
+    () => list.reduce((sum, item) => sum + (Number(item.nominal) || 0), 0),
+    [list]
+  );
 
   // ============================================================================
   // FORM 1 (WARNA HIJAU): PENGELUARAN UNTUK INVENTARIS (DARI DATA INVENTARIS)
@@ -391,19 +501,30 @@ export const PengeluaranView: React.FC<Props> = ({
       });
     }
 
-    // 3. Akumulasi transaksi ke baris yang sesuai
+    // 3. Akumulasi transaksi ke baris yang sesuai (tersaring sesuai bulan aktif)
     const relevantTx =
-      filterDivisi === 'ALL' ? list : list.filter((t) => t.divisi === filterDivisi);
+      filterDivisi === 'ALL'
+        ? monthFilteredList
+        : monthFilteredList.filter((t) => t.divisi === filterDivisi);
 
     for (const tx of relevantTx) {
       const nom = Number(tx.nominal) || 0;
       const rawKat = String(tx.kategori || '').trim();
       const katCompact = normalizeCompact(rawKat);
 
-      // Cari kecocokan dengan ID Inventaris lebih dulu
-      let matchedRow = tx.idInventaris
-        ? rows.find((r) => r.linkedInventarisId && r.linkedInventarisId === tx.idInventaris)
-        : undefined;
+      const txKel = tx.kelompokPengeluaran || resolveKelompokItemPengeluaran(rawKat);
+
+      // Jika item adalah Pengeluaran Biasa (misal UANG JALAN), cocokkan ke baris item-nya dulu
+      // meskipun ikut ditandai unit armada (idInventaris), agar masuk tepat di item UANG JALAN.
+      let matchedRow =
+        txKel === 'BIASA' && katCompact
+          ? rows.find((r) => r.kelompok === 'BIASA' && normalizeCompact(r.nama) === katCompact)
+          : undefined;
+
+      // Untuk Inventaris (atau fallback jika tidak ketemu di baris Biasa), cocokkan ID Inventaris dulu
+      if (!matchedRow && tx.idInventaris) {
+        matchedRow = rows.find((r) => r.linkedInventarisId && r.linkedInventarisId === tx.idInventaris);
+      }
 
       // Jika belum ketemu via idInventaris, cocokkan nama / plat unit inventaris atau nama item
       if (!matchedRow && katCompact) {
@@ -428,7 +549,7 @@ export const PengeluaranView: React.FC<Props> = ({
     }
 
     return rows;
-  }, [mergedInventarisList, masterItems, hasLoadedMaster, list, filterDivisi]);
+  }, [mergedInventarisList, masterItems, hasLoadedMaster, monthFilteredList, filterDivisi]);
 
   const inventarisItems = useMemo(
     () => recapRows.filter((r) => r.kelompok === 'INVENTARIS'),
@@ -656,6 +777,11 @@ export const PengeluaranView: React.FC<Props> = ({
         fotoKuitansi: invFotoKuitansi || undefined,
       });
 
+      const submittedYm = extractYearMonth(invTanggal);
+      if (filterBulan !== 'ALL' && submittedYm && submittedYm !== filterBulan) {
+        setFilterBulan(submittedYm);
+      }
+
       setInvQty('');
       setInvHargaSatuan('');
       setInvNominal('');
@@ -737,6 +863,11 @@ export const PengeluaranView: React.FC<Props> = ({
         tanggal: biasaTanggal,
         fotoKuitansi: biasaFotoKuitansi || undefined,
       });
+
+      const submittedYm = extractYearMonth(biasaTanggal);
+      if (filterBulan !== 'ALL' && submittedYm && submittedYm !== filterBulan) {
+        setFilterBulan(submittedYm);
+      }
 
       setBiasaQty('');
       setBiasaHargaSatuan('');
@@ -922,13 +1053,13 @@ export const PengeluaranView: React.FC<Props> = ({
   };
 
   const totalPengeluaranAll = useMemo(
-    () => list.reduce((sum, item) => sum + (item.nominal || 0), 0),
-    [list]
+    () => monthFilteredList.reduce((sum, item) => sum + (item.nominal || 0), 0),
+    [monthFilteredList]
   );
 
   const divisiStats = useMemo(() => {
     return allDivisiList.map((div) => {
-      const subList = list.filter((i) => i.divisi === div);
+      const subList = monthFilteredList.filter((i) => i.divisi === div);
       const total = subList.reduce((s, i) => s + (i.nominal || 0), 0);
       return {
         divisi: div,
@@ -937,7 +1068,7 @@ export const PengeluaranView: React.FC<Props> = ({
         meta: getDivisiTheme(div),
       };
     });
-  }, [allDivisiList, list]);
+  }, [allDivisiList, monthFilteredList]);
 
   const handleAddNewDivisi = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -969,7 +1100,7 @@ export const PengeluaranView: React.FC<Props> = ({
   };
 
   const filteredList = useMemo(() => {
-    return list.filter((item) => {
+    return monthFilteredList.filter((item) => {
       const itemKelompok =
         item.kelompokPengeluaran || resolveKelompokItemPengeluaran(item.kategori);
       const matchDivisi = filterDivisi === 'ALL' || item.divisi === filterDivisi;
@@ -985,7 +1116,12 @@ export const PengeluaranView: React.FC<Props> = ({
         item.idTransaksi.toLowerCase().includes(searchQuery.toLowerCase());
       return matchDivisi && matchKelompok && matchKat && matchQuery;
     });
-  }, [list, filterDivisi, filterKelompok, filterKategoriItem, searchQuery]);
+  }, [monthFilteredList, filterDivisi, filterKelompok, filterKategoriItem, searchQuery]);
+
+  const filteredListTotal = useMemo(
+    () => filteredList.reduce((sum, item) => sum + (Number(item.nominal) || 0), 0),
+    [filteredList]
+  );
 
   const formatAngkaTabel = (val: number): string => {
     if (!val) return '-';
@@ -1074,6 +1210,173 @@ export const PengeluaranView: React.FC<Props> = ({
       )}
 
       {/* ========================================================================
+          FILTER PERIODE BULAN (DEFAULT: BULAN BERJALAN + RINGKASAN BULAN LALU)
+         ======================================================================== */}
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 p-3.5 sm:p-4 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-2 text-xs font-bold text-zinc-800 dark:text-slate-100">
+            <Calendar className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <span>Periode Bulan:</span>
+          </div>
+
+          <div className="inline-flex items-center rounded-lg border border-zinc-300 dark:border-slate-700 bg-zinc-50 dark:bg-slate-800 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => {
+                const base = filterBulan === 'ALL' ? currentMonthKey : filterBulan;
+                setFilterBulan(shiftMonthKey(base, -1));
+              }}
+              className="px-2 py-1.5 text-zinc-700 dark:text-slate-200 hover:bg-zinc-200/70 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+              title="Bulan Sebelumnya"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+
+            <select
+              value={filterBulan}
+              onChange={(e) => setFilterBulan(e.target.value)}
+              className="px-2.5 py-1.5 text-xs font-bold bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100 border-x border-zinc-200 dark:border-slate-700 focus:outline-none cursor-pointer"
+            >
+              {availableMonthKeys.map((ym) => {
+                const summary = monthSummaryMap.get(ym) || { total: 0, count: 0 };
+                const tag =
+                  ym === currentMonthKey
+                    ? ' (Bulan Berjalan)'
+                    : ym === prevMonthKey
+                    ? ' (Bulan Lalu)'
+                    : '';
+                return (
+                  <option key={ym} value={ym}>
+                    {formatMonthKeyLabel(ym)}
+                    {tag} — {formatRupiahSingkat(summary.total)} ({summary.count} trx)
+                  </option>
+                );
+              })}
+              <option value="ALL">
+                Semua Bulan (Keseluruhan) — {formatRupiahSingkat(allTimeTotalPengeluaran)} ({list.length} trx)
+              </option>
+            </select>
+
+            <button
+              type="button"
+              onClick={() => {
+                const base = filterBulan === 'ALL' ? currentMonthKey : filterBulan;
+                setFilterBulan(shiftMonthKey(base, 1));
+              }}
+              className="px-2 py-1.5 text-zinc-700 dark:text-slate-200 hover:bg-zinc-200/70 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+              title="Bulan Berikutnya"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Tombol Cepat Bandingkan & Lihat: Bulan Berjalan · Bulan Lalu · Semua Bulan */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <button
+            type="button"
+            onClick={() => setFilterBulan(currentMonthKey)}
+            className={`px-3 py-2 rounded-lg border text-left transition-all cursor-pointer ${
+              filterBulan === currentMonthKey
+                ? 'bg-emerald-700 text-white border-emerald-800 shadow-xs'
+                : 'bg-zinc-50 dark:bg-slate-800/70 text-zinc-800 dark:text-slate-100 border-zinc-200 dark:border-slate-700 hover:border-emerald-500'
+            }`}
+          >
+            <div
+              className={`text-[10px] font-bold uppercase tracking-wider ${
+                filterBulan === currentMonthKey
+                  ? 'text-emerald-100'
+                  : 'text-emerald-700 dark:text-emerald-400'
+              }`}
+            >
+              Bulan Berjalan · {formatMonthKeyLabel(currentMonthKey)}
+            </div>
+            <div
+              className="text-xs font-black font-mono tabular-nums mt-0.5 truncate"
+              title={formatRupiah(currentMonthSummary.total)}
+            >
+              {formatRupiah(currentMonthSummary.total)}
+              <span
+                className={`ml-1.5 text-[10px] font-sans font-semibold ${
+                  filterBulan === currentMonthKey ? 'text-emerald-100' : 'text-zinc-500 dark:text-slate-400'
+                }`}
+              >
+                ({currentMonthSummary.count} trx)
+              </span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setFilterBulan(prevMonthKey)}
+            className={`px-3 py-2 rounded-lg border text-left transition-all cursor-pointer ${
+              filterBulan === prevMonthKey
+                ? 'bg-amber-600 text-white border-amber-700 shadow-xs'
+                : 'bg-zinc-50 dark:bg-slate-800/70 text-zinc-800 dark:text-slate-100 border-zinc-200 dark:border-slate-700 hover:border-amber-500'
+            }`}
+          >
+            <div
+              className={`text-[10px] font-bold uppercase tracking-wider ${
+                filterBulan === prevMonthKey
+                  ? 'text-amber-100'
+                  : 'text-amber-700 dark:text-amber-400'
+              }`}
+            >
+              Bulan Lalu · {formatMonthKeyLabel(prevMonthKey)}
+            </div>
+            <div
+              className="text-xs font-black font-mono tabular-nums mt-0.5 truncate"
+              title={formatRupiah(prevMonthSummary.total)}
+            >
+              {formatRupiah(prevMonthSummary.total)}
+              <span
+                className={`ml-1.5 text-[10px] font-sans font-semibold ${
+                  filterBulan === prevMonthKey ? 'text-amber-100' : 'text-zinc-500 dark:text-slate-400'
+                }`}
+              >
+                ({prevMonthSummary.count} trx)
+              </span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setFilterBulan('ALL')}
+            className={`px-3 py-2 rounded-lg border text-left transition-all cursor-pointer ${
+              filterBulan === 'ALL'
+                ? 'bg-zinc-900 dark:bg-slate-100 text-white dark:text-zinc-900 border-zinc-900 dark:border-slate-100 shadow-xs'
+                : 'bg-zinc-50 dark:bg-slate-800/70 text-zinc-800 dark:text-slate-100 border-zinc-200 dark:border-slate-700 hover:border-zinc-500'
+            }`}
+          >
+            <div
+              className={`text-[10px] font-bold uppercase tracking-wider ${
+                filterBulan === 'ALL'
+                  ? 'text-zinc-300 dark:text-zinc-600'
+                  : 'text-zinc-500 dark:text-slate-400'
+              }`}
+            >
+              Semua Bulan (Akumulasi)
+            </div>
+            <div
+              className="text-xs font-black font-mono tabular-nums mt-0.5 truncate"
+              title={formatRupiah(allTimeTotalPengeluaran)}
+            >
+              {formatRupiah(allTimeTotalPengeluaran)}
+              <span
+                className={`ml-1.5 text-[10px] font-sans font-semibold ${
+                  filterBulan === 'ALL'
+                    ? 'text-zinc-300 dark:text-zinc-600'
+                    : 'text-zinc-500 dark:text-slate-400'
+                }`}
+              >
+                ({list.length} trx)
+              </span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      {/* ========================================================================
           MAIN WORKSPACE: TABEL REKAPAN 24 ITEM (LEFT) + 2 FORM BERBEDA (RIGHT)
          ======================================================================== */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -1082,10 +1385,10 @@ export const PengeluaranView: React.FC<Props> = ({
           <div className="px-4 py-3 bg-zinc-900 text-white flex items-center justify-between gap-2">
             <div>
               <h2 className="text-xs font-bold uppercase tracking-wider">
-                Tabel Rekapan {recapRows.length} Item Pengeluaran
+                Tabel Rekapan {recapRows.length} Item · {activePeriodLabel}
               </h2>
               <p className="text-[11px] text-zinc-300">
-                Hijau = Dari Data Inventaris ({inventarisItems.length}) · Oranye = Biasa ({biasaItems.length})
+                Hijau = Data Inventaris ({inventarisItems.length}) · Oranye = Biasa ({biasaItems.length})
               </p>
             </div>
             {(filterKategoriItem !== 'ALL' || filterKelompok !== 'ALL') && (
@@ -1497,21 +1800,21 @@ export const PengeluaranView: React.FC<Props> = ({
               {/* Sumber Kas & Tanggal */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
-                    Sumber Kas / Bank / Sinkron
-                  </label>
-                  <select
+                  <RekeningColorPicker
+                    label="Sumber Kas / Bank / Sinkron"
                     value={invRekeningSumber}
-                    onChange={(e) => setInvRekeningSumber(e.target.value)}
-                    className="w-full px-2.5 py-2 border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg text-zinc-800 dark:text-slate-100"
-                  >
-                    {activeCashAccounts.map((r) => (
-                      <option key={r.kode} value={r.kode}>
-                        {r.nama} ({formatRupiahSingkat(r.saldoSaatIni)})
-                      </option>
-                    ))}
-                    <option value="SINKRON">SINKRON (Non-Kas / Tanpa Potong Kas)</option>
-                  </select>
+                    onChange={setInvRekeningSumber}
+                    accounts={activeCashAccounts}
+                    extraOptions={[
+                      {
+                        value: 'SINKRON',
+                        code: 'SINKRON',
+                        label: 'SINKRON (Non-Kas)',
+                        subtitle: 'Tanpa potong kas / bank',
+                      },
+                    ]}
+                    compact
+                  />
                 </div>
 
                 <div>
@@ -1835,21 +2138,21 @@ export const PengeluaranView: React.FC<Props> = ({
               {/* Sumber Kas & Tanggal */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
-                    Sumber Kas / Bank / Sinkron
-                  </label>
-                  <select
+                  <RekeningColorPicker
+                    label="Sumber Kas / Bank / Sinkron"
                     value={biasaRekeningSumber}
-                    onChange={(e) => setBiasaRekeningSumber(e.target.value)}
-                    className="w-full px-2.5 py-2 border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg text-zinc-800 dark:text-slate-100"
-                  >
-                    {activeCashAccounts.map((r) => (
-                      <option key={r.kode} value={r.kode}>
-                        {r.nama} ({formatRupiahSingkat(r.saldoSaatIni)})
-                      </option>
-                    ))}
-                    <option value="SINKRON">SINKRON (Non-Kas / Tanpa Potong Kas)</option>
-                  </select>
+                    onChange={setBiasaRekeningSumber}
+                    accounts={activeCashAccounts}
+                    extraOptions={[
+                      {
+                        value: 'SINKRON',
+                        code: 'SINKRON',
+                        label: 'SINKRON (Non-Kas)',
+                        subtitle: 'Tanpa potong kas / bank',
+                      },
+                    ]}
+                    compact
+                  />
                 </div>
 
                 <div>
@@ -1914,7 +2217,7 @@ export const PengeluaranView: React.FC<Props> = ({
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-600 dark:text-slate-300">
           <span className="font-bold uppercase tracking-wider text-[11px] text-zinc-800 dark:text-slate-100">
-            Ringkasan Beban Pengeluaran Per Divisi ({allDivisiList.length} Divisi)
+            Ringkasan Beban Pengeluaran Per Divisi ({allDivisiList.length} Divisi) · {activePeriodLabel}
           </span>
           <span className="text-[11px] text-zinc-500 dark:text-slate-400">
             {filterDivisi === 'ALL'
@@ -1947,7 +2250,7 @@ export const PengeluaranView: React.FC<Props> = ({
                 filterDivisi === 'ALL' ? 'text-zinc-300' : 'text-zinc-500 dark:text-slate-400'
               }`}
             >
-              {list.length} transaksi tercatat
+              {monthFilteredList.length} transaksi · {activePeriodLabel}
             </div>
           </div>
 
@@ -1988,14 +2291,38 @@ export const PengeluaranView: React.FC<Props> = ({
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-zinc-100 dark:border-slate-800 pb-3">
           <div>
             <h2 className="text-sm font-bold text-zinc-900 dark:text-slate-100">
-              Histori Rincian Pengeluaran ({filteredList.length} Transaksi)
+              Histori Rincian Pengeluaran · {activePeriodLabel} ({filteredList.length} Transaksi)
             </h2>
             <p className="text-[11px] text-zinc-500 dark:text-slate-400">
-              Setiap transaksi dapat diubah nama item, qty, harga, nominal, tanggal, dan rekening melalui tombol Edit
+              Total tampilan saat ini:{' '}
+              <strong className="font-mono text-zinc-900 dark:text-slate-100">
+                {formatRupiah(filteredListTotal)}
+              </strong>{' '}
+              · Setiap transaksi dapat diubah melalui tombol Edit
             </p>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
+            {/* Filter Bulan langsung di area histori */}
+            <select
+              value={filterBulan}
+              onChange={(e) => setFilterBulan(e.target.value)}
+              className="px-2.5 py-1.5 text-xs font-bold border border-zinc-200 dark:border-slate-700/80 bg-zinc-50 dark:bg-slate-800 text-zinc-800 dark:text-slate-100 rounded-lg focus:outline-none focus:border-zinc-500 cursor-pointer"
+              title="Pilih Bulan Pengeluaran"
+            >
+              {availableMonthKeys.map((ym) => (
+                <option key={ym} value={ym}>
+                  {formatMonthKeyLabel(ym)}
+                  {ym === currentMonthKey
+                    ? ' (Berjalan)'
+                    : ym === prevMonthKey
+                    ? ' (Bulan Lalu)'
+                    : ''}
+                </option>
+              ))}
+              <option value="ALL">Semua Bulan</option>
+            </select>
+
             {/* Segmented Filter Kelompok: Semua / Hijau Inventaris / Oranye Biasa */}
             <div className="inline-flex rounded-lg border border-zinc-200 dark:border-slate-700/80 bg-zinc-100 dark:bg-slate-800 p-0.5 text-xs">
               <button
@@ -2121,7 +2448,20 @@ export const PengeluaranView: React.FC<Props> = ({
                           : formatRupiah(item.nominal)}
                       </td>
                       <td className="py-2.5 px-3 whitespace-nowrap font-mono text-zinc-700 dark:text-slate-200">
-                        {item.rekeningSumber}
+                        <div>
+                          {item.rekeningSumber === 'POTONG_LANGSUNG'
+                            ? 'POTONG LANGSUNG'
+                            : item.rekeningSumber}
+                        </div>
+                        {item.rekeningSumber === 'POTONG_LANGSUNG' ? (
+                          <div className="text-[10px] font-sans text-amber-600 dark:text-amber-400">
+                            Customer ke Sopir (Non-Kas)
+                          </div>
+                        ) : item.isNonKas ? (
+                          <div className="text-[10px] font-sans text-zinc-500 dark:text-slate-400">
+                            Non-Kas
+                          </div>
+                        ) : null}
                       </td>
                       <td className="py-2.5 px-3 text-center">
                         {item.fotoKuitansi ? (
@@ -2173,6 +2513,21 @@ export const PengeluaranView: React.FC<Props> = ({
                 })
               )}
             </tbody>
+            {filteredList.length > 0 && (
+              <tfoot className="bg-zinc-50 dark:bg-slate-800/80 border-t-2 border-zinc-200 dark:border-slate-700 font-bold text-zinc-900 dark:text-slate-100">
+                <tr>
+                  <td colSpan={4} className="py-2.5 px-3 text-right uppercase text-[11px] tracking-wider">
+                    Total Pengeluaran ({activePeriodLabel} · {filteredList.length} Transaksi)
+                  </td>
+                  <td className="py-2.5 px-3 text-right font-mono tabular-nums text-rose-700 dark:text-rose-300 whitespace-nowrap">
+                    {filteredListTotal < 0
+                      ? `−${formatRupiah(Math.abs(filteredListTotal))}`
+                      : formatRupiah(filteredListTotal)}
+                  </td>
+                  <td colSpan={3} />
+                </tr>
+              </tfoot>
+            )}
           </table>
         </div>
       </div>

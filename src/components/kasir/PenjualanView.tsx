@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { RekeningColorPicker } from '../common/RekeningColorPicker.tsx';
 import {
   ShoppingCart,
   Plus,
@@ -25,6 +26,7 @@ import {
   History,
   ChevronDown,
   X,
+  Truck,
 } from 'lucide-react';
 import {
   Mitra,
@@ -34,6 +36,7 @@ import {
   TransaksiPenjualan,
   ItemInventaris,
   MasterItemPengeluaran,
+  isKategoriAlatNonStok,
   isProdukTanpaStok,
   isTanpaDivisi,
 } from '../../server/types.ts';
@@ -51,6 +54,7 @@ import {
 } from '../common/DoubleCheckVerifikasiPanel.tsx';
 
 interface Props {
+  mode?: 'TOKO' | 'SEWA_ALAT';
   produkList: Produk[];
   stokList: StokBarang[];
   mitraList: Mitra[];
@@ -61,6 +65,9 @@ interface Props {
   onRefresh: () => void;
   onOpenLabaRugi?: () => void;
   onNavigateToKulakan?: () => void;
+  onNavigateToSewaAlat?: () => void;
+  onNavigateToPenjualan?: () => void;
+  onNavigateToMasterProduk?: () => void;
 }
 
 interface CartItem {
@@ -214,6 +221,7 @@ function getCategoryVisualTheme(rawCategory?: string): CategoryVisualTheme {
 }
 
 export const PenjualanView: React.FC<Props> = ({
+  mode = 'TOKO',
   produkList,
   stokList,
   mitraList,
@@ -224,7 +232,11 @@ export const PenjualanView: React.FC<Props> = ({
   onRefresh,
   onOpenLabaRugi,
   onNavigateToKulakan,
+  onNavigateToSewaAlat,
+  onNavigateToPenjualan,
+  onNavigateToMasterProduk,
 }) => {
+  const isSewaAlatMode = mode === 'SEWA_ALAT';
   const [editTxId, setEditTxId] = useState<string | null>(null);
   const [masterPengeluaranItems, setMasterPengeluaranItems] = useState<MasterItemPengeluaran[]>([]);
   const [kategoriPengeluaran, setKategoriPengeluaran] = useState<string>('SOLAR');
@@ -271,14 +283,60 @@ export const PenjualanView: React.FC<Props> = ({
     (p: Produk | undefined | null) => {
       if (!p) return false;
       const st = stokByKode.get(String(p.kode || '').trim().toUpperCase());
-      return Boolean(st?.tanpaStok || isProdukTanpaStok(p));
+      return Boolean(st?.tanpaStok || isProdukTanpaStok(p) || isKategoriAlatNonStok(p.kategori));
     },
     [stokByKode]
   );
 
+  // Membedakan produk khusus menu "Sewa Alat & Armada" vs produk toko biasa yang tidak memakai stok (misal: TUKAR BUBUK OKUSSA)
+  const isItemSewaAlat = React.useCallback((p: Produk | undefined | null) => {
+    if (!p) return false;
+    if (isKategoriAlatNonStok(p.kategori)) return true;
+    const namaUp = String(p.nama || '').trim().toUpperCase();
+    return (
+      namaUp.startsWith('SEWA ') ||
+      namaUp.includes('EXCA') ||
+      namaUp.includes('DUMP') ||
+      namaUp.includes('TOING') ||
+      namaUp.includes('TOWING')
+    );
+  }, []);
+
+  const produkByKode = React.useMemo(() => {
+    const map = new Map<string, Produk>();
+    for (const p of produkList) {
+      map.set(String(p.kode || '').trim().toUpperCase(), p);
+    }
+    return map;
+  }, [produkList]);
+
+  const isSewaAlatTransaction = React.useCallback(
+    (pj: TransaksiPenjualan) => {
+      const items = pj.items || [];
+      if (items.length === 0) return false;
+      return items.every((it) => {
+        const prod = produkByKode.get(String(it.kodeProduk || '').trim().toUpperCase());
+        if (prod) return isItemSewaAlat(prod);
+        const namaUp = String(it.namaProduk || '').trim().toUpperCase();
+        return (
+          namaUp.startsWith('SEWA ') ||
+          namaUp.includes('EXCA') ||
+          namaUp.includes('DUMP') ||
+          namaUp.includes('TOING') ||
+          namaUp.includes('TOWING')
+        );
+      });
+    },
+    [produkByKode, isItemSewaAlat]
+  );
+
   const activeProducts = React.useMemo(() => {
-    const list = produkList.filter((p) => p.status === 'AKTIF');
-    // Urutkan produk siap jual (stok > 0 atau produk Tanpa Stok seperti kategori Alat) di bagian paling atas
+    const list = produkList.filter((p) => {
+      if (p.status !== 'AKTIF') return false;
+      const isSewa = isItemSewaAlat(p);
+      return isSewaAlatMode ? isSewa : !isSewa;
+    });
+    // Urutkan produk siap jual (stok > 0 atau produk Tanpa Stok) di bagian paling atas
     return [...list].sort((a, b) => {
       const readyA = getStokQty(a.kode) > 0 || isItemTanpaStok(a);
       const readyB = getStokQty(b.kode) > 0 || isItemTanpaStok(b);
@@ -286,11 +344,21 @@ export const PenjualanView: React.FC<Props> = ({
       if (!readyA && readyB) return 1;
       return a.nama.localeCompare(b.nama, 'id');
     });
-  }, [produkList, getStokQty, isItemTanpaStok]);
+  }, [produkList, getStokQty, isItemTanpaStok, isItemSewaAlat, isSewaAlatMode]);
 
   const inStockProducts = React.useMemo(
     () => activeProducts.filter((p) => getStokQty(p.kode) > 0 || isItemTanpaStok(p)),
     [activeProducts, getStokQty, isItemTanpaStok]
+  );
+
+  const filteredHistoryList = React.useMemo(
+    () =>
+      penjualanList.filter((pj) => {
+        if (pj.isNotaSilang) return false;
+        const isAlatTx = isSewaAlatTransaction(pj);
+        return isSewaAlatMode ? isAlatTx : !isAlatTx;
+      }),
+    [penjualanList, isSewaAlatTransaction, isSewaAlatMode]
   );
 
   const availableBanks = React.useMemo(
@@ -305,13 +373,20 @@ export const PenjualanView: React.FC<Props> = ({
   const [pelangganUmumMode, setPelangganUmumMode] = useState<'MANUAL' | 'TERDAFTAR'>('MANUAL');
   const [selectedMitraId, setSelectedMitraId] = useState<string>(mitraList[0]?.id || '');
   const [metode, setMetode] = useState<
-    'TUNAI' | 'TRANSFER' | 'KASBON' | 'SINKRON' | 'INTERNAL_PT' | 'PEMAKAIAN_PENGELUARAN'
+    'TUNAI' | 'TRANSFER' | 'SPLIT' | 'KASBON' | 'SINKRON' | 'INTERNAL_PT' | 'PEMAKAIAN_PENGELUARAN'
   >('TUNAI');
+  const [nominalTunaiSplit, setNominalTunaiSplit] = useState<string>('');
   const [rekeningTujuan, setRekeningTujuan] = useState<string>(availableBanks[0]?.kode || 'BNI01');
   const [dpNominalInput, setDpNominalInput] = useState<string>('');
   const [dpMetode, setDpMetode] = useState<'TUNAI' | 'TRANSFER'>('TUNAI');
   const [dpRekeningTujuan, setDpRekeningTujuan] = useState<string>(availableBanks[0]?.kode || 'BNI01');
-  const [divisi, setDivisi] = useState<string>('Wijaya Karya');
+  // Potongan Uang Jalan yang dibayar langsung customer ke sopir (khusus Sewa Alat & Armada)
+  const [pakaiPotongUangJalan, setPakaiPotongUangJalan] = useState<boolean>(false);
+  const [potonganUangJalanInput, setPotonganUangJalanInput] = useState<string>('');
+  const [penerimaUangJalan, setPenerimaUangJalan] = useState<string>('');
+  const [kategoriUangJalan, setKategoriUangJalan] = useState<string>('UANG JALAN');
+  const [armadaUangJalanId, setArmadaUangJalanId] = useState<string>('');
+  const [divisi, setDivisi] = useState<string>(isSewaAlatMode ? 'Wijaya Transport' : 'Wijaya Karya');
   const [tanggalInput, setTanggalInput] = useState<string>(dmyToIsoInput());
   const [keterangan, setKeterangan] = useState<string>('');
 
@@ -411,6 +486,15 @@ export const PenjualanView: React.FC<Props> = ({
   );
   const selectedMitraObj = activeMitras.find((m) => m.id === selectedMitraId);
 
+  const okussaRoastingMitra = React.useMemo(
+    () =>
+      activeMitras.find((m) => {
+        const n = String(m.nama || '').trim().toUpperCase();
+        return n.includes('OKUSSA') && (n.includes('ROAST') || n.includes('GILING') || n.includes('GIILING'));
+      }),
+    [activeMitras]
+  );
+
   const [dismissedCustomerWarning, setDismissedCustomerWarning] = useState<string>('');
 
   const similarCustomers = useFuzzyMitraMatches(namaPembeliManual, activeMitras);
@@ -502,6 +586,20 @@ export const PenjualanView: React.FC<Props> = ({
     }
   }, [tipePembeli]);
 
+  // Auto-link khusus KOPI PIXEL (produk tanpa stok untuk roasting & giling) langsung ke Nota OKUSSA ROASTING & GIILING
+  useEffect(() => {
+    if (isSewaAlatMode || !currentProduct) return;
+    const isKopiPixel = String(currentProduct.nama || '').trim().toUpperCase().includes('KOPI PIXEL');
+    if (isKopiPixel && okussaRoastingMitra) {
+      if (tipePembeli !== 'REKANAN') setTipePembeli('REKANAN');
+      if (selectedMitraId !== okussaRoastingMitra.id) setSelectedMitraId(okussaRoastingMitra.id);
+      if (divisi !== 'Okussa') setDivisi('Okussa');
+      if (currentProduct.hargaJual === 0 && metode !== 'INTERNAL_PT') {
+        setMetode('INTERNAL_PT');
+      }
+    }
+  }, [isSewaAlatMode, currentProduct?.kode, currentProduct?.nama, okussaRoastingMitra?.id]);
+
   // Auto-switch to INTERNAL_PT when all items in cart are Rp 0
   useEffect(() => {
     if (cart.length > 0 && cart.every((it) => it.harga === 0)) {
@@ -513,7 +611,20 @@ export const PenjualanView: React.FC<Props> = ({
 
   // Auto-sync Divisi: OKUSSA -> Okussa, PUPUK/SAPROTAN -> CV Wijaya Agro, ALAT/Sewa Alat -> Wijaya Transport, lainnya -> Wijaya Karya
   useEffect(() => {
-    if (metode === 'INTERNAL_PT' || metode === 'PEMAKAIAN_PENGELUARAN') return;
+    if (metode === 'PEMAKAIAN_PENGELUARAN') return;
+    if (metode === 'INTERNAL_PT') {
+      const isOkussaOnly =
+        cart.length > 0
+          ? cart.every((it) => {
+              const p = produkList.find((pr) => pr.kode === it.kodeProduk);
+              return String(p?.kategori || '').toUpperCase().includes('OKUSSA');
+            })
+          : Boolean(currentProduct && String(currentProduct.kategori || '').toUpperCase().includes('OKUSSA'));
+      if (isOkussaOnly && divisi !== 'Okussa') {
+        setDivisi('Okussa');
+      }
+      return;
+    }
     const isPupukKat = (kat?: string) => {
       const k = String(kat || '').trim().toUpperCase();
       return k === 'PUPUK' || k === 'SAPROTAN';
@@ -729,12 +840,32 @@ export const PenjualanView: React.FC<Props> = ({
   const totalLabaKotor = totalOmzet - totalModalHpp;
   const persentaseMargin = totalOmzet > 0 ? (totalLabaKotor / totalOmzet) * 100 : 0;
 
+  // Potongan Uang Jalan langsung oleh customer ke sopir (khusus mode Sewa Alat)
+  const effectivePotonganUangJalan =
+    isSewaAlatMode &&
+    pakaiPotongUangJalan &&
+    (metode === 'TUNAI' || metode === 'TRANSFER' || metode === 'SPLIT' || metode === 'KASBON')
+      ? Math.max(0, Math.round(Number(String(potonganUangJalanInput || '').replace(/[^0-9]/g, '')) || 0))
+      : 0;
+  const tagihanBersihKantor = Math.max(0, totalOmzet - effectivePotonganUangJalan);
+
+  // Pembayaran Gabungan SPLIT (Cash KAS01 + Transfer Bank)
+  const splitTunaiVal = Math.max(
+    0,
+    Math.min(tagihanBersihKantor, Math.round(Number(String(nominalTunaiSplit || '').replace(/[^0-9]/g, '')) || 0))
+  );
+  const splitTransferVal = Math.max(0, tagihanBersihKantor - splitTunaiVal);
+  const isSplitModeValid =
+    metode !== 'SPLIT' ||
+    tagihanBersihKantor <= 0 ||
+    (splitTunaiVal > 0 && splitTransferVal > 0 && splitTunaiVal + splitTransferVal === tagihanBersihKantor);
+
   // DP / Bayar Awal saat metode KASBON
   const effectiveDpNominal =
     metode === 'KASBON'
       ? Math.max(0, Math.round(Number(String(dpNominalInput || '').replace(/[^0-9]/g, '')) || 0))
       : 0;
-  const sisaKasbonPreview = Math.max(0, totalOmzet - effectiveDpNominal);
+  const sisaKasbonPreview = Math.max(0, tagihanBersihKantor - effectiveDpNominal);
   const dpBankObj = availableBanks.find((b) => b.kode === dpRekeningTujuan);
 
   const finalBuyerName =
@@ -754,14 +885,20 @@ export const PenjualanView: React.FC<Props> = ({
       }
       setCart([autoSale]);
     }
+    if (effectivePotonganUangJalan > totalOmzet) {
+      setErrorMsg(
+        `Nominal uang jalan langsung ke sopir (${formatRupiah(effectivePotonganUangJalan)}) melebihi total nilai sewa (${formatRupiah(totalOmzet)}).`
+      );
+      return;
+    }
     if (metode === 'KASBON' && tipePembeli === 'UMUM' && pelangganUmumMode === 'MANUAL') {
       setErrorMsg('Metode KASBON piutang hanya berlaku untuk mitra/karyawan terdaftar');
       return;
     }
     if (metode === 'KASBON' && effectiveDpNominal > 0) {
-      if (effectiveDpNominal >= totalOmzet) {
+      if (effectiveDpNominal >= tagihanBersihKantor) {
         setErrorMsg(
-          `Nominal DP (${formatRupiah(effectiveDpNominal)}) sama dengan atau melebihi total tagihan (${formatRupiah(totalOmzet)}). Gunakan metode TUNAI atau TRANSFER (Lunas) saja.`
+          `Nominal DP (${formatRupiah(effectiveDpNominal)}) sama dengan atau melebihi sisa tagihan ke kantor (${formatRupiah(tagihanBersihKantor)}). Gunakan metode TUNAI atau TRANSFER (Lunas) saja.`
         );
         return;
       }
@@ -770,8 +907,14 @@ export const PenjualanView: React.FC<Props> = ({
         return;
       }
     }
-    if (metode === 'TRANSFER' && totalOmzet > 0 && !rekeningTujuan) {
+    if ((metode === 'TRANSFER' || metode === 'SPLIT') && tagihanBersihKantor > 0 && !rekeningTujuan) {
       setErrorMsg('Pilih rekening bank tujuan transfer');
+      return;
+    }
+    if (metode === 'SPLIT' && tagihanBersihKantor > 0 && !isSplitModeValid) {
+      setErrorMsg(
+        `Untuk pembayaran Cash + Transfer, isi nominal Cash dan Transfer masing-masing > Rp 0 dengan total sama dengan ${formatRupiah(tagihanBersihKantor)}.`
+      );
       return;
     }
     if (metode === 'PEMAKAIAN_PENGELUARAN' && !kategoriPengeluaran.trim()) {
@@ -788,14 +931,20 @@ export const PenjualanView: React.FC<Props> = ({
       setErrorMsg('Keranjang penjualan masih kosong');
       return;
     }
+    if (effectivePotonganUangJalan > totalOmzet) {
+      setErrorMsg(
+        `Nominal uang jalan langsung ke sopir (${formatRupiah(effectivePotonganUangJalan)}) melebihi total nilai sewa (${formatRupiah(totalOmzet)}).`
+      );
+      return;
+    }
     if (metode === 'KASBON' && tipePembeli === 'UMUM' && pelangganUmumMode === 'MANUAL') {
       setErrorMsg('Metode KASBON piutang hanya berlaku untuk mitra/karyawan terdaftar');
       return;
     }
     if (metode === 'KASBON' && effectiveDpNominal > 0) {
-      if (effectiveDpNominal >= totalOmzet) {
+      if (effectiveDpNominal >= tagihanBersihKantor) {
         setErrorMsg(
-          `Nominal DP (${formatRupiah(effectiveDpNominal)}) sama dengan atau melebihi total tagihan (${formatRupiah(totalOmzet)}). Gunakan metode TUNAI atau TRANSFER (Lunas) saja.`
+          `Nominal DP (${formatRupiah(effectiveDpNominal)}) sama dengan atau melebihi sisa tagihan ke kantor (${formatRupiah(tagihanBersihKantor)}). Gunakan metode TUNAI atau TRANSFER (Lunas) saja.`
         );
         return;
       }
@@ -804,8 +953,14 @@ export const PenjualanView: React.FC<Props> = ({
         return;
       }
     }
-    if (metode === 'TRANSFER' && totalOmzet > 0 && !rekeningTujuan) {
+    if ((metode === 'TRANSFER' || metode === 'SPLIT') && tagihanBersihKantor > 0 && !rekeningTujuan) {
       setErrorMsg('Pilih rekening bank tujuan transfer');
+      return;
+    }
+    if (metode === 'SPLIT' && tagihanBersihKantor > 0 && !isSplitModeValid) {
+      setErrorMsg(
+        `Untuk pembayaran Cash + Transfer, isi nominal Cash dan Transfer masing-masing > Rp 0 dengan total sama dengan ${formatRupiah(tagihanBersihKantor)}.`
+      );
       return;
     }
     if (!verifiedDoubleCheck) {
@@ -843,7 +998,16 @@ export const PenjualanView: React.FC<Props> = ({
         tanggal: tanggalInput,
         divisi,
         metode: effectiveMetode,
-        rekeningTujuan: effectiveMetode === 'TRANSFER' ? rekeningTujuan : undefined,
+        rekeningTujuan:
+          effectiveMetode === 'TRANSFER' || effectiveMetode === 'SPLIT' ? rekeningTujuan : undefined,
+        ...(effectiveMetode === 'SPLIT' && tagihanBersihKantor > 0
+          ? {
+              nominalTunai: splitTunaiVal,
+              rekeningTujuanTunai: 'KAS01',
+              nominalTransfer: splitTransferVal,
+              rekeningTujuanTransfer: rekeningTujuan,
+            }
+          : {}),
         dpNominal:
           effectiveMetode === 'KASBON' && effectiveDpNominal > 0
             ? effectiveDpNominal
@@ -861,7 +1025,17 @@ export const PenjualanView: React.FC<Props> = ({
         idInventaris:
           effectiveMetode === 'PEMAKAIAN_PENGELUARAN' && selectedInventarisId
             ? selectedInventarisId
+            : effectivePotonganUangJalan > 0 && armadaUangJalanId
+            ? armadaUangJalanId
             : undefined,
+        potonganUangJalan:
+          effectivePotonganUangJalan > 0 ? effectivePotonganUangJalan : undefined,
+        penerimaUangJalan:
+          effectivePotonganUangJalan > 0 && penerimaUangJalan.trim()
+            ? penerimaUangJalan.trim()
+            : undefined,
+        kategoriUangJalan:
+          effectivePotonganUangJalan > 0 ? kategoriUangJalan.trim() || 'UANG JALAN' : undefined,
         items: itemsToSell.map((i) => ({
           kodeProduk: i.kodeProduk,
           qty: i.qty,
@@ -875,7 +1049,11 @@ export const PenjualanView: React.FC<Props> = ({
             : effectiveMetode === 'SINKRON'
             ? 'Penjualan metode SINKRON (Lunas tanpa uang fisik masuk)'
             : effectiveMetode === 'INTERNAL_PT'
-            ? 'Pemakaian barang toko untuk operasional internal PT'
+            ? !isManualUmum && selectedMitraObj && itemsToSell.every((it) => it.isNonStokAlat)
+              ? `Pengambilan bahan gudang: ${itemsToSell
+                  .map((it) => `${it.nama} (${it.qty} ${it.satuan})`)
+                  .join(', ')} — ${selectedMitraObj.nama}`
+              : 'Pemakaian barang toko untuk operasional internal PT'
             : undefined),
       });
 
@@ -883,8 +1061,13 @@ export const PenjualanView: React.FC<Props> = ({
       setVerifiedDoubleCheck(false);
       setCart([]);
       setKeterangan('');
+      setNominalTunaiSplit('');
       setDpNominalInput('');
       setDpMetode('TUNAI');
+      setPakaiPotongUangJalan(false);
+      setPotonganUangJalanInput('');
+      setPenerimaUangJalan('');
+      setArmadaUangJalanId('');
       if (isManualUmum) {
         setNamaPembeliManual('');
       }
@@ -908,9 +1091,15 @@ export const PenjualanView: React.FC<Props> = ({
         title: isPemakaianPengeluaran
           ? `BUKTI PEMAKAIAN STOK KE PENGELUARAN (${kategoriPengeluaran})`
           : isSinkron
-          ? 'NOTA PENJUALAN SINKRON (LUNAS NON-KAS)'
+          ? isSewaAlatMode
+            ? 'NOTA SEWA ALAT SINKRON (LUNAS NON-KAS)'
+            : 'NOTA PENJUALAN SINKRON (LUNAS NON-KAS)'
           : isInternalPT
-          ? 'BUKTI PENGELUARAN BARANG (KEBUTUHAN INTERNAL PT)'
+          ? isSewaAlatMode
+            ? 'BUKTI PEMAKAIAN ALAT INTERNAL PT'
+            : 'BUKTI PENGELUARAN BARANG (KEBUTUHAN INTERNAL PT)'
+          : isSewaAlatMode
+          ? 'NOTA SEWA ALAT & ARMADA'
           : 'NOTA PENJUALAN KASIR',
         subtitle: isPemakaianPengeluaran
           ? `Otomatis Potong Stok & Catat Pengeluaran ${kategoriPengeluaran} | Divisi: ${isTanpaDivisi(result?.divisi || divisi) ? 'Tanpa Divisi' : result?.divisi || divisi}`
@@ -962,8 +1151,22 @@ export const PenjualanView: React.FC<Props> = ({
               ? 'PEMAKAIAN SENDIRI (HARGA RP 0)'
               : hasDpKasbon
               ? `KASBON + DP (${result?.dpMetode === 'TRANSFER' ? `Transfer ${dpBankLabelReceipt}` : 'Tunai KAS01'})`
+              : result?.metode === 'SPLIT'
+              ? 'CASH + TRANSFER (SPLIT)'
               : result?.metode || effectiveMetode,
           },
+          ...(result?.metode === 'SPLIT'
+            ? [
+                {
+                  label: 'Porsi Cash (KAS01)',
+                  value: formatRupiah(Number(result?.nominalTunai) || splitTunaiVal),
+                },
+                {
+                  label: `Porsi Transfer (${result?.rekeningTujuanTransfer || rekeningTujuan})`,
+                  value: formatRupiah(Number(result?.nominalTransfer) || splitTransferVal),
+                },
+              ]
+            : []),
           {
             label: 'Rekening Uang Riil',
             value: isPemakaianPengeluaran
@@ -998,6 +1201,8 @@ export const PenjualanView: React.FC<Props> = ({
               ? 'Total Biaya Modal HPP'
               : hasDpKasbon
               ? 'TOTAL'
+              : isSewaAlatMode
+              ? 'Total Nilai Sewa'
               : 'Total Tagihan Penjualan',
             value: isPemakaianPengeluaran
               ? (result?.totalNominal || 0) > 0
@@ -1006,8 +1211,28 @@ export const PenjualanView: React.FC<Props> = ({
               : isInternalPT
               ? result?.totalModalHpp ?? totalModalHpp
               : result?.totalNominal ?? 0,
-            isTotal: true,
+            isTotal: !(Number(result?.potonganUangJalan) > 0),
           },
+          ...(Number(result?.potonganUangJalan) > 0
+            ? [
+                {
+                  label: `Potong Uang Jalan Langsung ke ${result?.penerimaUangJalan || 'Sopir'} (Non-Kas)`,
+                  value: `- ${formatRupiah(Number(result?.potonganUangJalan) || 0)}`,
+                  highlight: true,
+                },
+                {
+                  label:
+                    result?.metode === 'KASBON'
+                      ? 'Sisa Tagihan Bersih ke Kantor'
+                      : `Uang Bersih Masuk Kantor (${result?.rekeningTujuan || 'KAS01'})`,
+                  value: Math.max(
+                    0,
+                    (Number(result?.totalNominal) || 0) - (Number(result?.potonganUangJalan) || 0)
+                  ),
+                  isTotal: true,
+                },
+              ]
+            : []),
           ...(hasDpKasbon
             ? [
                 {
@@ -1048,20 +1273,66 @@ export const PenjualanView: React.FC<Props> = ({
       {/* Title & Banner */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-zinc-900 p-5 rounded-xl border border-zinc-800">
         <div>
-          <div className="flex items-center space-x-2">
-            <ShoppingCart className="w-6 h-6 text-emerald-400" />
-            <h1 className="text-xl font-bold text-zinc-100">Kasir Penjualan Toko (Harga Nego & Rekanan)</h1>
-            <span className="text-xs bg-emerald-950 text-emerald-300 font-bold px-2 py-0.5 rounded border border-emerald-800">
-              FLEKSIBEL NEGO
+          <div className="flex items-center space-x-2 flex-wrap gap-y-1">
+            {isSewaAlatMode ? (
+              <Truck className="w-6 h-6 text-sky-400" />
+            ) : (
+              <ShoppingCart className="w-6 h-6 text-emerald-400" />
+            )}
+            <h1 className="text-xl font-bold text-zinc-100">
+              {isSewaAlatMode
+                ? 'Kasir Sewa Alat & Armada'
+                : 'Kasir Penjualan Toko (Harga Nego & Rekanan)'}
+            </h1>
+            <span
+              className={`text-xs font-bold px-2 py-0.5 rounded border ${
+                isSewaAlatMode
+                  ? 'bg-sky-950 text-sky-300 border-sky-800'
+                  : 'bg-emerald-950 text-emerald-300 border-emerald-800'
+              }`}
+            >
+              {isSewaAlatMode ? 'TANPA STOK · JASA SEWA' : 'FLEKSIBEL NEGO'}
             </span>
           </div>
           <p className="text-xs text-zinc-400 mt-1">
-            Input harga bersifat sugesti/rekomendasi (bukan harga mati). Kasir leluasa menegosiasikan harga jual sesuai kesepakatan eceran atau rekanan bisnis, dengan estimasi laba-rugi realtime.
+            {isSewaAlatMode
+              ? 'Pencatatan khusus jasa sewa alat berat & armada (Exca, Dump, Truck, Toing) tanpa memotong stok gudang. Mendukung durasi desimal (Jam/Rit/Trip), tarif nego, tunai, transfer bank, maupun kasbon + DP.'
+              : 'Khusus penjualan barang fisik toko dengan pemotongan stok gudang otomatis. Input harga bersifat sugesti/rekomendasi dan kasir leluasa menegosiasikan harga jual.'}
           </p>
         </div>
 
         <div className="flex items-center flex-wrap gap-2">
-          {onNavigateToKulakan && (
+          {!isSewaAlatMode && onNavigateToSewaAlat && (
+            <button
+              type="button"
+              onClick={onNavigateToSewaAlat}
+              className="flex items-center space-x-1.5 px-3 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer"
+            >
+              <Truck className="w-4 h-4" />
+              <span>Menu Sewa Alat →</span>
+            </button>
+          )}
+          {isSewaAlatMode && onNavigateToMasterProduk && (
+            <button
+              type="button"
+              onClick={onNavigateToMasterProduk}
+              className="flex items-center space-x-1.5 px-3 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Kelola Daftar Alat →</span>
+            </button>
+          )}
+          {isSewaAlatMode && onNavigateToPenjualan && (
+            <button
+              type="button"
+              onClick={onNavigateToPenjualan}
+              className="flex items-center space-x-1.5 px-3 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+            >
+              <ShoppingCart className="w-4 h-4 text-emerald-400" />
+              <span>Penjualan Toko →</span>
+            </button>
+          )}
+          {!isSewaAlatMode && onNavigateToKulakan && (
             <button
               type="button"
               onClick={onNavigateToKulakan}
@@ -1095,12 +1366,16 @@ export const PenjualanView: React.FC<Props> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Product Selection & Pricing */}
         <div className="lg:col-span-7 space-y-4">
-          {/* Section 1: Tipe Pembeli (Umum vs Rekanan) */}
+          {/* Section 1: Tipe Pembeli / Penyewa (Umum vs Rekanan) */}
           <div className="bg-zinc-900 p-4 rounded-xl border border-zinc-800 space-y-3">
             <div className="flex items-center justify-between">
               <label className="block text-xs font-bold text-zinc-300 uppercase tracking-wider flex items-center space-x-2">
-                <Users className="w-4 h-4 text-emerald-400" />
-                <span>1. Tipe Pembeli &amp; Identitas Pelanggan</span>
+                <Users className={`w-4 h-4 ${isSewaAlatMode ? 'text-sky-400' : 'text-emerald-400'}`} />
+                <span>
+                  {isSewaAlatMode
+                    ? '1. Tipe Penyewa & Identitas Customer'
+                    : '1. Tipe Pembeli & Identitas Pelanggan'}
+                </span>
               </label>
 
               {/* Tipe Pembeli Switcher */}
@@ -1110,12 +1385,14 @@ export const PenjualanView: React.FC<Props> = ({
                   onClick={() => setTipePembeli('UMUM')}
                   className={`flex items-center space-x-1.5 px-3 py-1 rounded-md text-xs font-semibold transition-all ${
                     tipePembeli === 'UMUM'
-                      ? 'bg-emerald-600 text-white shadow-xs'
+                      ? isSewaAlatMode
+                        ? 'bg-sky-600 text-white shadow-xs'
+                        : 'bg-emerald-600 text-white shadow-xs'
                       : 'text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
                   <Users className="w-3.5 h-3.5" />
-                  <span>Pelanggan Umum</span>
+                  <span>{isSewaAlatMode ? 'Penyewa Umum' : 'Pelanggan Umum'}</span>
                 </button>
 
                 <button
@@ -1139,18 +1416,24 @@ export const PenjualanView: React.FC<Props> = ({
                 <div className="flex items-center space-x-2">
                   <Handshake className="w-4 h-4 text-amber-400 shrink-0" />
                   <span>
-                    <strong>Mode Pembeli Rekanan:</strong> Sistem otomatis menyugestikan harga khusus rekanan/grosir untuk setiap item.
+                    <strong>{isSewaAlatMode ? 'Mode Penyewa Mitra / Rekanan:' : 'Mode Pembeli Rekanan:'}</strong>{' '}
+                    {isSewaAlatMode
+                      ? 'Mendukung metode Tunai, Transfer Bank, maupun Kasbon + DP yang langsung masuk Rekening Koran Mitra.'
+                      : 'Sistem otomatis menyugestikan harga khusus rekanan/grosir untuk setiap item.'}
                   </span>
                 </div>
                 <span className="text-[10px] bg-amber-900 text-amber-200 px-2 py-0.5 rounded font-mono">
-                  HARGA MITRA
+                  {isSewaAlatMode ? 'MITRA' : 'HARGA MITRA'}
                 </span>
               </div>
             ) : (
               <div className="p-2 bg-zinc-800/60 border border-zinc-700/60 rounded-lg text-[11px] text-zinc-400 flex items-center space-x-2">
                 <Tag className="w-3.5 h-3.5 text-zinc-500" />
                 <span>
-                  <strong>Mode Pelanggan Umum:</strong> Sugesti harga default adalah harga eceran toko. Kasir tetap bebas mengubah/nego harga jika ada diskon.
+                  <strong>{isSewaAlatMode ? 'Mode Penyewa Umum:' : 'Mode Pelanggan Umum:'}</strong>{' '}
+                  {isSewaAlatMode
+                    ? 'Ketik nama penyewa / lokasi proyek secara bebas, atau pilih dari daftar Mitra bila ingin mencatat kasbon.'
+                    : 'Sugesti harga default adalah harga eceran toko. Kasir tetap bebas mengubah/nego harga jika ada diskon.'}
                 </span>
               </div>
             )}
@@ -1309,15 +1592,29 @@ export const PenjualanView: React.FC<Props> = ({
             )}
           </div>
 
-          {/* Section 2: Product Picker with Negotiable Price */}
+          {/* Section 2: Product / Equipment Picker with Negotiable Price */}
           <div className="bg-zinc-900 p-4 rounded-xl border border-zinc-800 space-y-3">
             <div className="flex items-center justify-between">
               <label className="block text-xs font-bold text-zinc-300 uppercase tracking-wider flex items-center space-x-2">
-                <Package className="w-4 h-4 text-emerald-400" />
-                <span>2. Pilih Produk &amp; Input Harga Nego</span>
+                {isSewaAlatMode ? (
+                  <Truck className="w-4 h-4 text-sky-400" />
+                ) : (
+                  <Package className="w-4 h-4 text-emerald-400" />
+                )}
+                <span>
+                  {isSewaAlatMode
+                    ? '2. Pilih Unit Alat & Input Tarif Sewa'
+                    : '2. Pilih Produk & Input Harga Nego'}
+                </span>
               </label>
-              <span className="text-[10px] text-amber-400 font-semibold bg-amber-950/80 px-2 py-0.5 rounded border border-amber-800">
-                HARGA HANYA SUGESTI
+              <span
+                className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${
+                  isSewaAlatMode
+                    ? 'text-sky-300 bg-sky-950/80 border-sky-800'
+                    : 'text-amber-400 bg-amber-950/80 border-amber-800'
+                }`}
+              >
+                {isSewaAlatMode ? 'NON-STOK · TARIF FLEKSIBEL' : 'HARGA HANYA SUGESTI'}
               </span>
             </div>
 
@@ -1373,14 +1670,18 @@ export const PenjualanView: React.FC<Props> = ({
                 </div>
               )}
 
-              {/* Quick-pick Barang & Jasa Sewa Siap Transaksi */}
+              {/* Quick-pick Barang / Unit Sewa Alat */}
               {inStockProducts.length > 0 ? (
                 <div className="p-2.5 bg-zinc-950/60 border border-zinc-800 rounded-lg space-y-2">
                   <div className="flex items-center justify-between text-[11px]">
-                    <span className="font-bold text-emerald-300">
-                      Pilih Cepat Produk Siap Jual ({inStockProducts.length} Item):
+                    <span className={`font-bold ${isSewaAlatMode ? 'text-sky-300' : 'text-emerald-300'}`}>
+                      {isSewaAlatMode
+                        ? `Pilih Cepat Unit Alat / Armada (${inStockProducts.length} Unit):`
+                        : `Pilih Cepat Produk Siap Jual (${inStockProducts.length} Item):`}
                     </span>
-                    <span className="text-[10px] text-zinc-400">Warna garis kiri = pembeda kategori</span>
+                    <span className="text-[10px] text-zinc-400">
+                      {isSewaAlatMode ? 'Klik unit untuk langsung isi durasi & tarif' : 'Warna garis kiri = pembeda kategori'}
+                    </span>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {inStockProducts
@@ -1401,7 +1702,9 @@ export const PenjualanView: React.FC<Props> = ({
                             onClick={() => setSelectedProductCode(p.kode)}
                             className={`px-2.5 py-1.5 rounded-md text-xs border border-l-4 ${catTheme.leftBorder} transition-all cursor-pointer flex items-center gap-2 ${
                               isSel
-                                ? 'bg-emerald-950 text-white border-emerald-500 shadow-xs'
+                                ? isSewaAlatMode
+                                  ? 'bg-sky-950 text-white border-sky-500 shadow-xs'
+                                  : 'bg-emerald-950 text-white border-emerald-500 shadow-xs'
                                 : 'bg-zinc-900 text-zinc-100 border-zinc-700/80 hover:bg-zinc-800'
                             }`}
                           >
@@ -1411,7 +1714,7 @@ export const PenjualanView: React.FC<Props> = ({
                                 isAlat ? 'text-sky-300' : 'text-emerald-400'
                               }`}
                             >
-                              • {isAlat ? 'Tanpa Stok' : `Sisa ${sq} ${p.satuan}`}
+                              • {isAlat ? (isSewaAlatMode ? `Per ${p.satuan}` : `Tanpa Stok`) : `Sisa ${sq} ${p.satuan}`}
                             </span>
                           </button>
                         );
@@ -1420,23 +1723,40 @@ export const PenjualanView: React.FC<Props> = ({
                 </div>
               ) : (
                 <div className="p-2.5 bg-amber-950/40 border border-amber-800/70 rounded-lg flex items-center justify-between gap-2 text-xs text-amber-200">
-                  <span>Belum ada barang dengan stok &gt; 0 atau item Tanpa Stok.</span>
-                  {onNavigateToKulakan && (
+                  <span>
+                    {isSewaAlatMode
+                      ? 'Belum ada daftar unit Alat / Armada (Kategori ALAT). Silakan tambahkan di Master Produk.'
+                      : 'Belum ada barang toko dengan stok > 0.'}
+                  </span>
+                  {isSewaAlatMode && onNavigateToMasterProduk ? (
                     <button
                       type="button"
-                      onClick={onNavigateToKulakan}
-                      className="px-2.5 py-1 bg-amber-600 hover:bg-amber-500 text-white rounded font-bold text-[11px] shrink-0 cursor-pointer"
+                      onClick={onNavigateToMasterProduk}
+                      className="px-2.5 py-1 bg-sky-600 hover:bg-sky-500 text-white rounded font-bold text-[11px] shrink-0 cursor-pointer"
                     >
-                      Input Pembelian →
+                      Buka Master Produk →
                     </button>
+                  ) : (
+                    !isSewaAlatMode &&
+                    onNavigateToKulakan && (
+                      <button
+                        type="button"
+                        onClick={onNavigateToKulakan}
+                        className="px-2.5 py-1 bg-amber-600 hover:bg-amber-500 text-white rounded font-bold text-[11px] shrink-0 cursor-pointer"
+                      >
+                        Input Pembelian →
+                      </button>
+                    )
                   )}
                 </div>
               )}
 
-              {/* Clean Product Selector: ONLY Nama Produk + Sisa Stok, Differentiated by Kategori */}
+              {/* Clean Product / Equipment Selector */}
               <div ref={productDropdownRef} className="relative">
                 <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
-                  Daftar Produk &amp; Sisa Stok (Dikelompokkan per Kategori)
+                  {isSewaAlatMode
+                    ? 'Daftar Unit Sewa Alat & Satuan Hitung'
+                    : 'Daftar Produk & Sisa Stok (Dikelompokkan per Kategori)'}
                 </label>
 
                 {(() => {
@@ -1620,11 +1940,15 @@ export const PenjualanView: React.FC<Props> = ({
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   <div>
                     <span className="text-zinc-500 text-[10px] block">
-                      {isCurrentAlatJasa ? 'Jenis Layanan' : 'Stok Tersedia (Dari Pembelian)'}
+                      {isCurrentAlatJasa
+                        ? isSewaAlatMode
+                          ? 'Jenis Layanan'
+                          : 'Status Stok'
+                        : 'Stok Tersedia (Dari Pembelian)'}
                     </span>
                     {isCurrentAlatJasa ? (
                       <span className="font-bold text-sky-400">
-                        Tanpa Stok (Sewa Jasa)
+                        {isSewaAlatMode ? 'Tanpa Stok (Sewa Jasa)' : 'Tanpa Stok (Produk Non-Stok)'}
                       </span>
                     ) : (
                       <span className={`font-bold font-mono ${stokTersediaCurrent <= 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
@@ -1640,13 +1964,15 @@ export const PenjualanView: React.FC<Props> = ({
                       {baseModalCurrent > 0
                         ? formatRupiah(baseModalCurrent)
                         : isCurrentAlatJasa
-                        ? 'Rp 0 (Jasa Sewa)'
+                        ? isSewaAlatMode
+                          ? 'Rp 0 (Jasa Sewa)'
+                          : 'Rp 0 (Tanpa Stok)'
                         : 'Rp 0 (Belum Kulak)'}
                     </span>
                   </div>
                   <div>
                     <span className="text-zinc-500 text-[10px] block">
-                      {isCurrentAlatJasa ? 'Tarif Sewa Umum' : 'Sugesti Eceran'}
+                      {isSewaAlatMode ? 'Tarif Sewa Umum' : 'Sugesti Eceran'}
                     </span>
                     <span className="font-semibold text-zinc-300 font-mono">
                       {formatRupiah(baseUmumCurrent)}
@@ -1683,12 +2009,14 @@ export const PenjualanView: React.FC<Props> = ({
               {/* Qty Input (4 cols) */}
               <div className="sm:col-span-4">
                 <label className="block text-xs font-medium text-zinc-300 mb-1">
-                  Qty / Durasi ({currentProduct?.satuan})
+                  {isSewaAlatMode
+                    ? `Durasi / Jumlah (${currentProduct?.satuan || 'Unit'})`
+                    : `Qty / Jumlah (${currentProduct?.satuan || 'Unit'})`}
                 </label>
                 <input
                   type="text"
                   inputMode="decimal"
-                  placeholder="Contoh: 2,5 atau 1.5"
+                  placeholder={isSewaAlatMode ? 'Contoh: 7,8 atau 3.5' : 'Contoh: 2,5 atau 1.5'}
                   value={qtyInputText}
                   onChange={(e) => setQtyInputText(sanitizeDecimalTyping(e.target.value))}
                   className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-xs text-zinc-100 font-mono font-bold focus:outline-hidden focus:border-emerald-500"
@@ -1702,7 +2030,11 @@ export const PenjualanView: React.FC<Props> = ({
               <div className="sm:col-span-8">
                 <div className="flex items-center justify-between mb-1 flex-wrap gap-1">
                   <label className="text-xs font-bold text-zinc-200 flex items-center space-x-1.5">
-                    <span>Harga Deal / Nego Satuan</span>
+                    <span>
+                      {isSewaAlatMode
+                        ? `Tarif Sewa per ${currentProduct?.satuan || 'Unit'}`
+                        : 'Harga Deal / Nego Satuan'}
+                    </span>
                     <span className="text-[10px] text-zinc-400 font-normal">
                       (Sugesti: {formatRupiah(currentSugestiPrice)})
                     </span>
@@ -1712,10 +2044,10 @@ export const PenjualanView: React.FC<Props> = ({
                       type="button"
                       onClick={handleSetHargaNol}
                       className="text-[10px] font-semibold text-amber-300 hover:text-amber-200 bg-amber-950/80 hover:bg-amber-900 px-2 py-0.5 rounded border border-amber-800 flex items-center space-x-1 transition-colors cursor-pointer"
-                      title="Set harga jual Rp 0 untuk barang kebutuhan operasional PT sendiri"
+                      title="Set harga Rp 0 untuk operasional PT sendiri"
                     >
                       <Building2 className="w-3 h-3 text-amber-400" />
-                      <span>Set Harga Rp 0 (Kebutuhan PT)</span>
+                      <span>Set Rp 0 (Internal PT)</span>
                     </button>
                     <button
                       type="button"
@@ -1741,65 +2073,94 @@ export const PenjualanView: React.FC<Props> = ({
                   />
                 </div>
                 <div className="text-[10px] text-zinc-400 mt-1 flex items-center justify-between">
-                  <span>💡 Bisa ketik <strong>0</strong> jika barang diambil untuk operasional PT sendiri.</span>
+                  <span>
+                    {isSewaAlatMode
+                      ? '💡 Isi tarif per jam / rit / trip sesuai kesepakatan sewa.'
+                      : '💡 Bisa ketik 0 jika barang diambil untuk operasional PT sendiri.'}
+                  </span>
                   {hargaNegoInput === 0 && (
                     <span className="text-blue-400 font-bold font-mono">
-                      (BIAYA INTERNAL PT - RP 0)
+                      (OPERASIONAL INTERNAL PT - RP 0)
                     </span>
                   )}
                 </div>
               </div>
             </div>
 
-            {/* Realtime Profit/Loss Margin Indicator for this item */}
-            <div className="pt-1">
-              {hargaNegoInput === 0 ? (
-                <div className="p-2.5 bg-blue-950/80 border border-blue-800 rounded-lg text-blue-200 text-xs flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <Building2 className="w-4 h-4 text-blue-400 shrink-0" />
-                    <div>
-                      <strong className="text-blue-100">Pemakaian Kebutuhan Internal PT (Harga Rp 0):</strong>
-                      <div className="text-[11px] text-blue-300 mt-0.5">
-                        Stok gudang otomatis berkurang {qtyInput} {currentProduct?.satuan}. Modal HPP ({formatRupiah(currentModalHpp * qtyInput)}) dibukukan sebagai biaya operasional PT.
+            {/* Realtime Profit/Loss Margin Indicator for physical goods (hidden clutter in Sewa Alat) */}
+            {!isSewaAlatMode && (
+              <div className="pt-1">
+                {hargaNegoInput === 0 ? (
+                  isCurrentAlatJasa && tipePembeli === 'REKANAN' && selectedMitraObj ? (
+                    <div className="p-2.5 bg-amber-950/70 border border-amber-700/80 rounded-lg text-amber-100 text-xs flex items-center justify-between gap-2">
+                      <div className="flex items-center space-x-2">
+                        <Package className="w-4 h-4 text-amber-400 shrink-0" />
+                        <div>
+                          <strong className="text-amber-100">
+                            Catat Pengambilan Bahan ke Nota {selectedMitraObj.nama} (Tanpa Stok · Rp 0):
+                          </strong>
+                          <div className="text-[11px] text-amber-200/90 mt-0.5">
+                            Pengambilan <strong>{qtyInput} {currentProduct?.satuan}</strong> otomatis tercatat &amp; terakumulasi di Nota / Rekening Koran <strong>{selectedMitraObj.nama}</strong> tanpa memotong stok gudang dan tanpa menambah kas/piutang rupiah.
+                          </div>
+                        </div>
                       </div>
+                      <span className="font-mono font-bold text-amber-300 shrink-0 text-right ml-2">
+                        {qtyInput} {currentProduct?.satuan}
+                      </span>
                     </div>
-                  </div>
-                  <span className="font-mono font-bold text-blue-300 shrink-0 text-right ml-2">
-                    Beban HPP: {formatRupiah(currentModalHpp * qtyInput)}
-                  </span>
-                </div>
-              ) : isLoss ? (
-                <div className="p-2 bg-rose-950/80 border border-rose-800 rounded-lg text-rose-300 text-xs flex items-center justify-between">
-                  <div className="flex items-center space-x-1.5">
-                    <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
-                    <span>
-                      <strong>Peringatan Rugi:</strong> Harga nego di bawah modal HPP ({formatRupiah(currentModalHpp)})!
+                  ) : (
+                    <div className="p-2.5 bg-blue-950/80 border border-blue-800 rounded-lg text-blue-200 text-xs flex items-center justify-between">
+                      <div className="flex items-center space-x-2">
+                        <Building2 className="w-4 h-4 text-blue-400 shrink-0" />
+                        <div>
+                          <strong className="text-blue-100">Pemakaian Kebutuhan Internal PT (Harga Rp 0):</strong>
+                          <div className="text-[11px] text-blue-300 mt-0.5">
+                            {isCurrentAlatJasa
+                              ? `Produk tanpa stok (${qtyInput} ${currentProduct?.satuan}) dicatat sebagai pengambilan bahan tanpa memotong stok gudang.`
+                              : `Stok gudang otomatis berkurang ${qtyInput} ${currentProduct?.satuan}. Modal HPP (${formatRupiah(currentModalHpp * qtyInput)}) dibukukan sebagai biaya operasional PT.`}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="font-mono font-bold text-blue-300 shrink-0 text-right ml-2">
+                        Beban HPP: {formatRupiah(currentModalHpp * qtyInput)}
+                      </span>
+                    </div>
+                  )
+                ) : isLoss ? (
+                  <div className="p-2 bg-rose-950/80 border border-rose-800 rounded-lg text-rose-300 text-xs flex items-center justify-between">
+                    <div className="flex items-center space-x-1.5">
+                      <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                      <span>
+                        <strong>Peringatan Rugi:</strong> Harga nego di bawah modal HPP ({formatRupiah(currentModalHpp)})!
+                      </span>
+                    </div>
+                    <span className="font-mono font-bold text-rose-400">
+                      Rugi: {formatRupiah(currentLabaPerUnit)} / {currentProduct?.satuan}
                     </span>
                   </div>
-                  <span className="font-mono font-bold text-rose-400">
-                    Rugi: {formatRupiah(currentLabaPerUnit)} / {currentProduct?.satuan}
-                  </span>
-                </div>
-              ) : (
-                <div className="p-2 bg-emerald-950/60 border border-emerald-800/80 rounded-lg text-emerald-300 text-xs flex items-center justify-between">
-                  <div className="flex items-center space-x-1.5">
-                    <TrendingUp className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span>
-                      <strong>Estimasi Laba Kotor:</strong> Modal HPP {formatRupiah(currentModalHpp)} → Jual {formatRupiah(hargaNegoInput)}
+                ) : (
+                  <div className="p-2 bg-emerald-950/60 border border-emerald-800/80 rounded-lg text-emerald-300 text-xs flex items-center justify-between">
+                    <div className="flex items-center space-x-1.5">
+                      <TrendingUp className="w-4 h-4 text-emerald-400 shrink-0" />
+                      <span>
+                        <strong>Estimasi Laba Kotor:</strong> Modal HPP {formatRupiah(currentModalHpp)} → Jual {formatRupiah(hargaNegoInput)}
+                      </span>
+                    </div>
+                    <span className="font-mono font-bold text-emerald-400">
+                      +{formatRupiah(currentLabaPerUnit)} / {currentProduct?.satuan} (
+                      {hargaNegoInput > 0 ? Math.round((currentLabaPerUnit / hargaNegoInput) * 100) : 0}%)
                     </span>
                   </div>
-                  <span className="font-mono font-bold text-emerald-400">
-                    +{formatRupiah(currentLabaPerUnit)} / {currentProduct?.satuan} (
-                    {hargaNegoInput > 0 ? Math.round((currentLabaPerUnit / hargaNegoInput) * 100) : 0}%)
-                  </span>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            )}
 
             {/* Subtotal & Add Button */}
             <div className="flex items-center justify-between pt-2 border-t border-zinc-800">
               <div>
-                <span className="text-xs text-zinc-400">Subtotal Item:</span>
+                <span className="text-xs text-zinc-400">
+                  {isSewaAlatMode ? 'Subtotal Sewa:' : 'Subtotal Item:'}
+                </span>
                 <span className="ml-2 text-base font-bold text-zinc-100 font-mono">
                   {formatRupiah(Math.round(qtyInput * hargaNegoInput))}
                 </span>
@@ -1808,10 +2169,14 @@ export const PenjualanView: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={handleAddToCart}
-                className="flex items-center space-x-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg shadow-xs transition-colors"
+                className={`flex items-center space-x-2 px-4 py-2 text-white text-xs font-semibold rounded-lg shadow-xs transition-colors cursor-pointer ${
+                  isSewaAlatMode
+                    ? 'bg-sky-600 hover:bg-sky-500'
+                    : 'bg-emerald-600 hover:bg-emerald-500'
+                }`}
               >
                 <Plus className="w-4 h-4" />
-                <span>+ Masukkan Keranjang</span>
+                <span>{isSewaAlatMode ? '+ Tambah ke Daftar Sewa' : '+ Masukkan Keranjang'}</span>
               </button>
             </div>
           </div>
@@ -1822,16 +2187,22 @@ export const PenjualanView: React.FC<Props> = ({
           <div className="bg-zinc-900 rounded-xl border border-zinc-800 overflow-hidden flex flex-col justify-between">
             <div className="p-4 border-b border-zinc-800 flex items-center justify-between bg-zinc-800/60">
               <div className="flex items-center space-x-2">
-                <ShoppingCart className="w-4 h-4 text-emerald-400" />
+                {isSewaAlatMode ? (
+                  <Truck className="w-4 h-4 text-sky-400" />
+                ) : (
+                  <ShoppingCart className="w-4 h-4 text-emerald-400" />
+                )}
                 <span className="text-xs font-bold text-zinc-100 uppercase tracking-wider">
-                  Keranjang Penjualan ({cart.length} Item)
+                  {isSewaAlatMode
+                    ? `Rincian Sewa Alat (${cart.length} Unit)`
+                    : `Keranjang Penjualan (${cart.length} Item)`}
                 </span>
               </div>
               {cart.length > 0 && (
                 <button
                   type="button"
                   onClick={() => setCart([])}
-                  className="text-[11px] text-rose-400 hover:underline"
+                  className="text-[11px] text-rose-400 hover:underline cursor-pointer"
                 >
                   Kosongkan
                 </button>
@@ -1983,41 +2354,45 @@ export const PenjualanView: React.FC<Props> = ({
             {/* Total Summary with Profit/Loss Preview */}
             <div className="p-4 bg-zinc-800/80 border-t border-zinc-700/80 space-y-1.5 text-xs">
               <div className="flex justify-between items-center text-zinc-400">
-                <span>Total Omzet Penjualan:</span>
+                <span>{isSewaAlatMode ? 'Total Pendapatan Sewa:' : 'Total Omzet Penjualan:'}</span>
                 <span className="font-mono text-zinc-200 font-semibold">{formatRupiah(totalOmzet)}</span>
               </div>
-              <div className="flex justify-between items-center text-zinc-400">
-                <span>Total Modal HPP Barang:</span>
-                <span className="font-mono text-zinc-400">{formatRupiah(totalModalHpp)}</span>
-              </div>
-              {totalOmzet === 0 ? (
-                <div className="flex justify-between items-center pt-1 border-t border-zinc-700 text-blue-300">
-                  <span className="font-semibold flex items-center space-x-1">
-                    <Building2 className="w-3.5 h-3.5 text-blue-400" />
-                    <span>Status Transaksi Internal PT:</span>
-                  </span>
-                  <span className="font-mono font-bold text-blue-300">
-                    Beban Operasional PT ({formatRupiah(totalModalHpp)})
-                  </span>
-                </div>
-              ) : (
-                <div className="flex justify-between items-center pt-1 border-t border-zinc-700">
-                  <span className="font-semibold text-zinc-300 flex items-center space-x-1">
-                    <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Estimasi Laba Kotor Transaksi:</span>
-                  </span>
-                  <span
-                    className={`font-mono font-bold ${
-                      totalLabaKotor >= 0 ? 'text-emerald-400' : 'text-rose-400'
-                    }`}
-                  >
-                    {totalLabaKotor >= 0 ? '+' : ''}
-                    {formatRupiah(totalLabaKotor)} ({Math.round(persentaseMargin)}%)
-                  </span>
-                </div>
+              {!isSewaAlatMode && (
+                <>
+                  <div className="flex justify-between items-center text-zinc-400">
+                    <span>Total Modal HPP Barang:</span>
+                    <span className="font-mono text-zinc-400">{formatRupiah(totalModalHpp)}</span>
+                  </div>
+                  {totalOmzet === 0 ? (
+                    <div className="flex justify-between items-center pt-1 border-t border-zinc-700 text-blue-300">
+                      <span className="font-semibold flex items-center space-x-1">
+                        <Building2 className="w-3.5 h-3.5 text-blue-400" />
+                        <span>Status Transaksi Internal PT:</span>
+                      </span>
+                      <span className="font-mono font-bold text-blue-300">
+                        Beban Operasional PT ({formatRupiah(totalModalHpp)})
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="flex justify-between items-center pt-1 border-t border-zinc-700">
+                      <span className="font-semibold text-zinc-300 flex items-center space-x-1">
+                        <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Estimasi Laba Kotor Transaksi:</span>
+                      </span>
+                      <span
+                        className={`font-mono font-bold ${
+                          totalLabaKotor >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                        }`}
+                      >
+                        {totalLabaKotor >= 0 ? '+' : ''}
+                        {formatRupiah(totalLabaKotor)} ({Math.round(persentaseMargin)}%)
+                      </span>
+                    </div>
+                  )}
+                </>
               )}
               <div className="flex justify-between items-center text-base font-bold text-zinc-100 pt-1.5 border-t border-zinc-700">
-                <span>Total Tagihan:</span>
+                <span>{isSewaAlatMode ? 'Total Tagihan Sewa:' : 'Total Tagihan:'}</span>
                 <span className={`font-mono text-lg font-bold ${totalOmzet === 0 ? 'text-blue-400' : 'text-amber-400'}`}>
                   {totalOmzet === 0 ? 'Rp 0 (Pemakaian Internal PT)' : formatRupiah(totalOmzet)}
                 </span>
@@ -2053,7 +2428,7 @@ export const PenjualanView: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={() => setMetode('TRANSFER')}
-                  className={`py-2 px-2 text-center rounded-lg font-semibold border transition-all cursor-pointer ${
+                  className={`py-2 px-2 text-center rounded-lg font-semibold border transition-all cursor-pointer whitespace-nowrap ${
                     metode === 'TRANSFER'
                       ? 'bg-emerald-600 text-white border-emerald-500 shadow-xs'
                       : 'bg-zinc-800 text-zinc-300 border-zinc-700 hover:bg-zinc-750'
@@ -2064,8 +2439,26 @@ export const PenjualanView: React.FC<Props> = ({
 
                 <button
                   type="button"
+                  onClick={() => {
+                    setMetode('SPLIT');
+                    const cur = Number(String(nominalTunaiSplit || '').replace(/[^0-9]/g, '')) || 0;
+                    if (tagihanBersihKantor > 1 && (cur <= 0 || cur >= tagihanBersihKantor)) {
+                      setNominalTunaiSplit(String(Math.floor(tagihanBersihKantor / 2)));
+                    }
+                  }}
+                  className={`py-2 px-2 text-center rounded-lg font-semibold border transition-all cursor-pointer whitespace-nowrap ${
+                    metode === 'SPLIT'
+                      ? 'bg-indigo-600 text-white border-indigo-400 shadow-xs'
+                      : 'bg-indigo-950/60 text-indigo-200 border-indigo-700/80 hover:bg-indigo-900/60'
+                  }`}
+                >
+                  Cash + Transfer
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => setMetode('KASBON')}
-                  className={`py-2 px-2 text-center rounded-lg font-semibold border transition-all cursor-pointer ${
+                  className={`py-2 px-2 text-center rounded-lg font-semibold border transition-all cursor-pointer whitespace-nowrap ${
                     metode === 'KASBON'
                       ? 'bg-amber-600 text-white border-amber-500 shadow-xs'
                       : 'bg-zinc-800 text-zinc-300 border-zinc-700 hover:bg-zinc-750'
@@ -2098,25 +2491,27 @@ export const PenjualanView: React.FC<Props> = ({
                   Ke Divisi PT
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMetode('PEMAKAIAN_PENGELUARAN');
-                    const hasSolar = effectiveSaleItems.some((it) =>
-                      it.nama.toUpperCase().includes('SOLAR')
-                    );
-                    if (hasSolar) {
-                      setKategoriPengeluaran('SOLAR');
-                    }
-                  }}
-                  className={`py-2 px-2 text-center rounded-lg font-semibold border transition-all cursor-pointer ${
-                    metode === 'PEMAKAIAN_PENGELUARAN'
-                      ? 'bg-orange-600 text-white border-orange-400 shadow-xs'
-                      : 'bg-zinc-800 text-orange-300 border-orange-800/70 hover:bg-zinc-750'
-                  }`}
-                >
-                  Ke Pengeluaran
-                </button>
+                {!isSewaAlatMode && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMetode('PEMAKAIAN_PENGELUARAN');
+                      const hasSolar = effectiveSaleItems.some((it) =>
+                        it.nama.toUpperCase().includes('SOLAR')
+                      );
+                      if (hasSolar) {
+                        setKategoriPengeluaran('SOLAR');
+                      }
+                    }}
+                    className={`py-2 px-2 text-center rounded-lg font-semibold border transition-all cursor-pointer ${
+                      metode === 'PEMAKAIAN_PENGELUARAN'
+                        ? 'bg-orange-600 text-white border-orange-400 shadow-xs'
+                        : 'bg-zinc-800 text-orange-300 border-orange-800/70 hover:bg-zinc-750'
+                    }`}
+                  >
+                    Ke Pengeluaran
+                  </button>
+                )}
               </div>
 
               {metode === 'SINKRON' && (
@@ -2190,33 +2585,135 @@ export const PenjualanView: React.FC<Props> = ({
               )}
 
               {metode === 'INTERNAL_PT' && (
-                <div className="p-2.5 bg-blue-950/70 rounded-lg border border-blue-800 text-[11px] text-blue-200 space-y-1">
-                  <div className="font-bold flex items-center space-x-1.5 text-blue-100">
-                    <Building2 className="w-4 h-4 text-blue-400 shrink-0" />
-                    <span>Pemakaian Sendiri ke Divisi PT (Harga Rp 0)</span>
+                tipePembeli === 'REKANAN' && selectedMitraObj && effectiveSaleItems.length > 0 && effectiveSaleItems.every((it) => it.isNonStokAlat) ? (
+                  <div className="p-2.5 bg-amber-950/70 rounded-lg border border-amber-700/80 text-[11px] text-amber-100 space-y-1">
+                    <div className="font-bold flex items-center space-x-1.5 text-amber-200">
+                      <Package className="w-4 h-4 text-amber-400 shrink-0" />
+                      <span>Pengambilan Bahan ke Nota {selectedMitraObj.nama} (Catat Kg · Rp 0)</span>
+                    </div>
+                    <p className="text-[10px] text-amber-200/90 leading-relaxed">
+                      Qty pengambilan bahan langsung masuk ke <strong>Nota / Rekening Koran {selectedMitraObj.nama}</strong> dan terakumulasi otomatis dalam Kg tanpa memotong stok gudang dan tanpa menambah kas maupun piutang rupiah.
+                    </p>
                   </div>
-                  <p className="text-[10px] text-blue-300 leading-relaxed">
-                    Barang toko dikeluarkan untuk operasional kebun / kantor PT Wijaya Agro tanpa penerimaan uang kas. Stok fisik gudang tetap dipotong secara akurat dan modal HPP barang ({formatRupiah(totalModalHpp)}) dibukukan sebagai beban operasional perusahaan.
-                  </p>
-                </div>
+                ) : (
+                  <div className="p-2.5 bg-blue-950/70 rounded-lg border border-blue-800 text-[11px] text-blue-200 space-y-1">
+                    <div className="font-bold flex items-center space-x-1.5 text-blue-100">
+                      <Building2 className="w-4 h-4 text-blue-400 shrink-0" />
+                      <span>Pemakaian Sendiri ke Divisi PT (Harga Rp 0)</span>
+                    </div>
+                    <p className="text-[10px] text-blue-300 leading-relaxed">
+                      Barang toko dikeluarkan untuk operasional kebun / kantor PT Wijaya Agro tanpa penerimaan uang kas. Stok fisik gudang tetap dipotong secara akurat dan modal HPP barang ({formatRupiah(totalModalHpp)}) dibukukan sebagai beban operasional perusahaan.
+                    </p>
+                  </div>
+                )
               )}
 
               {metode === 'TRANSFER' && (
                 <div className="space-y-1.5 p-2.5 bg-zinc-800 rounded-lg border border-zinc-700 text-[11px]">
                   <label className="block font-semibold text-zinc-300">
-                    Pilih Rekening Bank Perusahaan (Uang Riil Masuk):
+                    Pilih Rekening Bank / Berangkas (Uang Riil Masuk):
                   </label>
-                  <select
+                  <RekeningColorPicker
                     value={rekeningTujuan}
-                    onChange={(e) => setRekeningTujuan(e.target.value)}
-                    className="w-full px-2.5 py-1.5 border border-zinc-700 rounded-md bg-zinc-900 text-zinc-200 font-medium"
-                  >
-                    {availableBanks.map((b) => (
-                      <option key={b.kode} value={b.kode}>
-                        {b.nama} ({b.kode}) — Saldo: {formatRupiah(b.saldoSaatIni)}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setRekeningTujuan}
+                    accounts={availableBanks}
+                    compact
+                  />
+                </div>
+              )}
+
+              {metode === 'SPLIT' && (
+                <div className="p-3 bg-indigo-950/50 rounded-lg border border-indigo-700/80 text-[11px] space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-indigo-200">
+                      Pembayaran Gabungan: Sebagian Cash (KAS01) + Sebagian Transfer
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (tagihanBersihKantor > 1) {
+                          setNominalTunaiSplit(String(Math.floor(tagihanBersihKantor / 2)));
+                        }
+                      }}
+                      className="px-2 py-0.5 rounded border border-indigo-500/70 bg-zinc-900 text-indigo-200 text-[10px] font-bold hover:bg-indigo-900/60 cursor-pointer whitespace-nowrap"
+                    >
+                      Bagi 50% / 50%
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div className="p-2 rounded-md bg-zinc-900/90 border border-emerald-700/70 space-y-1">
+                      <label className="block text-[10px] font-bold text-emerald-300 uppercase">
+                        Porsi Cash Masuk (KAS01)
+                      </label>
+                      <div className="relative">
+                        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] font-mono text-zinc-400">
+                          Rp
+                        </span>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          placeholder="Nominal Cash"
+                          value={
+                            nominalTunaiSplit
+                              ? Number(nominalTunaiSplit.replace(/[^0-9]/g, '') || 0).toLocaleString('id-ID')
+                              : ''
+                          }
+                          onChange={(e) => {
+                            const digits = e.target.value.replace(/[^0-9]/g, '');
+                            setNominalTunaiSplit(digits);
+                          }}
+                          className="w-full pl-8 pr-2.5 py-1.5 rounded-md bg-zinc-950 border border-emerald-700/80 text-emerald-300 font-mono tabular-nums font-bold text-xs focus:outline-hidden focus:border-emerald-400"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="p-2 rounded-md bg-zinc-900/90 border border-indigo-700/70 space-y-1">
+                      <label className="block text-[10px] font-bold text-indigo-300 uppercase">
+                        Porsi Transfer Bank (Sisa)
+                      </label>
+                      <div className="relative">
+                        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] font-mono text-zinc-400">
+                          Rp
+                        </span>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          placeholder="Nominal Transfer"
+                          value={splitTransferVal > 0 ? splitTransferVal.toLocaleString('id-ID') : ''}
+                          onChange={(e) => {
+                            const trf = Math.max(
+                              0,
+                              Math.min(
+                                tagihanBersihKantor,
+                                Math.round(Number(e.target.value.replace(/[^0-9]/g, '')) || 0)
+                              )
+                            );
+                            setNominalTunaiSplit(String(Math.max(0, tagihanBersihKantor - trf)));
+                          }}
+                          className="w-full pl-8 pr-2.5 py-1.5 rounded-md bg-zinc-950 border border-indigo-700/80 text-indigo-300 font-mono tabular-nums font-bold text-xs focus:outline-hidden focus:border-indigo-400"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-[10px] font-semibold text-zinc-300">
+                      Rekening Bank Tujuan Porsi Transfer:
+                    </label>
+                    <RekeningColorPicker
+                      value={rekeningTujuan}
+                      onChange={setRekeningTujuan}
+                      accounts={availableBanks}
+                      compact
+                    />
+                  </div>
+
+                  {!isSplitModeValid && tagihanBersihKantor > 0 && (
+                    <div className="text-[10px] text-rose-300 font-semibold">
+                      ⚠ Isi porsi Cash &gt; Rp 0 dan lebih kecil dari {formatRupiah(tagihanBersihKantor)} agar kedua metode terisi.
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -2310,19 +2807,14 @@ export const PenjualanView: React.FC<Props> = ({
                     {dpMetode === 'TRANSFER' && (
                       <div className="pt-0.5">
                         <label className="block text-[10px] text-sky-300 font-semibold mb-1">
-                          Rekening Bank Tujuan Transfer DP:
+                          Rekening Bank / Berangkas Tujuan Transfer DP:
                         </label>
-                        <select
+                        <RekeningColorPicker
                           value={dpRekeningTujuan}
-                          onChange={(e) => setDpRekeningTujuan(e.target.value)}
-                          className="w-full px-2.5 py-1.5 border border-sky-700/80 rounded-md bg-zinc-950 text-zinc-100 text-xs font-medium"
-                        >
-                          {availableBanks.map((b) => (
-                            <option key={b.kode} value={b.kode}>
-                              {b.nama} ({b.kode}) — Saldo: {formatRupiah(b.saldoSaatIni)}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={setDpRekeningTujuan}
+                          accounts={availableBanks}
+                          compact
+                        />
                       </div>
                     )}
 
@@ -2369,20 +2861,224 @@ export const PenjualanView: React.FC<Props> = ({
                       </div>
                     </div>
 
-                    {effectiveDpNominal > 0 && effectiveDpNominal >= totalOmzet && (
+                    {effectiveDpNominal > 0 && effectiveDpNominal >= tagihanBersihKantor && (
                       <div className="text-[10px] text-rose-300 font-semibold">
-                        Nominal DP sama dengan / melebihi total tagihan. Silakan pilih metode LUNAS (Tunai / Transfer Bank) saja.
+                        Nominal DP sama dengan / melebihi sisa tagihan ke kantor ({formatRupiah(tagihanBersihKantor)}). Silakan pilih metode LUNAS (Tunai / Transfer Bank) saja.
                       </div>
                     )}
                   </div>
                 </div>
               )}
 
-              <div className="p-2.5 rounded-lg bg-emerald-950/50 border border-emerald-800/80 text-[11px] text-emerald-200 flex items-center justify-between gap-2">
+              {/* Opsi Potong Uang Jalan Langsung ke Sopir (Khusus Sewa Alat & Armada) */}
+              {isSewaAlatMode &&
+                (metode === 'TUNAI' || metode === 'TRANSFER' || metode === 'SPLIT' || metode === 'KASBON') && (
+                  <div className="p-3 rounded-lg bg-sky-950/40 border border-sky-800/80 text-[11px] space-y-2.5">
+                    <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={pakaiPotongUangJalan}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setPakaiPotongUangJalan(checked);
+                          if (!checked) {
+                            setPotonganUangJalanInput('');
+                            setPenerimaUangJalan('');
+                            setArmadaUangJalanId('');
+                          }
+                        }}
+                        className="mt-0.5 rounded border-sky-500 accent-sky-500"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="font-bold text-sky-200">
+                          Potong Uang Jalan Langsung ke Sopir (Dibayar Customer di Jalan)
+                        </div>
+                        <p className="text-[10px] text-sky-300/85 mt-0.5 leading-relaxed">
+                          Aktifkan bila customer sudah bayar uang jalan langsung ke sopir. Uang masuk kantor otomatis dikurangi, dan biaya uang jalan tercatat otomatis di <strong>Pengeluaran (Non-Kas)</strong> tanpa memotong saldo rekening PT.
+                        </p>
+                      </div>
+                    </label>
+
+                    {pakaiPotongUangJalan && (
+                      <div className="p-2.5 rounded-lg bg-zinc-900/90 border border-sky-700/60 space-y-2.5">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div>
+                            <label className="block text-[10px] text-sky-200 font-semibold mb-1">
+                              Nominal Uang Jalan ke Sopir (Rp) <span className="text-rose-400">*</span>
+                            </label>
+                            <div className="relative">
+                              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] font-mono text-zinc-400">
+                                Rp
+                              </span>
+                              <input
+                                type="text"
+                                inputMode="numeric"
+                                placeholder="Contoh: 4.500.000"
+                                value={
+                                  potonganUangJalanInput
+                                    ? Number(potonganUangJalanInput.replace(/[^0-9]/g, '') || 0).toLocaleString('id-ID')
+                                    : ''
+                                }
+                                onChange={(e) => {
+                                  const digits = e.target.value.replace(/[^0-9]/g, '');
+                                  setPotonganUangJalanInput(digits);
+                                }}
+                                className="w-full pl-8 pr-2.5 py-1.5 rounded-md bg-zinc-950 border border-sky-700 text-amber-300 font-mono font-bold text-xs focus:outline-hidden focus:border-sky-400"
+                              />
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="block text-[10px] text-sky-200 font-semibold mb-1">
+                              Nama Sopir / Operator (Opsional)
+                            </label>
+                            <input
+                              type="text"
+                              placeholder="Contoh: Sopir Truck / Pak Budi"
+                              value={penerimaUangJalan}
+                              onChange={(e) => setPenerimaUangJalan(e.target.value)}
+                              className="w-full px-2.5 py-1.5 rounded-md bg-zinc-950 border border-zinc-700 text-zinc-100 text-xs focus:outline-hidden focus:border-sky-400"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div>
+                            <label className="block text-[10px] text-zinc-400 mb-1">
+                              Pos Pengeluaran Otomatis (Non-Kas)
+                            </label>
+                            <select
+                              value={kategoriUangJalan}
+                              onChange={(e) => setKategoriUangJalan(e.target.value)}
+                              className="w-full px-2.5 py-1.5 rounded-md bg-zinc-950 border border-zinc-700 text-zinc-100 text-xs font-semibold focus:outline-hidden focus:border-sky-400"
+                            >
+                              {Array.from(
+                                new Set([
+                                  'UANG JALAN',
+                                  ...masterPengeluaranItems.map((m) => m.nama),
+                                ])
+                              ).map((katNama) => (
+                                <option key={katNama} value={katNama}>
+                                  {katNama}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          <div>
+                            <label className="block text-[10px] text-zinc-400 mb-1">
+                              Unit Armada / Truck (Opsional)
+                            </label>
+                            <select
+                              value={armadaUangJalanId}
+                              onChange={(e) => {
+                                const nextId = e.target.value;
+                                setArmadaUangJalanId(nextId);
+                                if (nextId && !penerimaUangJalan.trim()) {
+                                  const foundInv = inventarisList.find((iv) => iv.id === nextId);
+                                  if (foundInv?.driverPenanggungJawab) {
+                                    setPenerimaUangJalan(foundInv.driverPenanggungJawab);
+                                  }
+                                }
+                              }}
+                              className="w-full px-2.5 py-1.5 rounded-md bg-zinc-950 border border-zinc-700 text-zinc-100 text-xs focus:outline-hidden focus:border-sky-400"
+                            >
+                              <option value="">— Tanpa Unit Armada Spesifik —</option>
+                              {inventarisList.map((inv) => (
+                                <option key={inv.id} value={inv.id}>
+                                  {inv.namaItem}
+                                  {inv.nomorPlat && inv.nomorPlat !== '-' ? ` (${inv.nomorPlat})` : ''}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+
+                        {/* Ringkasan 3 Kolom: Nilai Sewa / Potong Uang Jalan / Masuk Kantor */}
+                        <div className="grid grid-cols-3 gap-2 pt-2 border-t border-zinc-800 text-center">
+                          <div className="p-1.5 rounded bg-zinc-950/80 border border-zinc-800">
+                            <div className="text-[9.5px] uppercase text-zinc-400 font-semibold">
+                              NILAI SEWA
+                            </div>
+                            <div className="font-mono font-bold text-xs text-zinc-100 tabular-nums">
+                              {formatRupiah(totalOmzet)}
+                            </div>
+                          </div>
+                          <div className="p-1.5 rounded bg-amber-950/50 border border-amber-800/60">
+                            <div className="text-[9.5px] uppercase text-amber-300 font-semibold">
+                              UANG JALAN SOPIR
+                            </div>
+                            <div className="font-mono font-bold text-xs text-amber-400 tabular-nums">
+                              -{formatRupiah(effectivePotonganUangJalan)}
+                            </div>
+                            <div className="text-[9px] text-amber-300/80 truncate">
+                              Non-Kas ({kategoriUangJalan})
+                            </div>
+                          </div>
+                          <div
+                            className={`p-1.5 rounded border ${
+                              effectivePotonganUangJalan > totalOmzet
+                                ? 'bg-rose-950/60 border-rose-700'
+                                : 'bg-emerald-950/50 border-emerald-800/60'
+                            }`}
+                          >
+                            <div className="text-[9.5px] uppercase text-emerald-300 font-semibold">
+                              {metode === 'KASBON' ? 'TAGIHAN KANTOR' : 'MASUK KANTOR'}
+                            </div>
+                            <div
+                              className={`font-mono font-bold text-xs tabular-nums ${
+                                effectivePotonganUangJalan > totalOmzet
+                                  ? 'text-rose-400'
+                                  : 'text-emerald-400'
+                              }`}
+                            >
+                              {formatRupiah(tagihanBersihKantor)}
+                            </div>
+                            <div className="text-[9px] text-emerald-300/80 truncate">
+                              {metode === 'TRANSFER'
+                                ? rekeningTujuan || 'Bank'
+                                : metode === 'SPLIT'
+                                ? `KAS01 + ${rekeningTujuan || 'Bank'}`
+                                : metode === 'KASBON'
+                                ? 'Sisa ke BON01'
+                                : 'Tunai KAS01'}
+                            </div>
+                          </div>
+                        </div>
+
+                        {effectivePotonganUangJalan > totalOmzet && (
+                          <div className="text-[10px] text-rose-300 font-semibold">
+                            Nominal uang jalan langsung melebihi nilai sewa ({formatRupiah(totalOmzet)}).
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+              <div
+                className={`p-2.5 rounded-lg border text-[11px] flex items-center justify-between gap-2 ${
+                  isSewaAlatMode
+                    ? 'bg-sky-950/50 border-sky-800/80 text-sky-200'
+                    : 'bg-emerald-950/50 border-emerald-800/80 text-emerald-200'
+                }`}
+              >
                 <span>
-                  <strong>Aturan Otomatis Arus Kas Barang Toko:</strong> Kategori <strong>OKUSSA</strong> masuk ke <strong>Okussa</strong>, kategori <strong>PUPUK</strong> masuk ke <strong>CV Wijaya Agro</strong>, kategori <strong>ALAT / Sewa Armada</strong> masuk ke <strong>Wijaya Transport</strong>, dan produk lainnya masuk ke <strong>Wijaya Karya</strong>.
+                  {isSewaAlatMode ? (
+                    <>
+                      <strong>Aturan Otomatis Arus Kas Sewa Alat:</strong> Pendapatan jasa <strong>Sewa Alat &amp; Armada</strong> otomatis masuk ke divisi <strong>Wijaya Transport</strong> (tetap bisa diubah jika diperlukan).
+                    </>
+                  ) : (
+                    <>
+                      <strong>Aturan Otomatis Arus Kas Barang Toko:</strong> Kategori <strong>OKUSSA</strong> masuk ke <strong>Okussa</strong>, kategori <strong>PUPUK</strong> masuk ke <strong>CV Wijaya Agro</strong>, dan produk lainnya masuk ke <strong>Wijaya Karya</strong>.
+                    </>
+                  )}
                 </span>
-                <span className="px-2 py-0.5 rounded bg-emerald-900 text-emerald-100 font-mono font-bold shrink-0">
+                <span
+                  className={`px-2 py-0.5 rounded font-mono font-bold shrink-0 ${
+                    isSewaAlatMode ? 'bg-sky-900 text-sky-100' : 'bg-emerald-900 text-emerald-100'
+                  }`}
+                >
                   {divisi}
                 </span>
               </div>
@@ -2396,7 +3092,13 @@ export const PenjualanView: React.FC<Props> = ({
                     ? 'INTERNAL_PT'
                     : metode
                 }
-                nominal={metode === 'KASBON' && effectiveDpNominal > 0 ? effectiveDpNominal : totalOmzet}
+                nominal={
+                  metode === 'KASBON' && effectiveDpNominal > 0
+                    ? effectiveDpNominal
+                    : effectivePotonganUangJalan > 0
+                    ? tagihanBersihKantor
+                    : totalOmzet
+                }
                 divisi={divisi}
                 divisiOptions={divisiOptions}
                 onChangeDivisi={setDivisi}
@@ -2418,10 +3120,16 @@ export const PenjualanView: React.FC<Props> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-zinc-400 mb-1">Catatan Nota / Transaksi</label>
+                  <label className="block text-[11px] text-zinc-400 mb-1">
+                    {isSewaAlatMode ? 'Catatan Lokasi Proyek / Pekerjaan' : 'Catatan Nota / Transaksi'}
+                  </label>
                   <input
                     type="text"
-                    placeholder="Keterangan keperluan barang, lokasi kebun, atau kesepakatan nego..."
+                    placeholder={
+                      isSewaAlatMode
+                        ? 'Contoh: Lokasi kebun Tanjung Kari, operator, atau rincian pekerjaan...'
+                        : 'Keterangan keperluan barang, lokasi kebun, atau kesepakatan nego...'
+                    }
                     value={keterangan}
                     onChange={(e) => setKeterangan(e.target.value)}
                     className="w-full px-3 py-1.5 bg-zinc-800 border border-zinc-700 rounded-lg text-xs text-zinc-200 focus:outline-hidden focus:border-emerald-500"
@@ -2442,6 +3150,8 @@ export const PenjualanView: React.FC<Props> = ({
                     ? 'bg-blue-600 hover:bg-blue-500'
                     : metode === 'KASBON' && effectiveDpNominal > 0
                     ? 'bg-amber-600 hover:bg-amber-500'
+                    : isSewaAlatMode
+                    ? 'bg-sky-600 hover:bg-sky-500'
                     : 'bg-emerald-600 hover:bg-emerald-500'
                 }`}
               >
@@ -2450,12 +3160,14 @@ export const PenjualanView: React.FC<Props> = ({
                   {metode === 'PEMAKAIAN_PENGELUARAN'
                     ? `Simpan Pemakaian ke Pengeluaran ${kategoriPengeluaran}`
                     : metode === 'SINKRON'
-                    ? `Simpan Penjualan Sinkron (${formatRupiah(totalOmzet)})`
+                    ? `Simpan ${isSewaAlatMode ? 'Sewa Alat' : 'Penjualan'} Sinkron (${formatRupiah(totalOmzet)})`
                     : metode === 'INTERNAL_PT' || totalOmzet === 0
-                    ? `Simpan Pengeluaran Internal PT (${effectiveSaleItems.length} Item)`
+                    ? `Simpan ${isSewaAlatMode ? 'Pemakaian Alat' : 'Pengeluaran'} Internal PT (${effectiveSaleItems.length} Item)`
                     : metode === 'KASBON' && effectiveDpNominal > 0
                     ? `Simpan Kasbon + DP ${formatRupiah(effectiveDpNominal)} (Sisa ${formatRupiah(sisaKasbonPreview)})`
-                    : `Simpan Transaksi (${formatRupiah(totalOmzet)})`}
+                    : effectivePotonganUangJalan > 0
+                    ? `Simpan Sewa Alat (${metode === 'KASBON' ? 'Tagihan' : 'Masuk'} ${formatRupiah(tagihanBersihKantor)} · Uang Jalan ${formatRupiah(effectivePotonganUangJalan)})`
+                    : `Simpan ${isSewaAlatMode ? 'Sewa Alat' : 'Transaksi'} (${formatRupiah(totalOmzet)})`}
                 </span>
               </button>
             </div>
@@ -2463,23 +3175,34 @@ export const PenjualanView: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Riwayat Transaksi Penjualan Kasir Terbaru + Opsi Edit Detail */}
+      {/* Riwayat Transaksi Terbaru + Opsi Edit Detail */}
       <div className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden shadow-xs">
-        <div className="p-4 border-b border-zinc-800 flex items-center justify-between">
+        <div className="p-4 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center space-x-2">
-            <History className="w-4 h-4 text-emerald-400" />
+            <History className={`w-4 h-4 ${isSewaAlatMode ? 'text-sky-400' : 'text-emerald-400'}`} />
             <div>
               <h2 className="text-sm font-bold text-zinc-100">
-                Riwayat Transaksi Penjualan Kasir Terbaru
+                {isSewaAlatMode
+                  ? 'Riwayat Transaksi Sewa Alat & Armada Terbaru'
+                  : 'Riwayat Transaksi Penjualan Toko Terbaru'}
               </h2>
               <p className="text-[11px] text-zinc-400">
-                Klik tombol Edit Detail untuk mengoreksi qty barang, harga jual satuan, metode bayar, atau pembeli.
+                {isSewaAlatMode
+                  ? 'Klik Edit Detail untuk mengoreksi durasi sewa (jam/rit/trip), tarif, metode bayar, atau nama penyewa.'
+                  : 'Klik tombol Edit Detail untuk mengoreksi qty barang, harga jual satuan, metode bayar, atau pembeli.'}
               </p>
             </div>
           </div>
-          <span className="text-xs font-mono text-zinc-400">
-            {penjualanList.filter((pj) => !pj.isNotaSilang).length} Transaksi
-          </span>
+          <div className="flex items-center gap-3 text-xs font-mono">
+            {isSewaAlatMode && filteredHistoryList.length > 0 && (
+              <span className="text-sky-300 font-bold">
+                Total: {formatRupiah(filteredHistoryList.reduce((s, r) => s + (r.totalNominal || 0), 0))}
+              </span>
+            )}
+            <span className="text-zinc-400">
+              {filteredHistoryList.length} Transaksi
+            </span>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
@@ -2488,27 +3211,32 @@ export const PenjualanView: React.FC<Props> = ({
               <tr>
                 <th className="py-2.5 px-3">No. Nota</th>
                 <th className="py-2.5 px-3">Waktu</th>
-                <th className="py-2.5 px-3">Pembeli / Mitra</th>
-                <th className="py-2.5 px-3">Rincian Item</th>
+                <th className="py-2.5 px-3">{isSewaAlatMode ? 'Penyewa / Mitra' : 'Pembeli / Mitra'}</th>
+                <th className="py-2.5 px-3">{isSewaAlatMode ? 'Unit Alat & Durasi' : 'Rincian Item'}</th>
                 <th className="py-2.5 px-3 text-right">Total Nilai</th>
                 <th className="py-2.5 px-3 text-center">Metode</th>
                 <th className="py-2.5 px-3 text-center">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800/80">
-              {penjualanList.filter((pj) => !pj.isNotaSilang).length === 0 ? (
+              {filteredHistoryList.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-8 text-center text-zinc-500">
-                    Belum ada transaksi penjualan kasir tercatat.
+                    {isSewaAlatMode
+                      ? 'Belum ada transaksi sewa alat tercatat.'
+                      : 'Belum ada transaksi penjualan toko tercatat.'}
                   </td>
                 </tr>
               ) : (
-                penjualanList
-                  .filter((pj) => !pj.isNotaSilang)
-                  .slice(0, 25)
+                filteredHistoryList
+                  .slice(0, 30)
                   .map((pj) => (
                     <tr key={pj.noPenjualan} className="hover:bg-zinc-800/40">
-                      <td className="py-2.5 px-3 font-mono font-bold text-emerald-400 whitespace-nowrap">
+                      <td
+                        className={`py-2.5 px-3 font-mono font-bold whitespace-nowrap ${
+                          isSewaAlatMode ? 'text-sky-400' : 'text-emerald-400'
+                        }`}
+                      >
                         {pj.noPenjualan}
                       </td>
                       <td className="py-2.5 px-3 font-mono text-zinc-400 whitespace-nowrap">
@@ -2521,17 +3249,45 @@ export const PenjualanView: React.FC<Props> = ({
                           .join(', ')}
                       </td>
                       <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-amber-400 whitespace-nowrap">
-                        {formatRupiah(pj.totalNominal)}
+                        <div>{formatRupiah(pj.totalNominal)}</div>
+                        {(pj.potonganUangJalan || 0) > 0 && (
+                          <div className="text-[10px] font-medium text-emerald-400">
+                            Masuk: {formatRupiah(Math.max(0, (pj.totalNominal || 0) - (pj.potonganUangJalan || 0)))}
+                          </div>
+                        )}
                       </td>
                       <td className="py-2.5 px-3 text-center text-[11px] font-semibold text-zinc-300 whitespace-nowrap">
                         <div>
                           {pj.metode === 'PEMAKAIAN_PENGELUARAN'
                             ? `KE PENGELUARAN (${pj.kategoriPengeluaran || 'BIAYA'})`
+                            : pj.metode === 'SPLIT'
+                            ? `CASH+TF (${pj.rekeningTujuan})`
                             : `${pj.metode} (${pj.rekeningTujuan})`}
                         </div>
+                        {pj.metode === 'SPLIT' && (
+                          <div className="text-[10px] text-indigo-300 font-mono tabular-nums mt-0.5">
+                            Cash {formatRupiah(Number(pj.nominalTunai) || 0)} · TF {formatRupiah(Number(pj.nominalTransfer) || 0)}
+                          </div>
+                        )}
+                        {(pj.potonganUangJalan || 0) > 0 && (
+                          <div className="text-[10px] text-amber-300 font-mono mt-0.5">
+                            Potong Uang Jalan: {formatRupiah(pj.potonganUangJalan || 0)} (Non-Kas)
+                          </div>
+                        )}
                         {pj.metode === 'KASBON' && (pj.dpNominal || 0) > 0 && (
                           <div className="text-[10px] text-emerald-400 font-mono mt-0.5">
                             DP {formatRupiah(pj.dpNominal || 0)} ({pj.dpMetode === 'TRANSFER' ? pj.dpRekeningTujuan : 'TUNAI'}) · Sisa {formatRupiah(pj.sisaPiutang || 0)}
+                          </div>
+                        )}
+                        {pj.metode === 'KASBON' && (pj.dpNominal || 0) === 0 && (
+                          <div
+                            className={`text-[10px] font-mono mt-0.5 ${
+                              (pj.sisaPiutang || 0) > 0 ? 'text-amber-400' : 'text-emerald-400'
+                            }`}
+                          >
+                            {(pj.sisaPiutang || 0) > 0
+                              ? `Sisa Bon: ${formatRupiah(pj.sisaPiutang || 0)}`
+                              : 'Lunas'}
                           </div>
                         )}
                         {pj.divisi && (
@@ -2577,9 +3333,11 @@ export const PenjualanView: React.FC<Props> = ({
                 {metode === 'PEMAKAIAN_PENGELUARAN'
                   ? `Verifikasi Pemakaian Stok ke Pengeluaran (${kategoriPengeluaran})`
                   : metode === 'SINKRON'
-                  ? 'Verifikasi Penjualan Metode SINKRON (Lunas Rp 0 Kas)'
+                  ? `Verifikasi ${isSewaAlatMode ? 'Sewa Alat' : 'Penjualan'} Metode SINKRON (Lunas Rp 0 Kas)`
                   : metode === 'INTERNAL_PT' || totalOmzet === 0
-                  ? 'Verifikasi & Konfirmasi Pengeluaran Internal PT'
+                  ? `Verifikasi & Konfirmasi ${isSewaAlatMode ? 'Pemakaian Alat' : 'Pengeluaran'} Internal PT`
+                  : isSewaAlatMode
+                  ? 'Verifikasi & Konfirmasi Sewa Alat & Armada'
                   : 'Verifikasi & Konfirmasi Penjualan Kasir'}
               </span>
               <button
@@ -2628,6 +3386,8 @@ export const PenjualanView: React.FC<Props> = ({
                       ? 'PEMAKAIAN KEBUTUHAN INTERNAL PT (RP 0)'
                       : metode === 'KASBON' && effectiveDpNominal > 0
                       ? `KASBON + DP (${dpMetode === 'TRANSFER' ? `Transfer ${dpBankObj?.nama || dpRekeningTujuan}` : 'Tunai KAS01'})`
+                      : metode === 'SPLIT'
+                      ? `CASH + TRANSFER (KAS01 + ${rekeningTujuan})`
                       : metode}
                   </span>
                 </div>
@@ -2662,7 +3422,9 @@ export const PenjualanView: React.FC<Props> = ({
                   </div>
                 )}
                 <div className="flex justify-between pt-1.5 border-t border-zinc-700">
-                  <span className="text-zinc-300 font-bold">Total Nilai Transaksi:</span>
+                  <span className="text-zinc-300 font-bold">
+                    {isSewaAlatMode ? 'Total Nilai Sewa (Omzet):' : 'Total Nilai Transaksi:'}
+                  </span>
                   <span className={`font-bold text-sm font-mono tabular-nums ${totalOmzet === 0 ? 'text-blue-400' : 'text-amber-400'}`}>
                     {metode === 'PEMAKAIAN_PENGELUARAN'
                       ? formatRupiah(totalOmzet > 0 ? totalOmzet : totalModalHpp)
@@ -2671,6 +3433,26 @@ export const PenjualanView: React.FC<Props> = ({
                       : formatRupiah(totalOmzet)}
                   </span>
                 </div>
+                {effectivePotonganUangJalan > 0 && (
+                  <div className="pt-1.5 border-t border-zinc-700/80 space-y-1">
+                    <div className="flex justify-between text-amber-300">
+                      <span className="font-semibold">
+                        Potong Uang Jalan Langsung ke {penerimaUangJalan.trim() || 'Sopir'} (Non-Kas):
+                      </span>
+                      <span className="font-mono font-bold tabular-nums">
+                        -{formatRupiah(effectivePotonganUangJalan)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-emerald-300">
+                      <span className="font-bold">
+                        {metode === 'KASBON' ? 'TAGIHAN BERSIH KE KANTOR:' : 'UANG FISIK MASUK KANTOR:'}
+                      </span>
+                      <span className="font-mono font-bold tabular-nums text-sm">
+                        {formatRupiah(tagihanBersihKantor)}
+                      </span>
+                    </div>
+                  </div>
+                )}
                 {metode === 'KASBON' && effectiveDpNominal > 0 && (
                   <div className="pt-1.5 border-t border-zinc-700/80 space-y-1">
                     <div className="flex justify-between text-emerald-300">
@@ -2711,8 +3493,12 @@ export const PenjualanView: React.FC<Props> = ({
                     ? totalOmzet > 0
                       ? totalOmzet
                       : totalModalHpp
+                    : effectivePotonganUangJalan > 0
+                    ? tagihanBersihKantor
                     : totalOmzet
                 }
+                splitNominalTunai={metode === 'SPLIT' && tagihanBersihKantor > 0 ? splitTunaiVal : undefined}
+                splitNominalTransfer={metode === 'SPLIT' && tagihanBersihKantor > 0 ? splitTransferVal : undefined}
                 rekeningList={rekeningList}
                 selectedTransferKode={
                   metode === 'KASBON' && effectiveDpNominal > 0 ? dpRekeningTujuan : rekeningTujuan
@@ -2731,7 +3517,9 @@ export const PenjualanView: React.FC<Props> = ({
               />
 
               <p className="text-[11px] text-zinc-400">
-                Stok barang akan otomatis berkurang secara realtime di gudang. Transaksi dicatat resmi di pembukuan dan audit log.
+                {isSewaAlatMode
+                  ? 'Transaksi sewa alat ini tidak memotong stok gudang (jasa non-stok). Pendapatan / piutang tercatat resmi di pembukuan, rekening koran mitra, dan audit log.'
+                  : 'Stok barang akan otomatis berkurang secara realtime di gudang. Transaksi dicatat resmi di pembukuan dan audit log.'}
               </p>
 
               <div className="flex justify-end space-x-2 pt-2 border-t border-zinc-800">

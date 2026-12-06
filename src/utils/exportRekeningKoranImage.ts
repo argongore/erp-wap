@@ -7,6 +7,12 @@ import {
 } from '../server/types.ts';
 import { formatRupiah, formatTanggalIndo } from './format.ts';
 import { formatItemTextForPdf, loadLogoDataUrl } from './exportRekeningKoranPdf.ts';
+import {
+  buildMonthGroupedSequence,
+  buildPeriodeLabel,
+  filterRowsBySelectedMonths,
+  getAvailableMonthsFromRows,
+} from './rekeningKoranBulan.ts';
 
 export interface ExportRekeningKoranImageOptions {
   format: 'jpg' | 'png';
@@ -14,6 +20,9 @@ export interface ExportRekeningKoranImageOptions {
   includeNotaProofs?: boolean;
   customRows?: RekeningKoranHistoryItem[];
   scopeLabel?: string;
+  selectedMonths?: string[];
+  periodeLabel?: string;
+  includeMonthDividers?: boolean;
 }
 
 export interface ExportRekeningKoranImageResult {
@@ -180,6 +189,12 @@ async function canvasToBlobAndDownload(
 }
 
 interface PreparedTableRow {
+  isMonthDivider?: boolean;
+  monthDividerTitle?: string;
+  monthDividerCount?: string;
+  monthDividerPiutang?: string;
+  monthDividerTitip?: string;
+  monthDividerTag?: string;
   noText: string;
   tanggal: string;
   txId: string;
@@ -241,32 +256,11 @@ export async function exportRekeningKoranToImage(
     ? statement.historySaldoBerjalan
     : (statement.history || []).filter((h) => h.isSaldoBerjalan !== false);
 
-  const activeRows: RekeningKoranHistoryItem[] = Array.isArray(options.customRows)
+  const baseRows: RekeningKoranHistoryItem[] = Array.isArray(options.customRows)
     ? options.customRows
     : printScope === 'SALDO_BERJALAN'
     ? runningRows
     : statement.history || [];
-
-  const now = new Date();
-  const tglCetak = formatTanggalIndo(now.toISOString().split('T')[0]);
-  const jamCetak = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-  const noDokumen = `RK/${statement.kodeMitra}/${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}/${activeRows.length}`;
-  const bookLabel =
-    options.scopeLabel ||
-    (printScope === 'SALDO_BERJALAN' ? 'SALDO BERJALAN' : 'SEMUA + HISTORY');
-
-  const sisaBayarBersih =
-    statement.sisaBonBersih ?? Math.max(0, statement.totalBonKeseluruhan - statement.totalTitip);
-  const sisaTitipBersih =
-    statement.sisaTitipanBersih ?? Math.max(0, statement.totalTitip - statement.totalBonKeseluruhan);
-  const displayPiutangTotal =
-    printScope === 'SALDO_BERJALAN'
-      ? (statement.totalPiutangBerjalanTampil ?? statement.totalBonKeseluruhan)
-      : statement.totalBonKeseluruhan;
-  const displayTitipTotal =
-    printScope === 'SALDO_BERJALAN'
-      ? (statement.totalTitipBerjalanTampil ?? statement.totalTitip)
-      : statement.totalTitip;
 
   const getRowPiutangVal = (row: RekeningKoranHistoryItem) =>
     printScope === 'SALDO_BERJALAN'
@@ -280,6 +274,40 @@ export async function exportRekeningKoranToImage(
       ? row.kredit
       : row.nominalMutasiHak || (row.debet === 0 ? row.nominalTransaksi || 0 : 0);
 
+  const availableMonths = getAvailableMonthsFromRows(baseRows, getRowPiutangVal, getRowTitipVal);
+  const periodeInfo = buildPeriodeLabel(availableMonths, options.selectedMonths);
+  const activePeriodeLabel = options.periodeLabel || periodeInfo.label;
+  const activeRows: RekeningKoranHistoryItem[] = filterRowsBySelectedMonths(
+    baseRows,
+    options.selectedMonths
+  );
+  const includeMonthDividers = options.includeMonthDividers !== false;
+
+  const now = new Date();
+  const tglCetak = formatTanggalIndo(now.toISOString().split('T')[0]);
+  const jamCetak = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+  const noDokumen = `RK/${statement.kodeMitra}/${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}/${activeRows.length}`;
+  const bookLabel =
+    options.scopeLabel ||
+    (printScope === 'SALDO_BERJALAN' ? 'SALDO BERJALAN' : 'SEMUA + HISTORY');
+
+  const sisaBayarBersih =
+    statement.sisaBonBersih ?? Math.max(0, statement.totalBonKeseluruhan - statement.totalTitip);
+  const sisaTitipBersih =
+    statement.sisaTitipanBersih ?? Math.max(0, statement.totalTitip - statement.totalBonKeseluruhan);
+  const rowsPiutangSum = activeRows.reduce((sum, r) => sum + getRowPiutangVal(r), 0);
+  const rowsTitipSum = activeRows.reduce((sum, r) => sum + getRowTitipVal(r), 0);
+  const displayPiutangTotal = periodeInfo.isPartial
+    ? rowsPiutangSum
+    : printScope === 'SALDO_BERJALAN'
+    ? (statement.totalPiutangBerjalanTampil ?? statement.totalBonKeseluruhan)
+    : statement.totalBonKeseluruhan;
+  const displayTitipTotal = periodeInfo.isPartial
+    ? rowsTitipSum
+    : printScope === 'SALDO_BERJALAN'
+    ? (statement.totalTitipBerjalanTampil ?? statement.totalTitip)
+    : statement.totalTitip;
+
   // Column widths summing to CONTENT_WIDTH (1144px)
   const cols = [
     { key: 'no', label: 'NO.', width: 48, align: 'center' as const },
@@ -289,7 +317,12 @@ export async function exportRekeningKoranToImage(
     { key: 'harga', label: 'HARGA', width: 124, align: 'right' as const },
     {
       key: 'piutang',
-      label: printScope === 'SALDO_BERJALAN' ? 'PIUTANG' : 'BON (+)',
+      label:
+        printScope === 'SALDO_BERJALAN'
+          ? (statement.totalPencairanTitipSiklusBerjalan || 0) > 0
+            ? 'PIUTANG / KELUAR'
+            : 'PIUTANG'
+          : 'BON (+)',
       width: 132,
       align: 'right' as const,
     },
@@ -315,15 +348,27 @@ export async function exportRekeningKoranToImage(
   const LINE_H = 18;
   const CELL_PAD_Y = 12;
 
+  const groupedEntries = includeMonthDividers
+    ? buildMonthGroupedSequence(activeRows, getRowPiutangVal, getRowTitipVal)
+    : activeRows.map((row, idx) => ({
+        kind: 'ROW' as const,
+        row,
+        rowNumber: idx + 1,
+        monthKey: '',
+        monthLabel: '',
+      }));
+
   const preparedRows: PreparedTableRow[] =
-    activeRows.length === 0
+    groupedEntries.length === 0
       ? [
           {
             noText: '-',
             tanggal: '-',
             txId: '',
             itemLines: [
-              printScope === 'SALDO_BERJALAN'
+              periodeInfo.isPartial
+                ? 'Tidak ada transaksi pada bulan yang dipilih'
+                : printScope === 'SALDO_BERJALAN'
                 ? 'Tidak ada saldo piutang atau titipan yang sedang berjalan'
                 : 'Belum ada histori transaksi untuk mitra ini',
             ],
@@ -335,7 +380,29 @@ export async function exportRekeningKoranToImage(
             rowHeight: 54,
           },
         ]
-      : activeRows.map((row, idx) => {
+      : groupedEntries.map((entry) => {
+          if (entry.kind === 'MONTH_DIVIDER') {
+            return {
+              isMonthDivider: true,
+              monthDividerTitle: `PERIODE BULAN: ${entry.label}`,
+              monthDividerCount: `${entry.count} Transaksi`,
+              monthDividerPiutang: entry.totalPiutang > 0 ? formatRupiah(entry.totalPiutang) : '-',
+              monthDividerTitip: entry.totalTitip > 0 ? formatRupiah(entry.totalTitip) : '-',
+              monthDividerTag: `Pembatas ${entry.shortLabel}`,
+              noText: '',
+              tanggal: '',
+              txId: '',
+              itemLines: [],
+              qtyLines: [],
+              hargaLines: [],
+              piutangText: '-',
+              titipText: '-',
+              ketLines: [],
+              rowHeight: 38,
+            };
+          }
+
+          const row = entry.row;
           const formatted = formatItemTextForPdf(row);
           const piutangVal = getRowPiutangVal(row);
           const titipVal = getRowTitipVal(row);
@@ -348,9 +415,13 @@ export async function exportRekeningKoranToImage(
 
           const piutangSubText =
             printScope === 'SALDO_BERJALAN' &&
-            row.debet > 0 &&
-            piutangVal > 0 &&
-            piutangVal < row.debet
+            row.isPencairanTitipSiklusBerjalan &&
+            piutangVal > 0
+              ? 'Uang Keluar (Cair Titip)'
+              : printScope === 'SALDO_BERJALAN' &&
+                row.debet > 0 &&
+                piutangVal > 0 &&
+                piutangVal < row.debet
               ? `Awal: ${formatRupiah(row.debet)}`
               : undefined;
 
@@ -374,13 +445,18 @@ export async function exportRekeningKoranToImage(
 
           const isBelumPutus = Boolean(row.isBelumPutusHarga || row.statusTransaksi === 'BELUM_PUTUS_HARGA');
           return {
-            noText: String(idx + 1),
+            noText: String(entry.rowNumber),
             tanggal: row.tanggal || '-',
             txId: displayTxId,
             itemLines,
             qtyLines,
             hargaLines,
-            piutangText: piutangVal > 0 ? formatRupiah(piutangVal) : '-',
+            piutangText:
+              piutangVal > 0
+                ? formatRupiah(piutangVal)
+                : row.isCatatPengambilanBahan
+                ? `Catat ${row.qtyDisplay || 'Kg'}`
+                : '-',
             piutangSubText,
             titipText: titipVal > 0 ? formatRupiah(titipVal) : isBelumPutus ? 'Belum Putus' : '-',
             titipSubText,
@@ -434,7 +510,7 @@ export async function exportRekeningKoranToImage(
 
   // Split preparedRows into logical page chunks if total height would exceed ~6800 logical px
   // (ensures browser canvas stays fast, sharp at 2x Retina DPI, and never hits canvas max-size limits)
-  const HEADER_BLOCK_H = 318;
+  const HEADER_BLOCK_H = 332;
   const TABLE_HEAD_H = 40;
   const TABLE_FOOT_H = 44;
   const FOOTER_BLOCK_H = 165;
@@ -542,39 +618,46 @@ export async function exportRekeningKoranToImage(
       ctx.fillText(`EMAIL : ${activeProfil.email}`, textX, y + 81);
 
       // Right Invoice Header Box
-      const rightBoxW = 310;
+      const rightBoxW = 340;
       const rightBoxX = MARGIN_X + CONTENT_WIDTH - rightBoxW;
-      drawRoundedRect(ctx, rightBoxX, y, rightBoxW, 96, 8, '#f8fafc', '#18181b', 1.5);
+      drawRoundedRect(ctx, rightBoxX, y, rightBoxW, 110, 8, '#f8fafc', '#18181b', 1.5);
 
       ctx.fillStyle = '#0f172a';
       ctx.font = `900 13px ${SANS_FONT}`;
       ctx.textAlign = 'center';
-      ctx.fillText('INVOICE / REKENING KORAN', rightBoxX + rightBoxW / 2, y + 11);
+      ctx.fillText('INVOICE / REKENING KORAN', rightBoxX + rightBoxW / 2, y + 10);
 
       ctx.strokeStyle = '#cbd5e1';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(rightBoxX + 12, y + 31);
-      ctx.lineTo(rightBoxX + rightBoxW - 12, y + 31);
+      ctx.moveTo(rightBoxX + 12, y + 29);
+      ctx.lineTo(rightBoxX + rightBoxW - 12, y + 29);
       ctx.stroke();
 
       ctx.textAlign = 'left';
-      ctx.font = `600 11.5px ${MONO_FONT}`;
+      ctx.font = `600 11px ${MONO_FONT}`;
       ctx.fillStyle = '#475569';
-      ctx.fillText('No. Dok :', rightBoxX + 14, y + 39);
-      ctx.fillText('Tanggal :', rightBoxX + 14, y + 57);
-      ctx.fillText('Buku    :', rightBoxX + 14, y + 75);
+      ctx.fillText('No. Dok :', rightBoxX + 14, y + 36);
+      ctx.fillText('Tanggal :', rightBoxX + 14, y + 53);
+      ctx.fillText('Buku    :', rightBoxX + 14, y + 70);
+      ctx.fillText('Periode :', rightBoxX + 14, y + 87);
 
       ctx.fillStyle = '#0f172a';
-      ctx.font = `700 11.5px ${MONO_FONT}`;
-      ctx.fillText(noDokumen, rightBoxX + 86, y + 39);
-      ctx.fillText(`${tglCetak} · ${jamCetak}`, rightBoxX + 86, y + 57);
+      ctx.font = `700 11px ${MONO_FONT}`;
+      ctx.fillText(noDokumen, rightBoxX + 84, y + 36);
+      ctx.fillText(`${tglCetak} · ${jamCetak}`, rightBoxX + 84, y + 53);
       ctx.fillStyle = '#92400e';
-      const truncBook = bookLabel.length > 26 ? `${bookLabel.slice(0, 25)}…` : bookLabel;
-      ctx.fillText(truncBook, rightBoxX + 86, y + 75);
+      const truncBook = bookLabel.length > 30 ? `${bookLabel.slice(0, 29)}…` : bookLabel;
+      ctx.fillText(truncBook, rightBoxX + 84, y + 70);
+      ctx.fillStyle = '#1e3a8a';
+      const truncPeriodeImg =
+        activePeriodeLabel.length > 30
+          ? `${activePeriodeLabel.slice(0, 29)}…`
+          : activePeriodeLabel;
+      ctx.fillText(truncPeriodeImg, rightBoxX + 84, y + 87);
 
       // Thick Divider
-      y += 110;
+      y += 124;
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
@@ -709,7 +792,74 @@ export async function exportRekeningKoranToImage(
     ctx.textBaseline = 'top';
 
     // Table Rows
+    const firstFiveWidthForDivider = cols.slice(0, 5).reduce((s, c) => s + c.width, 0);
+    const piutangEndForDivider = MARGIN_X + firstFiveWidthForDivider + cols[5].width;
+    const titipEndForDivider = piutangEndForDivider + cols[6].width;
+
     chunkRows.forEach((row, rIdx) => {
+      if (row.isMonthDivider) {
+        // Full-width PEMBATAS BULAN band
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(MARGIN_X, y, CONTENT_WIDTH, row.rowHeight);
+
+        // Left amber/slate accent stripe
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(MARGIN_X, y, 6, row.rowHeight);
+
+        // Top & bottom divider lines
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(MARGIN_X, y);
+        ctx.lineTo(MARGIN_X + CONTENT_WIDTH, y);
+        ctx.moveTo(MARGIN_X, y + row.rowHeight);
+        ctx.lineTo(MARGIN_X + CONTENT_WIDTH, y + row.rowHeight);
+        ctx.stroke();
+
+        // Outer borders
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(MARGIN_X, y);
+        ctx.lineTo(MARGIN_X, y + row.rowHeight);
+        ctx.moveTo(MARGIN_X + CONTENT_WIDTH, y);
+        ctx.lineTo(MARGIN_X + CONTENT_WIDTH, y + row.rowHeight);
+        ctx.stroke();
+
+        const midY = y + row.rowHeight / 2;
+        ctx.textBaseline = 'middle';
+
+        // Left: Month title & count
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#0f172a';
+        ctx.font = `900 13px ${SANS_FONT}`;
+        const titleStr = row.monthDividerTitle || 'PERIODE BULAN';
+        ctx.fillText(titleStr, MARGIN_X + 16, midY);
+
+        const titleWidth = ctx.measureText(titleStr).width;
+        ctx.fillStyle = '#334155';
+        ctx.font = `700 11.5px ${MONO_FONT}`;
+        ctx.fillText(`  •  ${row.monthDividerCount || ''}`, MARGIN_X + 16 + titleWidth, midY);
+
+        // Aligned monthly subtotals under Piutang & Titip columns
+        ctx.textAlign = 'right';
+        ctx.fillStyle = row.monthDividerPiutang === '-' ? '#64748b' : '#9f1239';
+        ctx.font = `800 12px ${MONO_FONT}`;
+        ctx.fillText(row.monthDividerPiutang || '-', piutangEndForDivider - 10, midY);
+
+        ctx.fillStyle = row.monthDividerTitip === '-' ? '#64748b' : '#065f46';
+        ctx.fillText(row.monthDividerTitip || '-', titipEndForDivider - 10, midY);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#475569';
+        ctx.font = `700 11px ${SANS_FONT}`;
+        ctx.fillText(row.monthDividerTag || 'Pembatas Bulan', titipEndForDivider + 10, midY);
+
+        ctx.textBaseline = 'top';
+        y += row.rowHeight;
+        return;
+      }
+
       const isTitipOnlyRow =
         printScope === 'SALDO_BERJALAN' && row.piutangText === '-' && row.titipText !== '-';
       const bgColor = isTitipOnlyRow ? '#f0fdf4' : rIdx % 2 === 0 ? '#ffffff' : '#f8fafc';
@@ -835,7 +985,13 @@ export async function exportRekeningKoranToImage(
       ctx.fillStyle = '#0f172a';
       ctx.font = `800 12.5px ${SANS_FONT}`;
       ctx.textAlign = 'right';
-      ctx.fillText('TOTAL SALDO BERJALAN :', MARGIN_X + firstFiveWidth - 14, y + TABLE_FOOT_H / 2);
+      ctx.fillText(
+        periodeInfo.isPartial
+          ? `TOTAL PERIODE TERPILIH (${activeRows.length} TRX) :`
+          : 'TOTAL SALDO BERJALAN :',
+        MARGIN_X + firstFiveWidth - 14,
+        y + TABLE_FOOT_H / 2
+      );
 
       ctx.fillStyle = '#9f1239';
       ctx.font = `800 13px ${MONO_FONT}`;
@@ -850,14 +1006,18 @@ export async function exportRekeningKoranToImage(
 
       ctx.textAlign = 'left';
       ctx.fillStyle = '#0f172a';
-      ctx.font = `800 11.5px ${MONO_FONT}`;
+      ctx.font = `800 11px ${MONO_FONT}`;
       const netSummaryLabel =
         sisaBayarBersih > 0
           ? `Piutang: ${formatRupiah(sisaBayarBersih)}`
           : sisaTitipBersih > 0
           ? `Hutang: ${formatRupiah(sisaTitipBersih)}`
           : 'IMPAS (Rp 0)';
-      ctx.fillText(netSummaryLabel, titipXEnd + 10, y + TABLE_FOOT_H / 2);
+      ctx.fillText(
+        periodeInfo.isPartial ? `Aktif: ${netSummaryLabel}` : netSummaryLabel,
+        titipXEnd + 10,
+        y + TABLE_FOOT_H / 2
+      );
 
       y += TABLE_FOOT_H + 22;
 
@@ -982,7 +1142,8 @@ export async function exportRekeningKoranToImage(
     }
 
     const pageSuffix = totalPages > 1 ? `_Hal${pIdx + 1}` : '';
-    const filename = `${filePrefix}_${statement.kodeMitra}_${safeMitraName}${pageSuffix}.${ext}`;
+    const monthSuffix = periodeInfo.fileSuffix ? `_${periodeInfo.fileSuffix}` : '';
+    const filename = `${filePrefix}_${statement.kodeMitra}_${safeMitraName}${monthSuffix}${pageSuffix}.${ext}`;
     await canvasToBlobAndDownload(canvas, format, filename);
     downloadedFilenames.push(filename);
   }

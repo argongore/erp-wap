@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { RekeningColorPicker } from '../common/RekeningColorPicker.tsx';
 import {
   Wheat,
   CheckCircle2,
@@ -96,7 +97,8 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
   // Pembeda status fisik kopi titip: false = fisik barang ada di gudang, true = titip lama (fisik sudah tidak di gudang)
   const [isTitipNonFisik, setIsTitipNonFisik] = useState<boolean>(false);
 
-  const [metode, setMetode] = useState<'TUNAI' | 'TRANSFER' | 'TITIP' | 'SINKRON'>('TUNAI');
+  const [metode, setMetode] = useState<'TUNAI' | 'TRANSFER' | 'SPLIT' | 'TITIP' | 'SINKRON'>('TUNAI');
+  const [nominalTunaiSplit, setNominalTunaiSplit] = useState<string>('');
   const [rekeningSumber, setRekeningSumber] = useState<string>(availableBanks[0]?.kode || 'BNI01');
   const [divisi, setDivisi] = useState<string>('Gudang Wijaya Agro');
   const [tanggalInput, setTanggalInput] = useState<string>(() => dmyToIsoInput(getWIBTodayString()));
@@ -138,7 +140,8 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
     open: boolean;
     tx?: TransaksiPembelianHasilBumi;
     hargaDeal: string;
-    metode: 'TUNAI' | 'TRANSFER' | 'TITIP' | 'SINKRON';
+    metode: 'TUNAI' | 'TRANSFER' | 'SPLIT' | 'TITIP' | 'SINKRON';
+    nominalTunaiSplit: string;
     rekening: string;
     divisi: string;
     tanggalPutus: string;
@@ -146,6 +149,7 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
     open: false,
     hargaDeal: '',
     metode: 'TUNAI',
+    nominalTunaiSplit: '',
     rekening: availableBanks[0]?.kode || 'BNI01',
     divisi: 'Gudang Wijaya Agro',
     tanggalPutus: dmyToIsoInput(getWIBTodayString()),
@@ -262,6 +266,31 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
   const isEffectiveBelumPutus = isUsingCart
     ? cartHb.every((it) => it.isBelumPutusHarga)
     : isBelumPutusHarga;
+
+  // Derived Split Payment (Cash KAS01 + Transfer Bank)
+  const splitTunaiVal = Math.max(0, Math.min(totalTagihan, Math.round(Number(nominalTunaiSplit) || 0)));
+  const splitTransferVal = Math.max(0, totalTagihan - splitTunaiVal);
+  const selectedBankSumberObj = availableBanks.find((b) => b.kode === rekeningSumber) || availableBanks[0];
+  const isSplitModeValid =
+    metode !== 'SPLIT' ||
+    isEffectiveBelumPutus ||
+    (totalTagihan > 0 && splitTunaiVal > 0 && splitTransferVal > 0 && splitTunaiVal + splitTransferVal === totalTagihan);
+
+  // Derived Putus Harga Split Payment
+  const putusTotalVal = putusHargaModal.tx
+    ? Math.round((Number(putusHargaModal.hargaDeal) || 0) * putusHargaModal.tx.beratBersih)
+    : 0;
+  const putusSplitTunaiVal = Math.max(
+    0,
+    Math.min(putusTotalVal, Math.round(Number(putusHargaModal.nominalTunaiSplit) || 0))
+  );
+  const putusSplitTransferVal = Math.max(0, putusTotalVal - putusSplitTunaiVal);
+  const isPutusSplitValid =
+    putusHargaModal.metode !== 'SPLIT' ||
+    (putusTotalVal > 0 &&
+      putusSplitTunaiVal > 0 &&
+      putusSplitTransferVal > 0 &&
+      putusSplitTunaiVal + putusSplitTransferVal === putusTotalVal);
 
   const handleAddToCartHb = () => {
     setErrorMsg('');
@@ -412,6 +441,12 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
       setPutusHargaError('Masukkan harga deal per Kg yang valid (> 0)');
       return;
     }
+    if (putusHargaModal.metode === 'SPLIT' && !isPutusSplitValid) {
+      setPutusHargaError(
+        'Untuk metode Cash + Transfer, nominal Cash dan Transfer masing-masing harus lebih dari Rp 0 dan totalnya harus sesuai.'
+      );
+      return;
+    }
     if (!verifiedPutusHarga) {
       setPutusHargaError('Harap centang verifikasi rekening uang riil & divisi terkait terlebih dahulu');
       return;
@@ -424,13 +459,25 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
         tanggal: putusHargaModal.tanggalPutus || undefined,
         divisi: putusHargaModal.divisi,
         metodePembayaran: putusHargaModal.metode,
-        rekeningSumber: putusHargaModal.metode === 'TRANSFER' ? putusHargaModal.rekening : undefined,
+        rekeningSumber:
+          putusHargaModal.metode === 'TRANSFER' || putusHargaModal.metode === 'SPLIT'
+            ? putusHargaModal.rekening
+            : undefined,
+        ...(putusHargaModal.metode === 'SPLIT'
+          ? {
+              nominalTunai: putusSplitTunaiVal,
+              rekeningSumberTunai: 'KAS01',
+              nominalTransfer: putusSplitTransferVal,
+              rekeningSumberTransfer: putusHargaModal.rekening,
+            }
+          : {}),
       });
       setVerifiedPutusHarga(false);
       setPutusHargaModal({
         open: false,
         hargaDeal: '',
         metode: 'TUNAI',
+        nominalTunaiSplit: '',
         rekening: availableBanks[0]?.kode || 'BNI01',
         divisi: 'Gudang Wijaya Agro',
         tanggalPutus: dmyToIsoInput(getWIBTodayString()),
@@ -466,6 +513,13 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
       }
     }
 
+    if (!isEffectiveBelumPutus && metode === 'SPLIT' && !isSplitModeValid) {
+      setErrorMsg(
+        'Untuk pembayaran Cash + Transfer, nominal Cash dan Transfer masing-masing harus lebih dari Rp 0 dan totalnya harus sama dengan total tagihan.'
+      );
+      return;
+    }
+
     if (!verifiedDoubleCheck) {
       setErrorMsg('Harap centang verifikasi rekening uang riil & divisi terkait terlebih dahulu');
       return;
@@ -481,6 +535,7 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
       const divisiLabel = isTanpaDivisi(divisi) ? 'Tanpa Arus Kas Divisi' : divisi;
 
       if (isUsingCart) {
+        const isSplitBatch = !isEffectiveBelumPutus && metode === 'SPLIT';
         const batchRes = await api.processBatchPembelianHasilBumi({
           tanggal: tanggalInput || undefined,
           idMitra: tipePetani === 'UMUM' ? 'UMUM' : selectedMitraId,
@@ -493,7 +548,15 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
           tanggalNotaLalu: isNotaLalu ? tanggalNotaLalu.trim() || undefined : undefined,
           divisi,
           metodePembayaran: isEffectiveBelumPutus ? 'TITIP' : metode,
-          rekeningSumber: metode === 'TRANSFER' ? rekeningSumber : undefined,
+          rekeningSumber: metode === 'TRANSFER' || metode === 'SPLIT' ? rekeningSumber : undefined,
+          ...(isSplitBatch
+            ? {
+                nominalTunai: splitTunaiVal,
+                rekeningSumberTunai: 'KAS01',
+                nominalTransfer: splitTransferVal,
+                rekeningSumberTransfer: rekeningSumber,
+              }
+            : {}),
           keterangan: keterangan.trim() || undefined,
           items: cartHb.map((it) => ({
             komoditasKode: it.komoditasKode,
@@ -516,6 +579,7 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
         setShowConfirmModal(false);
         setVerifiedDoubleCheck(false);
         setCartHb([]);
+        setNominalTunaiSplit('');
         setFotoNota('');
         setIsNotaLalu(false);
         setNoNotaLalu('');
@@ -530,7 +594,9 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
 
         const receipt: ReceiptData = {
           title: 'SLIP PEMBELIAN HASIL BUMI (GABUNGAN KERANJANG)',
-          subtitle: `${recordsSafe.length} Komoditas | Metode: ${isEffectiveBelumPutus ? 'TITIP' : metode} | Divisi: ${divisiLabel}`,
+          subtitle: `${recordsSafe.length} Komoditas | Metode: ${
+            isEffectiveBelumPutus ? 'TITIP' : metode === 'SPLIT' ? 'CASH + TRANSFER' : metode
+          } | Divisi: ${divisiLabel}`,
           nomorTransaksi: batchRes?.batchId || firstRec?.noPembelian || `BATCH-${Date.now().toString().slice(-5)}`,
           tanggal: firstRec?.tanggal || getWIBTodayString(),
           jam: firstRec?.jam || '00:00:00',
@@ -553,7 +619,16 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
               value: `${totalNettoSafe.toLocaleString('id-ID')} Kg`,
               highlight: true,
             },
-            { label: 'Metode Pembayaran', value: isEffectiveBelumPutus ? 'TITIP' : metode },
+            {
+              label: 'Metode Pembayaran',
+              value: isEffectiveBelumPutus ? 'TITIP' : metode === 'SPLIT' ? 'CASH + TRANSFER (SPLIT)' : metode,
+            },
+            ...(isSplitBatch
+              ? [
+                  { label: 'Porsi Cash (KAS01)', value: formatRupiah(splitTunaiVal) },
+                  { label: `Porsi Transfer (${rekeningSumber})`, value: formatRupiah(splitTransferVal) },
+                ]
+              : []),
             {
               label: 'Rekening Uang Riil',
               value: `${firstRec?.rekeningSumber || '-'} (${firstRec?.status || 'SELESAI'})`,
@@ -583,6 +658,7 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
           ? `Nota Lalu: Titipan ${selectedKomoditas?.nama || 'Hasil Panen'} dari ${farmerDisplayName}`
           : undefined);
 
+      const isSplitSingle = !isBelumPutusHarga && metode === 'SPLIT';
       const result: TransaksiPembelianHasilBumi = await api.processPembelianHasilBumi({
         tanggal: tanggalInput || undefined,
         idMitra: tipePetani === 'UMUM' ? 'UMUM' : selectedMitraId,
@@ -601,12 +677,21 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
         tanggalNotaLalu: isNotaLalu ? tanggalNotaLalu.trim() || undefined : undefined,
         divisi,
         metodePembayaran: isBelumPutusHarga ? 'TITIP' : metode,
-        rekeningSumber: metode === 'TRANSFER' ? rekeningSumber : undefined,
+        rekeningSumber: metode === 'TRANSFER' || metode === 'SPLIT' ? rekeningSumber : undefined,
+        ...(isSplitSingle
+          ? {
+              nominalTunai: splitTunaiVal,
+              rekeningSumberTunai: 'KAS01',
+              nominalTransfer: splitTransferVal,
+              rekeningSumberTransfer: rekeningSumber,
+            }
+          : {}),
         keterangan: finalKet,
       });
 
       setShowConfirmModal(false);
       setVerifiedDoubleCheck(false);
+      setNominalTunaiSplit('');
       setFotoNota('');
       setIsNotaLalu(false);
       setNoNotaLalu('');
@@ -625,7 +710,11 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
           : 'SLIP PEMBELIAN HASIL BUMI',
         subtitle: isBelumPutusHarga
           ? `STATUS: ${isTitipNonFisik ? 'TITIP LAMA NON-FISIK' : 'TITIP FISIK GUDANG'} | Divisi: ${divisiLabel}`
-          : `Metode: ${result?.metodePembayaran || metode} | Divisi: ${divisiLabel}`,
+          : `Metode: ${
+              (result?.metodePembayaran || metode) === 'SPLIT'
+                ? 'CASH + TRANSFER'
+                : result?.metodePembayaran || metode
+            } | Divisi: ${divisiLabel}`,
         nomorTransaksi: result?.noPembelian || `PHB-${Date.now().toString().slice(-4)}`,
         tanggal: result?.tanggal || getWIBTodayString(),
         jam: result?.jam || '00:00:00',
@@ -655,7 +744,22 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
           },
           { label: 'Status Harga', value: result?.statusHarga || (isBelumPutusHarga ? 'BELUM_PUTUS_HARGA' : 'HARGA_PUTUS') },
           { label: 'Lampiran Foto Fisik', value: result?.fotoNota || fotoNota ? '✅ Tersimpan' : 'Tidak Ada' },
-          { label: 'Metode Pembayaran', value: result?.metodePembayaran || (isBelumPutusHarga ? 'TITIP' : metode) },
+          {
+            label: 'Metode Pembayaran',
+            value:
+              (result?.metodePembayaran || (isBelumPutusHarga ? 'TITIP' : metode)) === 'SPLIT'
+                ? 'CASH + TRANSFER (SPLIT)'
+                : result?.metodePembayaran || (isBelumPutusHarga ? 'TITIP' : metode),
+          },
+          ...(isSplitSingle
+            ? [
+                { label: 'Porsi Cash (KAS01)', value: formatRupiah(result?.nominalTunai ?? splitTunaiVal) },
+                {
+                  label: `Porsi Transfer (${result?.rekeningSumberTransfer || rekeningSumber})`,
+                  value: formatRupiah(result?.nominalTransfer ?? splitTransferVal),
+                },
+              ]
+            : []),
           { label: 'Rekening Uang Riil / Status', value: `${result?.rekeningSumber || '-'} (${result?.status || 'SELESAI'})` },
           {
             label: isBelumPutusHarga ? 'Total Tagihan Sementara' : 'Total Pembayaran',
@@ -1370,11 +1474,11 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
               3. Metode Pembayaran Hasil Panen
             </label>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
               <button
                 type="button"
                 onClick={() => setMetode('TUNAI')}
-                className={`py-2 px-2 text-center rounded-lg font-semibold text-xs border transition-all cursor-pointer ${
+                className={`py-2 px-2 text-center rounded-lg font-semibold text-xs border transition-all cursor-pointer whitespace-nowrap ${
                   metode === 'TUNAI'
                     ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
                     : 'bg-zinc-50 dark:bg-slate-800/60 text-zinc-700 dark:text-slate-200 border-zinc-300 dark:border-slate-700 hover:bg-zinc-100 dark:hover:bg-slate-800'
@@ -1386,7 +1490,7 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => setMetode('TRANSFER')}
-                className={`py-2 px-2 text-center rounded-lg font-semibold text-xs border transition-all cursor-pointer ${
+                className={`py-2 px-2 text-center rounded-lg font-semibold text-xs border transition-all cursor-pointer whitespace-nowrap ${
                   metode === 'TRANSFER'
                     ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
                     : 'bg-zinc-50 dark:bg-slate-800/60 text-zinc-700 dark:text-slate-200 border-zinc-300 dark:border-slate-700 hover:bg-zinc-100 dark:hover:bg-slate-800'
@@ -1397,8 +1501,27 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
 
               <button
                 type="button"
+                onClick={() => {
+                  setIsBelumPutusHarga(false);
+                  setMetode('SPLIT');
+                  const cur = Number(nominalTunaiSplit) || 0;
+                  if (totalTagihan > 1 && (cur <= 0 || cur >= totalTagihan)) {
+                    setNominalTunaiSplit(String(Math.floor(totalTagihan / 2)));
+                  }
+                }}
+                className={`py-2 px-2 text-center rounded-lg font-semibold text-xs border transition-all cursor-pointer whitespace-nowrap ${
+                  metode === 'SPLIT'
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                    : 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-200 border-indigo-300 dark:border-indigo-700/80 hover:bg-indigo-100 dark:hover:bg-indigo-900/50'
+                }`}
+              >
+                Cash + Transfer
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setMetode('TITIP')}
-                className={`py-2 px-2 text-center rounded-lg font-semibold text-xs border transition-all cursor-pointer ${
+                className={`py-2 px-2 text-center rounded-lg font-semibold text-xs border transition-all cursor-pointer whitespace-nowrap ${
                   metode === 'TITIP'
                     ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
                     : 'bg-zinc-50 dark:bg-slate-800/60 text-zinc-700 dark:text-slate-200 border-zinc-300 dark:border-slate-700 hover:bg-zinc-100 dark:hover:bg-slate-800'
@@ -1413,13 +1536,13 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
                   setIsBelumPutusHarga(false);
                   setMetode('SINKRON');
                 }}
-                className={`py-2 px-2 text-center rounded-lg font-semibold text-xs border transition-all cursor-pointer ${
+                className={`py-2 px-2 text-center rounded-lg font-semibold text-xs border transition-all cursor-pointer whitespace-nowrap ${
                   metode === 'SINKRON'
                     ? 'bg-teal-700 text-white border-teal-700 shadow-xs'
                     : 'bg-teal-50 dark:bg-teal-950/40 text-teal-900 dark:text-teal-200 border-teal-300 dark:border-teal-700/80 hover:bg-teal-100 dark:hover:bg-teal-900/60'
                 }`}
               >
-                Sinkron (Rp 0 Riil)
+                Sinkron (Rp 0)
               </button>
             </div>
 
@@ -1440,7 +1563,7 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
                 </div>
                 <div className="flex justify-between">
                   <span className="text-zinc-600 dark:text-slate-300">Saldo Kas Saat Ini:</span>
-                  <span className="font-bold text-emerald-800 dark:text-emerald-300">{formatRupiah(kas01?.saldoSaatIni || 0)}</span>
+                  <span className="font-bold font-mono tabular-nums text-emerald-800 dark:text-emerald-300">{formatRupiah(kas01?.saldoSaatIni || 0)}</span>
                 </div>
                 {(kas01?.saldoSaatIni || 0) < totalTagihan && (
                   <div className="text-[11px] text-rose-600 dark:text-rose-400 font-semibold pt-1 border-t border-zinc-200 dark:border-slate-700/80">
@@ -1451,19 +1574,116 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
             )}
 
             {metode === 'TRANSFER' && (
-              <div className="p-3 bg-sky-50 dark:bg-sky-950/40 rounded-lg border border-sky-200 dark:border-sky-800/70 text-xs space-y-2">
-                <label className="block font-semibold text-sky-900 dark:text-sky-200">Pilih Rekening Bank Pengeluaran:</label>
-                <select
+              <div className="p-3 bg-sky-50/70 dark:bg-sky-950/30 rounded-lg border border-sky-200 dark:border-sky-800/70 text-xs space-y-2">
+                <RekeningColorPicker
+                  label="Pilih Rekening Bank / Berangkas Pengeluaran"
                   value={rekeningSumber}
-                  onChange={(e) => setRekeningSumber(e.target.value)}
-                  className="w-full px-2.5 py-1.5 border border-sky-300 dark:border-sky-700/80 rounded bg-white dark:bg-slate-900 text-xs font-medium"
-                >
-                  {availableBanks.map((b) => (
-                    <option key={b.kode} value={b.kode}>
-                      {b.nama} ({b.kode}) — Saldo: {formatRupiah(b.saldoSaatIni)}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setRekeningSumber}
+                  accounts={availableBanks}
+                  compact
+                />
+              </div>
+            )}
+
+            {metode === 'SPLIT' && !isEffectiveBelumPutus && (
+              <div className="p-3.5 bg-indigo-50/70 dark:bg-indigo-950/30 rounded-xl border border-indigo-200 dark:border-indigo-800/70 text-xs space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-indigo-950 dark:text-indigo-200">
+                    Pembayaran Gabungan: Sebagian Cash + Sebagian Transfer
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (totalTagihan > 1) {
+                        setNominalTunaiSplit(String(Math.floor(totalTagihan / 2)));
+                      }
+                    }}
+                    className="px-2 py-0.5 rounded border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold hover:bg-indigo-100 dark:hover:bg-indigo-900/50 cursor-pointer whitespace-nowrap"
+                  >
+                    Bagi 50% / 50%
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/70 space-y-1.5">
+                    <label className="block text-[10px] font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-wide">
+                      Porsi Cash / Tunai (KAS01)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={totalTagihan}
+                      value={nominalTunaiSplit}
+                      onChange={(e) => setNominalTunaiSplit(e.target.value)}
+                      placeholder="Nominal Cash (Rp)"
+                      className="w-full px-2.5 py-1.5 border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-md font-mono tabular-nums font-bold text-xs text-zinc-900 dark:text-slate-100 focus:ring-1 focus:ring-emerald-600"
+                    />
+                    <div className="flex justify-between text-[10px] font-mono tabular-nums">
+                      <span className="font-sans text-zinc-500 dark:text-slate-400">Saldo KAS01:</span>
+                      <span
+                        className={`font-bold ${
+                          (kas01?.saldoSaatIni || 0) < splitTunaiVal
+                            ? 'text-rose-600 dark:text-rose-400'
+                            : 'text-emerald-700 dark:text-emerald-300'
+                        }`}
+                      >
+                        {formatRupiah(kas01?.saldoSaatIni || 0)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800/70 space-y-1.5">
+                    <label className="block text-[10px] font-bold text-indigo-800 dark:text-indigo-300 uppercase tracking-wide">
+                      Porsi Transfer Bank (Otomatis Sisa)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={totalTagihan}
+                      value={splitTransferVal > 0 ? String(splitTransferVal) : ''}
+                      onChange={(e) => {
+                        const trf = Math.max(0, Math.min(totalTagihan, Math.round(Number(e.target.value) || 0)));
+                        setNominalTunaiSplit(String(Math.max(0, totalTagihan - trf)));
+                      }}
+                      placeholder="Nominal Transfer (Rp)"
+                      className="w-full px-2.5 py-1.5 border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-md font-mono tabular-nums font-bold text-xs text-zinc-900 dark:text-slate-100 focus:ring-1 focus:ring-indigo-600"
+                    />
+                    <div className="flex justify-between text-[10px] font-mono tabular-nums">
+                      <span className="font-sans text-zinc-500 dark:text-slate-400">
+                        Saldo {selectedBankSumberObj?.kode || rekeningSumber}:
+                      </span>
+                      <span
+                        className={`font-bold ${
+                          (selectedBankSumberObj?.saldoSaatIni || 0) < splitTransferVal
+                            ? 'text-rose-600 dark:text-rose-400'
+                            : 'text-indigo-700 dark:text-indigo-300'
+                        }`}
+                      >
+                        {formatRupiah(selectedBankSumberObj?.saldoSaatIni || 0)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <RekeningColorPicker
+                  label="Pilih Rekening Bank / Berangkas Sumber Transfer"
+                  value={rekeningSumber}
+                  onChange={setRekeningSumber}
+                  accounts={availableBanks}
+                  compact
+                />
+
+                {!isSplitModeValid && totalTagihan > 0 && (
+                  <div className="text-[11px] text-rose-600 dark:text-rose-400 font-semibold">
+                    ⚠ Isi porsi Cash &gt; Rp 0 dan lebih kecil dari {formatRupiah(totalTagihan)} agar porsi Transfer juga terisi.
+                  </div>
+                )}
+                {((kas01?.saldoSaatIni || 0) < splitTunaiVal ||
+                  (selectedBankSumberObj?.saldoSaatIni || 0) < splitTransferVal) && (
+                  <div className="text-[11px] text-rose-600 dark:text-rose-400 font-semibold">
+                    ⚠ Saldo salah satu rekening (KAS01 atau {selectedBankSumberObj?.kode || rekeningSumber}) tidak mencukupi!
+                  </div>
+                )}
               </div>
             )}
 
@@ -1594,9 +1814,10 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
             <button
               type="button"
               disabled={
-                isUsingCart
+                (!isEffectiveBelumPutus && metode === 'SPLIT' && !isSplitModeValid) ||
+                (isUsingCart
                   ? false
-                  : beratBersih <= 0 || (!isBelumPutusHarga && totalTagihan <= 0)
+                  : beratBersih <= 0 || (!isBelumPutusHarga && totalTagihan <= 0))
               }
               onClick={() => {
                 setVerifiedDoubleCheck(false);
@@ -1705,6 +1926,7 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
                               tx,
                               hargaDeal: tx.hargaPerKg > 0 ? tx.hargaPerKg.toString() : '42000',
                               metode: 'TUNAI',
+                              nominalTunaiSplit: '',
                               rekening: availableBanks[0]?.kode || 'BNI01',
                               divisi: tx.divisi || 'Gudang Wijaya Agro',
                               tanggalPutus: dmyToIsoInput(tx.tanggal || getWIBTodayString()),
@@ -1929,8 +2151,14 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
                           </td>
                           <td className="py-2.5 px-3 text-center text-[11px] font-semibold text-zinc-700 dark:text-slate-200">
                             <div>
-                              {first.metodePembayaran} ({first.rekeningSumber})
+                              {first.metodePembayaran === 'SPLIT' ? 'CASH+TF' : first.metodePembayaran} ({first.rekeningSumber})
                             </div>
+                            {first.metodePembayaran === 'SPLIT' && (
+                              <div className="text-[10px] font-mono tabular-nums text-indigo-700 dark:text-indigo-300 mt-0.5">
+                                Cash {formatRupiah(entry.items.reduce((s, i) => s + (Number(i.nominalTunai) || 0), 0))} · TF{' '}
+                                {formatRupiah(entry.items.reduce((s, i) => s + (Number(i.nominalTransfer) || 0), 0))}
+                              </div>
+                            )}
                             {first.divisi && (
                               <div className="text-[10px] text-sky-800 dark:text-sky-300 font-medium mt-0.5">{first.divisi}</div>
                             )}
@@ -1996,8 +2224,13 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
                         </td>
                         <td className="py-2.5 px-3 text-center text-[11px] font-semibold text-zinc-700 dark:text-slate-200">
                           <div>
-                            {tx.metodePembayaran} ({tx.rekeningSumber})
+                            {tx.metodePembayaran === 'SPLIT' ? 'CASH+TF' : tx.metodePembayaran} ({tx.rekeningSumber})
                           </div>
+                          {tx.metodePembayaran === 'SPLIT' && (
+                            <div className="text-[10px] font-mono tabular-nums text-indigo-700 dark:text-indigo-300 mt-0.5">
+                              Cash {formatRupiah(Number(tx.nominalTunai) || 0)} · TF {formatRupiah(Number(tx.nominalTransfer) || 0)}
+                            </div>
+                          )}
                           {tx.divisi && (
                             <div className="text-[10px] text-sky-800 dark:text-sky-300 font-medium mt-0.5">{tx.divisi}</div>
                           )}
@@ -2102,6 +2335,8 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
                 transactionKind="MODAL_PEMBELIAN"
                 metode={isEffectiveBelumPutus ? 'TITIP' : metode}
                 nominal={totalTagihan}
+                splitNominalTunai={!isEffectiveBelumPutus && metode === 'SPLIT' ? splitTunaiVal : undefined}
+                splitNominalTransfer={!isEffectiveBelumPutus && metode === 'SPLIT' ? splitTransferVal : undefined}
                 rekeningList={rekeningList}
                 selectedTransferKode={rekeningSumber}
                 onChangeTransferKode={setRekeningSumber}
@@ -2331,14 +2566,14 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
 
               <div>
                 <label className="block font-bold text-zinc-700 dark:text-slate-200 mb-1">Metode Pembayaran Putus Harga</label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                   <button
                     type="button"
                     onClick={() => {
                       setVerifiedPutusHarga(false);
                       setPutusHargaModal({ ...putusHargaModal, metode: 'TUNAI' });
                     }}
-                    className={`py-1.5 px-2 text-center rounded-lg font-semibold text-xs border cursor-pointer ${
+                    className={`py-1.5 px-2 text-center rounded-lg font-semibold text-xs border cursor-pointer whitespace-nowrap ${
                       putusHargaModal.metode === 'TUNAI'
                         ? 'bg-amber-600 text-white border-amber-600'
                         : 'bg-zinc-50 dark:bg-slate-800/60 border-zinc-300 dark:border-slate-700'
@@ -2352,7 +2587,7 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
                       setVerifiedPutusHarga(false);
                       setPutusHargaModal({ ...putusHargaModal, metode: 'TRANSFER' });
                     }}
-                    className={`py-1.5 px-2 text-center rounded-lg font-semibold text-xs border cursor-pointer ${
+                    className={`py-1.5 px-2 text-center rounded-lg font-semibold text-xs border cursor-pointer whitespace-nowrap ${
                       putusHargaModal.metode === 'TRANSFER'
                         ? 'bg-amber-600 text-white border-amber-600'
                         : 'bg-zinc-50 dark:bg-slate-800/60 border-zinc-300 dark:border-slate-700'
@@ -2364,15 +2599,38 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
                     type="button"
                     onClick={() => {
                       setVerifiedPutusHarga(false);
+                      const cur = Number(putusHargaModal.nominalTunaiSplit) || 0;
+                      const nextCash =
+                        putusTotalVal > 1 && (cur <= 0 || cur >= putusTotalVal)
+                          ? String(Math.floor(putusTotalVal / 2))
+                          : putusHargaModal.nominalTunaiSplit;
+                      setPutusHargaModal({
+                        ...putusHargaModal,
+                        metode: 'SPLIT',
+                        nominalTunaiSplit: nextCash,
+                      });
+                    }}
+                    className={`py-1.5 px-2 text-center rounded-lg font-semibold text-xs border cursor-pointer whitespace-nowrap ${
+                      putusHargaModal.metode === 'SPLIT'
+                        ? 'bg-indigo-600 text-white border-indigo-600'
+                        : 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-200 border-indigo-300 dark:border-indigo-700/80'
+                    }`}
+                  >
+                    Cash + TF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVerifiedPutusHarga(false);
                       setPutusHargaModal({ ...putusHargaModal, metode: 'TITIP' });
                     }}
-                    className={`py-1.5 px-2 text-center rounded-lg font-semibold text-xs border cursor-pointer ${
+                    className={`py-1.5 px-2 text-center rounded-lg font-semibold text-xs border cursor-pointer whitespace-nowrap ${
                       putusHargaModal.metode === 'TITIP'
                         ? 'bg-purple-600 text-white border-purple-600'
                         : 'bg-zinc-50 dark:bg-slate-800/60 border-zinc-300 dark:border-slate-700'
                     }`}
                   >
-                    Titip Saldo TIT01
+                    Titip TIT01
                   </button>
                   <button
                     type="button"
@@ -2380,15 +2638,84 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
                       setVerifiedPutusHarga(false);
                       setPutusHargaModal({ ...putusHargaModal, metode: 'SINKRON' });
                     }}
-                    className={`py-1.5 px-2 text-center rounded-lg font-semibold text-xs border cursor-pointer ${
+                    className={`py-1.5 px-2 text-center rounded-lg font-semibold text-xs border cursor-pointer whitespace-nowrap ${
                       putusHargaModal.metode === 'SINKRON'
                         ? 'bg-teal-700 text-white border-teal-700'
                         : 'bg-teal-50 dark:bg-teal-950/40 text-teal-900 dark:text-teal-200 border-teal-300 dark:border-teal-700/80'
                     }`}
                   >
-                    Sinkron (Rp 0)
+                    Sinkron (0)
                   </button>
                 </div>
+
+                {putusHargaModal.metode === 'SPLIT' && (
+                  <div className="mt-2.5 p-3 rounded-lg bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/70 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-indigo-950 dark:text-indigo-200">
+                        Pembagian Cash (KAS01) + Transfer
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (putusTotalVal > 1) {
+                            setVerifiedPutusHarga(false);
+                            setPutusHargaModal({
+                              ...putusHargaModal,
+                              nominalTunaiSplit: String(Math.floor(putusTotalVal / 2)),
+                            });
+                          }
+                        }}
+                        className="px-2 py-0.5 rounded border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold cursor-pointer"
+                      >
+                        50% / 50%
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[10px] font-bold text-emerald-800 dark:text-emerald-300 mb-0.5">
+                          Porsi Cash (KAS01)
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={putusTotalVal}
+                          value={putusHargaModal.nominalTunaiSplit}
+                          onChange={(e) => {
+                            setVerifiedPutusHarga(false);
+                            setPutusHargaModal({
+                              ...putusHargaModal,
+                              nominalTunaiSplit: e.target.value,
+                            });
+                          }}
+                          className="w-full px-2.5 py-1.5 border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-md font-mono tabular-nums font-bold text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-indigo-800 dark:text-indigo-300 mb-0.5">
+                          Porsi Transfer Bank
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={putusTotalVal}
+                          value={putusSplitTransferVal > 0 ? String(putusSplitTransferVal) : ''}
+                          onChange={(e) => {
+                            const trf = Math.max(
+                              0,
+                              Math.min(putusTotalVal, Math.round(Number(e.target.value) || 0))
+                            );
+                            setVerifiedPutusHarga(false);
+                            setPutusHargaModal({
+                              ...putusHargaModal,
+                              nominalTunaiSplit: String(Math.max(0, putusTotalVal - trf)),
+                            });
+                          }}
+                          className="w-full px-2.5 py-1.5 border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-md font-mono tabular-nums font-bold text-xs"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Panel Double-Check Verifikasi Uang Riil & Divisi Terkait */}
@@ -2396,9 +2723,9 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
                 direction="KELUAR"
                 transactionKind="MODAL_PEMBELIAN"
                 metode={putusHargaModal.metode}
-                nominal={Math.round(
-                  (Number(putusHargaModal.hargaDeal) || 0) * putusHargaModal.tx.beratBersih
-                )}
+                nominal={putusTotalVal}
+                splitNominalTunai={putusHargaModal.metode === 'SPLIT' ? putusSplitTunaiVal : undefined}
+                splitNominalTransfer={putusHargaModal.metode === 'SPLIT' ? putusSplitTransferVal : undefined}
                 rekeningList={rekeningList}
                 selectedTransferKode={putusHargaModal.rekening}
                 onChangeTransferKode={(kode) =>
@@ -2431,6 +2758,7 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
                   disabled={
                     isSavingPutusHarga ||
                     (Number(putusHargaModal.hargaDeal) || 0) <= 0 ||
+                    !isPutusSplitValid ||
                     !verifiedPutusHarga
                   }
                   onClick={handlePutusHargaSubmit}

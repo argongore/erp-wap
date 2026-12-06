@@ -14,8 +14,11 @@ import {
 import { api } from '../../api/client.ts';
 import {
   DAFTAR_DIVISI,
+  getAnakPerusahaanKaryawanOptions,
+  isDivisiAnakPerusahaan,
   isExcludedFromDivisi,
   Karyawan,
+  Rekening,
   RiwayatDivisiKaryawan,
   StatusAktif,
 } from '../../server/types.ts';
@@ -193,6 +196,7 @@ export interface ProfilKaryawanEditableData {
 interface ModalProfilKaryawanProps {
   karyawan: ProfilKaryawanEditableData;
   availableDivisiList?: string[];
+  rekeningList?: Rekening[];
   defaultPeriodeBulan?: string;
   onClose: () => void;
   onSaved: (updated: Karyawan) => void;
@@ -216,11 +220,17 @@ const BULAN_INDO = [
 export const ModalProfilKaryawan: React.FC<ModalProfilKaryawanProps> = ({
   karyawan,
   availableDivisiList,
+  rekeningList,
   defaultPeriodeBulan,
   onClose,
   onSaved,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const anakPerusahaanOptions = React.useMemo(
+    () => getAnakPerusahaanKaryawanOptions(rekeningList),
+    [rekeningList]
+  );
 
   const divisiOptions = React.useMemo(() => {
     const base =
@@ -235,11 +245,14 @@ export const ModalProfilKaryawan: React.FC<ModalProfilKaryawanProps> = ({
     set.add('Wijaya Karya');
     set.add('Wijaya Transport');
     set.add('Okussa');
-    if (karyawan.divisi && !isExcludedFromDivisi(karyawan.divisi)) {
+    if (
+      karyawan.divisi &&
+      !isDivisiAnakPerusahaan(karyawan.divisi, rekeningList)
+    ) {
       set.add(karyawan.divisi);
     }
     return Array.from(set);
-  }, [availableDivisiList, karyawan.divisi]);
+  }, [availableDivisiList, karyawan.divisi, rekeningList]);
 
   const now = new Date();
   const currentMonthLabel =
@@ -498,6 +511,57 @@ export const ModalProfilKaryawan: React.FC<ModalProfilKaryawanProps> = ({
                     </button>
                   );
                 })}
+              </div>
+
+              {/* Klasifikasi Anak Perusahaan (Divisi Bayangan — Non-Transaksi Divisi) */}
+              <div className="pt-2.5 border-t border-emerald-200/80 dark:border-emerald-800/60 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-1">
+                  <span className="text-[11px] font-bold text-cyan-800 dark:text-cyan-300">
+                    Karyawan Anak Perusahaan (Divisi Bayangan · Non-Transaksi Divisi)
+                  </span>
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                    Hanya untuk pengelompokan &amp; rekap karyawan, tidak ikut arus kas 6 divisi
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {anakPerusahaanOptions.map((ap) => {
+                    const isSelected = divisi.trim().toLowerCase() === ap.nama.toLowerCase();
+                    return (
+                      <button
+                        key={ap.nama}
+                        type="button"
+                        onClick={() => setDivisi(ap.nama)}
+                        className={`px-3 py-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
+                          isSelected
+                            ? 'bg-cyan-700 border-cyan-700 text-white font-bold shadow-2xs'
+                            : 'bg-white dark:bg-slate-900 border-cyan-200 dark:border-cyan-800/70 text-cyan-900 dark:text-cyan-200 hover:bg-cyan-50 dark:hover:bg-cyan-950/50 font-semibold'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate">{ap.nama}</span>
+                          <span
+                            className={`text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded font-bold shrink-0 ${
+                              isSelected
+                                ? 'bg-cyan-900/60 text-cyan-100'
+                                : 'bg-cyan-100 dark:bg-cyan-950 text-cyan-800 dark:text-cyan-300'
+                            }`}
+                          >
+                            Anak Perusahaan
+                          </span>
+                        </div>
+                        <div
+                          className={`text-[10px] mt-0.5 ${
+                            isSelected ? 'text-cyan-100' : 'text-slate-500 dark:text-slate-400'
+                          }`}
+                        >
+                          {ap.nama.toLowerCase() === divisiAsal.trim().toLowerCase()
+                            ? 'Klasifikasi saat ini · Divisi Bayangan'
+                            : 'Divisi bayangan khusus rekap karyawan'}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {(isUpgradingDivisi || isChangingJabatan) && (

@@ -99,7 +99,7 @@ interface KliringBonChecklistPanelProps {
   caraAlokasi: CaraAlokasiKliring;
   onChangeCaraAlokasi: (nextMode: CaraAlokasiKliring) => void;
   stayBonIds: string[];
-  onChangeStayBonIds: (nextIds: string[]) => void;
+  onChangeStayBonIds: (nextIds: string[], suggestedNominalPotong: number) => void;
   selectedTargetBonIds: string[];
   onChangeSelectedTargetBonIds: (nextIds: string[], suggestedNominalPotong: number) => void;
   totalPiutang: number;
@@ -141,11 +141,18 @@ export const KliringBonChecklistPanel: React.FC<KliringBonChecklistPanelProps> =
   const stayOverLimit = totalStaySisa > sisaPiutangSetelahPotong;
   const staySelisih = sisaPiutangSetelahPotong - totalStaySisa;
 
+  const calcSuggestedPotongForStay = (ids: string[]): number => {
+    const staySum = openBonNotes
+      .filter((n) => ids.includes(n.refId))
+      .reduce((s, n) => s + n.sisa, 0);
+    return Math.min(maxPotongSilang, Math.max(0, totalPiutang - staySum));
+  };
+
   const toggleStayNote = (refId: string) => {
     const next = stayBonIds.includes(refId)
       ? stayBonIds.filter((id) => id !== refId)
       : [...stayBonIds, refId];
-    onChangeStayBonIds(next);
+    onChangeStayBonIds(next, calcSuggestedPotongForStay(next));
   };
 
   const toggleTargetNote = (refId: string) => {
@@ -180,7 +187,7 @@ export const KliringBonChecklistPanel: React.FC<KliringBonChecklistPanelProps> =
                 : 'text-rose-900 dark:text-rose-200 hover:bg-rose-50 dark:hover:bg-rose-950/60'
             }`}
           >
-            Pilih Bon Stay
+            Tidak Dikliring (Stay)
           </button>
           <button
             type="button"
@@ -211,13 +218,13 @@ export const KliringBonChecklistPanel: React.FC<KliringBonChecklistPanelProps> =
         <div className="space-y-2">
           <div className="flex items-start justify-between gap-2">
             <p className="text-[11px] text-amber-950 dark:text-amber-200 leading-snug">
-              Centang <strong>satu per satu transaksi/item yang MASIH STAY (belum dibayar)</strong>. Transaksi yang{' '}
-              <strong>tidak dicentang</strong> otomatis dilunasi dan pindah bersih ke <em>History Transaksi</em>.
+              Centang item yang <strong>TIDAK IKUT KLIRING / STAY</strong> (misal barang harga musiman).{' '}
+              <strong>Nominal potong silang &amp; sisa uang keluar otomatis terhitung ulang</strong>, dan item yang tidak dicentang langsung lunas ke <em>History</em>.
             </p>
             {stayBonIds.length > 0 && (
               <button
                 type="button"
-                onClick={() => onChangeStayBonIds([])}
+                onClick={() => onChangeStayBonIds([], calcSuggestedPotongForStay([]))}
                 className="px-2 py-0.5 rounded border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-zinc-100 dark:hover:bg-slate-800 text-[10px] font-semibold text-zinc-600 dark:text-slate-300 shrink-0 cursor-pointer"
               >
                 Reset
@@ -261,7 +268,9 @@ export const KliringBonChecklistPanel: React.FC<KliringBonChecklistPanelProps> =
             {sisaPiutangSetelahPotong === 0 ? (
               <div className="text-[11px] text-emerald-800 dark:text-emerald-300 font-semibold flex items-center gap-1.5 pt-1 border-t border-zinc-200/70 dark:border-slate-700/80">
                 <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                <span>Nominal potong melunasi 100% seluruh piutang mitra (Sisa Rp 0).</span>
+                <span>
+                  Seluruh piutang ({openBonNotes.length} item) ikut dilunasi penuh (Sisa Rp 0). Centang item di bawah jika ada yang mau dipisah / tidak ikut kliring.
+                </span>
               </div>
             ) : stayExactMatch ? (
               <div className="text-[11px] text-emerald-900 dark:text-emerald-200 font-semibold flex items-start gap-1.5 pt-1 border-t border-emerald-200 dark:border-emerald-800/70">
@@ -328,13 +337,13 @@ export const KliringBonChecklistPanel: React.FC<KliringBonChecklistPanelProps> =
                           )}
                           {isStay ? (
                             <span className="px-1.5 py-0.5 rounded bg-rose-700 text-white text-[9px] font-bold">
-                              STAY / BELUM BAYAR
+                              TIDAK DIKLIRING (STAY)
                             </span>
                           ) : (
-                            stayBonIds.length > 0 &&
-                            !stayOverLimit && (
+                            !stayOverLimit &&
+                            (stayBonIds.length > 0 || sisaPiutangSetelahPotong === 0) && (
                               <span className="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300 text-[9px] font-bold">
-                                DILUNASI → HISTORY
+                                IKUT KLIRING → LUNAS
                               </span>
                             )
                           )}
@@ -441,7 +450,7 @@ export const KliringBonChecklistPanel: React.FC<KliringBonChecklistPanelProps> =
       {caraAlokasi === 'OTOMATIS_FIFO' && (
         <p className="text-[11px] text-amber-900/85 dark:text-amber-200 leading-snug">
           Mode otomatis akan melunasi piutang dari yang paling lama terlebih dahulu. Klik{' '}
-          <strong>Pilih Bon Stay</strong> bila ingin mencentang per transaksi mana saja yang tetap belum dibayar.
+          <strong>Tidak Dikliring (Stay)</strong> bila ingin mencentang item tertentu agar dipisah dan tidak ikut dipotong.
         </p>
       )}
     </div>

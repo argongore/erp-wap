@@ -6,6 +6,7 @@ import {
   ItemRincianHarianPayroll,
   ProfilPerusahaan,
   RekapPayrollBulananSummary,
+  RincianRekeningPencairanGaji,
 } from '../server/types.ts';
 import { formatHariTanggalLabel, formatRupiah, getWIBTodayString } from './format.ts';
 import { loadLogoDataUrl } from './exportRekeningKoranPdf.ts';
@@ -52,8 +53,34 @@ export interface ComputedRekapGajiEmployee {
   sisaBonBarang: number;
   totalSisaBon: number;
   titipPanen: number;
+  pencairanCash: number;
+  pencairanTransfer: number;
+  rincianPencairanCash: RincianRekeningPencairanGaji[];
+  rincianPencairanTransfer: RincianRekeningPencairanGaji[];
   patokanBersihAwalBulan: number; // (hakUpahBelumCair + titipPanen) - totalSisaBon
   neracaBulanBerjalan: number; // (totalGajiKotor + titipPanen) - totalSisaBon
+}
+
+export function formatRekeningTransferLabel(
+  list: RincianRekeningPencairanGaji[],
+  separator = ', '
+): string {
+  if (!list || list.length === 0) return '-';
+  if (list.length === 1) {
+    const r = list[0];
+    return r.namaRekening && r.namaRekening.toUpperCase() !== r.kodeRekening.toUpperCase()
+      ? `${r.namaRekening} (${r.kodeRekening})`
+      : r.namaRekening || r.kodeRekening;
+  }
+  return list
+    .map((r) => {
+      const label =
+        r.namaRekening && r.namaRekening.toUpperCase() !== r.kodeRekening.toUpperCase()
+          ? `${r.namaRekening} (${r.kodeRekening})`
+          : r.namaRekening || r.kodeRekening;
+      return `${label}: ${formatRupiah(r.nominal)}`;
+    })
+    .join(separator);
 }
 
 export function getPatokanBulanBerikutnyaLabel(bulan: number, tahun: number): string {
@@ -111,7 +138,9 @@ export function filterAndComputeRekapGajiForPrint(
           (item.rincianHarian || []).length > 0 ||
           (item.totalGajiKotor || 0) > 0 ||
           (item.totalSisaBonKaryawan || 0) > 0 ||
-          (item.saldoTitipHasilPanenMitra || 0) > 0;
+          (item.saldoTitipHasilPanenMitra || 0) > 0 ||
+          (item.totalPencairanCash || 0) > 0 ||
+          (item.totalPencairanTransfer || 0) > 0;
         return hasActivity;
       }
       return true;
@@ -149,6 +178,14 @@ export function filterAndComputeRekapGajiForPrint(
       const sisaBonBarang = Number(item.sisaKasbonBarang || 0);
       const totalSisaBon = Number(item.totalSisaBonKaryawan || sisaBonUang + sisaBonBarang);
       const titipPanen = Number(item.saldoTitipHasilPanenMitra || 0);
+      const pencairanCash = Number(item.totalPencairanCash || 0);
+      const pencairanTransfer = Number(item.totalPencairanTransfer || 0);
+      const rincianPencairanCash = Array.isArray(item.rincianPencairanCash)
+        ? item.rincianPencairanCash
+        : [];
+      const rincianPencairanTransfer = Array.isArray(item.rincianPencairanTransfer)
+        ? item.rincianPencairanTransfer
+        : [];
 
       const patokanBersihAwalBulan = hakUpahBelumCair + titipPanen - totalSisaBon;
       const neracaBulanBerjalan =
@@ -173,6 +210,10 @@ export function filterAndComputeRekapGajiForPrint(
         sisaBonBarang,
         totalSisaBon,
         titipPanen,
+        pencairanCash,
+        pencairanTransfer,
+        rincianPencairanCash,
+        rincianPencairanTransfer,
         patokanBersihAwalBulan,
         neracaBulanBerjalan,
       };
@@ -441,16 +482,31 @@ export async function exportRekapGajiToPdf(
     );
     cursorY += 2.2;
 
-    const headCols = [
-      'NO',
-      'NAMA KARYAWAN & NIK',
-      'DIVISI AKTIF',
-      'HARI',
-      'GAJI KOTOR BULAN INI',
-      'BELUM CAIR (PENDING)',
-      'SISA BON AKTIF',
-      'TITIP PANEN',
-      'PATOKAN BERSIH / STATUS',
+    const headRow1: any[] = [
+      { content: 'NO', rowSpan: 2, styles: { halign: 'center', valign: 'middle' } },
+      { content: 'NAMA KARYAWAN & NIK', rowSpan: 2, styles: { valign: 'middle' } },
+      { content: 'DIVISI AKTIF', rowSpan: 2, styles: { valign: 'middle' } },
+      { content: 'HARI', rowSpan: 2, styles: { halign: 'center', valign: 'middle' } },
+      { content: 'GAJI KOTOR', rowSpan: 2, styles: { halign: 'right', valign: 'middle' } },
+      { content: 'BELUM CAIR', rowSpan: 2, styles: { halign: 'right', valign: 'middle' } },
+      { content: 'SISA BON', rowSpan: 2, styles: { halign: 'right', valign: 'middle' } },
+      { content: 'TITIP PANEN', rowSpan: 2, styles: { halign: 'right', valign: 'middle' } },
+      {
+        content: 'PENCAIRAN GAJI',
+        colSpan: 2,
+        styles: { halign: 'center', valign: 'middle', fillColor: [15, 118, 110] },
+      },
+      { content: 'PATOKAN BERSIH / STATUS', rowSpan: 2, styles: { halign: 'right', valign: 'middle' } },
+    ];
+    const headRow2: any[] = [
+      {
+        content: 'CASH\n(KASIR UTAMA)',
+        styles: { halign: 'right', valign: 'middle', fillColor: [17, 94, 89] },
+      },
+      {
+        content: 'TRANSFER\n(REK. PERUSAHAAN)',
+        styles: { halign: 'right', valign: 'middle', fillColor: [30, 58, 138] },
+      },
     ];
 
     const bodySummary = rows.map((r, idx) => {
@@ -469,6 +525,16 @@ export async function exportRekapGajiToPdf(
           ? `${formatRupiah(r.totalSisaBon)}\n(U:${formatRupiah(r.sisaBonUang).replace('Rp ', '')} / B:${formatRupiah(r.sisaBonBarang).replace('Rp ', '')})`
           : '-';
 
+      const cashText =
+        r.pencairanCash > 0
+          ? `${formatRupiah(r.pencairanCash)}\nKasir Utama`
+          : '-';
+
+      const transferText =
+        r.pencairanTransfer > 0
+          ? `${formatRupiah(r.pencairanTransfer)}\n${formatRekeningTransferLabel(r.rincianPencairanTransfer, '\n')}`
+          : '-';
+
       return [
         String(idx + 1),
         `${r.item.nama}\n${r.item.nik} · ${r.item.jabatan}`,
@@ -478,14 +544,35 @@ export async function exportRekapGajiToPdf(
         r.hakUpahBelumCair > 0 ? formatRupiah(r.hakUpahBelumCair) : '-',
         bonSub,
         r.titipPanen > 0 ? formatRupiah(r.titipPanen) : '-',
+        cashText,
+        transferText,
         statusText,
       ];
     });
 
     const sumTitip = rows.reduce((s, r) => s + r.titipPanen, 0);
+    const sumPencairanCash = rows.reduce((s, r) => s + r.pencairanCash, 0);
+    const sumPencairanTransfer = rows.reduce((s, r) => s + r.pencairanTransfer, 0);
+    const sumTransferByBankMap = new Map<string, RincianRekeningPencairanGaji>();
+    for (const r of rows) {
+      for (const t of r.rincianPencairanTransfer || []) {
+        const key = String(t.kodeRekening || '').toUpperCase();
+        const existing = sumTransferByBankMap.get(key);
+        if (existing) {
+          existing.nominal += t.nominal;
+        } else {
+          sumTransferByBankMap.set(key, { ...t });
+        }
+      }
+    }
+    const sumTransferBankList = Array.from(sumTransferByBankMap.values());
+    const sumTransferFooterText =
+      sumPencairanTransfer > 0
+        ? `${formatRupiah(sumPencairanTransfer)}\n${formatRekeningTransferLabel(sumTransferBankList, '\n')}`
+        : '-';
     const sumNetAll = sumBelumCair + sumTitip - sumBonAktif;
 
-    const footerSummary = [
+    const footerSummary: any[] = [
       {
         content: `TOTAL (${rows.length} KARYAWAN) :`,
         colSpan: 3,
@@ -512,6 +599,14 @@ export async function exportRekapGajiToPdf(
         styles: { halign: 'right' as const, fontStyle: 'bold' as const, textColor: [107, 33, 168] as [number, number, number] },
       },
       {
+        content: sumPencairanCash > 0 ? `${formatRupiah(sumPencairanCash)}\nKasir Utama` : '-',
+        styles: { halign: 'right' as const, fontStyle: 'bold' as const, textColor: [15, 118, 110] as [number, number, number] },
+      },
+      {
+        content: sumTransferFooterText,
+        styles: { halign: 'right' as const, fontStyle: 'bold' as const, textColor: [30, 58, 138] as [number, number, number] },
+      },
+      {
         content:
           sumNetAll < 0 ? `-${formatRupiah(Math.abs(sumNetAll))}` : formatRupiah(sumNetAll),
         styles: { halign: 'right' as const, fontStyle: 'bold' as const, textColor: [30, 64, 175] as [number, number, number] },
@@ -520,7 +615,7 @@ export async function exportRekapGajiToPdf(
 
     autoTable(doc, {
       startY: cursorY,
-      head: [headCols],
+      head: [headRow1, headRow2],
       body:
         bodySummary.length > 0
           ? bodySummary
@@ -528,7 +623,7 @@ export async function exportRekapGajiToPdf(
               [
                 {
                   content: 'Tidak ada data karyawan sesuai filter yang dipilih.',
-                  colSpan: headCols.length,
+                  colSpan: 11,
                   styles: { halign: 'center', fontStyle: 'italic' },
                 },
               ],
@@ -536,8 +631,8 @@ export async function exportRekapGajiToPdf(
       foot: rows.length > 0 ? [footerSummary] : undefined,
       theme: 'grid',
       styles: {
-        fontSize: isLandscape ? 6.9 : 5.9,
-        cellPadding: 1.6,
+        fontSize: isLandscape ? 6.5 : 5.3,
+        cellPadding: isLandscape ? 1.4 : 1.1,
         overflow: 'linebreak',
         lineColor: [203, 213, 225],
         lineWidth: 0.2,
@@ -546,7 +641,7 @@ export async function exportRekapGajiToPdf(
         fillColor: [15, 23, 42],
         textColor: [255, 255, 255],
         fontStyle: 'bold',
-        fontSize: isLandscape ? 6.6 : 5.6,
+        fontSize: isLandscape ? 6.1 : 5.0,
         valign: 'middle',
       },
       alternateRowStyles: { fillColor: [248, 250, 252] },
@@ -555,30 +650,34 @@ export async function exportRekapGajiToPdf(
         textColor: [15, 23, 42],
         lineColor: [15, 23, 42],
         lineWidth: 0.3,
-        fontSize: isLandscape ? 6.9 : 5.9,
+        fontSize: isLandscape ? 6.4 : 5.2,
       },
       columnStyles: isLandscape
         ? {
-            0: { cellWidth: 8, halign: 'center' },
-            1: { cellWidth: 46 },
-            2: { cellWidth: 32 },
-            3: { cellWidth: 16, halign: 'center', font: 'courier' },
-            4: { cellWidth: 32, halign: 'right', font: 'courier', fontStyle: 'bold' },
-            5: { cellWidth: 32, halign: 'right', font: 'courier', textColor: [146, 64, 14] },
-            6: { cellWidth: 38, halign: 'right', font: 'courier', textColor: [159, 18, 57] },
-            7: { cellWidth: 26, halign: 'right', font: 'courier', textColor: [107, 33, 168] },
-            8: { cellWidth: 45, halign: 'right', font: 'courier', fontStyle: 'bold' },
+            0: { cellWidth: 7, halign: 'center' },
+            1: { cellWidth: 38 },
+            2: { cellWidth: 24 },
+            3: { cellWidth: 13, halign: 'center', font: 'courier' },
+            4: { cellWidth: 25, halign: 'right', font: 'courier', fontStyle: 'bold' },
+            5: { cellWidth: 24, halign: 'right', font: 'courier', textColor: [146, 64, 14] },
+            6: { cellWidth: 28, halign: 'right', font: 'courier', textColor: [159, 18, 57] },
+            7: { cellWidth: 21, halign: 'right', font: 'courier', textColor: [107, 33, 168] },
+            8: { cellWidth: 26, halign: 'right', font: 'courier', textColor: [15, 118, 110] },
+            9: { cellWidth: 34, halign: 'right', font: 'courier', textColor: [30, 58, 138] },
+            10: { cellWidth: 35, halign: 'right', font: 'courier', fontStyle: 'bold' },
           }
         : {
-            0: { cellWidth: 6.5, halign: 'center' },
-            1: { cellWidth: 33 },
-            2: { cellWidth: 21 },
-            3: { cellWidth: 12, halign: 'center', font: 'courier' },
-            4: { cellWidth: 22, halign: 'right', font: 'courier', fontStyle: 'bold' },
-            5: { cellWidth: 22, halign: 'right', font: 'courier', textColor: [146, 64, 14] },
-            6: { cellWidth: 26, halign: 'right', font: 'courier', textColor: [159, 18, 57] },
-            7: { cellWidth: 18, halign: 'right', font: 'courier', textColor: [107, 33, 168] },
-            8: { cellWidth: 27.5, halign: 'right', font: 'courier', fontStyle: 'bold' },
+            0: { cellWidth: 5.5, halign: 'center' },
+            1: { cellWidth: 26 },
+            2: { cellWidth: 16 },
+            3: { cellWidth: 9.5, halign: 'center', font: 'courier' },
+            4: { cellWidth: 17, halign: 'right', font: 'courier', fontStyle: 'bold' },
+            5: { cellWidth: 16.5, halign: 'right', font: 'courier', textColor: [146, 64, 14] },
+            6: { cellWidth: 19.5, halign: 'right', font: 'courier', textColor: [159, 18, 57] },
+            7: { cellWidth: 14, halign: 'right', font: 'courier', textColor: [107, 33, 168] },
+            8: { cellWidth: 18.5, halign: 'right', font: 'courier', textColor: [15, 118, 110] },
+            9: { cellWidth: 23.5, halign: 'right', font: 'courier', textColor: [30, 58, 138] },
+            10: { cellWidth: 22, halign: 'right', font: 'courier', fontStyle: 'bold' },
           },
       margin: { left: marginX, right: marginX, bottom: 16 },
     });

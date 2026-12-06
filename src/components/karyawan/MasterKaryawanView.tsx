@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { RekeningColorPicker } from '../common/RekeningColorPicker.tsx';
 import {
   Users,
   UserPlus,
@@ -34,6 +35,7 @@ import {
   UserCog,
   Camera,
   Trash2,
+  ArrowRightLeft,
 } from 'lucide-react';
 import { api, KaryawanWithBon } from '../../api/client.ts';
 import {
@@ -43,6 +45,8 @@ import {
   NamaDivisi,
   Rekening,
   TransaksiPenggajian,
+  getAnakPerusahaanKaryawanOptions,
+  isDivisiAnakPerusahaan,
   resolveDivisiKode,
 } from '../../server/types.ts';
 import { formatRupiah, formatRupiahSingkat } from '../../utils/format.ts';
@@ -63,6 +67,8 @@ import {
 } from './ModalProfilKaryawan.tsx';
 import { DownloadHistoryGajiButton } from './DownloadHistoryGajiButton.tsx';
 import { RekapPencairanPenggajianView } from './RekapPencairanPenggajianView.tsx';
+import { MenuPencairanGajiView } from './MenuPencairanGajiView.tsx';
+import { ModalPemindahbukuanAnakPerusahaan } from './ModalPemindahbukuanAnakPerusahaan.tsx';
 
 interface MasterKaryawanViewProps {
   rekeningList: Rekening[];
@@ -232,6 +238,7 @@ export const MasterKaryawanView: React.FC<MasterKaryawanViewProps> = ({
   const [bayarGajiInitialTahun, setBayarGajiInitialTahun] = useState<number | undefined>(undefined);
   const [bayarGajiInitialTanggalIso, setBayarGajiInitialTanggalIso] = useState<string | undefined>(undefined);
   const [isBatchModalOpen, setIsBatchModalOpen] = useState(false);
+  const [isPemindahbukuanAnakOpen, setIsPemindahbukuanAnakOpen] = useState(false);
   const [activeSlip, setActiveSlip] = useState<TransaksiPenggajian | null>(null);
 
   useEffect(() => {
@@ -587,12 +594,34 @@ export const MasterKaryawanView: React.FC<MasterKaryawanViewProps> = ({
     return matchSearch && matchDiv && matchBon;
   });
 
+  const anakPerusahaanOptions = React.useMemo(
+    () => getAnakPerusahaanKaryawanOptions(rekeningList),
+    [rekeningList]
+  );
+
   const uniqueDivisions = Array.from(
-    new Set([...availableDivisiList, ...karyawanList.map((k) => k.divisi || k.departemen).filter(Boolean)])
+    new Set([
+      ...availableDivisiList,
+      ...anakPerusahaanOptions.map((a) => a.nama),
+      ...karyawanList.map((k) => k.divisi || k.departemen).filter(Boolean),
+    ])
+  );
+
+  const karyawanAnakDenganBonCount = React.useMemo(
+    () =>
+      karyawanList.filter(
+        (k) =>
+          isDivisiAnakPerusahaan(k.divisi || k.departemen, rekeningList) &&
+          (k.totalKasbonAktif || 0) > 0
+      ).length,
+    [karyawanList, rekeningList]
   );
 
   const getDivisiBadgeColor = (nama?: string) => {
     const d = (nama || '').toLowerCase();
+    if (isDivisiAnakPerusahaan(nama, rekeningList)) {
+      return 'bg-cyan-950/70 text-cyan-300 border-cyan-700/80';
+    }
     if (d.includes('gudang')) return 'bg-amber-950/60 text-amber-300 border-amber-800';
     if (d.includes('karya')) return 'bg-blue-950/60 text-blue-300 border-blue-800';
     if (d.includes('trans')) return 'bg-indigo-950/60 text-indigo-300 border-indigo-800';
@@ -701,6 +730,20 @@ export const MasterKaryawanView: React.FC<MasterKaryawanViewProps> = ({
           >
             <HandCoins className="w-4 h-4" />
             <span>Bayar Gaji Karyawan</span>
+          </button>
+
+          <button
+            onClick={() => setIsPemindahbukuanAnakOpen(true)}
+            className="flex items-center space-x-1.5 px-3 py-2 bg-cyan-950/70 hover:bg-cyan-900/70 text-cyan-200 border border-cyan-700/80 rounded-lg text-xs font-bold shadow-xs transition-colors cursor-pointer"
+            title="Pindahbukukan sisa bon/piutang karyawan anak perusahaan (DP Parabot) ke Rekening Koran anak perusahaan secara non-kas"
+          >
+            <ArrowRightLeft className="w-4 h-4 text-cyan-400" />
+            <span>Pemindahbukuan Bon DP Parabot</span>
+            {karyawanAnakDenganBonCount > 0 && (
+              <span className="ml-0.5 px-1.5 py-0.5 rounded bg-cyan-500 text-zinc-950 text-[10px] font-black leading-none">
+                {karyawanAnakDenganBonCount}
+              </span>
+            )}
           </button>
 
           <button
@@ -882,185 +925,28 @@ export const MasterKaryawanView: React.FC<MasterKaryawanViewProps> = ({
         )}
       </div>
 
-      {/* TAB: BAYAR GAJI KARYAWAN (1 BULAN PENUH / PENCAIRAN AKUMULASI UPAH) */}
+      {/* TAB: BAYAR GAJI KARYAWAN (MENU PENCAIRAN GAJI KARYAWAN — POLA LENGKAP) */}
       {activeTab === 'bayar-gaji' && (
-        <div className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden p-5 space-y-5">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-zinc-800">
-            <div className="space-y-1">
-              <h3 className="text-base font-bold text-zinc-100 flex items-center gap-2">
-                <HandCoins className="w-5 h-5 text-emerald-400" />
-                <span>Menu Pencairan Gaji Karyawan (Akumulasi Hari Kerja)</span>
-              </h3>
-              <p className="text-xs text-zinc-400 leading-relaxed max-w-3xl">
-                Pilih karyawan untuk mencairkan akumulasi upah kerja harian sekaligus potong kasbon secara fleksibel. Gaji dihitung murni per hari kerja yang di-input (hari tanpa input gaji karyawan otomatis dihitung <strong>Tidak Masuk</strong>). Setiap karyawan terhubung langsung ke satu <strong>Rekening Mitra</strong> yang sama.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => handleOpenBayarGaji(undefined, { mode: 'BULAN_SEBELUMNYA_LANGSUNG' })}
-                className="px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold rounded-xl text-xs flex items-center gap-2 cursor-pointer shadow-md"
-              >
-                <History className="w-4 h-4" />
-                <span>Bayar Gaji Bulan Lalu (Oktober)</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleOpenBayarGaji(undefined, { mode: 'AKUMULASI_HARIAN' })}
-                className="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold rounded-xl text-xs flex items-center gap-2 cursor-pointer shadow-md"
-              >
-                <HandCoins className="w-4 h-4" />
-                <span>Buka Form Bayar Gaji</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-zinc-300">
-              <thead className="bg-zinc-800/80 text-[11px] uppercase tracking-wider text-zinc-400 font-semibold border-b border-zinc-700">
-                <tr>
-                  <th className="py-3 px-3">Karyawan / Mitra</th>
-                  <th className="py-3 px-3">Divisi &amp; Jabatan</th>
-                  <th className="py-3 px-3 text-right">Upah Kerja Belum Cair</th>
-                  <th className="py-3 px-3">Kehadiran Kerja</th>
-                  <th className="py-3 px-3 text-right">Gaji Sudah Cair</th>
-                  <th className="py-3 px-3 text-right">Kasbon Aktif</th>
-                  <th className="py-3 px-3 text-right">Saldo Titip Panen (Mitra)</th>
-                  <th className="py-3 px-3 text-right">Aksi Penggajian</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-800">
-                {karyawanList.length === 0 ? (
-                  <tr>
-                    <td colSpan={8} className="py-8 text-center text-zinc-500">
-                      Belum ada karyawan terdaftar.
-                    </td>
-                  </tr>
-                ) : (
-                  karyawanList.map((k) => {
-                    const unpaid = k.totalUpahBelumDibayar || 0;
-                    const paid = k.totalGajiSudahDibayar || 0;
-                    const titipPanen = k.totalTitipHasilPanen || 0;
-                    const mitraId = k.idMitraTerkait || `MTR-${k.id}`;
-                    return (
-                      <tr key={k.id} className="hover:bg-zinc-800/40 transition-colors">
-                        <td className="py-3.5 px-3">
-                          <div className="flex items-center space-x-2.5">
-                            <KaryawanAvatar
-                              nama={k.nama}
-                              fotoUrl={k.fotoUrl}
-                              size="sm"
-                              theme="dark"
-                              onClick={() => {
-                                if (k.fotoUrl) {
-                                  setPreviewFotoKry({
-                                    nama: k.nama,
-                                    jabatan: k.jabatan,
-                                    divisi: k.divisi || k.departemen,
-                                    fotoUrl: k.fotoUrl,
-                                  });
-                                } else {
-                                  handleOpenEdit(k);
-                                }
-                              }}
-                            />
-                            <div>
-                              <div className="font-bold text-zinc-100">{k.nama}</div>
-                              <div className="text-[11px] text-zinc-400 font-mono">{k.nik}</div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="py-3.5 px-3">
-                          <div className="text-zinc-200 font-medium">{k.jabatan}</div>
-                          <div className="text-[11px] text-zinc-400">{k.divisi || k.departemen}</div>
-                          {k.riwayatDivisi && k.riwayatDivisi.length > 0 && (
-                            <div className="text-[10px] text-amber-300 mt-0.5">
-                              Upgrade: {k.riwayatDivisi[k.riwayatDivisi.length - 1].divisiSebelumnya} →{' '}
-                              {k.riwayatDivisi[k.riwayatDivisi.length - 1].divisiBaru}
-                            </div>
-                          )}
-                        </td>
-                        <td className="py-3.5 px-3 text-right font-mono tabular-nums">
-                          {unpaid > 0 ? (
-                            <div>
-                              <span className="font-bold text-amber-300">{formatRupiah(unpaid)}</span>
-                              <div className="text-[10px] text-zinc-400 font-sans">
-                                {k.totalHariBelumDibayar || 0} hari tercatat
-                              </div>
-                            </div>
-                          ) : (
-                            <span className="text-zinc-500">Rp 0</span>
-                          )}
-                        </td>
-                        <td className="py-3.5 px-3 text-zinc-300">
-                          <div className="font-mono tabular-nums font-semibold text-cyan-300">
-                            {k.totalHariBelumDibayar || 0} hari belum cair
-                          </div>
-                          <div className="text-[10px] text-zinc-400">
-                            Tanpa input harian = Tidak Masuk
-                          </div>
-                        </td>
-                        <td className="py-3.5 px-3 text-right font-mono tabular-nums">
-                          {paid > 0 ? (
-                            <span className="text-emerald-400 font-semibold">{formatRupiah(paid)}</span>
-                          ) : (
-                            <span className="text-zinc-500">Rp 0</span>
-                          )}
-                        </td>
-                        <td className="py-3.5 px-3 text-right font-mono tabular-nums">
-                          {k.totalKasbonAktif > 0 ? (
-                            <span className="text-rose-400 font-bold">{formatRupiah(k.totalKasbonAktif)}</span>
-                          ) : (
-                            <span className="text-zinc-500">Rp 0</span>
-                          )}
-                        </td>
-                        <td className="py-3.5 px-3 text-right font-mono tabular-nums">
-                          {titipPanen > 0 ? (
-                            <span className="text-amber-300 font-bold">{formatRupiah(titipPanen)}</span>
-                          ) : (
-                            <span className="text-zinc-500">Rp 0</span>
-                          )}
-                        </td>
-                        <td className="py-3.5 px-3 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
-                            {onOpenStatement && (
-                              <button
-                                type="button"
-                                onClick={() => onOpenStatement(mitraId)}
-                                className="px-2.5 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 rounded-lg text-[11px] font-semibold cursor-pointer"
-                                title="Buka Rekening Koran Terpadu (Gaji + Titip Panen + Kasbon)"
-                              >
-                                Rekening Mitra
-                              </button>
-                            )}
-                              <button
-                                type="button"
-                                onClick={() => handleOpenBayarGaji(k.id, { mode: 'BULAN_SEBELUMNYA_LANGSUNG' })}
-                                className="px-2.5 py-1.5 bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-zinc-950 border border-amber-500/40 font-bold rounded-lg text-[11px] cursor-pointer flex items-center gap-1 transition-colors"
-                                title="Bayar gaji bulan sebelumnya (misal Oktober) dicairkan tgl 1 Nov"
-                              >
-                                <History className="w-3.5 h-3.5" />
-                                <span>Gaji Bln Lalu</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleOpenBayarGaji(k.id, { mode: 'AKUMULASI_HARIAN' })}
-                                className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold rounded-lg text-xs cursor-pointer flex items-center gap-1"
-                              >
-                                <HandCoins className="w-3.5 h-3.5" />
-                                <span>Bayar Gaji</span>
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
+        <MenuPencairanGajiView
+          karyawanList={karyawanList}
+          penggajianHistory={penggajianHistory}
+          rekeningList={rekeningList}
+          onOpenBayarGaji={handleOpenBayarGaji}
+          onOpenSlip={(slip) => setActiveSlip(slip)}
+          onOpenStatement={onOpenStatement}
+          onPreviewFoto={(info) => setPreviewFotoKry(info)}
+          onEditKaryawan={(k) => handleOpenEdit(k)}
+          onRefreshAll={() => {
+            loadData();
+            setRefreshTrigger((p) => p + 1);
+            onRefreshAll?.();
+          }}
+          onFeedback={(msg) => {
+            setSuccessBanner(msg);
+            setTimeout(() => setSuccessBanner(''), 8000);
+          }}
+        />
+      )}
 
       {/* TAB 1: REKAPITULASI PAYROLL BULANAN */}
       {activeTab === 'rekap' && (
@@ -1240,6 +1126,28 @@ export const MasterKaryawanView: React.FC<MasterKaryawanViewProps> = ({
                       >
                         <div className="font-semibold text-xs text-zinc-100">{div.nama}</div>
                         <div className="text-[10px] text-zinc-400 mt-0.5">{div.kodeRekening}</div>
+                      </button>
+                    );
+                  })}
+                  {anakPerusahaanOptions.map((ap) => {
+                    const isSelected = String(inputDivisi).toLowerCase() === ap.nama.toLowerCase();
+                    return (
+                      <button
+                        key={ap.nama}
+                        type="button"
+                        onClick={() => {
+                          setInputDivisi(ap.nama as NamaDivisi);
+                        }}
+                        className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
+                          isSelected
+                            ? 'bg-cyan-900/40 border-cyan-400 text-cyan-200'
+                            : 'bg-zinc-800/80 border-cyan-900/70 text-cyan-300/90 hover:bg-zinc-800 hover:border-cyan-700'
+                        }`}
+                      >
+                        <div className="font-semibold text-xs text-cyan-200">{ap.nama}</div>
+                        <div className="text-[10px] text-cyan-400/80 mt-0.5">
+                          Anak Perusahaan (Non-Divisi)
+                        </div>
                       </button>
                     );
                   })}
@@ -1545,36 +1453,36 @@ export const MasterKaryawanView: React.FC<MasterKaryawanViewProps> = ({
                       <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
                         Rekening Kas / Bank Pembayar
                       </label>
-                      <select
+                      <RekeningColorPicker
                         value={inputRekeningSumber}
-                        onChange={(e) => setInputRekeningSumber(e.target.value)}
-                        className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-xs text-zinc-100 font-semibold"
-                      >
-                        {rekeningList
-                          .filter(
-                            (r) =>
-                              r.status === 'AKTIF' &&
-                              !r.isVirtual &&
-                              r.kategori !== 'VIRTUAL_SISTEM' &&
-                              r.kategori !== 'OPERASIONAL_DIVISI' &&
-                              r.kode !== 'BON01' &&
-                              r.kode !== 'TIT01' &&
-                              r.kode !== 'SINKRON' &&
-                              (!r.kode.startsWith('REK-') ||
-                                Boolean(
-                                  r.isAnakPerusahaan ||
-                                    r.kategori === 'ANAK_PERUSAHAAN' ||
-                                    r.isRekeningTitip ||
-                                    r.kategori === 'REKENING_TITIP'
-                                ))
-                          )
-                          .map((r) => (
-                            <option key={r.kode} value={r.kode}>
-                              {r.nama} ({r.kode}) — {formatRupiah(r.saldoSaatIni)}
-                            </option>
-                          ))}
-                        <option value="SINKRON">SINKRON — Non-Kas (Rp 0 Uang Riil)</option>
-                      </select>
+                        onChange={setInputRekeningSumber}
+                        accounts={rekeningList.filter(
+                          (r) =>
+                            r.status === 'AKTIF' &&
+                            !r.isVirtual &&
+                            r.kategori !== 'VIRTUAL_SISTEM' &&
+                            r.kategori !== 'OPERASIONAL_DIVISI' &&
+                            r.kode !== 'BON01' &&
+                            r.kode !== 'TIT01' &&
+                            r.kode !== 'SINKRON' &&
+                            (!r.kode.startsWith('REK-') ||
+                              Boolean(
+                                r.isAnakPerusahaan ||
+                                  r.kategori === 'ANAK_PERUSAHAAN' ||
+                                  r.isRekeningTitip ||
+                                  r.kategori === 'REKENING_TITIP'
+                              ))
+                        )}
+                        extraOptions={[
+                          {
+                            value: 'SINKRON',
+                            code: 'SINKRON',
+                            label: 'SINKRON — Non-Kas',
+                            subtitle: 'Rp 0 Uang Riil',
+                          },
+                        ]}
+                        compact
+                      />
                     </div>
 
                     <div>
@@ -1699,6 +1607,16 @@ export const MasterKaryawanView: React.FC<MasterKaryawanViewProps> = ({
                 <span className="truncate">Saldo Kas Divisi Terkait ({inputDivisi})</span>
               </h3>
               {(() => {
+                if (isDivisiAnakPerusahaan(inputDivisi, rekeningList)) {
+                  return (
+                    <div className="space-y-1.5 text-xs text-cyan-300 bg-cyan-950/40 border border-cyan-800/60 rounded-lg p-3">
+                      <div className="font-bold">Divisi Bayangan — Anak Perusahaan ({inputDivisi})</div>
+                      <p className="text-[11px] text-cyan-200/80 leading-relaxed">
+                        Hanya digunakan untuk klasifikasi &amp; rekap karyawan anak perusahaan. Tidak masuk ke perhitungan arus kas 6 divisi operasional PT Wijaya Agro.
+                      </p>
+                    </div>
+                  );
+                }
                 const divRekKode = DAFTAR_DIVISI.find((d) => d.nama === inputDivisi)?.kodeRekening;
                 const rek = rekeningList.find((r) => r.kode === divRekKode);
                 return (
@@ -1746,10 +1664,11 @@ export const MasterKaryawanView: React.FC<MasterKaryawanViewProps> = ({
                 onChange={(e) => setFilterDivisi(e.target.value)}
                 className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-zinc-300 focus:outline-hidden focus:border-emerald-500 font-medium"
               >
-                <option value="ALL">Semua Divisi ({uniqueDivisions.length})</option>
+                <option value="ALL">Semua Divisi &amp; Anak Perusahaan ({uniqueDivisions.length})</option>
                 {uniqueDivisions.map((div) => (
                   <option key={div} value={div}>
                     {div}
+                    {isDivisiAnakPerusahaan(div, rekeningList) ? ' (Anak Perusahaan)' : ''}
                   </option>
                 ))}
               </select>
@@ -1765,10 +1684,24 @@ export const MasterKaryawanView: React.FC<MasterKaryawanViewProps> = ({
               </select>
             </div>
 
-            <div className="flex items-center space-x-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => setIsPemindahbukuanAnakOpen(true)}
+                className="flex items-center space-x-1.5 px-3 py-1.5 bg-cyan-950/70 hover:bg-cyan-900/70 text-cyan-200 border border-cyan-700/80 rounded-lg text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                title="Pindahbukukan bon karyawan anak perusahaan ke Rekening Koran DP Parabot"
+              >
+                <ArrowRightLeft className="w-3.5 h-3.5 text-cyan-400" />
+                <span>Pemindahbukuan Bon DP Parabot</span>
+                {karyawanAnakDenganBonCount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded bg-cyan-500 text-zinc-950 text-[10px] font-black leading-none">
+                    {karyawanAnakDenganBonCount}
+                  </span>
+                )}
+              </button>
+
               <button
                 onClick={handleOpenAdd}
-                className="flex items-center space-x-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors"
+                className="flex items-center space-x-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
               >
                 <UserPlus className="w-4 h-4" />
                 <span>+ Karyawan Baru</span>
@@ -1879,6 +1812,7 @@ export const MasterKaryawanView: React.FC<MasterKaryawanViewProps> = ({
                             <div className="font-medium text-zinc-200">{k.jabatan}</div>
                             <span className={`inline-block text-[10px] px-2 py-0.5 rounded-full border mt-1 font-semibold ${getDivisiBadgeColor(empDivisi)}`}>
                               {empDivisi}
+                              {isDivisiAnakPerusahaan(empDivisi, rekeningList) ? ' · Anak Perusahaan' : ''}
                             </span>
                             {k.riwayatDivisi && k.riwayatDivisi.length > 0 && (
                               <div className="text-[10px] text-amber-300 mt-1">
@@ -2043,10 +1977,17 @@ export const MasterKaryawanView: React.FC<MasterKaryawanViewProps> = ({
         <RekapPencairanPenggajianView
           penggajianHistory={penggajianHistory}
           logHarianList={logHarianList}
+          karyawanList={karyawanList}
+          rekeningList={rekeningList}
           onOpenSlip={(g) => setActiveSlip(g)}
+          onRefreshAll={() => {
+            loadData();
+            setRefreshTrigger((p) => p + 1);
+            onRefreshAll?.();
+          }}
           onFeedback={(msg) => {
             setSuccessBanner(msg);
-            setTimeout(() => setSuccessBanner(''), 7000);
+            setTimeout(() => setSuccessBanner(''), 8000);
           }}
         />
       )}
@@ -2189,17 +2130,28 @@ export const MasterKaryawanView: React.FC<MasterKaryawanViewProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-zinc-400 mb-1">Divisi (Unit ERP Wijaya Agro) <span className="text-rose-400">*</span></label>
+                  <label className="block text-zinc-400 mb-1">
+                    Divisi / Anak Perusahaan <span className="text-rose-400">*</span>
+                  </label>
                   <select
                     value={formDivisi}
                     onChange={(e) => setFormDivisi(e.target.value)}
                     className="w-full bg-zinc-800 border border-zinc-700 rounded px-2.5 py-1.5 text-zinc-100 font-semibold"
                   >
-                    {availableDivisiList.map((div) => (
-                      <option key={div} value={div}>
-                        {div}
-                      </option>
-                    ))}
+                    <optgroup label="Divisi Operasional Wijaya Agro">
+                      {availableDivisiList.map((div) => (
+                        <option key={div} value={div}>
+                          {div}
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="Anak Perusahaan (Divisi Bayangan · Non-Transaksi Divisi)">
+                      {anakPerusahaanOptions.map((ap) => (
+                        <option key={ap.nama} value={ap.nama}>
+                          {ap.nama} (Anak Perusahaan)
+                        </option>
+                      ))}
+                    </optgroup>
                   </select>
                 </div>
               </div>
@@ -2283,10 +2235,19 @@ export const MasterKaryawanView: React.FC<MasterKaryawanViewProps> = ({
           onNavigateToRekeningMitra={onOpenStatement}
           onSuccess={(slip) => {
             setIsBayarGajiModalOpen(false);
+            const sisaBelumCair = Number(slip.nominalSisaBelumCair) || 0;
             setSuccessBanner(
-              `Pembayaran gaji ${slip.namaKaryawan} (${slip.periodeBulan}) sebesar ${formatRupiah(slip.gajiBersihDibayar)} berhasil dicairkan pada tanggal ${slip.tanggal} & masuk ke Uang Keluar Arus Kas Harian.`
+              sisaBelumCair > 0
+                ? `Pencairan bertahap ${slip.namaKaryawan} (${slip.periodeBulan}) sebesar ${formatRupiah(
+                    slip.gajiBersihDibayar
+                  )} berhasil diproses pada ${slip.tanggal}. Sisa Gaji Belum Cair: ${formatRupiah(
+                    sisaBelumCair
+                  )} (siap dilanjutkan via tombol "Lanjut Sisa").`
+                : `Pembayaran gaji ${slip.namaKaryawan} (${slip.periodeBulan}) sebesar ${formatRupiah(
+                    slip.gajiBersihDibayar
+                  )} berhasil dicairkan pada tanggal ${slip.tanggal} & masuk ke Uang Keluar Arus Kas Harian.`
             );
-            setTimeout(() => setSuccessBanner(''), 8000);
+            setTimeout(() => setSuccessBanner(''), 9000);
             loadData();
             setRefreshTrigger((p) => p + 1);
             onRefreshAll?.();
@@ -2297,7 +2258,18 @@ export const MasterKaryawanView: React.FC<MasterKaryawanViewProps> = ({
 
       {/* Modal: Slip Gaji */}
       {activeSlip && (
-        <SlipGajiModal slip={activeSlip} onClose={() => setActiveSlip(null)} />
+        <SlipGajiModal
+          slip={activeSlip}
+          onClose={() => setActiveSlip(null)}
+          onKembalikanTitipSuccess={(updatedSlip, msg) => {
+            setActiveSlip(updatedSlip);
+            setSuccessBanner(msg);
+            setTimeout(() => setSuccessBanner(''), 9000);
+            loadData();
+            setRefreshTrigger((p) => p + 1);
+            onRefreshAll?.();
+          }}
+        />
       )}
 
       {/* Confirmation Modal for Permanent Employee Delete */}
@@ -2347,6 +2319,7 @@ export const MasterKaryawanView: React.FC<MasterKaryawanViewProps> = ({
         <ModalProfilKaryawan
           karyawan={profilModalKaryawan}
           availableDivisiList={availableDivisiList}
+          rekeningList={rekeningList}
           onClose={() => setProfilModalKaryawan(null)}
           onSaved={(updated) => {
             setProfilModalKaryawan(null);
@@ -2371,6 +2344,31 @@ export const MasterKaryawanView: React.FC<MasterKaryawanViewProps> = ({
           divisi={previewFotoKry.divisi}
           fotoUrl={previewFotoKry.fotoUrl}
           onClose={() => setPreviewFotoKry(null)}
+        />
+      )}
+
+      {isPemindahbukuanAnakOpen && (
+        <ModalPemindahbukuanAnakPerusahaan
+          karyawanList={karyawanList}
+          rekeningList={rekeningList}
+          onClose={() => setIsPemindahbukuanAnakOpen(false)}
+          onOpenStatement={
+            onOpenStatement
+              ? (mitraId) => {
+                  setIsPemindahbukuanAnakOpen(false);
+                  onOpenStatement(mitraId);
+                }
+              : undefined
+          }
+          onSuccess={(summary) => {
+            setSuccessBanner(
+              `Pemindahbukuan ${summary.jumlahKaryawan} karyawan (${summary.batchRef}) sebesar ${formatRupiah(summary.totalNominal)} berhasil dialihkan ke Rekening Koran ${summary.targetMitraNama} tanpa mengubah kas fisik/bank.`
+            );
+            setTimeout(() => setSuccessBanner(''), 9000);
+            setRefreshTrigger((p) => p + 1);
+            loadData(true);
+            onRefreshAll?.();
+          }}
         />
       )}
     </div>

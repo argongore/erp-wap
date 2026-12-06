@@ -278,13 +278,18 @@ export function calculateHbMovingAverage(
       const muatKg = ev.kg;
       const poolBeforeKg = poolKg;
 
-      const rateAtSale =
+      const exactRateAtSale =
         pricedPoolKg > 0 && poolValue > 0
-          ? Math.round(poolValue / pricedPoolKg)
+          ? poolValue / pricedPoolKg
           : Number(j.modalRataRataPerKg) ||
             rataRataMuatTerakhir ||
             Number(komoditas.rataRataModalAwal) ||
             0;
+      const rateAtSale = Math.round(exactRateAtSale);
+      const muatRp =
+        exactRateAtSale > 0
+          ? Math.round(muatKg * exactRateAtSale)
+          : Math.round(muatKg * rateAtSale);
 
       const hasSisaFisikAktual =
         j.sisaFisikAktualKg !== undefined &&
@@ -311,7 +316,7 @@ export function calculateHbMovingAverage(
         }
         isHabisMuat = sisaKg === 0;
         sisaPricedKg = sisaKg;
-        sisaRp = Math.max(0, Math.round(sisaPricedKg * rateAtSale));
+        sisaRp = sisaPricedKg > 0 ? Math.max(0, Math.round(sisaPricedKg * exactRateAtSale)) : 0;
       } else if (keepMinus) {
         sisaKg = Math.round((poolBeforeKg - muatKg) * 100) / 100;
         isHabisMuat = false;
@@ -324,7 +329,12 @@ export function calculateHbMovingAverage(
             : pricedPoolKg >= poolBeforeKg
             ? sisaKg
             : Math.max(0, Math.min(sisaKg, Math.round((pricedPoolKg - muatKg) * 100) / 100));
-        sisaRp = Math.max(0, Math.round(sisaPricedKg * rateAtSale));
+        sisaRp =
+          sisaPricedKg <= 0
+            ? 0
+            : pricedPoolKg >= poolBeforeKg
+            ? Math.max(0, Math.round(poolValue) - muatRp)
+            : Math.max(0, Math.round(sisaPricedKg * exactRateAtSale));
       } else {
         isHabisMuat = Boolean(
           j.isHabisMuatSusut ||
@@ -337,7 +347,12 @@ export function calculateHbMovingAverage(
           : pricedPoolKg >= poolBeforeKg
           ? sisaKg
           : Math.max(0, Math.min(sisaKg, Math.round((pricedPoolKg - muatKg) * 100) / 100));
-        sisaRp = isHabisMuat ? 0 : Math.max(0, Math.round(sisaPricedKg * rateAtSale));
+        sisaRp =
+          isHabisMuat || sisaPricedKg <= 0
+            ? 0
+            : pricedPoolKg >= poolBeforeKg
+            ? Math.max(0, Math.round(poolValue) - muatRp)
+            : Math.max(0, Math.round(sisaPricedKg * exactRateAtSale));
 
         if (muatKg > poolBeforeKg) {
           selisihLebihMuatKg = Math.round((muatKg - poolBeforeKg) * 100) / 100;
@@ -356,7 +371,7 @@ export function calculateHbMovingAverage(
         nama: j.namaMitra ? `MUAT ${j.namaMitra.toUpperCase()}` : 'MUAT',
         beratKg: muatKg,
         hargaPerKg: rateAtSale,
-        totalRp: Math.round(muatKg * rateAtSale),
+        totalRp: muatRp,
         poolKgAfter: sisaKg,
         poolValueAfter: sisaRp,
         poolUnitRateAfter: rateAtSale,
@@ -387,16 +402,17 @@ export function calculateHbMovingAverage(
   }
 
   const stokReadyKg = poolKg;
-  const rataRataModalTerkini =
+  const exactFinalRate =
     pricedPoolKg > 0 && poolValue > 0
-      ? Math.round(poolValue / pricedPoolKg)
+      ? poolValue / pricedPoolKg
       : rataRataMuatTerakhir || Number(komoditas.rataRataModalAwal) || 0;
+  const rataRataModalTerkini = Math.round(exactFinalRate);
   const totalNilaiModalTerkini =
     stokReadyKg <= 0
       ? 0
-      : pricedPoolKg > stokReadyKg && rataRataModalTerkini > 0
-      ? Math.round(stokReadyKg * rataRataModalTerkini)
-      : poolValue;
+      : pricedPoolKg > stokReadyKg && exactFinalRate > 0
+      ? Math.round(stokReadyKg * exactFinalRate)
+      : Math.round(poolValue);
   const netSelisihStokKg = Math.round((totalLebihMuatKg - totalSusutKurangKg) * 100) / 100;
 
   return {
