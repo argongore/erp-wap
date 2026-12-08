@@ -1314,6 +1314,7 @@ export function getMutasiDivisi(namaOrKodeInput: string): AuditMutasiResponse {
 
   // 7. Pembelian Barang (Seluruh Modal Kulakan Divisi)
   for (const pb of db.pembelianBarang || []) {
+    if (pb.isSewaJasaMitra || pb.idPengeluaranTerkait) continue; // Sudah dicatat 1x pada baris Pengeluaran Divisi
     if ((Number(pb.totalNominal) || 0) <= 0) continue;
     let subNom = 0;
     let ringkas = '';

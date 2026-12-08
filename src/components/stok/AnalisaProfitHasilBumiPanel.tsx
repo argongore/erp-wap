@@ -357,7 +357,15 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
         let piutangRp = 0;
         let metodeLabel: string = j.metodePembayaran;
 
-        if (linkedUms.length > 0) {
+        if (j.isAutoPotongDariPenjualanToko) {
+          // Pemotongan stok otomatis dari Penjualan Okussa (KOPI PREMIUM -> HB-01 KOPI):
+          // Omzet & laba dicatat di divisi Okussa, sehingga di Gudang HB dinilai impas pada HPP rata-rata agar tidak timbul rugi semu.
+          realisasiRp = modalHpp;
+          cashMasukRp = 0;
+          piutangRp = 0;
+          totalPenjualanLangsungRp += realisasiRp;
+          metodeLabel = 'Potong Stok Okussa (HPP)';
+        } else if (linkedUms.length > 0) {
           // Realisasi berasal dari menu Uang Masuk yang ter-link ke nota muat ini
           uangMasukTxCount += linkedUms.length;
           realisasiRp = Math.max(linkedUmTotal, nominalTerkumpulField, totalNominalField);
@@ -402,7 +410,7 @@ export const AnalisaProfitHasilBumiPanel: React.FC<Props> = ({
                   : 'Sinkron';
         }
 
-        const isMenungguCair = realisasiRp <= 0;
+        const isMenungguCair = !j.isAutoPotongDariPenjualanToko && realisasiRp <= 0;
 
         if (isMenungguCair) {
           muatMenungguCairKg += beratMuat;

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Truck, Receipt, Boxes, Fuel } from 'lucide-react';
-import { ItemInventaris, Karyawan, Rekening, TransaksiPengeluaran } from '../../server/types.ts';
+import { ItemInventaris, Karyawan, Mitra, Rekening, TransaksiPengeluaran } from '../../server/types.ts';
 import { MasterInventarisView } from './MasterInventarisView.tsx';
 import { PengeluaranView } from '../kasir/PengeluaranView.tsx';
 
@@ -9,6 +9,7 @@ interface Props {
   pengeluaranList: TransaksiPengeluaran[];
   rekeningList: Rekening[];
   karyawanList?: Karyawan[];
+  mitraList?: Mitra[];
   initialSubMenu?: 'INVENTARIS' | 'PENGELUARAN';
   preselectedInventarisId?: string | null;
   onClearPreselectedInventaris?: () => void;
@@ -20,6 +21,7 @@ export const InventarisDanPengeluaranView: React.FC<Props> = ({
   pengeluaranList,
   rekeningList,
   karyawanList = [],
+  mitraList = [],
   initialSubMenu = 'INVENTARIS',
   preselectedInventarisId = null,
   onClearPreselectedInventaris,
@@ -146,6 +148,7 @@ export const InventarisDanPengeluaranView: React.FC<Props> = ({
           rekeningList={rekeningList}
           inventarisList={inventarisList}
           karyawanList={karyawanList}
+          mitraList={mitraList}
           preselectedInventarisId={localInventarisId}
           onClearPreselectedInventaris={() => {
             setLocalInventarisId(null);

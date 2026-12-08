@@ -2717,6 +2717,16 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                                 },
                               ] as RekeningExtraOption[])
                             : []),
+                          ...(record.idMitra || record.rekeningSumber === 'HUTANG_MITRA'
+                            ? ([
+                                {
+                                  value: 'HUTANG_MITRA',
+                                  code: 'TIT01',
+                                  label: 'KASBON / HUTANG PT KE MITRA (TIT01)',
+                                  subtitle: 'Masuk Hutang PT di Rekening Koran Mitra (Non-Kas)',
+                                },
+                              ] as RekeningExtraOption[])
+                            : []),
                         ]}
                       />
                     </div>

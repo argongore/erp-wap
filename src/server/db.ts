@@ -2941,6 +2941,61 @@ class DatabaseManager {
       }
     }
 
+    // Pastikan item KOPI PREMIUM (kategori OKUSSA, satuan Kg) tersedia dan terhubung langsung ke Stok Pembelian HB (HB-01 KOPI)
+    const existingKopiPremium = this.db.produk.find((p) => {
+      const n = String(p.nama || '').trim().replace(/\s+/g, ' ').toUpperCase();
+      const k = String(p.kategori || '').trim().toUpperCase();
+      return (
+        String(p.kode || '').trim().toUpperCase() === 'PRD-1897' ||
+        (n === 'KOPI PREMIUM' && k.includes('OKUSSA'))
+      );
+    });
+    if (!existingKopiPremium) {
+      const kopiPremiumCode = produkMap.has('PRD-1897') ? 'PRD-KOPI-PRM' : 'PRD-1897';
+      const newKopiPremium: Produk = {
+        kode: kopiPremiumCode,
+        nama: 'KOPI PREMIUM',
+        kategori: ensureKat('OKUSSA'),
+        satuan: 'Kg',
+        hargaBeli: 0,
+        hargaJual: 0,
+        hargaKhususRekanan: 0,
+        tanpaStok: true,
+        sumberStokHasilBumiKode: 'HB-01',
+        status: 'AKTIF',
+      };
+      this.db.produk.push(newKopiPremium);
+      produkMap.set(kopiPremiumCode, newKopiPremium);
+
+      if (!stokMap.has(kopiPremiumCode)) {
+        const newStokKp: StokBarang = {
+          kode: kopiPremiumCode,
+          namaProduk: newKopiPremium.nama,
+          satuan: newKopiPremium.satuan,
+          kategori: newKopiPremium.kategori,
+          tanpaStok: true,
+          sumberStokHasilBumiKode: 'HB-01',
+          stok: 0,
+          minimum: 0,
+          updateTerakhir: nowIso,
+        };
+        this.db.stokBarang.push(newStokKp);
+        stokMap.set(kopiPremiumCode, newStokKp);
+      }
+    } else {
+      existingKopiPremium.tanpaStok = true;
+      if (!existingKopiPremium.sumberStokHasilBumiKode) {
+        existingKopiPremium.sumberStokHasilBumiKode = 'HB-01';
+      }
+      const kpStok = stokMap.get(existingKopiPremium.kode);
+      if (kpStok) {
+        kpStok.tanpaStok = true;
+        kpStok.sumberStokHasilBumiKode = existingKopiPremium.sumberStokHasilBumiKode;
+        kpStok.stok = 0;
+        kpStok.minimum = 0;
+      }
+    }
+
     const purchasedHbCodes = new Set<string>();
     for (const phb of this.db.pembelianHasilBumi || []) {
       if (phb.komoditasKode) {
@@ -4576,6 +4631,9 @@ class DatabaseManager {
       // Hitungannya MODAL pembelian masuk OUT arus kas divisi agar laba/rugi tidak membengkak semu
       let keluarPembelianBarang = 0;
       for (const pb of this.db.pembelianBarang || []) {
+        if (pb.isSewaJasaMitra || pb.idPengeluaranTerkait) {
+          continue; // Beban sudah dihitung 1x pada keluarOperasional (db.pengeluaran)
+        }
         if ((Number(pb.totalNominal) || 0) <= 0) {
           continue;
         }

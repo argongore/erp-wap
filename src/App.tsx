@@ -18,6 +18,7 @@ import { MasterMitraView } from './components/master/MasterMitraView.tsx';
 import { TagihanPiutangMitraView } from './components/master/TagihanPiutangMitraView.tsx';
 import { MasterProdukView } from './components/master/MasterProdukView.tsx';
 import { InventarisDanPengeluaranView } from './components/master/InventarisDanPengeluaranView.tsx';
+import { SewaTruckMitraView } from './components/kasir/SewaTruckMitraView.tsx';
 import { MasterKaryawanView } from './components/karyawan/MasterKaryawanView.tsx';
 import { DivisiKeuanganView } from './components/karyawan/DivisiKeuanganView.tsx';
 import { StokBarangView } from './components/stok/StokBarangView.tsx';
@@ -37,6 +38,7 @@ import { ModalBackupFullSpreadsheet } from './components/database/ModalBackupFul
 import { WriteAuthModal } from './components/auth/WriteAuthModal.tsx';
 import { DuplicateConfirmModal } from './components/common/DuplicateConfirmModal.tsx';
 import { ArsipDokumenView } from './components/dokumen/ArsipDokumenView.tsx';
+import { ManualBookView } from './components/dokumen/ManualBookView.tsx';
 import {
   clearWriteAuthSession,
   closeWriteAuthModal,
@@ -1045,6 +1047,10 @@ export default function App() {
                         <>
                           Dihitung sebagai <strong>MODAL DAGANG / STOK DIVISI</strong>: kas fisik keluar saat pembelian namun <strong>menjaga nilai berjalan divisi</strong> serta berpotensi kembali menjadi uang &amp; keuntungan saat terjual.
                         </>
+                      ) : activeTab === 'kasir-sewa-truck-mitra' ? (
+                        <>
+                          Mencatat <strong>SEWA TRUCK / JASA DARI MITRA</strong>: bisa <strong>Kasbon / Hutang PT ke Mitra</strong> (otomatis masuk Rekening Koran Mitra &amp; Kliring Silang tanpa memotong Kas/Bank sekarang) atau langsung <strong>Bayar Tunai / Transfer</strong>.
+                        </>
                       ) : activeTab === 'kasir-pengeluaran' || activeTab === 'kasir-bayar-gaji' ? (
                         <>
                           Dihitung sebagai <strong>PENGELUARAN MURNI (BEBAN)</strong>: langsung mengurangi saldo Kas/Bank PT sekaligus <strong>memotong saldo &amp; laba bersih divisi terkait</strong>.
@@ -1159,6 +1165,7 @@ export default function App() {
                   mode="TOKO"
                   produkList={produkList}
                   stokList={stokList}
+                  stokHasilBumiList={stokHasilBumiList}
                   mitraList={mitraList}
                   rekeningList={rekeningList}
                   penjualanList={penjualanList}
@@ -1276,9 +1283,20 @@ export default function App() {
                   pengeluaranList={pengeluaranList}
                   rekeningList={rekeningList}
                   karyawanList={karyawanList}
+                  mitraList={mitraList}
                   initialSubMenu={activeTab === 'kasir-pengeluaran' ? 'PENGELUARAN' : 'INVENTARIS'}
                   preselectedInventarisId={preselectedInventarisForPengeluaran}
                   onClearPreselectedInventaris={() => setPreselectedInventarisForPengeluaran(null)}
+                  onRefresh={loadAllData}
+                />
+              )}
+
+              {activeTab === 'kasir-sewa-truck-mitra' && (
+                <SewaTruckMitraView
+                  rekeningList={rekeningList}
+                  mitraList={mitraList}
+                  pengeluaranList={pengeluaranList}
+                  onOpenMitraStatement={handleOpenMitraStatement}
                   onRefresh={loadAllData}
                 />
               )}
@@ -1324,6 +1342,13 @@ export default function App() {
               )}
 
               {activeTab === 'arsip-dokumen' && <ArsipDokumenView />}
+
+              {activeTab === 'manual-book' && (
+                <ManualBookView
+                  profilPerusahaan={profilPerusahaan}
+                  onNavigateTab={(tab) => setActiveTab(tab)}
+                />
+              )}
 
               {activeTab === 'master-profil' && (
                 <div className="space-y-6 max-w-3xl mx-auto my-6">

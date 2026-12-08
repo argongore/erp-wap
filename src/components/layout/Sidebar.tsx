@@ -37,6 +37,7 @@ import {
   CalendarClock,
   Archive,
   FolderOpen,
+  BookOpen,
 } from 'lucide-react';
 
 export type ActiveTab =
@@ -57,6 +58,7 @@ export type ActiveTab =
   | 'kasir-bayar-bon'
   | 'tagihan-piutang-mitra'
   | 'kasir-pengeluaran'
+  | 'kasir-sewa-truck-mitra'
   | 'kasir-transfer'
   | 'master-produk'
   | 'master-mitra'
@@ -76,7 +78,8 @@ export type ActiveTab =
   | 'tutup-buku-bulanan'
   | 'google-sheets-sync'
   | 'backup-mingguan'
-  | 'arsip-dokumen';
+  | 'arsip-dokumen'
+  | 'manual-book';
 
 export type CashFlowDirection = 'MASUK' | 'KELUAR' | 'MUTASI' | null;
 
@@ -98,6 +101,7 @@ export const ACTIVE_TAB_LABELS: Record<ActiveTab, string> = {
   'kasir-bayar-bon': 'Pelunasan Bon Mitra',
   'tagihan-piutang-mitra': 'Tagihan Piutang Mitra (Senin)',
   'kasir-pengeluaran': 'Inventaris & Pengeluaran',
+  'kasir-sewa-truck-mitra': 'Sewa Truck / Jasa Mitra',
   'kasir-transfer': 'Transfer Antar Rekening',
   'master-produk': 'Master Produk & Harga',
   'master-mitra': 'Master Mitra & Pelanggan',
@@ -118,6 +122,7 @@ export const ACTIVE_TAB_LABELS: Record<ActiveTab, string> = {
   'google-sheets-sync': 'Studio Database Master',
   'backup-mingguan': 'Backup Mingguan (DB Cadangan)',
   'arsip-dokumen': 'Arsip Berkas Perusahaan',
+  'manual-book': 'Manual Book Sistem (Panduan)',
 };
 
 export const ACTIVE_TAB_CASH_FLOW: Record<ActiveTab, CashFlowDirection> = {
@@ -138,6 +143,7 @@ export const ACTIVE_TAB_CASH_FLOW: Record<ActiveTab, CashFlowDirection> = {
   'kasir-kasbon-uang': 'KELUAR',
   'kasir-nota-silang': null,
   'kasir-pengeluaran': 'KELUAR',
+  'kasir-sewa-truck-mitra': 'KELUAR',
   'kasir-transfer': 'MUTASI',
   'master-produk': null,
   'master-mitra': null,
@@ -158,6 +164,7 @@ export const ACTIVE_TAB_CASH_FLOW: Record<ActiveTab, CashFlowDirection> = {
   'google-sheets-sync': null,
   'backup-mingguan': null,
   'arsip-dokumen': null,
+  'manual-book': null,
 };
 
 interface SidebarProps {
@@ -263,6 +270,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
             keywords: 'billboard tv monitor layar penuh',
             icon: Tv,
             tab: 'billboard-monitor',
+          },
+          {
+            id: 'manual-book',
+            label: 'Manual Book Sistem',
+            sublabel: 'Panduan lengkap & unduh PDF',
+            keywords: 'manual book panduan buku petunjuk sop tutorial cara pakai bantuan help pdf checklist',
+            icon: BookOpen,
+            tab: 'manual-book',
           },
         ],
       },
@@ -402,6 +417,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
             icon: FileText,
             flow: 'KELUAR',
             tab: 'kasir-pengeluaran',
+          },
+          {
+            id: 'kasir-sewa-truck-mitra',
+            label: 'Sewa Truck / Jasa Mitra',
+            sublabel: 'Sewa armada mitra (Kasbon PT/Tunai/TF)',
+            keywords: 'sewa truck truk dump armada jasa mitra ongkos angkut kasbon hutang pt tunai transfer uang keluar kas out',
+            icon: Truck,
+            flow: 'KELUAR',
+            tab: 'kasir-sewa-truck-mitra',
           },
         ],
       },

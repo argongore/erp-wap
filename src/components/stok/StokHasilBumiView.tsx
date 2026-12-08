@@ -2651,10 +2651,17 @@ export const StokHasilBumiView: React.FC<Props> = ({
                     const uangMasukCair = Number(j.nominalUangMasukTerkumpul) || 0;
                     const sudahLunasUangMasuk = j.statusUangMasuk === 'LUNAS';
 
+                    const isAutoOkussa = Boolean(j.isAutoPotongDariPenjualanToko);
+
                     return (
                       <tr key={j.noPenjualan} className="hover:bg-zinc-50/80 dark:hover:bg-slate-800/80">
                         <td className="py-3 px-4">
                           <div className="font-mono font-bold text-zinc-900 dark:text-slate-100">{j.noPenjualan}</div>
+                          {isAutoOkussa && j.noPenjualanTokoTerkait && (
+                            <div className="text-[10px] font-mono text-amber-700 dark:text-amber-300 font-semibold">
+                              Nota Okussa: {j.noPenjualanTokoTerkait}
+                            </div>
+                          )}
                           {j.noSuratJalan && (
                             <div className="text-[10px] font-mono text-zinc-500 dark:text-slate-400">
                               DO: {j.noSuratJalan}
@@ -2670,7 +2677,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                         <td className="py-3 px-4 font-bold text-zinc-900 dark:text-slate-100">{j.komoditasNama}</td>
                         <td className="py-3 px-4 text-right font-mono tabular-nums">
                           <div className="font-bold text-sky-800 dark:text-sky-300">
-                            Awal: -{j.beratBersih.toLocaleString('id-ID')} Kg
+                            {isAutoOkussa ? 'Keluar:' : 'Awal:'} -{j.beratBersih.toLocaleString('id-ID')} Kg
                           </div>
                           {Number((j as any).tonaseAkhir) > 0 && (
                             <div className="text-[10px] text-emerald-800 dark:text-emerald-300 font-semibold">
@@ -2694,7 +2701,11 @@ export const StokHasilBumiView: React.FC<Props> = ({
                           className="py-3 px-4 text-right font-mono tabular-nums text-zinc-800 dark:text-slate-100"
                           title={formatRupiah(j.hargaJualPerKg)}
                         >
-                          {isBelumPutus && uangMasukCair <= 0 ? (
+                          {isAutoOkussa ? (
+                            <span className="text-amber-700 dark:text-amber-300 font-semibold text-[11px]">
+                              Di Nota Okussa
+                            </span>
+                          ) : isBelumPutus && uangMasukCair <= 0 ? (
                             <span className="text-sky-800 dark:text-sky-300 font-semibold">
                               Rata2: {formatRupiahSingkat(j.modalRataRataPerKg)}
                             </span>
@@ -2705,12 +2716,23 @@ export const StokHasilBumiView: React.FC<Props> = ({
                         <td
                           className="py-3 px-4 text-right font-mono tabular-nums font-bold text-zinc-900 dark:text-slate-100"
                           title={
-                            isBelumPutus
+                            isAutoOkussa
+                              ? `Nilai Stok Keluar (HPP): ${formatRupiah(nilaiPengurangStok)} — Nominal penjualan tercatat di Nota Okussa ${j.noPenjualanTokoTerkait || ''}`
+                              : isBelumPutus
                               ? `Pengurang Stok: ${formatRupiah(nilaiPengurangStok)} | Uang Masuk: ${formatRupiah(uangMasukCair)}`
                               : formatRupiah(j.totalNominal)
                           }
                         >
-                          {isBelumPutus ? (
+                          {isAutoOkussa ? (
+                            <div>
+                              <div className="text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                                Tercatat di Okussa
+                              </div>
+                              <div className="text-[10px] font-normal text-zinc-500 dark:text-slate-400">
+                                HPP: -{formatRupiahSingkat(nilaiPengurangStok)}
+                              </div>
+                            </div>
+                          ) : isBelumPutus ? (
                             <div>
                               <div className="text-zinc-900 dark:text-slate-100">
                                 {uangMasukCair > 0
@@ -2727,7 +2749,7 @@ export const StokHasilBumiView: React.FC<Props> = ({
                         </td>
                         <td
                           className={`py-3 px-4 text-right font-mono tabular-nums font-semibold ${
-                            isBelumPutus && uangMasukCair <= 0
+                            isAutoOkussa || (isBelumPutus && uangMasukCair <= 0)
                               ? 'text-zinc-400'
                               : j.labaKotor >= 0
                               ? 'text-emerald-700 dark:text-emerald-300'
@@ -2735,7 +2757,9 @@ export const StokHasilBumiView: React.FC<Props> = ({
                           }`}
                           title={formatRupiah(j.labaKotor)}
                         >
-                          {isBelumPutus && uangMasukCair <= 0 ? (
+                          {isAutoOkussa ? (
+                            <span className="text-[10px] text-amber-700 dark:text-amber-300">Di Divisi Okussa</span>
+                          ) : isBelumPutus && uangMasukCair <= 0 ? (
                             'Belum Putus'
                           ) : (
                             <>
@@ -2745,7 +2769,18 @@ export const StokHasilBumiView: React.FC<Props> = ({
                           )}
                         </td>
                         <td className="py-3 px-4 text-center">
-                          {isBelumPutus ? (
+                          {isAutoOkussa ? (
+                            <div className="space-y-0.5">
+                              <div className="text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                                POTONG STOK OKUSSA
+                              </div>
+                              {j.divisi && (
+                                <div className="text-[10px] text-sky-800 dark:text-sky-300 font-semibold">
+                                  {j.divisi}
+                                </div>
+                              )}
+                            </div>
+                          ) : isBelumPutus ? (
                             <div className="space-y-0.5">
                               <div
                                 className={`text-[10px] font-bold ${
@@ -2789,7 +2824,14 @@ export const StokHasilBumiView: React.FC<Props> = ({
                           )}
                         </td>
                         <td className="py-3 px-4 text-center whitespace-nowrap">
-                          {confirmVoidNo === j.noPenjualan ? (
+                          {isAutoOkussa ? (
+                            <span
+                              className="inline-block text-[10px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded"
+                              title={`Edit atau hapus nota ${j.noPenjualanTokoTerkait || ''} di menu Penjualan agar stok HB otomatis menyesuaikan`}
+                            >
+                              Kelola di Penjualan
+                            </span>
+                          ) : confirmVoidNo === j.noPenjualan ? (
                             <div className="inline-flex items-center space-x-1">
                               <button
                                 type="button"

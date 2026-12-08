@@ -637,6 +637,37 @@ export function isProdukTanpaStok(
   return isKategoriAlatNonStok(item.kategori);
 }
 
+/**
+ * Mengecek apakah suatu produk toko terhubung langsung ke Stok Pembelian Hasil Bumi (misal: KOPI PREMIUM -> HB-01 KOPI).
+ * Jika terhubung, penjualan produk ini di menu Penjualan otomatis memotong Stok Hasil Bumi komoditas terkait (bukan stok barang toko).
+ */
+export function getLinkedHasilBumiKode(
+  item?: {
+    kode?: string | null;
+    nama?: string | null;
+    namaProduk?: string | null;
+    kategori?: string | null;
+    sumberStokHasilBumiKode?: string | null;
+  } | null
+): string | undefined {
+  if (!item) return undefined;
+  const explicit = String(item.sumberStokHasilBumiKode || '').trim().toUpperCase();
+  if (explicit) return explicit;
+
+  const namaNorm = String(item.nama || item.namaProduk || '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toUpperCase();
+  const katNorm = String(item.kategori || '').trim().toUpperCase();
+  if (
+    namaNorm === 'KOPI PREMIUM' &&
+    (!katNorm || katNorm.includes('OKUSSA'))
+  ) {
+    return 'HB-01';
+  }
+  return undefined;
+}
+
 export const TANPA_DIVISI_VALUE = 'TANPA_DIVISI';
 
 export function isTanpaDivisi(rawNama?: string | null): boolean {
@@ -759,6 +790,7 @@ export interface Produk {
   hargaJual: number; // Sugesti Harga Jual Umum / Eceran
   hargaKhususRekanan?: number; // Sugesti Harga Khusus Mitra / Rekanan
   tanpaStok?: boolean; // true = Tanpa Stok (seperti Kategori Alat), false = Memerlukan Stok Gudang
+  sumberStokHasilBumiKode?: string; // Opsional: Kode komoditas Stok Hasil Bumi (misal 'HB-01' untuk KOPI PREMIUM)
   status: StatusAktif;
 }
 
@@ -768,6 +800,7 @@ export interface StokBarang {
   satuan: string;
   kategori?: string;
   tanpaStok?: boolean;
+  sumberStokHasilBumiKode?: string;
   stok: number;
   stokAwal?: number;
   keteranganStokAwal?: string;
@@ -805,6 +838,7 @@ export interface ItemPenjualan {
   harga: number;          // Harga deal / nego per satuan
   subtotal: number;       // qty * harga
   labaKotor?: number;     // (harga - hargaBeli) * qty
+  sumberStokHasilBumiKode?: string; // Kode komoditas HB yang dipotong otomatis (mis. 'HB-01')
 }
 
 export interface TransaksiPenjualan {
@@ -846,6 +880,8 @@ export interface TransaksiPenjualan {
   penerimaUangJalan?: string;
   kategoriUangJalan?: string;
   idPengeluaranUangJalan?: string;
+  // Relasi otomatis pemotongan Stok Hasil Bumi (mis. Penjualan Okussa KOPI PREMIUM -> potong HB-01 KOPI)
+  linkedPenjualanHasilBumiIds?: string[];
   // Pembukuan Nota Silang (Utama: Mitra ⇄ Anak Perusahaan seperti DP Parabot | Bayar Lunas Masuk Kas PT | Opsi: Sesama Mitra)
   isNotaSilang?: boolean;
   modeNotaSilang?: ModeNotaSilang;
@@ -886,6 +922,8 @@ export interface TransaksiPembelianBarang {
   items: ItemPembelianBarang[];
   totalNominal: number;
   status: 'LUNAS' | 'HUTANG_BELUM_LUNAS';
+  isSewaJasaMitra?: boolean;        // true jika hutang berasal dari Sewa Truck / Jasa dari Mitra di menu Pengeluaran
+  idPengeluaranTerkait?: string;    // ID TransaksiPengeluaran (EXP...) terkait agar zero double-counting & sinkron edit/hapus
   keterangan: string;
   createdAt: string;
 }
@@ -1132,6 +1170,10 @@ export interface TransaksiPenjualanHasilBumi {
   rekapCtrNoKontrak?: string; // Opsional: Nomor / kode kontrak resmi CTR terkait
   stokGudangSebelum: number;
   stokGudangSetelah: number;
+  // Flag khusus untuk pemotongan stok HB otomatis dari Penjualan Okussa (misal KOPI PREMIUM -> HB-01 KOPI)
+  // Nominal & kas dicatat pada TransaksiPenjualan induk agar tidak terjadi double-counting keuangan
+  isAutoPotongDariPenjualanToko?: boolean;
+  noPenjualanTokoTerkait?: string;
   keterangan: string;
   fotoNota?: string;
   attachment_url?: string;
@@ -1302,6 +1344,12 @@ export interface TransaksiTransferRekening {
   createdAt: string;
 }
 
+export type SumberPerubahanSaldo =
+  | 'UBAH_SALDO'
+  | 'EDIT_REKENING'
+  | 'RESET_KASIR'
+  | 'CASH_OPNAME';
+
 export interface AuditLog {
   id: string;
   timestamp: string;     // ISO string
@@ -1313,6 +1361,45 @@ export interface AuditLog {
   detail: string;
   nominal: number;
   rekeningTerkait?: string;
+  saldoSebelum?: number;
+  saldoSesudah?: number;
+  selisihSaldo?: number;
+  saldoAwalSebelum?: number;
+  saldoAwalSesudah?: number;
+  alasanPenyesuaian?: string;
+  sumberPerubahanSaldo?: SumberPerubahanSaldo;
+}
+
+export interface RiwayatUbahSaldoItem {
+  id: string;
+  timestamp: string;
+  tanggal: string;
+  jam: string;
+  user: string;
+  kodeRekening: string;
+  namaRekening: string;
+  saldoSebelum: number | null;
+  saldoSesudah: number | null;
+  selisih: number;
+  saldoAwalSebelum?: number;
+  saldoAwalSesudah?: number;
+  alasan: string;
+  detail: string;
+  sumber: SumberPerubahanSaldo;
+}
+
+export interface RiwayatUbahSaldoResponse {
+  items: RiwayatUbahSaldoItem[];
+  summary: {
+    totalPerubahan: number;
+    countNaik: number;
+    totalNaik: number;
+    countTurun: number;
+    totalTurun: number;
+    netSelisih: number;
+    kas01Count: number;
+    kas01NetSelisih: number;
+  };
 }
 
 export interface Karyawan {
@@ -1970,8 +2057,12 @@ export interface TransaksiPengeluaran {
   arahMutasi?: 'TAMBAH' | 'KURANG';
   isNonKas?: boolean;    // true jika berasal dari pemakaian stok internal (STOK_INTERNAL) atau SINKRON non-kas
   idPenjualanStok?: string; // No penjualan terkait jika berasal dari pemakaian stok barang (mis. Solar)
-  rekeningSumber: string; // KAS01, BNI01, SINKRON, STOK_INTERNAL, etc.
+  rekeningSumber: string; // KAS01, BNI01, SINKRON, STOK_INTERNAL, HUTANG_MITRA, etc.
   penerima?: string;
+  idMitra?: string;                 // Mitra pemilik armada / penyedia jasa saat Sewa Truck / Jasa dari Mitra
+  namaMitra?: string;               // Nama Mitra terkait
+  isSewaMitra?: boolean;            // true jika dicatat dari form Sewa Truck / Armada / Jasa dari Mitra
+  noPembelianHutangTerkait?: string; // No PB-... di db.pembelianBarang jika metode bayar HUTANG_MITRA (Kasbon PT ke Mitra)
   idInventaris?: string;
   fotoKuitansi?: string;
   attachment_url?: string;
@@ -2956,7 +3047,12 @@ export function getPenjualanKasMasukBersih(p?: {
 export function isNonKasRekeningSumber(rekeningSumber?: string, isNonKasFlag?: boolean): boolean {
   if (isNonKasFlag) return true;
   const clean = String(rekeningSumber || '').trim().toUpperCase();
-  return clean === 'SINKRON' || clean === 'STOK_INTERNAL' || clean === 'POTONG_LANGSUNG';
+  return (
+    clean === 'SINKRON' ||
+    clean === 'STOK_INTERNAL' ||
+    clean === 'POTONG_LANGSUNG' ||
+    clean === 'HUTANG_MITRA'
+  );
 }
 
 export interface DivisionPayrollOutEntry {

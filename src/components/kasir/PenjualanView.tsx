@@ -33,11 +33,13 @@ import {
   Produk,
   Rekening,
   StokBarang,
+  StokHasilBumi,
   TransaksiPenjualan,
   ItemInventaris,
   MasterItemPengeluaran,
   isKategoriAlatNonStok,
   isProdukTanpaStok,
+  getLinkedHasilBumiKode,
   isTanpaDivisi,
 } from '../../server/types.ts';
 import { formatRupiah, dmyToIsoInput, normalizeDateToDmy } from '../../utils/format.ts';
@@ -57,6 +59,7 @@ interface Props {
   mode?: 'TOKO' | 'SEWA_ALAT';
   produkList: Produk[];
   stokList: StokBarang[];
+  stokHasilBumiList?: StokHasilBumi[];
   mitraList: Mitra[];
   rekeningList: Rekening[];
   penjualanList?: TransaksiPenjualan[];
@@ -224,6 +227,7 @@ export const PenjualanView: React.FC<Props> = ({
   mode = 'TOKO',
   produkList,
   stokList,
+  stokHasilBumiList = [],
   mitraList,
   rekeningList,
   penjualanList = [],
@@ -270,6 +274,25 @@ export const PenjualanView: React.FC<Props> = ({
     }
     return map;
   }, [stokList]);
+
+  // Lookup komoditas Stok Hasil Bumi (mis. HB-01 KOPI untuk KOPI PREMIUM Okussa)
+  const stokHbByKode = React.useMemo(() => {
+    const map = new Map<string, StokHasilBumi>();
+    for (const hb of stokHasilBumiList) {
+      map.set(String(hb.kode || '').trim().toUpperCase(), hb);
+    }
+    return map;
+  }, [stokHasilBumiList]);
+
+  const getLinkedHbForProduct = React.useCallback(
+    (p: Produk | undefined | null): StokHasilBumi | undefined => {
+      if (!p) return undefined;
+      const hbKode = getLinkedHasilBumiKode(p);
+      if (!hbKode) return undefined;
+      return stokHbByKode.get(hbKode);
+    },
+    [stokHbByKode]
+  );
 
   const getStokQty = React.useCallback(
     (kode: string | undefined) => {
@@ -544,11 +567,16 @@ export const PenjualanView: React.FC<Props> = ({
   const currentStok = currentProduct
     ? stokByKode.get(String(currentProduct.kode || '').trim().toUpperCase())
     : undefined;
-  const isCurrentAlatJasa = isItemTanpaStok(currentProduct);
-  const stokTersediaCurrent = Math.round((Number(currentStok?.stok) || 0) * 10000) / 10000;
+  const currentLinkedHb = getLinkedHbForProduct(currentProduct);
+  const isCurrentAlatJasa = isItemTanpaStok(currentProduct) && !currentLinkedHb;
+  const stokTersediaCurrent = currentLinkedHb
+    ? Math.round((Number(currentLinkedHb.stok) || 0) * 100) / 100
+    : Math.round((Number(currentStok?.stok) || 0) * 10000) / 10000;
 
   // Suggested price strictly from purchase capital (HPP) & catalog (zero invented numbers)
-  const baseModalCurrent = Math.max(0, Number(currentProduct?.hargaBeli) || 0);
+  const baseModalCurrent = currentLinkedHb
+    ? Math.max(0, Math.round(Number(currentLinkedHb.hargaBeliStandar) || Number(currentProduct?.hargaBeli) || 0))
+    : Math.max(0, Number(currentProduct?.hargaBeli) || 0);
   const baseUmumCurrent =
     currentProduct && currentProduct.hargaJual > 0 ? currentProduct.hargaJual : baseModalCurrent;
   const baseRekananCurrent =
@@ -574,6 +602,7 @@ export const PenjualanView: React.FC<Props> = ({
     currentProduct?.hargaBeli,
     currentProduct?.hargaJual,
     currentProduct?.hargaKhususRekanan,
+    currentLinkedHb?.hargaBeliStandar,
   ]);
 
   // When switching to REKANAN, ensure a partner is selected
@@ -702,8 +731,8 @@ export const PenjualanView: React.FC<Props> = ({
 
   const buildPendingSaleItem = (): CartItem | null => {
     if (!currentProduct || qtyInput <= 0 || hargaNegoInput < 0) return null;
-    const isAlatJasa = isItemTanpaStok(currentProduct);
-    const modalHpp = Math.max(0, Number(currentProduct.hargaBeli) || 0);
+    const isAlatJasa = isItemTanpaStok(currentProduct) && !currentLinkedHb;
+    const modalHpp = baseModalCurrent;
     return {
       kodeProduk: currentProduct.kode,
       nama: currentProduct.nama,
@@ -731,7 +760,7 @@ export const PenjualanView: React.FC<Props> = ({
       return;
     }
 
-    const isAlatJasa = isItemTanpaStok(currentProduct);
+    const isAlatJasa = isItemTanpaStok(currentProduct) && !currentLinkedHb;
     const stokTersedia = stokTersediaCurrent;
     const existingCartItem = cart.find(
       (i) => String(i.kodeProduk).trim().toUpperCase() === String(currentProduct.kode).trim().toUpperCase()
@@ -739,7 +768,7 @@ export const PenjualanView: React.FC<Props> = ({
     const existingQty = existingCartItem ? existingCartItem.qty : 0;
     const totalRequestedQty = Math.round((existingQty + qtyInput) * 10000) / 10000;
 
-    const modalHpp = Math.max(0, Number(currentProduct.hargaBeli) || 0);
+    const modalHpp = baseModalCurrent;
     const subtotal = Math.round(totalRequestedQty * hargaNegoInput);
     const labaKotor = Math.round((hargaNegoInput - modalHpp) * totalRequestedQty);
 
@@ -1125,6 +1154,15 @@ export const PenjualanView: React.FC<Props> = ({
         })),
         detailRows: [
           { label: 'Penerima / Pihak', value: result?.namaMitra || buyerForExpense },
+          ...((result?.items || [])
+            .filter((i) => Boolean(i?.sumberStokHasilBumiKode))
+            .map((i) => {
+              const hbObj = stokHbByKode.get(String(i.sumberStokHasilBumiKode || '').toUpperCase());
+              return {
+                label: 'Potong Stok Pembelian HB',
+                value: `${hbObj?.nama || 'KOPI'} (${i.sumberStokHasilBumiKode}): -${i.qty.toLocaleString('id-ID')} ${i.satuan} otomatis`,
+              };
+            })),
           {
             label: 'Divisi Terkait',
             value: isTanpaDivisi(result?.divisi || divisi)
@@ -1692,7 +1730,8 @@ export const PenjualanView: React.FC<Props> = ({
                       )
                       .map((p) => {
                         const sq = getStokQty(p.kode);
-                        const isAlat = isItemTanpaStok(p);
+                        const linkedHb = getLinkedHbForProduct(p);
+                        const isAlat = isItemTanpaStok(p) && !linkedHb;
                         const isSel = currentProduct?.kode === p.kode;
                         const catTheme = getCategoryVisualTheme(p.kategori);
                         return (
@@ -1711,10 +1750,21 @@ export const PenjualanView: React.FC<Props> = ({
                             <span className="font-bold">{p.nama}</span>
                             <span
                               className={`font-mono text-[11px] font-semibold ${
-                                isAlat ? 'text-sky-300' : 'text-emerald-400'
+                                linkedHb
+                                  ? 'text-amber-300'
+                                  : isAlat
+                                  ? 'text-sky-300'
+                                  : 'text-emerald-400'
                               }`}
                             >
-                              • {isAlat ? (isSewaAlatMode ? `Per ${p.satuan}` : `Tanpa Stok`) : `Sisa ${sq} ${p.satuan}`}
+                              •{' '}
+                              {linkedHb
+                                ? `Stok HB ${linkedHb.nama}: ${(Number(linkedHb.stok) || 0).toLocaleString('id-ID')} Kg`
+                                : isAlat
+                                ? isSewaAlatMode
+                                  ? `Per ${p.satuan}`
+                                  : 'Tanpa Stok'
+                                : `Sisa ${sq} ${p.satuan}`}
                             </span>
                           </button>
                         );
@@ -1783,7 +1833,11 @@ export const PenjualanView: React.FC<Props> = ({
                             </span>
                           </div>
                           <div className="flex items-center gap-2.5 shrink-0">
-                            {isCurrentAlatJasa ? (
+                            {currentLinkedHb ? (
+                              <span className="text-xs font-bold font-mono text-amber-300 bg-amber-950/80 border border-amber-700 px-2.5 py-0.5 rounded">
+                                Stok HB {currentLinkedHb.nama}: {stokTersediaCurrent.toLocaleString('id-ID')} Kg
+                              </span>
+                            ) : isCurrentAlatJasa ? (
                               <span className="text-xs font-bold font-mono text-sky-300 bg-sky-950/80 border border-sky-800 px-2.5 py-0.5 rounded">
                                 Tanpa Stok
                               </span>
@@ -1868,7 +1922,8 @@ export const PenjualanView: React.FC<Props> = ({
                             <div className="divide-y divide-zinc-800/60">
                               {group.items.map((p) => {
                                 const stQty = getStokQty(p.kode);
-                                const isAlat = isItemTanpaStok(p);
+                                const linkedHb = getLinkedHbForProduct(p);
+                                const isAlat = isItemTanpaStok(p) && !linkedHb;
                                 const isSelected = currentProduct?.kode === p.kode;
                                 return (
                                   <button
@@ -1893,7 +1948,7 @@ export const PenjualanView: React.FC<Props> = ({
                                         className={`text-sm font-bold truncate ${
                                           isSelected
                                             ? 'text-emerald-300'
-                                            : !isAlat && stQty <= 0
+                                            : !isAlat && !linkedHb && stQty <= 0
                                             ? 'text-zinc-300'
                                             : 'text-zinc-100'
                                         }`}
@@ -1903,7 +1958,11 @@ export const PenjualanView: React.FC<Props> = ({
                                     </div>
 
                                     <div className="shrink-0">
-                                      {isAlat ? (
+                                      {linkedHb ? (
+                                        <span className="text-xs font-bold font-mono text-amber-300 bg-amber-950/80 border border-amber-700/80 px-2 py-0.5 rounded">
+                                          Stok HB {linkedHb.nama}: {(Number(linkedHb.stok) || 0).toLocaleString('id-ID')} Kg
+                                        </span>
+                                      ) : isAlat ? (
                                         <span className="text-xs font-bold font-mono text-sky-300 bg-sky-950/70 border border-sky-800/80 px-2 py-0.5 rounded">
                                           Tanpa Stok
                                         </span>
@@ -1936,17 +1995,41 @@ export const PenjualanView: React.FC<Props> = ({
 
             {/* Real-time Stock & Cost Information Card */}
             {currentProduct && (
-              <div className="bg-zinc-800/80 border border-zinc-700/80 rounded-lg p-3 space-y-2 text-xs">
+              <div
+                className={`border rounded-lg p-3 space-y-2 text-xs ${
+                  currentLinkedHb
+                    ? 'bg-amber-950/25 border-amber-700/70'
+                    : 'bg-zinc-800/80 border-zinc-700/80'
+                }`}
+              >
+                {currentLinkedHb && (
+                  <div className="flex items-start gap-2 pb-2 border-b border-amber-800/50 text-[11px] text-amber-200 leading-relaxed">
+                    <Info className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                    <span>
+                      <strong className="text-amber-300">
+                        Terhubung ke Stok Pembelian Hasil Bumi ({currentLinkedHb.kode} — {currentLinkedHb.nama}):
+                      </strong>{' '}
+                      Setiap penjualan <strong>{currentProduct.nama}</strong> (untuk roasting / eceran) otomatis memotong stok{' '}
+                      <strong>{currentLinkedHb.nama}</strong> di Gudang Hasil Bumi sesuai jumlah Kg terjual.
+                    </span>
+                  </div>
+                )}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   <div>
                     <span className="text-zinc-500 text-[10px] block">
-                      {isCurrentAlatJasa
+                      {currentLinkedHb
+                        ? `Stok Ready HB (${currentLinkedHb.nama})`
+                        : isCurrentAlatJasa
                         ? isSewaAlatMode
                           ? 'Jenis Layanan'
                           : 'Status Stok'
                         : 'Stok Tersedia (Dari Pembelian)'}
                     </span>
-                    {isCurrentAlatJasa ? (
+                    {currentLinkedHb ? (
+                      <span className={`font-bold font-mono ${stokTersediaCurrent <= 0 ? 'text-rose-400' : 'text-amber-300'}`}>
+                        {stokTersediaCurrent.toLocaleString('id-ID')} Kg
+                      </span>
+                    ) : isCurrentAlatJasa ? (
                       <span className="font-bold text-sky-400">
                         {isSewaAlatMode ? 'Tanpa Stok (Sewa Jasa)' : 'Tanpa Stok (Produk Non-Stok)'}
                       </span>
@@ -1958,7 +2041,11 @@ export const PenjualanView: React.FC<Props> = ({
                   </div>
                   <div>
                     <span className="text-zinc-500 text-[10px] block">
-                      {isCurrentAlatJasa ? 'Modal Dasar' : 'Modal HPP Pembelian'}
+                      {currentLinkedHb
+                        ? `Modal Rata2 HB ${currentLinkedHb.nama}`
+                        : isCurrentAlatJasa
+                        ? 'Modal Dasar'
+                        : 'Modal HPP Pembelian'}
                     </span>
                     <span className="font-semibold text-zinc-300 font-mono">
                       {baseModalCurrent > 0
@@ -1987,11 +2074,16 @@ export const PenjualanView: React.FC<Props> = ({
                 </div>
                 {!isCurrentAlatJasa && qtyInput > 0 && (
                   <div className="pt-1.5 border-t border-zinc-700/70 text-[11px] flex flex-wrap items-center justify-between gap-1 text-zinc-300">
-                    <span>Mutasi Stok Penjualan Ini:</span>
+                    <span>
+                      {currentLinkedHb
+                        ? `Potong Stok Pembelian HB (${currentLinkedHb.nama}):`
+                        : 'Mutasi Stok Penjualan Ini:'}
+                    </span>
                     <span className="font-mono font-semibold">
-                      Stok {stokTersediaCurrent} − Jual {qtyInput} ={' '}
+                      Stok {stokTersediaCurrent.toLocaleString('id-ID')} − Jual {qtyInput.toLocaleString('id-ID')} ={' '}
                       <strong className={stokTersediaCurrent - qtyInput < 0 ? 'text-rose-400' : 'text-emerald-400'}>
-                        {Math.round((stokTersediaCurrent - qtyInput) * 10000) / 10000} {currentProduct.satuan}
+                        {(Math.round((stokTersediaCurrent - qtyInput) * 10000) / 10000).toLocaleString('id-ID')}{' '}
+                        {currentLinkedHb ? 'Kg' : currentProduct.satuan}
                       </strong>
                       {stokTersediaCurrent - qtyInput < 0 && (
                         <span className="ml-1.5 font-sans text-[10px] font-semibold text-amber-300">

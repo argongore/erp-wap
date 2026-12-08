@@ -393,6 +393,13 @@ export const api = {
     return data.data;
   },
 
+  getRiwayatUbahSaldo: async (kode?: string): Promise<import('../server/types.ts').RiwayatUbahSaldoResponse> => {
+    const qs = kode && kode !== 'ALL' ? `?kode=${encodeURIComponent(kode)}` : '';
+    const data = await requestJson(`/api/rekening/riwayat-ubah-saldo${qs}`);
+    if (!data.success) throw new Error(data.message || 'Gagal memuat riwayat perubahan saldo');
+    return data.data;
+  },
+
   getAllRekeningTitipAudit: async (params?: {
     idKaryawan?: string;
     idMitra?: string;
@@ -2221,6 +2228,9 @@ export const api = {
     isNonKas?: boolean;
     rekeningSumber: string;
     penerima?: string;
+    idMitra?: string;
+    namaMitra?: string;
+    isSewaMitra?: boolean;
     idInventaris?: string;
     tanggal?: string;
     fotoKuitansi?: string;

@@ -7,6 +7,7 @@ import {
   getNomorUrutItemPengeluaran,
   isKategoriAlatNonStok,
   isProdukTanpaStok,
+  getLinkedHasilBumiKode,
   isExcludedFromDivisi,
   isTanpaDivisi,
   isInternalMilikSendiriSuratJalan,
@@ -186,6 +187,171 @@ export class TransactionService {
   // ==========================================
   // 1. PENJUALAN TOKO (DENGAN HARGA SUGESTI & PROSES NEGO)
   // ==========================================
+  /**
+   * Sinkronisasi otomatis pemotongan Stok Pembelian Hasil Bumi (misal KOPI PREMIUM -> HB-01 KOPI)
+   * saat terjadi transaksi Penjualan di menu Kasir/Okussa (Create, Edit, atau Hapus).
+   * Catatan Akuntansi:
+   * - Record shadow JHB-PJ-... memakai metode SINKRON, totalNominal: 0, labaKotor: 0, idMitra: 'UMUM'
+   *   agar TIDAK pernah terjadi double-counting pada Kas/Bank, Omzet, Laba Rugi, maupun Rekening Koran Mitra
+   *   (semua nilai rupiah & kasbon tercatat penuh pada TransaksiPenjualan induk PJ...).
+   * - biarkanStokMinus: true memastikan hanya berat Kg terjual yang dipotong persis tanpa menguras/menghanguskan sisa stok gudang.
+   */
+  private static syncLinkedHasilBumiDeductionForPenjualan(
+    db: ReturnType<typeof dbManager.get>,
+    penjualanRecord: TransaksiPenjualan,
+    iso: string,
+    options?: { removeOnly?: boolean }
+  ): string[] {
+    if (!Array.isArray(db.penjualanHasilBumi)) db.penjualanHasilBumi = [];
+    if (!Array.isArray(db.stokHasilBumi)) db.stokHasilBumi = [];
+
+    const noPj = String(penjualanRecord.noPenjualan || '').trim();
+    const affectedKomCodes = new Set<string>();
+
+    // 1. Bersihkan record potong-stok HB lama yang terkait dengan nota penjualan ini
+    const remainingJhb: TransaksiPenjualanHasilBumi[] = [];
+    for (const j of db.penjualanHasilBumi) {
+      const isLinked =
+        (j.noPenjualanTokoTerkait && j.noPenjualanTokoTerkait === noPj) ||
+        (Boolean(j.isAutoPotongDariPenjualanToko) &&
+          (j.noPenjualan === `JHB-PJ-${noPj}` || j.noPenjualan.startsWith(`JHB-PJ-${noPj}-`)));
+      if (isLinked) {
+        if (j.komoditasKode) affectedKomCodes.add(String(j.komoditasKode).trim().toUpperCase());
+      } else {
+        remainingJhb.push(j);
+      }
+    }
+    db.penjualanHasilBumi = remainingJhb;
+
+    const createdIds: string[] = [];
+    const summaryLogs: string[] = [];
+
+    // 2. Buat ulang pemotongan stok HB berdasarkan item aktif di TransaksiPenjualan (kecuali mode removeOnly)
+    if (!options?.removeOnly && Array.isArray(penjualanRecord.items) && penjualanRecord.items.length > 0) {
+      const groupedByHb = new Map<string, { totalKg: number; productNames: string[] }>();
+
+      for (const it of penjualanRecord.items) {
+        const cleanKode = String(it.kodeProduk || '').trim().toUpperCase();
+        const prod = (db.produk || []).find(
+          (p) => String(p.kode || '').trim().toUpperCase() === cleanKode
+        );
+        const linkedHbKode =
+          getLinkedHasilBumiKode(prod) ||
+          getLinkedHasilBumiKode({
+            kode: it.kodeProduk,
+            namaProduk: it.namaProduk,
+            sumberStokHasilBumiKode: it.sumberStokHasilBumiKode,
+          });
+        if (!linkedHbKode) continue;
+
+        const kg = Math.round((Number(it.qty) || 0) * 10000) / 10000;
+        if (kg <= 0) continue;
+
+        const bucket = groupedByHb.get(linkedHbKode) || { totalKg: 0, productNames: [] };
+        bucket.totalKg = Math.round((bucket.totalKg + kg) * 10000) / 10000;
+        const pName = String(it.namaProduk || prod?.nama || 'KOPI PREMIUM').trim();
+        if (!bucket.productNames.includes(pName)) bucket.productNames.push(pName);
+        groupedByHb.set(linkedHbKode, bucket);
+      }
+
+      const saleDateKey = parseTanggalSortKey(penjualanRecord.tanggal);
+      let seqIdx = 0;
+
+      for (const [hbKode, info] of groupedByHb.entries()) {
+        const komoditas = db.stokHasilBumi.find(
+          (k) => String(k.kode || '').trim().toUpperCase() === hbKode
+        );
+        if (!komoditas) continue;
+
+        seqIdx += 1;
+        affectedKomCodes.add(hbKode);
+
+        const movingAtDate = calculateHbMovingAverage(
+          komoditas,
+          db.pembelianHasilBumi,
+          db.penjualanHasilBumi,
+          { maxDateKey: saleDateKey }
+        );
+        const movingFull = calculateHbMovingAverage(
+          komoditas,
+          db.pembelianHasilBumi,
+          db.penjualanHasilBumi
+        );
+
+        const stokGudangSebelum = Math.round((Number(movingAtDate.stokReadyKg) || 0) * 100) / 100;
+        const stokGudangSetelah = Math.round((stokGudangSebelum - info.totalKg) * 100) / 100;
+        const modalRataRataPerKg =
+          movingAtDate.rataRataModalTerkini > 0
+            ? movingAtDate.rataRataModalTerkini
+            : movingFull.rataRataModalTerkini > 0
+            ? movingFull.rataRataModalTerkini
+            : Math.max(0, Math.round(Number(komoditas.hargaBeliStandar) || 0));
+        const totalModalHpp = Math.round(info.totalKg * modalRataRataPerKg);
+
+        const linkedJhbNo = seqIdx === 1 ? `JHB-PJ-${noPj}` : `JHB-PJ-${noPj}-${seqIdx}`;
+        const labelProduk = info.productNames.join(', ');
+        const buyerLabel = penjualanRecord.namaMitra || 'Pelanggan Umum';
+
+        const linkedJhbRecord: TransaksiPenjualanHasilBumi = {
+          noPenjualan: linkedJhbNo,
+          tanggal: penjualanRecord.tanggal,
+          jam: penjualanRecord.jam,
+          idMitra: 'UMUM',
+          namaMitra: `PENJUALAN OKUSSA (${buyerLabel})`,
+          komoditasKode: komoditas.kode,
+          komoditasNama: komoditas.nama,
+          beratKotor: info.totalKg,
+          potonganRafaksi: 0,
+          beratBersih: info.totalKg,
+          modalRataRataPerKg,
+          totalModalHpp,
+          nilaiModalPengurangStok: totalModalHpp,
+          hargaJualPerKg: 0,
+          totalNominal: 0,
+          labaKotor: 0,
+          divisi: penjualanRecord.divisi || 'Okussa',
+          metodePembayaran: 'SINKRON',
+          rekeningTujuan: 'SINKRON',
+          statusPembayaran: 'LUNAS',
+          sisaPiutang: 0,
+          biarkanStokMinus: true,
+          stokGudangSebelum,
+          stokGudangSetelah,
+          isAutoPotongDariPenjualanToko: true,
+          noPenjualanTokoTerkait: noPj,
+          keterangan: `Potong Stok Otomatis dari Penjualan Okussa [${noPj}]: ${labelProduk} (${info.totalKg.toLocaleString('id-ID')} Kg) untuk Roasting / Eceran — Pembeli: ${buyerLabel}`,
+          createdAt: penjualanRecord.createdAt || iso,
+        };
+
+        db.penjualanHasilBumi.unshift(linkedJhbRecord);
+        createdIds.push(linkedJhbNo);
+        summaryLogs.push(`Potong Stok HB ${komoditas.nama} (${komoditas.kode}): -${info.totalKg} Kg`);
+      }
+    }
+
+    penjualanRecord.linkedPenjualanHasilBumiIds = createdIds.length > 0 ? createdIds : undefined;
+
+    // 3. Rekalkulasi kronologis seluruh komoditas HB yang terdampak agar saldo gudang & modal rata-rata 100% akurat
+    for (const hbKode of affectedKomCodes) {
+      const kom = db.stokHasilBumi.find(
+        (k) => String(k.kode || '').trim().toUpperCase() === hbKode
+      );
+      if (!kom) continue;
+      const recalculated = calculateHbMovingAverage(
+        kom,
+        db.pembelianHasilBumi,
+        db.penjualanHasilBumi
+      );
+      kom.stok = recalculated.stokReadyKg;
+      if (recalculated.rataRataModalTerkini > 0) {
+        kom.hargaBeliStandar = recalculated.rataRataModalTerkini;
+      }
+      kom.updateTerakhir = iso;
+    }
+
+    return summaryLogs;
+  }
+
   public static async processPenjualan(params: {
     idMitra?: string;
     namaPembeliManual?: string;
@@ -276,7 +442,8 @@ export class TransactionService {
           throw new Error(`Produk ${product.nama} tidak aktif`);
         }
 
-        const isAlatJasa = isProdukTanpaStok(product, db.kategoriProduk);
+        const linkedHbKode = getLinkedHasilBumiKode(product);
+        const isAlatJasa = isProdukTanpaStok(product, db.kategoriProduk) || Boolean(linkedHbKode);
         const stokItem = db.stokBarang.find((s) => String(s.kode || '').trim().toUpperCase() === cleanKode);
 
         if (!isAlatJasa) {
@@ -297,7 +464,29 @@ export class TransactionService {
         }
 
         // Modal HPP & harga sugesti murni dari modal pembelian & katalog tanpa angka karangan
-        const modalHppSatuan = Math.max(0, Number(product.hargaBeli) || 0);
+        // Jika produk terhubung langsung ke Stok Pembelian Hasil Bumi (mis. KOPI PREMIUM -> HB-01 KOPI),
+        // gunakan modal rata-rata bergerak gudang HB sebagai HPP riil!
+        let modalHppSatuan = Math.max(0, Number(product.hargaBeli) || 0);
+        if (linkedHbKode) {
+          const hbKom = (db.stokHasilBumi || []).find(
+            (k) => String(k.kode || '').trim().toUpperCase() === linkedHbKode
+          );
+          if (hbKom) {
+            const hbAvgAtDate = calculateHbMovingAverage(
+              hbKom,
+              db.pembelianHasilBumi,
+              db.penjualanHasilBumi,
+              { maxDateKey: parseTanggalSortKey(finalTanggal) }
+            );
+            const liveHbRate =
+              hbAvgAtDate.rataRataModalTerkini > 0
+                ? hbAvgAtDate.rataRataModalTerkini
+                : Math.max(0, Math.round(Number(hbKom.hargaBeliStandar) || 0));
+            if (liveHbRate > 0) {
+              modalHppSatuan = liveHbRate;
+            }
+          }
+        }
         const baseJualUmum = product.hargaJual && product.hargaJual > 0 ? product.hargaJual : modalHppSatuan;
         const baseJualRekanan =
           product.hargaKhususRekanan && product.hargaKhususRekanan > 0
@@ -335,9 +524,10 @@ export class TransactionService {
           harga: hargaDeal,
           subtotal,
           labaKotor: labaKotorItem,
+          ...(linkedHbKode ? { sumberStokHasilBumiKode: linkedHbKode } : {}),
         });
 
-        // Deduct stock in DB_STOK only for physical goods (non-ALAT/Jasa) — izinkan minus untuk backorder
+        // Deduct stock in DB_STOK only for physical goods (non-ALAT/Jasa dan non-StokHB) — izinkan minus untuk backorder
         const activeStokItem =
           stokItem ||
           db.stokBarang.find((s) => String(s.kode || '').trim().toUpperCase() === cleanKode);
@@ -805,6 +995,10 @@ export class TransactionService {
 
       db.penjualan.unshift(penjualanRecord);
 
+      // Jika ada item yang terhubung ke Stok Pembelian Hasil Bumi (misal KOPI PREMIUM -> HB-01 KOPI),
+      // otomatis potong stok gudang HB secara kronologis tanpa double-counting kas/omzet!
+      const hbDeductLogs = this.syncLinkedHasilBumiDeductionForPenjualan(db, penjualanRecord, iso);
+
       // Jika penjualan KASBON disertai DP (Tunai / Transfer), catat transaksi BayarBon DP tertaut secara atomik
       // sehingga Rekening Koran Mitra, Arus Kas Harian, Mutasi Rekening, Buku Arus Kas Divisi, dan saldo KAS01/Bank otomatis 100% sinkron.
       if (resolvedDpNominal > 0 && idBayarBonDp && resolvedDpMetode && resolvedDpRekeningTujuan) {
@@ -856,11 +1050,12 @@ export class TransactionService {
           : penjualanRecord.metode === 'KASBON' && resolvedDpNominal > 0
           ? `KASBON + DP Rp ${resolvedDpNominal.toLocaleString('id-ID')} (${resolvedDpMetode} ${resolvedDpRekeningTujuan}, Sisa Bon Rp ${sisaPiutang.toLocaleString('id-ID')})`
           : penjualanRecord.metode;
+      const hbAuditSuffix = hbDeductLogs.length > 0 ? ` | ${hbDeductLogs.join(', ')}` : '';
       this.addAuditLog(
         db,
         'CREATE',
         noPenjualan,
-        `Penjualan ${logMethodText} [${tipePembeli} | Divisi: ${finalDivisi} | Rek: ${finalRekeningTujuan}] kepada ${finalMitraNama} (${processedItems.length} item) - Nilai: Rp ${totalNominal.toLocaleString('id-ID')}, Modal HPP: Rp ${totalModalHpp.toLocaleString('id-ID')}`,
+        `Penjualan ${logMethodText} [${tipePembeli} | Divisi: ${finalDivisi} | Rek: ${finalRekeningTujuan}] kepada ${finalMitraNama} (${processedItems.length} item) - Nilai: Rp ${totalNominal.toLocaleString('id-ID')}, Modal HPP: Rp ${totalModalHpp.toLocaleString('id-ID')}${hbAuditSuffix}`,
         totalNominal,
         resolvedDpNominal > 0 && resolvedDpRekeningTujuan ? resolvedDpRekeningTujuan : finalRekeningTujuan
       );
@@ -1207,10 +1402,20 @@ export class TransactionService {
       // Hapus dari daftar pembelian terlebih dahulu agar rekalkulasi HPP membaca sisa riwayat murni
       db.pembelianBarang.splice(idx, 1);
 
+      // Jika berasal dari Sewa Truck / Jasa Mitra (Pengeluaran Kasbon PT), hapus juga catatan pengeluaran terkait agar sinkron
+      if (target.idPengeluaranTerkait) {
+        const expIdx = (db.pengeluaran || []).findIndex(
+          (e) => e.idTransaksi === target.idPengeluaranTerkait
+        );
+        if (expIdx !== -1) {
+          db.pengeluaran.splice(expIdx, 1);
+        }
+      }
+
       // Kembalikan stok (izinkan kembali ke minus jika sudah terpakai penjualan/backorder) & hitung ulang HPP dari sisa riwayat pembelian riil
       for (const it of target.items || []) {
         const cleanKode = String(it.kodeProduk || '').trim().toUpperCase();
-        if (cleanKode && cleanKode !== 'REKAP-NOTA') {
+        if (cleanKode && cleanKode !== 'REKAP-NOTA' && cleanKode !== 'JASA-SEWA-MITRA') {
           const stokItem = db.stokBarang.find((s) => String(s.kode || '').trim().toUpperCase() === cleanKode);
           if (stokItem) {
             stokItem.stok = Math.round(((Number(stokItem.stok) || 0) - (Number(it.qty) || 0)) * 10000) / 10000;
@@ -1558,6 +1763,7 @@ export class TransactionService {
       // Pembelian Divisi (Per-item routing untuk Barang Toko: Wijaya Karya vs Okussa)
       const pembelianBarangDiv: TransaksiPembelianBarang[] = [];
       for (const pb of db.pembelianBarang || []) {
+        if (pb.isSewaJasaMitra || pb.idPengeluaranTerkait) continue; // Sudah dicatat 1x pada Pengeluaran Divisi
         if (!matchesPeriodDate(pb.tanggal)) continue;
         if ((Number(pb.totalNominal) || 0) <= 0) continue;
         if (Array.isArray(pb.items) && pb.items.length > 0) {
@@ -2049,10 +2255,9 @@ export class TransactionService {
       })[0];
     const produkTerlaris = bestSelling ? bestSelling.namaProduk : '-';
 
-    const totalPembelianBarangMasuk = (db.pembelianBarang || []).reduce(
-      (sum, p) => sum + (p.totalNominal || 0),
-      0
-    );
+    const totalPembelianBarangMasuk = (db.pembelianBarang || [])
+      .filter((p) => !p.isSewaJasaMitra && !p.idPengeluaranTerkait)
+      .reduce((sum, p) => sum + (p.totalNominal || 0), 0);
 
     return {
       periode: 'Akumulasi Berjalan (Realtime)',
@@ -4387,6 +4592,12 @@ export class TransactionService {
       }
 
       const record = db.penjualanHasilBumi[idx];
+
+      if (record.isAutoPotongDariPenjualanToko && record.noPenjualanTokoTerkait) {
+        throw new Error(
+          `Pemotongan stok HB (${noPenjualan}) berasal otomatis dari Penjualan Okussa (${record.noPenjualanTokoTerkait}). Hapus atau edit transaksi tersebut dari menu Penjualan agar stok & keuangan tetap sinkron.`
+        );
+      }
 
       if (record.metodePembayaran === 'PIUTANG' && record.sisaPiutang < record.totalNominal) {
         throw new Error(
@@ -10346,6 +10557,9 @@ export class TransactionService {
       // 2. Pembelian / Kulakan = MODAL DAGANG (Barang Dagang Per-item + Hasil Bumi Putus Harga — seluruh metode bayar riil)
       const pembelianBarangList: TransaksiPembelianBarang[] = [];
       for (const pb of db.pembelianBarang || []) {
+        if (pb.isSewaJasaMitra || pb.idPengeluaranTerkait) {
+          continue; // Beban sudah dihitung 1x pada Pengeluaran Divisi
+        }
         if ((Number(pb.totalNominal) || 0) <= 0) {
           continue;
         }
@@ -12061,7 +12275,7 @@ export class TransactionService {
       }
     }
 
-      // Pembelian Barang / Kulakan dari Mitra (Supplier / Distributor)
+      // Pembelian Barang / Kulakan dari Mitra (Supplier / Distributor) & Hutang Sewa Truck / Jasa Mitra
       for (const kpb of (db.pembelianBarang || []).filter((item) => item.idMitra === mitra.id)) {
         const totalQty = (kpb.items || []).reduce((s, i) => s + i.qty, 0);
         const rincianKulakan = (kpb.items || [])
@@ -12069,6 +12283,7 @@ export class TransactionService {
           .join(', ');
         const isHutang = kpb.metodePembayaran === 'HUTANG' && kpb.status !== 'LUNAS';
         const isSinkronKpb = kpb.metodePembayaran === 'SINKRON' || kpb.rekeningSumber === 'SINKRON';
+        const isSewaJasa = Boolean(kpb.isSewaJasaMitra || kpb.idPengeluaranTerkait);
         timeline.push({
           id: kpb.noPembelian,
           tanggal: kpb.tanggal,
@@ -12076,13 +12291,23 @@ export class TransactionService {
           createdAt: kpb.createdAt,
           jenis:
             kpb.metodePembayaran === 'HUTANG'
-              ? 'HUTANG KULAKAN SUPPLIER (SALDO TITIP)'
+              ? isSewaJasa
+                ? 'HUTANG SEWA TRUCK / JASA MITRA (KASBON PT)'
+                : 'HUTANG KULAKAN SUPPLIER (SALDO TITIP)'
               : isSinkronKpb
-              ? 'KULAKAN SUPPLIER (LUNAS SINKRON)'
+              ? isSewaJasa
+                ? 'SEWA TRUCK / JASA MITRA (SINKRON)'
+                : 'KULAKAN SUPPLIER (LUNAS SINKRON)'
+              : isSewaJasa
+              ? `SEWA TRUCK / JASA MITRA (${kpb.metodePembayaran})`
               : `KULAKAN SUPPLIER (${kpb.metodePembayaran})`,
           keterangan:
             kpb.metodePembayaran === 'HUTANG'
-              ? `Hutang Pembelian Barang dari Supplier: ${rincianKulakan || kpb.keterangan}`
+              ? isSewaJasa
+                ? `Kasbon/Hutang PT - Sewa Truck / Jasa Mitra: ${kpb.keterangan || rincianKulakan}`
+                : `Hutang Pembelian Barang dari Supplier: ${rincianKulakan || kpb.keterangan}`
+              : isSewaJasa
+              ? `Sewa Truck / Jasa Mitra (${kpb.metodePembayaran}): ${kpb.keterangan || rincianKulakan}`
               : `Kulakan Lunas (${kpb.metodePembayaran}) via ${kpb.rekeningSumber}: ${rincianKulakan || kpb.keterangan}`,
           catatanTransaksi: extractUserCatatan(kpb.keterangan, [`Pembelian barang stok dari distributor ${kpb.namaMitra}`]),
           qtyDisplay: kpb.items?.length === 1 ? `${kpb.items[0].qty} ${kpb.items[0].satuan}` : `${totalQty} unit (${kpb.items?.length || 0} item)`,
@@ -12107,6 +12332,50 @@ export class TransactionService {
           rekeningKode: kpb.rekeningSumber,
           statusTransaksi: isHutang ? 'BELUM_LUNAS' : isSinkronKpb ? 'SINKRON' : 'LUNAS',
           nominalTransaksi: kpb.totalNominal,
+        });
+      }
+
+      // Sewa Truck / Jasa Mitra yang dibayar langsung TUNAI / TRANSFER (tanpa hutang PT, info histori lunas)
+      for (const exp of (db.pengeluaran || []).filter(
+        (item) => item.idMitra === mitra.id && !item.noPembelianHutangTerkait && item.rekeningSumber !== 'HUTANG_MITRA'
+      )) {
+        const absNom = Math.abs(Number(exp.nominal) || 0);
+        if (absNom <= 0) continue;
+        const metodeExp =
+          exp.rekeningSumber === 'KAS01'
+            ? 'TUNAI'
+            : exp.rekeningSumber === 'SINKRON'
+            ? 'SINKRON'
+            : 'TRANSFER';
+        const qtyExp = exp.qty && exp.qty > 0 ? exp.qty : 1;
+        const satExp = exp.satuan || 'RIT';
+        const hrgExp = exp.hargaSatuan && exp.hargaSatuan > 0 ? exp.hargaSatuan : Math.round(absNom / qtyExp);
+        timeline.push({
+          id: exp.idTransaksi,
+          tanggal: exp.tanggal,
+          jam: exp.jam,
+          createdAt: exp.createdAt,
+          jenis: `SEWA TRUCK / JASA MITRA (${metodeExp})`,
+          keterangan: `Pembayaran Langsung ${exp.kategori} (${metodeExp} · ${exp.rekeningSumber}): ${exp.keterangan}`,
+          catatanTransaksi: extractUserCatatan(exp.keterangan),
+          qtyDisplay: `${qtyExp} ${satExp}`,
+          hargaSatuanDisplay: `Rp ${absNom.toLocaleString('id-ID')}`,
+          itemsDetail: [
+            {
+              nama: exp.kategori,
+              qty: qtyExp,
+              satuan: satExp,
+              harga: hrgExp,
+              subtotal: absNom,
+            },
+          ],
+          debet: 0,
+          kredit: 0,
+          fotoNota: exp.attachment_url || exp.fotoKuitansi || '',
+          metodePembayaran: metodeExp,
+          rekeningKode: exp.rekeningSumber,
+          statusTransaksi: metodeExp === 'SINKRON' ? 'SINKRON' : 'LUNAS',
+          nominalTransaksi: absNom,
         });
       }
 
@@ -16180,6 +16449,9 @@ export class TransactionService {
     arahMutasi?: 'TAMBAH' | 'KURANG';
     rekeningSumber: string;
     penerima?: string;
+    idMitra?: string;
+    namaMitra?: string;
+    isSewaMitra?: boolean;
     idInventaris?: string;
     tanggal?: string;
     fotoKuitansi?: string;
@@ -16209,9 +16481,25 @@ export class TransactionService {
       const arah: 'TAMBAH' | 'KURANG' = params.arahMutasi === 'KURANG' ? 'KURANG' : 'TAMBAH';
       const signedNominal = arah === 'KURANG' ? -absNominal : absNominal;
       const cleanRekSumber = String(params.rekeningSumber || 'KAS01').trim();
+      const isHutangMitra = cleanRekSumber.toUpperCase() === 'HUTANG_MITRA';
       const isNonKas = isNonKasRekeningSumber(cleanRekSumber);
 
-      let rekeningNamaLabel = cleanRekSumber;
+      let mitraTerkait = params.idMitra
+        ? (db.mitra || []).find((m) => m.id === params.idMitra)
+        : undefined;
+
+      if (isHutangMitra) {
+        if (!mitraTerkait) {
+          throw new Error('Untuk metode Kasbon / Hutang PT ke Mitra, pilih Mitra pemilik truck / jasa terlebih dahulu');
+        }
+        if (arah === 'KURANG') {
+          throw new Error('Metode Kasbon / Hutang PT ke Mitra hanya berlaku untuk pencatatan tambah (+) pengeluaran');
+        }
+      }
+
+      let rekeningNamaLabel = isHutangMitra
+        ? `KASBON / HUTANG PT KE MITRA (${mitraTerkait?.nama || ''})`
+        : cleanRekSumber;
       if (!isNonKas) {
         const rekening = db.rekening.find((r) => r.kode === cleanRekSumber);
         if (!rekening) throw new Error('Rekening sumber dana tidak ditemukan');
@@ -16267,6 +16555,53 @@ export class TransactionService {
         : params.divisi?.trim() || 'Gudang Wijaya Agro';
 
       const idTransaksi = generateId('EXP');
+      const finalKeterangan =
+        params.keterangan?.trim() ||
+        (mitraTerkait
+          ? `${cleanKategori} dari Mitra ${mitraTerkait.nama}`
+          : `${arah === 'KURANG' ? 'Pengurangan/Koreksi' : 'Pencatatan'} Pengeluaran ${cleanKategori}`);
+
+      let linkedHutangPbId: string | undefined;
+      if (isHutangMitra && mitraTerkait) {
+        const noPembelian = generateId('PB');
+        const qtyPb = parsedQty || 1;
+        const satuanPb = params.satuan?.trim() || 'RIT';
+        const hargaPb = parsedHarga || Math.round(absNominal / qtyPb);
+        const hutangRecord: TransaksiPembelianBarang = {
+          noPembelian,
+          tanggal: finalTanggal,
+          jam,
+          idMitra: mitraTerkait.id,
+          namaMitra: mitraTerkait.nama,
+          divisi: finalDivisi,
+          metodePembayaran: 'HUTANG',
+          rekeningSumber: 'TIT01',
+          items: [
+            {
+              kodeProduk: 'JASA-SEWA-MITRA',
+              namaProduk: cleanKategori,
+              satuan: satuanPb,
+              qty: qtyPb,
+              hargaBeliSatuan: hargaPb,
+              subtotal: absNominal,
+              stokSebelum: 0,
+              stokSetelah: 0,
+            },
+          ],
+          totalNominal: absNominal,
+          status: 'HUTANG_BELUM_LUNAS',
+          isSewaJasaMitra: true,
+          idPengeluaranTerkait: idTransaksi,
+          keterangan: finalKeterangan,
+          fotoNota: params.attachment_url || params.fotoKuitansi,
+          attachment_url: params.attachment_url || params.fotoKuitansi,
+          createdAt: iso,
+        };
+        if (!Array.isArray(db.pembelianBarang)) db.pembelianBarang = [];
+        db.pembelianBarang.unshift(hutangRecord);
+        linkedHutangPbId = noPembelian;
+      }
+
       const record: TransaksiPengeluaran = {
         idTransaksi,
         tanggal: finalTanggal,
@@ -16277,14 +16612,16 @@ export class TransactionService {
         qty: parsedQty,
         satuan: params.satuan?.trim() || undefined,
         hargaSatuan: parsedHarga,
-        keterangan:
-          params.keterangan ||
-          `${arah === 'KURANG' ? 'Pengurangan/Koreksi' : 'Pencatatan'} Pengeluaran ${cleanKategori}`,
+        keterangan: finalKeterangan,
         nominal: signedNominal,
         arahMutasi: arah,
         isNonKas,
-        rekeningSumber: cleanRekSumber,
-        penerima: params.penerima,
+        rekeningSumber: isHutangMitra ? 'HUTANG_MITRA' : cleanRekSumber,
+        penerima: params.penerima?.trim() || mitraTerkait?.nama || undefined,
+        idMitra: mitraTerkait?.id || undefined,
+        namaMitra: mitraTerkait?.nama || params.namaMitra?.trim() || undefined,
+        isSewaMitra: Boolean(params.isSewaMitra || isHutangMitra),
+        noPembelianHutangTerkait: linkedHutangPbId,
         idInventaris: params.idInventaris || undefined,
         fotoKuitansi: params.attachment_url || params.fotoKuitansi,
         attachment_url: params.attachment_url || params.fotoKuitansi,
@@ -16298,9 +16635,11 @@ export class TransactionService {
         db,
         'PAYMENT',
         idTransaksi,
-        `${arah === 'KURANG' ? 'Pengurangan (-)' : 'Penambahan (+)'} Pengeluaran ${kelompokPengeluaran === 'INVENTARIS' ? 'Inventaris' : 'Biasa'} [${record.divisi}] (${cleanKategori}): ${record.keterangan} sebesar Rp ${absNominal.toLocaleString('id-ID')} via ${rekeningNamaLabel}`,
+        isHutangMitra && mitraTerkait
+          ? `Sewa Truck / Jasa Mitra (Kasbon/Hutang PT) [${record.divisi}] (${cleanKategori}) dari ${mitraTerkait.nama}: ${record.keterangan} sebesar Rp ${absNominal.toLocaleString('id-ID')} -> Masuk Hutang PT (TIT01 · ${linkedHutangPbId})`
+          : `${arah === 'KURANG' ? 'Pengurangan (-)' : 'Penambahan (+)'} Pengeluaran ${kelompokPengeluaran === 'INVENTARIS' ? 'Inventaris' : 'Biasa'} [${record.divisi}] (${cleanKategori}): ${record.keterangan} sebesar Rp ${absNominal.toLocaleString('id-ID')} via ${rekeningNamaLabel}`,
         absNominal,
-        cleanRekSumber
+        isHutangMitra ? 'TIT01' : cleanRekSumber
       );
 
       return record;
@@ -16319,6 +16658,7 @@ export class TransactionService {
 
       const exp = db.pengeluaran[idx];
       const isNonKas = isNonKasRekeningSumber(exp.rekeningSumber, exp.isNonKas);
+      let removedLinkedHutang = false;
 
       if (!isNonKas) {
         const rek = db.rekening.find((r) => r.kode === exp.rekeningSumber);
@@ -16327,19 +16667,33 @@ export class TransactionService {
         }
       }
 
+      if (exp.noPembelianHutangTerkait && Array.isArray(db.pembelianBarang)) {
+        const pbIdx = db.pembelianBarang.findIndex(
+          (pb) => pb.noPembelian === exp.noPembelianHutangTerkait || pb.idPengeluaranTerkait === idTransaksi
+        );
+        if (pbIdx !== -1) {
+          db.pembelianBarang.splice(pbIdx, 1);
+          removedLinkedHutang = true;
+        }
+      }
+
       db.pengeluaran.splice(idx, 1);
       this.addAuditLog(
         db,
         'VOID',
         idTransaksi,
-        `Batalkan Pengeluaran [${exp.divisi}]: ${exp.keterangan} (Rp ${Math.abs(exp.nominal).toLocaleString('id-ID')})`,
+        removedLinkedHutang
+          ? `Batalkan Pengeluaran Sewa/Jasa Mitra (Kasbon PT) [${exp.divisi}]: ${exp.keterangan} (Rp ${Math.abs(exp.nominal).toLocaleString('id-ID')}) — Hutang PT ke Mitra ikut dibatalkan`
+          : `Batalkan Pengeluaran [${exp.divisi}]: ${exp.keterangan} (Rp ${Math.abs(exp.nominal).toLocaleString('id-ID')})`,
         Math.abs(exp.nominal),
-        exp.rekeningSumber
+        removedLinkedHutang ? 'TIT01' : exp.rekeningSumber
       );
 
       return {
         success: true,
-        message: isNonKas
+        message: removedLinkedHutang
+          ? 'Pengeluaran & catatan Kasbon/Hutang PT ke Mitra berhasil dibatalkan'
+          : isNonKas
           ? 'Catatan pengeluaran non-kas berhasil dibatalkan'
           : 'Pengeluaran berhasil dibatalkan dan saldo dikembalikan',
       };
@@ -17241,6 +17595,12 @@ export class TransactionService {
 
     // 3. Pembelian Barang Dagang (Supplier / Distributor)
     for (const pb of db.pembelianBarang || []) {
+      if (
+        (pb.isSewaJasaMitra || pb.idPengeluaranTerkait) &&
+        (db.pengeluaran || []).some((e) => e.idTransaksi === pb.idPengeluaranTerkait)
+      ) {
+        continue; // Sudah tampil 1x sebagai baris Pengeluaran Sewa Truck / Jasa Mitra
+      }
       const isHutang = pb.metodePembayaran === 'HUTANG';
       const isSinkronPb = pb.metodePembayaran === 'SINKRON' || pb.rekeningSumber === 'SINKRON';
       const isNonTunaiPb = isHutang || isSinkronPb;
@@ -17416,7 +17776,7 @@ export class TransactionService {
       const rawNom = Number(exp.nominal) || 0;
       const isNonKas = isNonKasRekeningSumber(exp.rekeningSumber, exp.isNonKas);
       const isKurang = rawNom < 0 || exp.arahMutasi === 'KURANG';
-      if (isKurang) {
+      if (isKurang || exp.isSewaMitra || exp.rekeningSumber === 'HUTANG_MITRA') {
         orderedExpKeys.push({ key: `SINGLE::${exp.idTransaksi}`, single: exp });
         continue;
       }
@@ -17509,19 +17869,26 @@ export class TransactionService {
       } else {
         const absNom = Math.abs(rawNom);
         const isKasir = !isNonKas && rekKode === kodeKasir && absNom > 0;
+        const isHutangMitraExp = rekKode === 'HUTANG_MITRA';
         list.push({
           id: exp.idTransaksi,
           tanggal: normTgl,
           jam: exp.jam || '14:00',
           timestamp: exp.createdAt || exp.tanggal,
           jenis: 'PENGELUARAN_DIVISI',
-          jenisLabel: isNonKas
+          jenisLabel: isHutangMitraExp
+            ? `Sewa / Jasa Mitra — Kasbon PT (${exp.kategori})`
+            : exp.isSewaMitra
+            ? `Sewa / Jasa Mitra (${exp.kategori})`
+            : isNonKas
             ? `Pengeluaran Stok/Non-Kas (${exp.kategori})`
             : isKurang
             ? `Pengurangan/Pengembalian Pengeluaran (${exp.kategori})`
             : `Pengeluaran (${exp.kategori})`,
           arusUang: isNonKas ? 'NON_TUNAI' : isKurang ? 'MASUK' : 'KELUAR',
-          arusUangLabel: isNonKas
+          arusUangLabel: isHutangMitraExp
+            ? 'Kasbon / Hutang PT ke Mitra (TIT01)'
+            : isNonKas
             ? rekKode === 'POTONG_LANGSUNG'
               ? 'Potong Langsung Customer ke Sopir (Non-Kas)'
               : 'Pemakaian Stok / Sinkron (Non-Kas)'
@@ -17529,9 +17896,9 @@ export class TransactionService {
             ? 'Koreksi Masuk (+)'
             : 'Uang Keluar (-)',
           deskripsi: `[${exp.divisi}] ${exp.kategori}: ${exp.keterangan}`,
-          pihakTerkait: exp.penerima || exp.divisi,
-          kategoriPihak: 'DIVISI',
-          rekening: rekKode,
+          pihakTerkait: exp.namaMitra || exp.penerima || exp.divisi,
+          kategoriPihak: exp.idMitra ? 'MITRA' : 'DIVISI',
+          rekening: isHutangMitraExp ? 'TIT01' : rekKode,
           nominal: absNom,
           nominalMasuk: !isNonKas && isKurang ? absNom : 0,
           nominalKeluar: !isNonKas && !isKurang ? absNom : 0,
@@ -17541,7 +17908,7 @@ export class TransactionService {
           nominalKasirMasuk: isKasir && isKurang ? absNom : 0,
           nominalKasirKeluar: isKasir && !isKurang ? absNom : 0,
           metode: isNonKas ? cleanNonKasLabel(rekKode) : rekKode === kodeKasir ? 'TUNAI' : 'TRANSFER',
-          status: 'SELESAI',
+          status: isHutangMitraExp ? 'HUTANG_MITRA' : 'SELESAI',
           fotoBukti: exp.attachment_url || exp.fotoKuitansi,
           fotoNota: exp.attachment_url || exp.fotoKuitansi,
           attachment_url: exp.attachment_url || exp.fotoKuitansi,
@@ -17551,6 +17918,7 @@ export class TransactionService {
     }
 
     function cleanNonKasLabel(rek: string) {
+      if (rek === 'HUTANG_MITRA') return 'HUTANG_MITRA';
       if (rek === 'STOK_INTERNAL') return 'PEMAKAIAN_STOK';
       if (rek === 'POTONG_LANGSUNG') return 'POTONG_LANGSUNG';
       if (rek === 'SINKRON') return 'SINKRON';
@@ -21315,7 +21683,8 @@ export class TransactionService {
             continue;
           }
 
-          const isTanpaStok = isProdukTanpaStok(prod, db.kategoriProduk);
+          const linkedHbKode = getLinkedHasilBumiKode(prod);
+          const isTanpaStok = isProdukTanpaStok(prod, db.kategoriProduk) || Boolean(linkedHbKode);
           let stokItem = db.stokBarang.find((s) => String(s.kode || '').trim().toUpperCase() === cleanKode);
           if (!isTanpaStok) {
             if (!stokItem) {
@@ -21338,7 +21707,15 @@ export class TransactionService {
           const existingOldItem = record.items.find(
             (oi) => String(oi.kodeProduk || '').trim().toUpperCase() === cleanKode
           );
-          const hppUnit = prod.hargaBeli > 0 ? prod.hargaBeli : existingOldItem?.hargaBeli || 0;
+          let hppUnit = prod.hargaBeli > 0 ? prod.hargaBeli : existingOldItem?.hargaBeli || 0;
+          if (linkedHbKode) {
+            const hbKom = (db.stokHasilBumi || []).find(
+              (k) => String(k.kode || '').trim().toUpperCase() === linkedHbKode
+            );
+            if (hbKom && Number(hbKom.hargaBeliStandar) > 0) {
+              hppUnit = Math.round(Number(hbKom.hargaBeliStandar));
+            }
+          }
           const subtotal = Math.round(qty * hargaDeal);
           const modalSub = Math.round(qty * hppUnit);
           const labaKotor = subtotal - modalSub;
@@ -21356,6 +21733,7 @@ export class TransactionService {
             harga: hargaDeal,
             subtotal,
             labaKotor,
+            ...(linkedHbKode ? { sumberStokHasilBumiKode: linkedHbKode } : {}),
           });
         }
 
@@ -21531,6 +21909,9 @@ export class TransactionService {
         if (params.idInventaris !== undefined) record.idInventaris = params.idInventaris || undefined;
         if (params.tanggal) record.tanggal = params.tanggal.trim();
         if (params.keterangan !== undefined) record.keterangan = params.keterangan.trim();
+
+        // Sinkronisasi ulang pemotongan Stok Hasil Bumi jika nota ini memuat produk terhubung HB (mis. KOPI PREMIUM -> HB-01)
+        this.syncLinkedHasilBumiDeductionForPenjualan(db, record, iso);
 
         auditSummary = `Edit Penjualan Toko ${cleanId} (${record.namaMitra}): Rp ${oldNominal.toLocaleString('id-ID')} -> Rp ${newTotalNominal.toLocaleString('id-ID')} [${newMetode}${record.divisi ? ` | Divisi: ${record.divisi}` : ''}]`;
         auditNominal = newTotalNominal;
@@ -21934,9 +22315,83 @@ export class TransactionService {
           record.keterangan = params.keterangan.trim();
         }
 
+        // Sinkronisasi catatan Kasbon / Hutang PT ke Mitra (db.pembelianBarang terkait)
+        const isNowHutangMitra = targetRekKode.toUpperCase() === 'HUTANG_MITRA';
+        if (record.noPembelianHutangTerkait && Array.isArray(db.pembelianBarang)) {
+          const linkedPbIdx = db.pembelianBarang.findIndex(
+            (pb) => pb.noPembelian === record.noPembelianHutangTerkait || pb.idPengeluaranTerkait === cleanId
+          );
+          if (isNowHutangMitra && linkedPbIdx !== -1) {
+            const pb = db.pembelianBarang[linkedPbIdx];
+            pb.totalNominal = absNewNominal;
+            pb.tanggal = record.tanggal;
+            pb.divisi = record.divisi;
+            pb.keterangan = record.keterangan;
+            const qtyPb = record.qty || 1;
+            const satPb = record.satuan || 'RIT';
+            const hrgPb = record.hargaSatuan || Math.round(absNewNominal / qtyPb);
+            pb.items = [
+              {
+                kodeProduk: 'JASA-SEWA-MITRA',
+                namaProduk: record.kategori,
+                satuan: satPb,
+                qty: qtyPb,
+                hargaBeliSatuan: hrgPb,
+                subtotal: absNewNominal,
+                stokSebelum: 0,
+                stokSetelah: 0,
+              },
+            ];
+          } else if (!isNowHutangMitra && linkedPbIdx !== -1) {
+            db.pembelianBarang.splice(linkedPbIdx, 1);
+            record.noPembelianHutangTerkait = undefined;
+          }
+        } else if (isNowHutangMitra) {
+          if (!record.idMitra) {
+            throw new Error('Rekening HUTANG_MITRA hanya bisa dipakai pada pengeluaran yang memiliki Mitra terkait');
+          }
+          const mitraObj = (db.mitra || []).find((m) => m.id === record.idMitra);
+          const noPembelian = generateId('PB');
+          const qtyPb = record.qty || 1;
+          const satPb = record.satuan || 'RIT';
+          const hrgPb = record.hargaSatuan || Math.round(absNewNominal / qtyPb);
+          if (!Array.isArray(db.pembelianBarang)) db.pembelianBarang = [];
+          db.pembelianBarang.unshift({
+            noPembelian,
+            tanggal: record.tanggal,
+            jam: record.jam,
+            idMitra: record.idMitra,
+            namaMitra: mitraObj?.nama || record.namaMitra || record.penerima || 'Mitra',
+            divisi: record.divisi,
+            metodePembayaran: 'HUTANG',
+            rekeningSumber: 'TIT01',
+            items: [
+              {
+                kodeProduk: 'JASA-SEWA-MITRA',
+                namaProduk: record.kategori,
+                satuan: satPb,
+                qty: qtyPb,
+                hargaBeliSatuan: hrgPb,
+                subtotal: absNewNominal,
+                stokSebelum: 0,
+                stokSetelah: 0,
+              },
+            ],
+            totalNominal: absNewNominal,
+            status: 'HUTANG_BELUM_LUNAS',
+            isSewaJasaMitra: true,
+            idPengeluaranTerkait: cleanId,
+            keterangan: record.keterangan,
+            fotoNota: record.attachment_url || record.fotoKuitansi,
+            attachment_url: record.attachment_url || record.fotoKuitansi,
+            createdAt: record.createdAt || iso,
+          });
+          record.noPembelianHutangTerkait = noPembelian;
+        }
+
         auditSummary = `Edit Pengeluaran ${cleanId} [${record.kategori} · ${record.divisi}]: Rp ${Math.abs(oldSignedNominal).toLocaleString('id-ID')} -> ${arah === 'KURANG' ? '-' : '+'}Rp ${absNewNominal.toLocaleString('id-ID')} via ${targetRekKode}`;
         auditNominal = absNewNominal;
-        auditRekening = targetRekKode;
+        auditRekening = isNowHutangMitra ? 'TIT01' : targetRekKode;
         updatedRecord = record;
       }
 
@@ -22912,6 +23367,12 @@ export class TransactionService {
         if (idx === -1) throw new Error(`Transaksi Penjualan Hasil Bumi ${cleanId} tidak ditemukan`);
         const target = jhbArr[idx];
 
+        if (target.isAutoPotongDariPenjualanToko && target.noPenjualanTokoTerkait) {
+          throw new Error(
+            `Pemotongan stok HB (${cleanId}) berasal otomatis dari Penjualan Okussa (${target.noPenjualanTokoTerkait}). Hapus nota induknya di menu Penjualan agar stok & keuangan tetap sinkron.`
+          );
+        }
+
         ensureNoBayarBonAllocation(cleanId, 'Penjualan Hasil Bumi');
         const linkedUm = (db.uangMasuk || []).find((u) => u.noPenjualanHasilBumi === cleanId);
         if (linkedUm) {
@@ -22978,7 +23439,7 @@ export class TransactionService {
 
         for (const it of target.items || []) {
           const cleanKode = String(it.kodeProduk || '').trim().toUpperCase();
-          if (cleanKode && cleanKode !== 'REKAP-NOTA' && !cleanKode.startsWith('CUSTOM-')) {
+          if (cleanKode && cleanKode !== 'REKAP-NOTA' && cleanKode !== 'JASA-SEWA-MITRA' && !cleanKode.startsWith('CUSTOM-')) {
             affectedCodes.add(cleanKode);
             const stokItem = (db.stokBarang || []).find(
               (s) => String(s.kode || '').trim().toUpperCase() === cleanKode
@@ -23005,11 +23466,17 @@ export class TransactionService {
         }
 
         db.pembelianBarang.splice(idx, 1);
+        if (target.idPengeluaranTerkait && Array.isArray(db.pengeluaran)) {
+          const expIdx = db.pengeluaran.findIndex((e) => e.idTransaksi === target.idPengeluaranTerkait);
+          if (expIdx !== -1) db.pengeluaran.splice(expIdx, 1);
+        }
         for (const kode of affectedCodes) {
           recalculateProductHppFromRealPurchases(kode);
         }
 
-        auditSummary = `Hapus Pembelian Barang Kulakan ${cleanId} (${target.namaMitra}, Rp ${nom.toLocaleString('id-ID')})`;
+        auditSummary = target.isSewaJasaMitra
+          ? `Hapus Hutang Sewa Truck / Jasa Mitra ${cleanId} (${target.namaMitra}, Rp ${nom.toLocaleString('id-ID')})`
+          : `Hapus Pembelian Barang Kulakan ${cleanId} (${target.namaMitra}, Rp ${nom.toLocaleString('id-ID')})`;
         auditNominal = nom;
         auditRekening = target.rekeningSumber || 'KAS01';
       }
@@ -23103,6 +23570,9 @@ export class TransactionService {
               e.idTransaksi !== target.idPengeluaranUangJalan
           );
         }
+
+        // Kembalikan pemotongan Stok Hasil Bumi otomatis jika nota penjualan ini terhubung ke komoditas HB (mis. KOPI PREMIUM)
+        this.syncLinkedHasilBumiDeductionForPenjualan(db, target, iso, { removeOnly: true });
 
         db.penjualan.splice(idx, 1);
         auditSummary = `Hapus Penjualan ${cleanId} (${target.namaMitra}, Rp ${nom.toLocaleString('id-ID')})`;
@@ -23280,10 +23750,19 @@ export class TransactionService {
           db.penjualan = (db.penjualan || []).filter((p) => p.idPengeluaranTerkait !== cleanId);
         }
 
+        if (target.noPembelianHutangTerkait && Array.isArray(db.pembelianBarang)) {
+          const pbIdx = db.pembelianBarang.findIndex(
+            (pb) => pb.noPembelian === target.noPembelianHutangTerkait || pb.idPengeluaranTerkait === cleanId
+          );
+          if (pbIdx !== -1) {
+            db.pembelianBarang.splice(pbIdx, 1);
+          }
+        }
+
         db.pengeluaran.splice(idx, 1);
         auditSummary = `Hapus Pengeluaran ${cleanId} [${target.kategori} · ${target.divisi}] Rp ${Math.abs(signedNominal).toLocaleString('id-ID')}`;
         auditNominal = Math.abs(signedNominal);
-        auditRekening = target.rekeningSumber || 'KAS01';
+        auditRekening = target.rekeningSumber === 'HUTANG_MITRA' ? 'TIT01' : target.rekeningSumber || 'KAS01';
       }
 
       // 10. TRANSAKSI UANG MASUK (+)

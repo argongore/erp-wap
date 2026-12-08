@@ -22,12 +22,16 @@ import {
   Calendar,
   ChevronLeft,
   ChevronRight,
+  Users,
+  Banknote,
+  CreditCard,
 } from 'lucide-react';
 import {
   TransaksiPengeluaran,
   Rekening,
   ItemInventaris,
   Karyawan,
+  Mitra,
   KategoriInventaris,
   MasterItemPengeluaran,
   DAFTAR_24_ITEM_PENGELUARAN,
@@ -57,6 +61,7 @@ interface Props {
   rekeningList: Rekening[];
   inventarisList?: ItemInventaris[];
   karyawanList?: Karyawan[];
+  mitraList?: Mitra[];
   preselectedInventarisId?: string | null;
   onClearPreselectedInventaris?: () => void;
   onOpenInventarisMenu?: () => void;
@@ -159,6 +164,7 @@ export const PengeluaranView: React.FC<Props> = ({
   rekeningList,
   inventarisList = [],
   karyawanList = [],
+  mitraList = [],
   preselectedInventarisId,
   onClearPreselectedInventaris,
   onOpenInventarisMenu,
@@ -166,8 +172,11 @@ export const PengeluaranView: React.FC<Props> = ({
 }) => {
   const [list, setList] = useState<TransaksiPengeluaran[]>([]);
   const [localInventaris, setLocalInventaris] = useState<ItemInventaris[]>([]);
+  const [localMitraList, setLocalMitraList] = useState<Mitra[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-  const [submittingKelompok, setSubmittingKelompok] = useState<KelompokItemPengeluaran | null>(null);
+  const [submittingKelompok, setSubmittingKelompok] = useState<
+    KelompokItemPengeluaran | 'SEWA_MITRA' | null
+  >(null);
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [successMsg, setSuccessMsg] = useState<string>('');
 
@@ -311,6 +320,24 @@ export const PengeluaranView: React.FC<Props> = ({
   const [biasaTanggal, setBiasaTanggal] = useState<string>(() => dmyToIsoInput(getWIBTodayString()));
   const [biasaFotoKuitansi, setBiasaFotoKuitansi] = useState<string>('');
 
+  // ============================================================================
+  // FORM 3 (WARNA BIRU): SEWA TRUCK / ARMADA / JASA DARI MITRA (KASBON PT / TUNAI / TRANSFER)
+  // ============================================================================
+  const [sewaMitraId, setSewaMitraId] = useState<string>('');
+  const [sewaMitraSearch, setSewaMitraSearch] = useState<string>('');
+  const [sewaMitraDropdownOpen, setSewaMitraDropdownOpen] = useState<boolean>(false);
+  const [sewaKategori, setSewaKategori] = useState<string>('SEWA TRUCK MITRA');
+  const [sewaDivisi, setSewaDivisi] = useState<string>('Wijaya Transport');
+  const [sewaMetode, setSewaMetode] = useState<'HUTANG_MITRA' | 'TUNAI' | 'TRANSFER'>('HUTANG_MITRA');
+  const [sewaBankRekening, setSewaBankRekening] = useState<string>('');
+  const [sewaQty, setSewaQty] = useState<string>('1');
+  const [sewaSatuan, setSewaSatuan] = useState<string>('RIT');
+  const [sewaHargaSatuan, setSewaHargaSatuan] = useState<string>('');
+  const [sewaNominal, setSewaNominal] = useState<string>('');
+  const [sewaKeterangan, setSewaKeterangan] = useState<string>('');
+  const [sewaTanggal, setSewaTanggal] = useState<string>(() => dmyToIsoInput(getWIBTodayString()));
+  const [sewaFotoKuitansi, setSewaFotoKuitansi] = useState<string>('');
+
   // Quick Add Inventaris Modal inside Pengeluaran
   const [showQuickAddInventaris, setShowQuickAddInventaris] = useState<boolean>(false);
   const [quickInvKategori, setQuickInvKategori] = useState<KategoriInventaris>('TRUCK_ANGKUTAN');
@@ -352,6 +379,38 @@ export const PengeluaranView: React.FC<Props> = ({
       .then((res) => setLocalInventaris(res || []))
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!mitraList || mitraList.length === 0) {
+      api
+        .getMitra()
+        .then((res) => setLocalMitraList(res || []))
+        .catch(() => {});
+    }
+  }, [mitraList]);
+
+  const activeMitraList = useMemo(() => {
+    const src = mitraList && mitraList.length > 0 ? mitraList : localMitraList;
+    return [...src].sort((a, b) => (a.nama || '').localeCompare(b.nama || '', 'id-ID'));
+  }, [mitraList, localMitraList]);
+
+  const filteredSewaMitraOptions = useMemo(() => {
+    const q = sewaMitraSearch.trim().toLowerCase();
+    if (!q) return activeMitraList.slice(0, 40);
+    return activeMitraList
+      .filter(
+        (m) =>
+          (m.nama || '').toLowerCase().includes(q) ||
+          (m.kode || '').toLowerCase().includes(q) ||
+          (m.telepon || '').toLowerCase().includes(q)
+      )
+      .slice(0, 40);
+  }, [activeMitraList, sewaMitraSearch]);
+
+  const selectedSewaMitraObj = useMemo(
+    () => activeMitraList.find((m) => m.id === sewaMitraId) || null,
+    [activeMitraList, sewaMitraId]
+  );
 
   // Auto-match inventaris unit when invKategori changes
   const findMatchingInventarisUnit = (kategoriName: string): ItemInventaris | undefined => {
@@ -615,6 +674,17 @@ export const PengeluaranView: React.FC<Props> = ({
       ),
     [rekeningList]
   );
+
+  const activeBankAccounts = useMemo(
+    () => activeCashAccounts.filter((r) => r.kode !== 'KAS01'),
+    [activeCashAccounts]
+  );
+
+  useEffect(() => {
+    if (sewaMetode === 'TRANSFER' && !sewaBankRekening && activeBankAccounts.length > 0) {
+      setSewaBankRekening(activeBankAccounts[0].kode);
+    }
+  }, [sewaMetode, sewaBankRekening, activeBankAccounts]);
 
   const handleSelectInvKategori = (katName: string) => {
     setInvKategori(katName);
@@ -889,6 +959,122 @@ export const PengeluaranView: React.FC<Props> = ({
     }
   };
 
+  const handleSewaQtyOrHargaChange = (nextQty: string, nextHarga: string) => {
+    setSewaQty(nextQty);
+    setSewaHargaSatuan(nextHarga);
+    const q = Number(nextQty);
+    const h = Number(nextHarga);
+    if (q > 0 && h > 0) {
+      setSewaNominal(String(Math.round(q * h)));
+    }
+  };
+
+  const handleSubmitFormSewaMitra = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg('');
+    setSuccessMsg('');
+
+    if (!selectedSewaMitraObj) {
+      setErrorMsg('Pilih Mitra pemilik truck / penyedia jasa terlebih dahulu.');
+      return;
+    }
+
+    const nominal = Math.abs(Number(sewaNominal));
+    if (!nominal || nominal <= 0) {
+      setErrorMsg('Total nominal Sewa Truck / Jasa Mitra harus lebih dari Rp 0.');
+      return;
+    }
+
+    const cleanKat = sewaKategori.trim().toUpperCase() || 'SEWA TRUCK MITRA';
+    let rekSumberFinal = 'HUTANG_MITRA';
+    if (sewaMetode === 'TUNAI') {
+      rekSumberFinal = 'KAS01';
+    } else if (sewaMetode === 'TRANSFER') {
+      if (!sewaBankRekening) {
+        setErrorMsg('Pilih rekening Bank sumber dana untuk pembayaran Transfer.');
+        return;
+      }
+      rekSumberFinal = sewaBankRekening;
+    }
+
+    const isNonKas = sewaMetode === 'HUTANG_MITRA';
+    if (!isNonKas) {
+      const selectedRek = rekeningList.find((r) => r.kode === rekSumberFinal);
+      const isRekAnak = Boolean(
+        selectedRek &&
+          (selectedRek.isAnakPerusahaan ||
+            selectedRek.kategori === 'ANAK_PERUSAHAAN' ||
+            selectedRek.kode === 'REK-DPPARABO')
+      );
+      if (selectedRek && !isRekAnak && selectedRek.saldoSaatIni < nominal) {
+        setErrorMsg(
+          `Saldo rekening ${selectedRek.nama} tidak mencukupi (Tersedia: ${formatRupiah(
+            selectedRek.saldoSaatIni
+          )}).`
+        );
+        return;
+      }
+    }
+
+    const qtyNum = Number(sewaQty) > 0 ? Number(sewaQty) : undefined;
+    const satClean = sewaSatuan.trim().toUpperCase() || 'RIT';
+    const hargaNum = Number(sewaHargaSatuan) > 0 ? Number(sewaHargaSatuan) : undefined;
+    const keteranganFinal =
+      sewaKeterangan.trim() ||
+      `${cleanKat} dari Mitra ${selectedSewaMitraObj.nama}${
+        qtyNum ? ` (${qtyNum} ${satClean})` : ''
+      }`;
+
+    setSubmittingKelompok('SEWA_MITRA');
+    try {
+      await api.createPengeluaran({
+        divisi: sewaDivisi,
+        kategori: cleanKat,
+        kelompokPengeluaran: 'BIASA',
+        keterangan: keteranganFinal,
+        nominal,
+        qty: qtyNum,
+        satuan: qtyNum ? satClean : undefined,
+        hargaSatuan: hargaNum,
+        arahMutasi: 'TAMBAH',
+        isNonKas,
+        rekeningSumber: rekSumberFinal,
+        penerima: selectedSewaMitraObj.nama,
+        idMitra: selectedSewaMitraObj.id,
+        namaMitra: selectedSewaMitraObj.nama,
+        isSewaMitra: true,
+        tanggal: sewaTanggal,
+        fotoKuitansi: sewaFotoKuitansi || undefined,
+      });
+
+      const submittedYm = extractYearMonth(sewaTanggal);
+      if (filterBulan !== 'ALL' && submittedYm && submittedYm !== filterBulan) {
+        setFilterBulan(submittedYm);
+      }
+
+      setSewaQty('1');
+      setSewaHargaSatuan('');
+      setSewaNominal('');
+      setSewaKeterangan('');
+      setSewaFotoKuitansi('');
+      await loadData(true);
+      onRefresh();
+      setSuccessMsg(
+        sewaMetode === 'HUTANG_MITRA'
+          ? `${cleanKat} dari ${selectedSewaMitraObj.nama} sebesar ${formatRupiah(
+              nominal
+            )} berhasil dicatat sebagai KASBON / HUTANG PT ke Mitra (otomatis masuk Rekening Koran Mitra & siap Kliring Silang / Bayar Titipan)!`
+          : `${cleanKat} dari ${selectedSewaMitraObj.nama} sebesar ${formatRupiah(
+              nominal
+            )} (${sewaMetode === 'TUNAI' ? 'Tunai KAS01' : `Transfer ${rekSumberFinal}`}) berhasil tersimpan!`
+      );
+    } catch (err: any) {
+      setErrorMsg(err.message || 'Gagal menyimpan catatan Sewa Truck / Jasa Mitra');
+    } finally {
+      setSubmittingKelompok(null);
+    }
+  };
+
   const handleCreateMasterItem = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = newMasterItemName.trim();
@@ -1113,6 +1299,7 @@ export const PengeluaranView: React.FC<Props> = ({
         item.keterangan.toLowerCase().includes(searchQuery.toLowerCase()) ||
         item.kategori.toLowerCase().includes(searchQuery.toLowerCase()) ||
         (item.penerima || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (item.namaMitra || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
         item.idTransaksi.toLowerCase().includes(searchQuery.toLowerCase());
       return matchDivisi && matchKelompok && matchKat && matchQuery;
     });
@@ -1135,14 +1322,26 @@ export const PengeluaranView: React.FC<Props> = ({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-zinc-900 dark:text-slate-100 tracking-tight">
-            Rekapan Pengeluaran &amp; Dual Form Input (Hijau Data Inventaris · Oranye Biasa)
+            Rekapan Pengeluaran &amp; Form Input (Hijau Inventaris · Oranye Biasa · Biru Sewa Mitra)
           </h1>
           <p className="text-xs text-zinc-600 dark:text-slate-300 mt-0.5 leading-relaxed">
-            <strong>Form Hijau (Pengeluaran Inventaris)</strong> mengambil data langsung dari <strong>Sub-Menu Data Inventaris</strong>, dan <strong>Form Oranye (Pengeluaran Biasa)</strong> mencatat pengeluaran operasional harian. Keduanya mendukung <strong>+ Tambah / − Kurangi Nominal</strong> serta <strong>Tambah / Hapus Item Pengeluaran</strong>.
+            <strong>Form Hijau (Inventaris)</strong> untuk aset PT, <strong>Form Oranye (Biasa)</strong> untuk operasional harian, dan <strong>Form Biru (Sewa Truck / Jasa Mitra)</strong> saat PT menyewa armada dari Mitra (bisa <strong>Kasbon/Hutang PT</strong>, <strong>Tunai</strong>, atau <strong>Transfer</strong>).
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              const el = document.getElementById('form-sewa-truck-mitra');
+              el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
+            className="flex items-center space-x-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-lg transition-colors cursor-pointer"
+          >
+            <Truck className="w-3.5 h-3.5" />
+            <span>Sewa Truck / Jasa Mitra</span>
+          </button>
+
           <button
             type="button"
             onClick={() => {
@@ -2210,6 +2409,410 @@ export const PengeluaranView: React.FC<Props> = ({
               </button>
             </form>
           </div>
+
+          {/* ====================================================================
+              FORM 3 (WARNA BIRU/INDIGO): SEWA TRUCK / ARMADA / JASA DARI MITRA
+              Mendukung 3 Metode: KASBON/HUTANG PT KE MITRA (TIT01), TUNAI, TRANSFER
+             ==================================================================== */}
+          <div
+            id="form-sewa-truck-mitra"
+            className="xl:col-span-2 bg-white dark:bg-slate-900 rounded-xl border-2 border-indigo-500 overflow-hidden"
+          >
+            <div className="px-4 py-3.5 bg-indigo-700 text-white flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Truck className="w-5 h-5 text-indigo-200 shrink-0" />
+                <div className="min-w-0">
+                  <h2 className="text-sm font-black tracking-tight">
+                    Form Biru: Sewa Truck / Armada / Jasa dari Mitra
+                  </h2>
+                  <p className="text-[11px] text-indigo-100">
+                    Saat PT menyewa truck / armada / jasa milik Mitra — bisa dicatat sebagai <strong>Kasbon / Hutang PT ke Mitra</strong>, langsung <strong>Tunai</strong>, atau <strong>Transfer</strong>.
+                  </p>
+                </div>
+              </div>
+              <span className="px-2.5 py-1 rounded-lg bg-white/15 text-[11px] font-bold text-white shrink-0">
+                Otomatis Sinkron Rekening Koran &amp; Kliring Silang
+              </span>
+            </div>
+
+            <form
+              onSubmit={handleSubmitFormSewaMitra}
+              className="p-4 space-y-4 text-xs bg-indigo-50/25 dark:bg-indigo-950/15"
+            >
+              {/* Row 1: Pilih Mitra (Searchable) + Divisi + Jenis Sewa */}
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                {/* Searchable Mitra Picker */}
+                <div className="md:col-span-5 relative">
+                  <label className="block font-bold text-indigo-950 dark:text-indigo-200 mb-1">
+                    Mitra Pemilik Truck / Penyedia Jasa <span className="text-rose-500">*</span>
+                  </label>
+                  {selectedSewaMitraObj ? (
+                    <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border-2 border-indigo-500 bg-indigo-50 dark:bg-indigo-950/50">
+                      <div className="min-w-0">
+                        <div className="font-bold text-indigo-950 dark:text-indigo-100 truncate">
+                          {selectedSewaMitraObj.nama}
+                        </div>
+                        <div className="text-[10px] text-indigo-700 dark:text-indigo-300 font-mono">
+                          {selectedSewaMitraObj.kode}
+                          {selectedSewaMitraObj.telepon ? ` · ${selectedSewaMitraObj.telepon}` : ''}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSewaMitraId('');
+                          setSewaMitraSearch('');
+                          setSewaMitraDropdownOpen(true);
+                        }}
+                        className="p-1 rounded-md text-indigo-700 dark:text-indigo-300 hover:bg-indigo-200/70 dark:hover:bg-indigo-900/60 cursor-pointer shrink-0"
+                        title="Ganti Mitra"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-2.5 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={sewaMitraSearch}
+                        onFocus={() => setSewaMitraDropdownOpen(true)}
+                        onChange={(e) => {
+                          setSewaMitraSearch(e.target.value);
+                          setSewaMitraDropdownOpen(true);
+                        }}
+                        placeholder="Ketik nama / kode mitra pemilik truck..."
+                        className="w-full pl-8 pr-3 py-2 border-2 border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-900 rounded-lg font-semibold text-zinc-900 dark:text-slate-100 focus:outline-none focus:border-indigo-600"
+                      />
+                      {sewaMitraDropdownOpen && (
+                        <div className="absolute z-30 mt-1 w-full max-h-56 overflow-y-auto bg-white dark:bg-slate-900 border border-indigo-200 dark:border-slate-700 rounded-xl shadow-lg divide-y divide-zinc-100 dark:divide-slate-800">
+                          {filteredSewaMitraOptions.length === 0 ? (
+                            <div className="px-3 py-3 text-center text-zinc-500 dark:text-slate-400">
+                              Mitra "{sewaMitraSearch}" tidak ditemukan.
+                            </div>
+                          ) : (
+                            filteredSewaMitraOptions.map((m) => (
+                              <button
+                                key={m.id}
+                                type="button"
+                                onClick={() => {
+                                  setSewaMitraId(m.id);
+                                  setSewaMitraSearch(m.nama);
+                                  setSewaMitraDropdownOpen(false);
+                                }}
+                                className="w-full text-left px-3 py-2 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition-colors cursor-pointer flex items-center justify-between gap-2"
+                              >
+                                <div className="min-w-0">
+                                  <div className="font-bold text-zinc-900 dark:text-slate-100 truncate">
+                                    {m.nama}
+                                  </div>
+                                  <div className="text-[10px] text-zinc-500 dark:text-slate-400 font-mono">
+                                    {m.kode}
+                                    {m.telepon ? ` · ${m.telepon}` : ''}
+                                  </div>
+                                </div>
+                                <Users className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                              </button>
+                            ))
+                          )}
+                          <div className="p-1.5 bg-zinc-50 dark:bg-slate-800/60 text-right">
+                            <button
+                              type="button"
+                              onClick={() => setSewaMitraDropdownOpen(false)}
+                              className="text-[10px] font-semibold text-zinc-500 hover:text-zinc-800 dark:text-slate-400 px-2 py-0.5 cursor-pointer"
+                            >
+                              Tutup daftar
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Jenis Sewa / Jasa */}
+                <div className="md:col-span-4">
+                  <label className="block font-bold text-indigo-950 dark:text-indigo-200 mb-1">
+                    Jenis Sewa / Jasa <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={sewaKategori}
+                    onChange={(e) => setSewaKategori(e.target.value.toUpperCase())}
+                    placeholder="SEWA TRUCK MITRA"
+                    className="w-full px-3 py-2 border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-900 rounded-lg font-bold uppercase text-zinc-900 dark:text-slate-100 focus:outline-none focus:border-indigo-600"
+                  />
+                  <div className="flex flex-wrap gap-1 mt-1.5">
+                    {[
+                      'SEWA TRUCK MITRA',
+                      'SEWA DUMP MITRA',
+                      'SEWA L300 MITRA',
+                      'SEWA EXCA MITRA',
+                      'ONGKOS ANGKUT MITRA',
+                    ].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setSewaKategori(preset)}
+                        className={`px-2 py-0.5 rounded border text-[10px] font-bold transition-colors cursor-pointer ${
+                          sewaKategori === preset
+                            ? 'bg-indigo-600 text-white border-indigo-700'
+                            : 'bg-white dark:bg-slate-900 text-indigo-800 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50'
+                        }`}
+                      >
+                        {preset.replace(' MITRA', '')}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Divisi Pemakai */}
+                <div className="md:col-span-3">
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
+                    Divisi Pemakai <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    required
+                    value={sewaDivisi}
+                    onChange={(e) => setSewaDivisi(e.target.value)}
+                    className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg font-semibold text-zinc-900 dark:text-slate-100"
+                  >
+                    {allDivisiList.map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                    <option value={TANPA_DIVISI_VALUE}>Tanpa Divisi (Umum / Non-Divisi)</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Row 2: 3 Metode Pembayaran Utama */}
+              <div>
+                <label className="block font-bold text-indigo-950 dark:text-indigo-200 mb-1.5">
+                  Metode Pembayaran Sewa ke Mitra <span className="text-rose-500">*</span>
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setSewaMetode('HUTANG_MITRA')}
+                    className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer ${
+                      sewaMetode === 'HUTANG_MITRA'
+                        ? 'bg-indigo-600 text-white border-indigo-700 shadow-sm'
+                        : 'bg-white dark:bg-slate-900 text-zinc-800 dark:text-slate-100 border-zinc-300 dark:border-slate-700 hover:border-indigo-400'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 font-black text-xs">
+                      <Wallet className="w-4 h-4 shrink-0" />
+                      <span>KASBON / HUTANG PT KE MITRA</span>
+                    </div>
+                    <div
+                      className={`text-[10px] mt-1 leading-snug ${
+                        sewaMetode === 'HUTANG_MITRA'
+                          ? 'text-indigo-100'
+                          : 'text-zinc-500 dark:text-slate-400'
+                      }`}
+                    >
+                      Belum dibayar tunai · Masuk Rekening Koran Mitra (Hutang PT) &amp; bisa Kliring Silang / Bayar Titipan nanti
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSewaMetode('TUNAI')}
+                    className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer ${
+                      sewaMetode === 'TUNAI'
+                        ? 'bg-emerald-600 text-white border-emerald-700 shadow-sm'
+                        : 'bg-white dark:bg-slate-900 text-zinc-800 dark:text-slate-100 border-zinc-300 dark:border-slate-700 hover:border-emerald-400'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 font-black text-xs">
+                      <Banknote className="w-4 h-4 shrink-0" />
+                      <span>BAYAR TUNAI (KAS01)</span>
+                    </div>
+                    <div
+                      className={`text-[10px] mt-1 leading-snug ${
+                        sewaMetode === 'TUNAI'
+                          ? 'text-emerald-100'
+                          : 'text-zinc-500 dark:text-slate-400'
+                      }`}
+                    >
+                      Langsung lunas dibayar tunai · Memotong saldo Kasir KAS01 sekarang
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSewaMetode('TRANSFER')}
+                    className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer ${
+                      sewaMetode === 'TRANSFER'
+                        ? 'bg-sky-600 text-white border-sky-700 shadow-sm'
+                        : 'bg-white dark:bg-slate-900 text-zinc-800 dark:text-slate-100 border-zinc-300 dark:border-slate-700 hover:border-sky-400'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 font-black text-xs">
+                      <CreditCard className="w-4 h-4 shrink-0" />
+                      <span>BAYAR TRANSFER BANK</span>
+                    </div>
+                    <div
+                      className={`text-[10px] mt-1 leading-snug ${
+                        sewaMetode === 'TRANSFER'
+                          ? 'text-sky-100'
+                          : 'text-zinc-500 dark:text-slate-400'
+                      }`}
+                    >
+                      Langsung lunas via transfer · Memotong saldo rekening Bank pilihan
+                    </div>
+                  </button>
+                </div>
+
+                {sewaMetode === 'TRANSFER' && (
+                  <div className="mt-2.5">
+                    <RekeningColorPicker
+                      label="Pilih Rekening Bank Sumber Transfer *"
+                      value={sewaBankRekening}
+                      onChange={setSewaBankRekening}
+                      accounts={activeBankAccounts}
+                      compact
+                    />
+                  </div>
+                )}
+
+                {sewaMetode === 'HUTANG_MITRA' && (
+                  <div className="mt-2.5 p-2.5 rounded-lg bg-indigo-100/70 dark:bg-indigo-950/50 border border-indigo-300 dark:border-indigo-800 text-[11px] text-indigo-950 dark:text-indigo-200 flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Tanpa memotong Kas/Bank sekarang:</strong> Nominal otomatis menambah saldo <strong>Hutang PT / Hak Mitra</strong> di <strong>Rekening Koran {selectedSewaMitraObj ? selectedSewaMitraObj.nama : 'Mitra'}</strong>. Bisa dilunasi kapan saja lewat menu <strong>Bayar Titipan / Pelunasan Mitra</strong> atau otomatis <strong>Kliring Silang</strong> jika Mitra punya Bon ke PT.
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* Row 3: Qty x Satuan x Tarif + Total Nominal */}
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                <div className="md:col-span-2">
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
+                    Qty / Rit
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={sewaQty}
+                    onChange={(e) => handleSewaQtyOrHargaChange(e.target.value, sewaHargaSatuan)}
+                    placeholder="1"
+                    className="w-full px-2.5 py-2 border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg font-mono tabular-nums text-zinc-900 dark:text-slate-100"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
+                    Satuan
+                  </label>
+                  <input
+                    type="text"
+                    value={sewaSatuan}
+                    onChange={(e) => setSewaSatuan(e.target.value.toUpperCase())}
+                    placeholder="RIT"
+                    className="w-full px-2.5 py-2 border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg font-mono uppercase text-zinc-900 dark:text-slate-100"
+                  />
+                </div>
+                <div className="md:col-span-4">
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
+                    Tarif Per Rit / Hari (Opsional)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={sewaHargaSatuan}
+                    onChange={(e) => handleSewaQtyOrHargaChange(sewaQty, e.target.value)}
+                    placeholder="Otomatis hitung total"
+                    className="w-full px-2.5 py-2 border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg font-mono tabular-nums text-zinc-900 dark:text-slate-100"
+                  />
+                </div>
+                <div className="md:col-span-4">
+                  <label className="block font-bold text-indigo-950 dark:text-indigo-200 mb-1">
+                    Total Nominal Sewa (Rp) <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-2 font-bold text-zinc-400">Rp</span>
+                    <input
+                      type="number"
+                      required
+                      min="1"
+                      value={sewaNominal}
+                      onChange={(e) => setSewaNominal(e.target.value)}
+                      placeholder="0"
+                      className="w-full pl-9 pr-3 py-2 border-2 border-indigo-400 bg-white dark:bg-slate-900 rounded-lg font-mono tabular-nums font-bold text-sm text-zinc-950 dark:text-slate-50 focus:outline-none focus:border-indigo-700"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Row 4: Catatan (Nopol/Rute/Muatan) + Tanggal + Foto Nota */}
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+                <div className="md:col-span-6">
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
+                    Catatan (Nopol Truck / Rute / Muatan / Sopir)
+                  </label>
+                  <input
+                    type="text"
+                    value={sewaKeterangan}
+                    onChange={(e) => setSewaKeterangan(e.target.value)}
+                    placeholder="Cth: Sewa Truck BE 8123 XX angkut kopi dari kebun ke gudang (2 rit)"
+                    className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg text-zinc-900 dark:text-slate-100"
+                  />
+                </div>
+                <div className="md:col-span-3">
+                  <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
+                    Tanggal Fleksibel
+                  </label>
+                  <input
+                    type="date"
+                    value={sewaTanggal}
+                    onChange={(e) => setSewaTanggal(e.target.value)}
+                    className="w-full px-2.5 py-2 border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg font-mono tabular-nums font-semibold text-zinc-800 dark:text-slate-100"
+                  />
+                </div>
+                <div className="md:col-span-3 pt-5">
+                  <button
+                    type="submit"
+                    disabled={
+                      submittingKelompok !== null ||
+                      !selectedSewaMitraObj ||
+                      Number(sewaNominal) <= 0
+                    }
+                    className={`w-full py-2.5 px-4 disabled:opacity-50 text-white font-bold rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer ${
+                      sewaMetode === 'HUTANG_MITRA'
+                        ? 'bg-indigo-600 hover:bg-indigo-700'
+                        : sewaMetode === 'TUNAI'
+                        ? 'bg-emerald-600 hover:bg-emerald-700'
+                        : 'bg-sky-600 hover:bg-sky-700'
+                    }`}
+                  >
+                    <Truck className="w-4 h-4 shrink-0" />
+                    <span className="truncate">
+                      {submittingKelompok === 'SEWA_MITRA'
+                        ? 'Menyimpan...'
+                        : sewaMetode === 'HUTANG_MITRA'
+                        ? 'Simpan Kasbon / Hutang PT'
+                        : sewaMetode === 'TUNAI'
+                        ? 'Simpan Bayar Tunai'
+                        : 'Simpan Bayar Transfer'}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              <ImageUploadZone
+                label="Foto Nota / Surat Jalan Sewa Truck (Opsional)"
+                sublabel="Bukti sewa armada atau tanda terima mitra"
+                value={sewaFotoKuitansi}
+                onChange={setSewaFotoKuitansi}
+              />
+            </form>
+          </div>
         </div>
       </div>
 
@@ -2432,10 +3035,18 @@ export const PengeluaranView: React.FC<Props> = ({
                               {item.hargaSatuan && item.hargaSatuan > 0
                                 ? ` × ${formatRupiah(item.hargaSatuan)}`
                                 : ''}
-                              {item.penerima ? ' · ' : ''}
+                              {item.namaMitra || item.penerima ? ' · ' : ''}
                             </span>
                           ) : null}
-                          {item.penerima ? `Oleh/Unit: ${item.penerima}` : ''}
+                          {item.namaMitra ? (
+                            <span className="font-semibold text-indigo-700 dark:text-indigo-300">
+                              Mitra: {item.namaMitra}
+                            </span>
+                          ) : item.penerima ? (
+                            `Oleh/Unit: ${item.penerima}`
+                          ) : (
+                            ''
+                          )}
                         </div>
                       </td>
                       <td
@@ -2449,11 +3060,17 @@ export const PengeluaranView: React.FC<Props> = ({
                       </td>
                       <td className="py-2.5 px-3 whitespace-nowrap font-mono text-zinc-700 dark:text-slate-200">
                         <div>
-                          {item.rekeningSumber === 'POTONG_LANGSUNG'
+                          {item.rekeningSumber === 'HUTANG_MITRA'
+                            ? 'KASBON PT KE MITRA'
+                            : item.rekeningSumber === 'POTONG_LANGSUNG'
                             ? 'POTONG LANGSUNG'
                             : item.rekeningSumber}
                         </div>
-                        {item.rekeningSumber === 'POTONG_LANGSUNG' ? (
+                        {item.rekeningSumber === 'HUTANG_MITRA' ? (
+                          <div className="text-[10px] font-sans font-semibold text-indigo-600 dark:text-indigo-400">
+                            Hutang PT · Rekening Koran (TIT01)
+                          </div>
+                        ) : item.rekeningSumber === 'POTONG_LANGSUNG' ? (
                           <div className="text-[10px] font-sans text-amber-600 dark:text-amber-400">
                             Customer ke Sopir (Non-Kas)
                           </div>

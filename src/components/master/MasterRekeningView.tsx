@@ -20,8 +20,18 @@ import {
   UserCheck,
   Eye,
   FileDown,
+  History,
+  ArrowUpRight,
+  ArrowDownRight,
+  Search,
 } from 'lucide-react';
-import { Rekening, KategoriRekening, Mitra, Karyawan } from '../../server/types.ts';
+import {
+  Rekening,
+  KategoriRekening,
+  Mitra,
+  Karyawan,
+  RiwayatUbahSaldoItem,
+} from '../../server/types.ts';
 import { formatRupiah, formatRupiahSingkat } from '../../utils/format.ts';
 import { api } from '../../api/client.ts';
 import { ReceiptData } from '../common/PrintReceiptModal.tsx';
@@ -67,6 +77,29 @@ export const MasterRekeningView: React.FC<Props> = ({
   const [downloadingTitipKode, setDownloadingTitipKode] = useState<string | null>(null);
   const [karyawanList, setKaryawanList] = useState<Karyawan[]>([]);
 
+  // Audit Riwayat Perubahan Saldo Rekening
+  const [riwayatSaldoList, setRiwayatSaldoList] = useState<RiwayatUbahSaldoItem[]>([]);
+  const [loadingRiwayatSaldo, setLoadingRiwayatSaldo] = useState<boolean>(false);
+  const [riwayatFilterKode, setRiwayatFilterKode] = useState<string>('ALL');
+  const [riwayatFilterArah, setRiwayatFilterArah] = useState<'ALL' | 'NAIK' | 'TURUN'>('ALL');
+  const [riwayatSearch, setRiwayatSearch] = useState<string>('');
+
+  const loadRiwayatUbahSaldo = React.useCallback(async () => {
+    setLoadingRiwayatSaldo(true);
+    try {
+      const res = await api.getRiwayatUbahSaldo();
+      setRiwayatSaldoList(Array.isArray(res?.items) ? res.items : []);
+    } catch {
+      // keep existing state
+    } finally {
+      setLoadingRiwayatSaldo(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    loadRiwayatUbahSaldo();
+  }, [loadRiwayatUbahSaldo, rekeningList]);
+
   React.useEffect(() => {
     let cancelled = false;
     api
@@ -86,6 +119,120 @@ export const MasterRekeningView: React.FC<Props> = ({
   const [formSaldoBaru, setFormSaldoBaru] = useState<string>('');
   const [formUpdateSaldoAwal, setFormUpdateSaldoAwal] = useState<boolean>(true);
   const [formAlasanSaldo, setFormAlasanSaldo] = useState<string>('');
+
+  const riwayatCountByKode = React.useMemo(() => {
+    const map = new Map<string, number>();
+    for (const item of riwayatSaldoList) {
+      const k = String(item.kodeRekening || '').toUpperCase();
+      map.set(k, (map.get(k) || 0) + 1);
+    }
+    return map;
+  }, [riwayatSaldoList]);
+
+  const filteredRiwayatSaldo = React.useMemo(() => {
+    const q = riwayatSearch.trim().toLowerCase();
+    return riwayatSaldoList.filter((item) => {
+      if (riwayatFilterKode !== 'ALL' && item.kodeRekening !== riwayatFilterKode) return false;
+      if (riwayatFilterArah === 'NAIK' && item.selisih <= 0) return false;
+      if (riwayatFilterArah === 'TURUN' && item.selisih >= 0) return false;
+      if (!q) return true;
+      return (
+        (item.kodeRekening || '').toLowerCase().includes(q) ||
+        (item.namaRekening || '').toLowerCase().includes(q) ||
+        (item.alasan || '').toLowerCase().includes(q) ||
+        (item.detail || '').toLowerCase().includes(q) ||
+        (item.tanggal || '').toLowerCase().includes(q) ||
+        (item.user || '').toLowerCase().includes(q)
+      );
+    });
+  }, [riwayatSaldoList, riwayatFilterKode, riwayatFilterArah, riwayatSearch]);
+
+  const filteredRiwayatStats = React.useMemo(() => {
+    let countNaik = 0;
+    let totalNaik = 0;
+    let countTurun = 0;
+    let totalTurun = 0;
+    let netSelisih = 0;
+    for (const it of filteredRiwayatSaldo) {
+      netSelisih += it.selisih;
+      if (it.selisih > 0) {
+        countNaik += 1;
+        totalNaik += it.selisih;
+      } else if (it.selisih < 0) {
+        countTurun += 1;
+        totalTurun += Math.abs(it.selisih);
+      }
+    }
+    return {
+      totalCount: filteredRiwayatSaldo.length,
+      countNaik,
+      totalNaik,
+      countTurun,
+      totalTurun,
+      netSelisih,
+    };
+  }, [filteredRiwayatSaldo]);
+
+  const recentForSelectedSaldoModal = React.useMemo(() => {
+    if (!selectedRekeningForSaldo) return [];
+    const target = selectedRekeningForSaldo.kode.toUpperCase();
+    return riwayatSaldoList.filter((r) => r.kodeRekening === target).slice(0, 3);
+  }, [riwayatSaldoList, selectedRekeningForSaldo]);
+
+  const jumpToRiwayatSaldo = (kode: string = 'ALL') => {
+    setRiwayatFilterKode(kode);
+    setTimeout(() => {
+      const el = document.getElementById('audit-riwayat-ubah-saldo');
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 40);
+  };
+
+  const handleExportRiwayatCsv = () => {
+    if (filteredRiwayatSaldo.length === 0) return;
+    const headers = [
+      'Tanggal',
+      'Jam',
+      'Kode Rekening',
+      'Nama Rekening',
+      'Saldo Sebelum',
+      'Saldo Sesudah',
+      'Selisih',
+      'Saldo Awal Sebelum',
+      'Saldo Awal Sesudah',
+      'Sumber',
+      'Alasan / Catatan',
+      'User',
+    ];
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = filteredRiwayatSaldo.map((r) =>
+      [
+        r.tanggal,
+        r.jam,
+        r.kodeRekening,
+        r.namaRekening,
+        r.saldoSebelum ?? '',
+        r.saldoSesudah ?? '',
+        r.selisih,
+        r.saldoAwalSebelum ?? '',
+        r.saldoAwalSesudah ?? '',
+        r.sumber,
+        r.alasan,
+        r.user,
+      ]
+        .map(esc)
+        .join(',')
+    );
+    const csv = '\uFEFF' + [headers.map(esc).join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `audit-ubah-saldo-${riwayatFilterKode.toLowerCase()}-${new Date()
+      .toISOString()
+      .slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   // Reset Clean Data Modal
   const [showResetConfirmModal, setShowResetConfirmModal] = useState(false);
@@ -319,6 +466,7 @@ export const MasterRekeningView: React.FC<Props> = ({
       setSelectedRekeningForSaldo(null);
       setFormSaldoBaru('');
       setFormAlasanSaldo('');
+      loadRiwayatUbahSaldo();
       onRefresh();
     } catch (err: any) {
       setErrorMsg(err.message || 'Gagal memperbarui saldo rekening');
@@ -370,6 +518,19 @@ export const MasterRekeningView: React.FC<Props> = ({
           >
             <Wallet className="w-4 h-4" />
             <span>Perbarui Nominal Saldo</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => jumpToRiwayatSaldo('ALL')}
+            className="flex items-center space-x-1.5 px-3.5 py-2 text-xs font-bold text-amber-950 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/50 hover:bg-amber-200/80 dark:hover:bg-amber-900/60 border border-amber-300 dark:border-amber-700/80 rounded-lg shadow-2xs transition-colors cursor-pointer"
+            title="Lihat log audit seluruh riwayat perubahan saldo rekening"
+          >
+            <History className="w-4 h-4 text-amber-700 dark:text-amber-300" />
+            <span>Riwayat Ubah Saldo</span>
+            <span className="px-1.5 py-0.5 rounded bg-amber-700 text-white text-[10px] font-mono tabular-nums">
+              {riwayatSaldoList.length}
+            </span>
           </button>
 
           <button
@@ -1000,6 +1161,21 @@ export const MasterRekeningView: React.FC<Props> = ({
 
                             <button
                               type="button"
+                              onClick={() => jumpToRiwayatSaldo(rek.kode)}
+                              className="flex items-center space-x-1 px-2 py-1 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-800/70 rounded text-[11px] font-bold transition-colors cursor-pointer"
+                              title={`Lihat log riwayat perubahan saldo ${rek.kode}`}
+                            >
+                              <History className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300" />
+                              <span>Log Saldo</span>
+                              {(riwayatCountByKode.get(rek.kode.toUpperCase()) || 0) > 0 && (
+                                <span className="px-1 rounded bg-amber-600 text-white text-[9px] font-mono tabular-nums">
+                                  {riwayatCountByKode.get(rek.kode.toUpperCase())}
+                                </span>
+                              )}
+                            </button>
+
+                            <button
+                              type="button"
                               onClick={() => openEdit(rek)}
                               className="p-1.5 text-purple-700 dark:text-purple-300 hover:text-purple-900 dark:hover:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-950/60 rounded transition-colors cursor-pointer"
                               title="Edit Data Rekening"
@@ -1027,6 +1203,306 @@ export const MasterRekeningView: React.FC<Props> = ({
                   </tr>
                 );
               })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* ============================================================ */}
+      {/* PANEL AUDIT RIWAYAT PERUBAHAN SALDO REKENING                  */}
+      {/* ============================================================ */}
+      <div
+        id="audit-riwayat-ubah-saldo"
+        className="bg-white dark:bg-slate-900 rounded-2xl border-2 border-amber-300/80 dark:border-amber-800/70 shadow-xs overflow-hidden"
+      >
+        <div className="p-4 sm:p-5 bg-amber-50/80 dark:bg-amber-950/30 border-b border-amber-200 dark:border-amber-800/60 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="p-2.5 rounded-xl bg-amber-600 text-white shrink-0">
+              <History className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm sm:text-base font-black text-zinc-900 dark:text-slate-100 tracking-tight">
+                  Audit Riwayat Perubahan Saldo Rekening
+                </h2>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-200/80 dark:bg-amber-900/60 text-amber-950 dark:text-amber-200">
+                  {filteredRiwayatStats.totalCount} Catatan
+                </span>
+              </div>
+              <p className="text-xs text-zinc-600 dark:text-slate-300 mt-0.5">
+                Jejak lengkap setiap kali tombol <strong>Ubah Saldo</strong>, <strong>Edit Saldo</strong>, <strong>Reset Kasir</strong>, atau <strong>Cash Opname</strong> dijalankan — membantu melacak sumber selisih &amp; penyebab ketidak-sinkronan saldo riil.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={loadRiwayatUbahSaldo}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 hover:bg-zinc-50 dark:hover:bg-slate-800 border border-zinc-300 dark:border-slate-700 text-xs font-semibold text-zinc-700 dark:text-slate-200 cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loadingRiwayatSaldo ? 'animate-spin' : ''}`} />
+              <span>Segarkan</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={filteredRiwayatSaldo.length === 0}
+              onClick={handleExportRiwayatCsv}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 disabled:opacity-40 text-white text-xs font-bold cursor-pointer"
+            >
+              <FileDown className="w-3.5 h-3.5" />
+              <span>Unduh CSV</span>
+            </button>
+          </div>
+        </div>
+
+        {/* 4 Summary Cards untuk Audit Selisih */}
+        <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 border-b border-zinc-200 dark:border-slate-800 bg-zinc-50/50 dark:bg-slate-900/50">
+          <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-700/80">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 dark:text-slate-400">
+              Frekuensi Ubah Saldo
+            </div>
+            <div className="text-base font-black font-mono tabular-nums text-zinc-900 dark:text-slate-100 mt-0.5">
+              {filteredRiwayatStats.totalCount} kali
+            </div>
+            <div className="text-[10px] text-zinc-500 dark:text-slate-400">
+              {riwayatFilterKode === 'ALL' ? 'Seluruh rekening' : `Khusus ${riwayatFilterKode}`}
+            </div>
+          </div>
+
+          <div className="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+              Total Koreksi Naik (+)
+            </div>
+            <div className="text-base font-black font-mono tabular-nums text-emerald-900 dark:text-emerald-200 mt-0.5">
+              +{formatRupiah(filteredRiwayatStats.totalNaik)}
+            </div>
+            <div className="text-[10px] text-emerald-700/90 dark:text-emerald-300">
+              {filteredRiwayatStats.countNaik} kali saldo dinaikkan
+            </div>
+          </div>
+
+          <div className="p-3 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/70">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">
+              Total Koreksi Turun (−)
+            </div>
+            <div className="text-base font-black font-mono tabular-nums text-rose-900 dark:text-rose-200 mt-0.5">
+              −{formatRupiah(filteredRiwayatStats.totalTurun)}
+            </div>
+            <div className="text-[10px] text-rose-700/90 dark:text-rose-300">
+              {filteredRiwayatStats.countTurun} kali saldo diturunkan
+            </div>
+          </div>
+
+          <div className="p-3 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800/70">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+              Akumulasi Selisih Bersih (Net)
+            </div>
+            <div
+              className={`text-base font-black font-mono tabular-nums mt-0.5 ${
+                filteredRiwayatStats.netSelisih > 0
+                  ? 'text-emerald-800 dark:text-emerald-300'
+                  : filteredRiwayatStats.netSelisih < 0
+                  ? 'text-rose-700 dark:text-rose-300'
+                  : 'text-zinc-800 dark:text-slate-100'
+              }`}
+            >
+              {filteredRiwayatStats.netSelisih > 0
+                ? `+${formatRupiah(filteredRiwayatStats.netSelisih)}`
+                : filteredRiwayatStats.netSelisih < 0
+                ? `−${formatRupiah(Math.abs(filteredRiwayatStats.netSelisih))}`
+                : 'Rp 0 (Impas)'}
+            </div>
+            <div className="text-[10px] text-amber-800/90 dark:text-amber-300">
+              Gabungan naik &amp; turun pada filter aktif
+            </div>
+          </div>
+        </div>
+
+        {/* Filter Toolbar */}
+        <div className="p-3.5 border-b border-zinc-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setRiwayatFilterKode('ALL')}
+              className={`px-2.5 py-1.5 rounded-lg font-bold border transition-colors cursor-pointer ${
+                riwayatFilterKode === 'ALL'
+                  ? 'bg-zinc-900 text-white border-zinc-900'
+                  : 'bg-white dark:bg-slate-900 text-zinc-700 dark:text-slate-200 border-zinc-300 dark:border-slate-700 hover:bg-zinc-50'
+              }`}
+            >
+              Semua Rekening ({riwayatSaldoList.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setRiwayatFilterKode('KAS01')}
+              className={`px-2.5 py-1.5 rounded-lg font-bold border transition-colors cursor-pointer ${
+                riwayatFilterKode === 'KAS01'
+                  ? 'bg-emerald-700 text-white border-emerald-700'
+                  : 'bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700 hover:bg-emerald-100'
+              }`}
+            >
+              KAS01 · Kasir Utama ({riwayatCountByKode.get('KAS01') || 0})
+            </button>
+            <select
+              value={riwayatFilterKode}
+              onChange={(e) => setRiwayatFilterKode(e.target.value)}
+              className="px-2.5 py-1.5 rounded-lg border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold text-zinc-800 dark:text-slate-100"
+            >
+              <option value="ALL">Pilih Rekening Lain...</option>
+              {editableSaldoRekeningList.map((r) => (
+                <option key={r.kode} value={r.kode}>
+                  {r.kode} — {r.nama} ({riwayatCountByKode.get(r.kode.toUpperCase()) || 0})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={riwayatFilterArah}
+              onChange={(e) => setRiwayatFilterArah(e.target.value as any)}
+              className="px-2.5 py-1.5 rounded-lg border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold text-zinc-800 dark:text-slate-100"
+            >
+              <option value="ALL">Semua Arah Selisih</option>
+              <option value="NAIK">Hanya Naik (+)</option>
+              <option value="TURUN">Hanya Turun (−)</option>
+            </select>
+
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-2 pointer-events-none" />
+              <input
+                type="text"
+                value={riwayatSearch}
+                onChange={(e) => setRiwayatSearch(e.target.value)}
+                placeholder="Cari alasan / tanggal / rek..."
+                className="pl-8 pr-3 py-1.5 w-52 rounded-lg border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-zinc-900 dark:text-slate-100"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Audit Table */}
+        <div className="overflow-x-auto max-h-[460px] overflow-y-auto">
+          <table className="w-full text-xs text-left">
+            <thead className="bg-zinc-50 dark:bg-slate-800/80 text-[11px] uppercase tracking-wider text-zinc-600 dark:text-slate-300 border-b border-zinc-200 dark:border-slate-700 sticky top-0 z-10">
+              <tr>
+                <th className="py-2.5 px-3">Waktu (WIB)</th>
+                <th className="py-2.5 px-3">Rekening</th>
+                <th className="py-2.5 px-3 text-right">Saldo Sebelum</th>
+                <th className="py-2.5 px-3 text-right">Saldo Sesudah</th>
+                <th className="py-2.5 px-3 text-right">Selisih (+/−)</th>
+                <th className="py-2.5 px-3">Alasan / Catatan &amp; Dampak</th>
+                <th className="py-2.5 px-3 text-center">Sumber</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-100 dark:divide-slate-800">
+              {filteredRiwayatSaldo.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-10 text-center text-zinc-500 dark:text-slate-400">
+                    Belum ada catatan riwayat perubahan saldo pada filter ini.
+                  </td>
+                </tr>
+              ) : (
+                filteredRiwayatSaldo.map((row) => {
+                  const isNaik = row.selisih > 0;
+                  const isTurun = row.selisih < 0;
+                  const sumberMeta =
+                    row.sumber === 'UBAH_SALDO'
+                      ? {
+                          label: 'Ubah Saldo',
+                          cls: 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700',
+                        }
+                      : row.sumber === 'EDIT_REKENING'
+                      ? {
+                          label: 'Edit Rekening',
+                          cls: 'bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 border-purple-300 dark:border-purple-700',
+                        }
+                      : row.sumber === 'CASH_OPNAME'
+                      ? {
+                          label: 'Cash Opname',
+                          cls: 'bg-sky-100 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border-sky-300 dark:border-sky-700',
+                        }
+                      : {
+                          label: 'Reset Kasir',
+                          cls: 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-700',
+                        };
+
+                  return (
+                    <tr
+                      key={row.id}
+                      className="hover:bg-zinc-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                    >
+                      <td className="py-2.5 px-3 whitespace-nowrap">
+                        <div className="font-mono font-bold text-zinc-900 dark:text-slate-100">
+                          {row.tanggal}
+                        </div>
+                        <div className="text-[10px] font-mono text-zinc-500 dark:text-slate-400">
+                          {row.jam} · {row.user}
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-3 whitespace-nowrap">
+                        <span className="px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-slate-800 border border-zinc-200 dark:border-slate-700 font-mono font-bold text-zinc-900 dark:text-slate-100 text-[11px]">
+                          {row.kodeRekening}
+                        </span>
+                        <div className="text-[10px] text-zinc-600 dark:text-slate-400 mt-0.5">
+                          {row.namaRekening}
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-zinc-700 dark:text-slate-300 whitespace-nowrap">
+                        {row.saldoSebelum !== null ? formatRupiah(row.saldoSebelum) : '-'}
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-zinc-950 dark:text-slate-100 whitespace-nowrap">
+                        {row.saldoSesudah !== null ? formatRupiah(row.saldoSesudah) : '-'}
+                      </td>
+                      <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg font-mono tabular-nums font-bold text-[11px] ${
+                            isNaik
+                              ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
+                              : isTurun
+                              ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300'
+                              : 'bg-zinc-100 dark:bg-slate-800 text-zinc-600 dark:text-slate-300'
+                          }`}
+                        >
+                          {isNaik && <ArrowUpRight className="w-3 h-3" />}
+                          {isTurun && <ArrowDownRight className="w-3 h-3" />}
+                          <span>
+                            {isNaik
+                              ? `+${formatRupiah(row.selisih)}`
+                              : isTurun
+                              ? `−${formatRupiah(Math.abs(row.selisih))}`
+                              : 'Rp 0'}
+                          </span>
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-3 max-w-sm">
+                        <div className="font-medium text-zinc-800 dark:text-slate-200">
+                          {row.alasan && row.alasan !== '-' ? row.alasan : (
+                            <span className="italic text-zinc-400">Tanpa catatan khusus</span>
+                          )}
+                        </div>
+                        {row.saldoAwalSebelum !== undefined &&
+                          row.saldoAwalSesudah !== undefined &&
+                          row.saldoAwalSebelum !== row.saldoAwalSesudah && (
+                            <div className="text-[10px] font-mono text-amber-700 dark:text-amber-300 mt-0.5">
+                              Saldo Awal: {formatRupiah(row.saldoAwalSebelum)} →{' '}
+                              {formatRupiah(row.saldoAwalSesudah)}
+                            </div>
+                          )}
+                      </td>
+                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                        <span
+                          className={`inline-block px-2 py-0.5 rounded border text-[10px] font-bold ${sumberMeta.cls}`}
+                        >
+                          {sumberMeta.label}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>
@@ -1154,7 +1630,7 @@ export const MasterRekeningView: React.FC<Props> = ({
               {/* Alasan / Catatan Penyesuaian */}
               <div>
                 <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
-                  Catatan / Alasan Penyesuaian (Opsional)
+                  Catatan / Alasan Penyesuaian (Tercatat di Audit Log Saldo)
                 </label>
                 <input
                   type="text"
@@ -1163,7 +1639,85 @@ export const MasterRekeningView: React.FC<Props> = ({
                   onChange={(e) => setFormAlasanSaldo(e.target.value)}
                   className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs focus:ring-1 focus:ring-emerald-600"
                 />
+                <div className="flex flex-wrap gap-1 mt-1.5">
+                  {[
+                    'Penyelarasan uang fisik brankas kasir',
+                    'Cek saldo m-banking / rekening koran',
+                    'Koreksi selisih tutup kasir harian',
+                  ].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setFormAlasanSaldo(preset)}
+                      className="px-2 py-0.5 rounded border border-zinc-200 dark:border-slate-700 bg-zinc-50 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-[10px] text-zinc-600 dark:text-slate-300 cursor-pointer"
+                    >
+                      + {preset}
+                    </button>
+                  ))}
+                </div>
               </div>
+
+              {/* Preview 3 Perubahan Saldo Terakhir Rekening Ini */}
+              {selectedRekeningForSaldo && recentForSelectedSaldoModal.length > 0 && (
+                <div className="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-900 dark:text-amber-200 flex items-center gap-1">
+                      <History className="w-3.5 h-3.5" />
+                      <span>Riwayat Ubah Saldo Terakhir ({selectedRekeningForSaldo.kode})</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const k = selectedRekeningForSaldo.kode;
+                        setShowSaldoModal(false);
+                        jumpToRiwayatSaldo(k);
+                      }}
+                      className="text-[10px] font-bold text-amber-800 dark:text-amber-300 hover:underline cursor-pointer"
+                    >
+                      Lihat Semua →
+                    </button>
+                  </div>
+                  <div className="space-y-1">
+                    {recentForSelectedSaldoModal.map((r) => (
+                      <div
+                        key={r.id}
+                        className="flex items-center justify-between gap-2 text-[11px] bg-white/80 dark:bg-slate-900/70 px-2.5 py-1.5 rounded-lg border border-amber-200/70 dark:border-amber-900/50"
+                      >
+                        <div className="min-w-0">
+                          <span className="font-mono text-[10px] text-zinc-500 dark:text-slate-400">
+                            {r.tanggal} {r.jam.slice(0, 5)}
+                          </span>
+                          <span className="mx-1.5 text-zinc-300">·</span>
+                          <span className="font-mono font-semibold text-zinc-800 dark:text-slate-200">
+                            {r.saldoSebelum !== null ? formatRupiahSingkat(r.saldoSebelum) : '-'} →{' '}
+                            {r.saldoSesudah !== null ? formatRupiahSingkat(r.saldoSesudah) : '-'}
+                          </span>
+                          {r.alasan && r.alasan !== '-' && (
+                            <div className="text-[10px] text-zinc-500 dark:text-slate-400 truncate">
+                              {r.alasan}
+                            </div>
+                          )}
+                        </div>
+                        <span
+                          className={`font-mono font-bold text-[10px] shrink-0 ${
+                            r.selisih > 0
+                              ? 'text-emerald-700 dark:text-emerald-300'
+                              : r.selisih < 0
+                              ? 'text-rose-700 dark:text-rose-300'
+                              : 'text-zinc-500'
+                          }`}
+                        >
+                          {r.selisih > 0
+                            ? `+${formatRupiahSingkat(r.selisih)}`
+                            : r.selisih < 0
+                            ? `−${formatRupiahSingkat(Math.abs(r.selisih))}`
+                            : 'Rp 0'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="flex justify-end space-x-2 pt-3 border-t border-zinc-200 dark:border-slate-700/80">
                 <button
