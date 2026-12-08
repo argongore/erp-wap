@@ -37,10 +37,18 @@ import { DownloadHistoryGajiButton } from './DownloadHistoryGajiButton.tsx';
 import { resolveSlipCashTransfer } from './MenuPencairanGajiView.tsx';
 import { ModalKembalikanTitipGaji } from './ModalKembalikanTitipGaji.tsx';
 import {
+  exportRekapPencairanGajiToCsv,
   exportRekapPencairanGajiToPdf,
   exportRekapPencairanGajiToXlsx,
   RekapPencairanExportRow,
+  RekapPencairanTerminDetail,
+  RekapPenggajianKaryawanPayload,
 } from '../../utils/exportRekapPencairanGaji.ts';
+import {
+  KaryawanRekapDownloadItem,
+  UnduhRekapKaryawanRowButton,
+  UnduhRekapTerminButton,
+} from './UnduhRekapTerminDanKaryawan.tsx';
 
 interface RekapPencairanPenggajianViewProps {
   penggajianHistory: TransaksiPenggajian[];
@@ -128,11 +136,11 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
 }) => {
   const now = new Date();
   const [viewMode, setViewMode] = useState<'GABUNG_KARYAWAN' | 'PER_SLIP'>('GABUNG_KARYAWAN');
-  const [kategoriFilter, setKategoriFilter] = useState<'GAJI_RUTIN' | 'BONUS' | 'SEMUA'>('GAJI_RUTIN');
+  const [kategoriFilter, setKategoriFilter] = useState<'GAJI_RUTIN' | 'TERMIN' | 'BONUS' | 'SEMUA'>('GAJI_RUTIN');
   const [filterBulan, setFilterBulan] = useState<string>('ALL'); // 'ALL' atau 'MM-YYYY'
   const [filterDivisi, setFilterDivisi] = useState<string>('ALL');
   const [filterKondisi, setFilterKondisi] = useState<
-    'ALL' | 'HANYA_BONUS' | 'ADA_TITIPAN' | 'ADA_POTONG_BON' | 'CASH_ONLY' | 'TRANSFER_ONLY' | 'CAIR_PENUH'
+    'ALL' | 'HANYA_TERMIN' | 'HANYA_BONUS' | 'ADA_TITIPAN' | 'ADA_POTONG_BON' | 'CASH_ONLY' | 'TRANSFER_ONLY' | 'CAIR_PENUH'
   >('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [thermalReceipt, setThermalReceipt] = useState<ReceiptData | null>(null);
@@ -221,11 +229,40 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
     [baseScopedList]
   );
 
-  const regularSlipsInScopeCount = useMemo(
-    () =>
-      baseScopedList.filter((g) => !Boolean(g.isBonusKaryawan) && g.tipeGaji !== 'BONUS').length,
+  const regularSlipsInScope = useMemo(
+    () => baseScopedList.filter((g) => !Boolean(g.isBonusKaryawan) && g.tipeGaji !== 'BONUS'),
     [baseScopedList]
   );
+
+  const regularSlipsInScopeCount = regularSlipsInScope.length;
+
+  // Identifikasi slip/karyawan yang tergolong Penggajian Termin (diambil >1 kali per periode atau masih ada sisa belum cair)
+  const terminScopeInfo = useMemo(() => {
+    const byEmpPeriod = new Map<string, TransaksiPenggajian[]>();
+    for (const g of regularSlipsInScope) {
+      const pg = resolvePeriodGroupKey(g);
+      const gk = `${g.idKaryawan}__${pg.key}`;
+      const list = byEmpPeriod.get(gk) || [];
+      list.push(g);
+      byEmpPeriod.set(gk, list);
+    }
+    const terminSlipIds = new Set<string>();
+    let terminGroupCount = 0;
+    for (const slips of byEmpPeriod.values()) {
+      const isTerminGroup =
+        slips.length > 1 ||
+        slips.some(
+          (s) =>
+            (Number(s.nominalSisaBelumCair) || 0) > 0 ||
+            Boolean(s.idUpahSisaTerkait)
+        );
+      if (isTerminGroup) {
+        terminGroupCount += 1;
+        for (const s of slips) terminSlipIds.add(s.id);
+      }
+    }
+    return { terminSlipIds, terminGroupCount };
+  }, [regularSlipsInScope]);
 
   const totalBonusInScope = useMemo(
     () =>
@@ -241,10 +278,13 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
       const titip = Math.max(0, Number(g.nominalDititipkan) || 0);
       const potBon = Math.max(0, Number(g.potonganKasbon) || 0);
       const isBonus = Boolean(g.isBonusKaryawan) || g.tipeGaji === 'BONUS';
+      const isTermin = terminScopeInfo.terminSlipIds.has(g.id);
       const ct = resolveSlipCashTransfer(g);
 
       if (kategoriFilter === 'GAJI_RUTIN' && isBonus) return false;
+      if (kategoriFilter === 'TERMIN' && (isBonus || !isTermin)) return false;
       if (kategoriFilter === 'BONUS' && !isBonus) return false;
+      if (filterKondisi === 'HANYA_TERMIN' && (isBonus || !isTermin)) return false;
       if (filterKondisi === 'HANYA_BONUS' && !isBonus) return false;
       if (filterKondisi === 'ADA_TITIPAN' && titip <= 0) return false;
       if (filterKondisi === 'ADA_POTONG_BON' && potBon <= 0) return false;
@@ -253,7 +293,7 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
       if (filterKondisi === 'CAIR_PENUH' && (titip > 0 || potBon > 0)) return false;
       return true;
     });
-  }, [baseScopedList, kategoriFilter, filterKondisi]);
+  }, [baseScopedList, kategoriFilter, filterKondisi, terminScopeInfo]);
 
   const getSlipTotalUangTitip = (g: TransaksiPenggajian): number => {
     if (g.saldoTitipAkhir !== undefined) return Math.max(0, Number(g.saldoTitipAkhir) || 0);
@@ -482,102 +522,302 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
     setThermalReceipt(buildThermalReceiptFromSlipGaji(slip, matchedLogs));
   };
 
-  const handleExportCsv = () => {
-    if (filteredList.length === 0) return;
-    const headers = [
-      'No. Slip',
-      'Tanggal Cair',
-      'Jam',
-      'NIK',
-      'Nama Karyawan',
-      'Divisi Pembayar',
-      'Periode',
-      'Gaji Kotor (Rp)',
-      'Total Piutang (Rp)',
-      'Total Uang Titip (Rp)',
-      'Titip Sisa Gaji Baru (Rp)',
-      'Bon Dipotong (Rp)',
-      'Uang Diterima - Cash (Rp)',
-      'Uang Diterima - Transfer (Rp)',
-      'Rekening / Bank',
-      'Total Bon Akhir / Sisa Bon (Rp)',
-      'Keterangan',
-    ];
-
-    const escapeCsv = (val: string | number) => {
-      const s = String(val ?? '');
-      if (s.includes(',') || s.includes('"') || s.includes('\n')) {
-        return `"${s.replace(/"/g, '""')}"`;
-      }
-      return s;
-    };
-
-    const rows = filteredList.map((g) => {
-      const kotor = Number(g.totalGajiKotor) || 0;
-      const piutangAwal = Number(g.totalKasbonAwal) || 0;
-      const pot = Number(g.potonganKasbon) || 0;
-      const sisa = Number(g.sisaKasbonAkhir) || Math.max(0, piutangAwal - pot);
-      const titipBaru = Math.max(0, Number(g.nominalDititipkan) || 0);
-      const uangTitipVal = getSlipTotalUangTitip(g);
-      const ct = resolveSlipCashTransfer(g);
-
-      return [
-        g.slipNomor,
-        g.tanggal,
-        g.jam,
-        g.nikKaryawan,
-        g.namaKaryawan,
-        g.divisi,
-        g.periodeBulan,
-        kotor,
-        piutangAwal,
-        uangTitipVal,
-        titipBaru,
-        pot,
-        ct.cash,
-        ct.transfer,
-        g.rekeningSumber,
-        sisa,
-        g.keterangan || '',
-      ]
-        .map(escapeCsv)
-        .join(',');
+  const buildTerminDetailList = (slipsAsc: TransaksiPenggajian[]): RekapPencairanTerminDetail[] =>
+    slipsAsc.map((s, tIdx) => {
+      const ct = resolveSlipCashTransfer(s);
+      const piutangT = Number(s.totalKasbonAwal) || 0;
+      const potT = Number(s.potonganKasbon) || 0;
+      const sisaT =
+        s.sisaKasbonAkhir !== undefined
+          ? Math.max(0, Number(s.sisaKasbonAkhir) || 0)
+          : Math.max(0, piutangT - potT);
+      return {
+        terminKe: tIdx + 1,
+        totalTermin: slipsAsc.length,
+        slipNomor: s.slipNomor,
+        tanggal: s.tanggal,
+        jam: s.jam,
+        periode: s.periodeBulan,
+        gajiKotor: Number(s.totalGajiKotor) || 0,
+        totalPiutang: piutangT,
+        totalUangTitip: getSlipTotalUangTitip(s),
+        titipBaruDariGaji: Math.max(0, Number(s.nominalDititipkan) || 0),
+        pakaiTitipan: Math.max(0, Number(s.nominalPakaiTitipan) || 0),
+        bonDipotong: potT,
+        uangDiterimaCash: ct.cash,
+        uangDiterimaTransfer: ct.transfer,
+        bankLabel: ct.bankLabel
+          ? rekNameMap.get(ct.bankLabel.toUpperCase()) || ct.bankLabel
+          : '',
+        totalBonAkhir: sisaT,
+        sisaBelumCairSaatItu: Math.max(0, Number(s.nominalSisaBelumCair) || 0),
+        keterangan: s.keterangan || '',
+      };
     });
 
-    rows.push(
-      [
-        'TOTAL',
-        '',
-        '',
-        '',
-        `${filteredList.length} Slip Pencairan`,
-        filterDivisi === 'ALL' ? 'Semua Divisi' : filterDivisi,
-        filterBulan === 'ALL' ? 'Semua Bulan' : filterBulan,
-        totals.gajiKotor,
-        totals.totalPiutangAwal,
-        totals.totalUangTitip,
-        totals.dititipkan,
-        totals.potongBon,
-        totals.totalCash,
-        totals.totalTransfer,
-        '',
-        totals.sisaBonAkhir,
-        '',
-      ]
-        .map(escapeCsv)
-        .join(',')
-    );
+  const isRowTermin = (r: MergedEmployeePeriodRow): boolean =>
+    !r.isBonusRow &&
+    (r.slipsAsc.length > 1 ||
+      r.sisaTerminAktif > 0 ||
+      r.slipsAsc.some(
+        (s) => (Number(s.nominalSisaBelumCair) || 0) > 0 || Boolean(s.idUpahSisaTerkait)
+      ));
 
-    const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `Rekap_Pencairan_Penggajian_${filterBulan === 'ALL' ? 'Semua' : filterBulan}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
-    onFeedback?.(`Rekap Penggajian (${filteredList.length} slip) berhasil diunduh ke CSV.`);
+  const mapMergedRowsToExport = (list: MergedEmployeePeriodRow[]): RekapPencairanExportRow[] =>
+    list.map((r, idx) => {
+      const rowTermin = isRowTermin(r);
+      const terminDetails =
+        r.slipsAsc.length > 1 || rowTermin ? buildTerminDetailList(r.slipsAsc) : undefined;
+      return {
+        no: idx + 1,
+        kodeAtauSlip:
+          r.slipsAsc.length === 1
+            ? r.latestSlip.slipNomor
+            : `${r.slipsAsc.length} Termin (${r.slipsAsc.map((s) => s.slipNomor.slice(-4)).join(', ')})`,
+        tanggalAtauStatus:
+          r.slipsAsc.length === 1
+            ? r.sisaTerminAktif > 0
+              ? `Termin 1 (Sisa Blm Cair) · ${r.latestSlip.tanggal}`
+              : `${r.latestSlip.tanggal} · ${r.latestSlip.jam}`
+            : `${r.slipsAsc.length} Termin${r.sisaTerminAktif > 0 ? ' (Belum Lunas)' : ''} · ${Array.from(
+                new Set(r.slipsAsc.map((s) => s.tanggal))
+              ).join(', ')}`,
+        namaKaryawan: r.namaKaryawan,
+        nik: r.nikKaryawan,
+        jabatan: empMap.get(r.idKaryawan)?.jabatan,
+        divisi: r.divisi,
+        periode: r.periodeLabel,
+        gajiKotor: r.gajiKotor,
+        totalPiutang: r.piutangAwal,
+        totalUangTitip: r.totalTitipVal,
+        titipBaruDariGaji: r.titipBaru,
+        pakaiTitipan: r.pakaiTitip,
+        bonDipotong: r.potongBon,
+        uangDiterimaCash: r.cash,
+        uangDiterimaTransfer: r.transfer,
+        bankLabel: r.bankLabels.join(', '),
+        totalBonAkhir: r.sisaBonAkhir,
+        sisaBelumCair: r.sisaTerminAktif,
+        isTermin: rowTermin,
+        keterangan: r.slipsAsc.map((s) => s.keterangan || '').filter(Boolean).join(' | '),
+        terminDetails,
+      };
+    });
+
+  const buildPayloadFromMergedRow = (
+    r: MergedEmployeePeriodRow
+  ): RekapPenggajianKaryawanPayload => {
+    const emp = empMap.get(r.idKaryawan);
+    return {
+      namaKaryawan: r.namaKaryawan,
+      nik: r.nikKaryawan,
+      jabatan: emp?.jabatan || '-',
+      divisi: r.divisi,
+      periodeLabel: r.periodeLabel,
+      statusLabel:
+        r.sisaTerminAktif > 0
+          ? `Cair Sebagian (${r.slipsAsc.length} Termin · Ada Sisa)`
+          : r.slipsAsc.length > 1
+          ? `Sudah Cair (${r.slipsAsc.length} Termin)`
+          : 'Sudah Cair (1 Slip)',
+      gajiKotor: r.gajiKotor,
+      sisaBelumCair: r.sisaTerminAktif,
+      totalPiutangAwal: r.piutangAwal,
+      totalUangTitip: r.totalTitipVal,
+      titipBaruDariGaji: r.titipBaru,
+      pakaiTitipan: r.pakaiTitip,
+      bonDipotong: r.potongBon,
+      uangDiterimaCash: r.cash,
+      uangDiterimaTransfer: r.transfer,
+      totalBonAkhir: r.sisaBonAkhir,
+      terminList: buildTerminDetailList(r.slipsAsc),
+      profilPerusahaan,
+    };
   };
+
+  const buildAllPeriodsPayloadForEmployee = (
+    idKaryawan: string,
+    fallback: { nama: string; nik: string; divisi: string }
+  ): RekapPenggajianKaryawanPayload => {
+    const emp = empMap.get(idKaryawan);
+    const empSlipsDesc = penggajianHistory
+      .filter(
+        (g) =>
+          g.idKaryawan === idKaryawan &&
+          !Boolean(g.isBonusKaryawan) &&
+          g.tipeGaji !== 'BONUS'
+      )
+      .sort(getSlipSortOrder);
+    const empSlipsAsc = [...empSlipsDesc].reverse();
+    let gajiKotor = 0;
+    let bonDipotong = 0;
+    let cash = 0;
+    let transfer = 0;
+    let titipBaru = 0;
+    let pakaiTitip = 0;
+    for (const s of empSlipsAsc) {
+      gajiKotor += Number(s.totalGajiKotor) || 0;
+      bonDipotong += Number(s.potonganKasbon) || 0;
+      titipBaru += Math.max(0, Number(s.nominalDititipkan) || 0);
+      pakaiTitip += Math.max(0, Number(s.nominalPakaiTitipan) || 0);
+      const ct = resolveSlipCashTransfer(s);
+      cash += ct.cash;
+      transfer += ct.transfer;
+    }
+    const latest = empSlipsDesc[0];
+    const sisaBonAkhir =
+      emp !== undefined
+        ? Math.max(0, Number(emp.totalKasbonAktif) || 0)
+        : latest?.sisaKasbonAkhir !== undefined
+        ? Math.max(0, Number(latest.sisaKasbonAkhir) || 0)
+        : 0;
+    const sisaBelumCair = Math.max(0, Number(emp?.totalSisaGajiTermin) || 0);
+    const totalTitipVal =
+      emp !== undefined
+        ? Math.max(0, Number(emp.totalTitipHasilPanen) || 0)
+        : latest
+        ? getSlipTotalUangTitip(latest)
+        : 0;
+    return {
+      namaKaryawan: emp?.nama || fallback.nama,
+      nik: emp?.nik || fallback.nik,
+      jabatan: emp?.jabatan || '-',
+      divisi: emp?.divisi || emp?.departemen || fallback.divisi,
+      periodeLabel: 'Semua Periode',
+      statusLabel:
+        sisaBelumCair > 0
+          ? `Total ${empSlipsAsc.length} Pencairan · Ada Sisa Termin`
+          : `Total ${empSlipsAsc.length} Pencairan`,
+      gajiKotor,
+      sisaBelumCair,
+      totalPiutangAwal: sisaBonAkhir + bonDipotong,
+      totalUangTitip: totalTitipVal,
+      titipBaruDariGaji: titipBaru,
+      pakaiTitipan: pakaiTitip,
+      bonDipotong,
+      uangDiterimaCash: cash,
+      uangDiterimaTransfer: transfer,
+      totalBonAkhir: sisaBonAkhir,
+      terminList: buildTerminDetailList(empSlipsAsc),
+      profilPerusahaan,
+    };
+  };
+
+  // Daftar seluruh karyawan termin dalam scope periode & divisi saat ini (untuk tombol Unduh Rekap Termin)
+  const terminMergedInScope = useMemo(() => {
+    const map = new Map<string, { periodLabel: string; slips: TransaksiPenggajian[] }>();
+    for (const g of regularSlipsInScope) {
+      const pg = resolvePeriodGroupKey(g);
+      const gk = `${g.idKaryawan}__${pg.key}`;
+      const existing = map.get(gk);
+      if (existing) existing.slips.push(g);
+      else map.set(gk, { periodLabel: pg.label, slips: [g] });
+    }
+    const rows: MergedEmployeePeriodRow[] = [];
+    for (const [groupKey, entry] of map.entries()) {
+      const sortedDesc = [...entry.slips].sort(getSlipSortOrder);
+      const sortedAsc = [...sortedDesc].reverse();
+      const latestSlip = sortedDesc[0];
+      let gajiKotor = 0;
+      let potongBon = 0;
+      let cash = 0;
+      let transfer = 0;
+      let sinkron = 0;
+      let titipBaru = 0;
+      let pakaiTitip = 0;
+      const bankSet = new Set<string>();
+      const allSettledUpahIdsInGroup = new Set<string>();
+      for (const s of sortedDesc) {
+        for (const uid of s.daftarUpahHarianIds || []) allSettledUpahIdsInGroup.add(uid);
+        gajiKotor += Number(s.totalGajiKotor) || 0;
+        potongBon += Number(s.potonganKasbon) || 0;
+        const ct = resolveSlipCashTransfer(s);
+        cash += ct.cash;
+        transfer += ct.transfer;
+        sinkron += ct.sinkron;
+        if (ct.bankLabel) bankSet.add(rekNameMap.get(ct.bankLabel.toUpperCase()) || ct.bankLabel);
+        titipBaru += Math.max(0, Number(s.nominalDititipkan) || 0);
+        pakaiTitip += Math.max(0, Number(s.nominalPakaiTitipan) || 0);
+      }
+      const sisaBonAkhir =
+        latestSlip.sisaKasbonAkhir !== undefined
+          ? Math.max(0, Number(latestSlip.sisaKasbonAkhir) || 0)
+          : Math.max(
+              0,
+              (Number(latestSlip.totalKasbonAwal) || 0) - (Number(latestSlip.potonganKasbon) || 0)
+            );
+      const maxPiutangRaw = Math.max(...sortedDesc.map((s) => Number(s.totalKasbonAwal) || 0));
+      const piutangAwal = Math.max(maxPiutangRaw, potongBon + sisaBonAkhir);
+      let sisaTerminAktif = 0;
+      for (const s of sortedDesc) {
+        const carryId = s.idUpahSisaTerkait;
+        if (carryId) {
+          if (allSettledUpahIdsInGroup.has(carryId)) continue;
+          const carryRow = upahByIdMap.get(carryId);
+          if (carryRow) {
+            if (carryRow.status === 'TERCATAT') {
+              sisaTerminAktif += Number(carryRow.totalUpahHarian) || 0;
+            }
+          } else if (s.id === latestSlip.id) {
+            sisaTerminAktif += Math.max(0, Number(s.nominalSisaBelumCair) || 0);
+          }
+        }
+      }
+      const rowObj: MergedEmployeePeriodRow = {
+        groupKey,
+        idKaryawan: latestSlip.idKaryawan,
+        nikKaryawan: latestSlip.nikKaryawan,
+        namaKaryawan: latestSlip.namaKaryawan,
+        divisi: latestSlip.divisi,
+        periodeLabel: sortedDesc.length === 1 ? latestSlip.periodeBulan : entry.periodLabel,
+        slips: sortedDesc,
+        slipsAsc: sortedAsc,
+        latestSlip,
+        gajiKotor,
+        piutangAwal,
+        totalTitipVal: getSlipTotalUangTitip(latestSlip),
+        titipBaru,
+        pakaiTitip,
+        potongBon,
+        cash,
+        transfer,
+        sinkron,
+        bankLabels: Array.from(bankSet),
+        sisaBonAkhir,
+        sisaTerminAktif,
+      };
+      if (isRowTermin(rowObj)) rows.push(rowObj);
+    }
+    return rows.sort((a, b) => getSlipSortOrder(a.latestSlip, b.latestSlip));
+  }, [regularSlipsInScope, empMap, rekNameMap, upahByIdMap]);
+
+  const terminExportRows = useMemo(
+    () => mapMergedRowsToExport(terminMergedInScope),
+    [terminMergedInScope, rekNameMap, empMap]
+  );
+
+  const karyawanDownloadItems = useMemo<KaryawanRekapDownloadItem[]>(
+    () =>
+      mergedRows
+        .filter((r) => !r.isBonusRow)
+        .map((r) => ({
+          id: r.groupKey,
+          namaKaryawan: r.namaKaryawan,
+          nik: r.nikKaryawan,
+          divisi: `${r.divisi} · ${r.periodeLabel}`,
+          isTermin: isRowTermin(r),
+          jumlahTermin: r.slipsAsc.length,
+          sisaBelumCair: r.sisaTerminAktif,
+          totalDiterima: r.cash + r.transfer,
+          payloadPeriode: buildPayloadFromMergedRow(r),
+          payloadSemuaPeriode: buildAllPeriodsPayloadForEmployee(r.idKaryawan, {
+            nama: r.namaKaryawan,
+            nik: r.nikKaryawan,
+            divisi: r.divisi,
+          }),
+        })),
+    [mergedRows, penggajianHistory, empMap, rekNameMap, profilPerusahaan]
+  );
 
   const periodTitle =
     filterBulan === 'ALL'
@@ -612,65 +852,7 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
 
   const buildExportRows = (): RekapPencairanExportRow[] => {
     if (viewMode === 'GABUNG_KARYAWAN') {
-      return mergedRows.map((r, idx) => ({
-        no: idx + 1,
-        kodeAtauSlip:
-          r.slipsAsc.length === 1
-            ? r.latestSlip.slipNomor
-            : `${r.slipsAsc.length} Termin (${r.slipsAsc.map((s) => s.slipNomor.slice(-4)).join(', ')})`,
-        tanggalAtauStatus:
-          r.slipsAsc.length === 1
-            ? `${r.latestSlip.tanggal} · ${r.latestSlip.jam}`
-            : `${r.slipsAsc.length} Termin · ${Array.from(new Set(r.slipsAsc.map((s) => s.tanggal))).join(', ')}`,
-        namaKaryawan: r.namaKaryawan,
-        nik: r.nikKaryawan,
-        divisi: r.divisi,
-        periode: r.periodeLabel,
-        gajiKotor: r.gajiKotor,
-        totalPiutang: r.piutangAwal,
-        totalUangTitip: r.totalTitipVal,
-        titipBaruDariGaji: r.titipBaru,
-        pakaiTitipan: r.pakaiTitip,
-        bonDipotong: r.potongBon,
-        uangDiterimaCash: r.cash,
-        uangDiterimaTransfer: r.transfer,
-        bankLabel: r.bankLabels.join(', '),
-        totalBonAkhir: r.sisaBonAkhir,
-        keterangan: r.slipsAsc.map((s) => s.keterangan || '').filter(Boolean).join(' | '),
-        terminDetails:
-          r.slipsAsc.length > 1
-            ? r.slipsAsc.map((s, tIdx) => {
-                const ct = resolveSlipCashTransfer(s);
-                const piutangT = Number(s.totalKasbonAwal) || 0;
-                const potT = Number(s.potonganKasbon) || 0;
-                const sisaT =
-                  s.sisaKasbonAkhir !== undefined
-                    ? Math.max(0, Number(s.sisaKasbonAkhir) || 0)
-                    : Math.max(0, piutangT - potT);
-                return {
-                  terminKe: tIdx + 1,
-                  totalTermin: r.slipsAsc.length,
-                  slipNomor: s.slipNomor,
-                  tanggal: s.tanggal,
-                  jam: s.jam,
-                  gajiKotor: Number(s.totalGajiKotor) || 0,
-                  totalPiutang: piutangT,
-                  totalUangTitip: getSlipTotalUangTitip(s),
-                  titipBaruDariGaji: Math.max(0, Number(s.nominalDititipkan) || 0),
-                  pakaiTitipan: Math.max(0, Number(s.nominalPakaiTitipan) || 0),
-                  bonDipotong: potT,
-                  uangDiterimaCash: ct.cash,
-                  uangDiterimaTransfer: ct.transfer,
-                  bankLabel: ct.bankLabel
-                    ? rekNameMap.get(ct.bankLabel.toUpperCase()) || ct.bankLabel
-                    : '',
-                  totalBonAkhir: sisaT,
-                  sisaBelumCairSaatItu: Math.max(0, Number(s.nominalSisaBelumCair) || 0),
-                  keterangan: s.keterangan || '',
-                };
-              })
-            : undefined,
-      }));
+      return mapMergedRowsToExport(mergedRows);
     }
     return filteredList.map((g, idx) => {
       const kotor = Number(g.totalGajiKotor) || 0;
@@ -700,15 +882,39 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
           ? rekNameMap.get(ct.bankLabel.toUpperCase()) || ct.bankLabel
           : '',
         totalBonAkhir: sisa,
+        sisaBelumCair: Math.max(0, Number(g.nominalSisaBelumCair) || 0),
         keterangan: g.keterangan || '',
       };
     });
   };
 
+  const isTerminTabActive = kategoriFilter === 'TERMIN' || filterKondisi === 'HANYA_TERMIN';
+
+  const handleExportCsv = () => {
+    if (filteredList.length === 0) return;
+    const fn = exportRekapPencairanGajiToCsv(buildExportRows(), {
+      judul: isTerminTabActive
+        ? 'Rekap Penggajian Termin Karyawan'
+        : 'Rekap Pencairan Penggajian Karyawan',
+      subjudul:
+        viewMode === 'GABUNG_KARYAWAN'
+          ? 'Rekap Resmi Gabung Per Karyawan (Termasuk Rincian Termin)'
+          : 'Rekap Resmi Per Slip Pencairan',
+      periodeLabel: periodTitle,
+      divisiLabel: filterDivisi === 'ALL' ? 'Semua Divisi' : filterDivisi,
+      modeLabel: viewMode === 'GABUNG_KARYAWAN' ? 'PER_KARYAWAN' : 'PER_SLIP',
+      filePrefix: isTerminTabActive ? 'Rekap_Penggajian_Termin' : 'Rekap_Pencairan_Penggajian',
+      profilPerusahaan,
+    });
+    onFeedback?.(`Rekap Penggajian berhasil diunduh ke CSV: ${fn}`);
+  };
+
   const handleExportPdf = () => {
     if (filteredList.length === 0) return;
     const res = exportRekapPencairanGajiToPdf(buildExportRows(), {
-      judul: 'Rekap Pencairan Penggajian Karyawan',
+      judul: isTerminTabActive
+        ? 'Rekap Penggajian Termin Karyawan'
+        : 'Rekap Pencairan Penggajian Karyawan',
       subjudul:
         viewMode === 'GABUNG_KARYAWAN'
           ? 'Rekap Resmi Gabung Per Karyawan (Cash + Transfer + Termin) · Potong Bon & Sisa Bon'
@@ -716,6 +922,7 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
       periodeLabel: periodTitle,
       divisiLabel: filterDivisi === 'ALL' ? 'Semua Divisi' : filterDivisi,
       modeLabel: viewMode === 'GABUNG_KARYAWAN' ? 'PER_KARYAWAN' : 'PER_SLIP',
+      filePrefix: isTerminTabActive ? 'Rekap_Penggajian_Termin' : 'Rekap_Penggajian',
       profilPerusahaan,
     });
     onFeedback?.(`PDF Rekap Penggajian (${res.totalPages} halaman) berhasil diunduh: ${res.fileName}`);
@@ -724,7 +931,9 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
   const handleExportXlsx = () => {
     if (filteredList.length === 0) return;
     const fn = exportRekapPencairanGajiToXlsx(buildExportRows(), {
-      judul: 'Rekap Pencairan Penggajian Karyawan',
+      judul: isTerminTabActive
+        ? 'Rekap Penggajian Termin Karyawan'
+        : 'Rekap Pencairan Penggajian Karyawan',
       subjudul:
         viewMode === 'GABUNG_KARYAWAN'
           ? 'Rekap Resmi Gabung Per Karyawan'
@@ -732,6 +941,7 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
       periodeLabel: periodTitle,
       divisiLabel: filterDivisi === 'ALL' ? 'Semua Divisi' : filterDivisi,
       modeLabel: viewMode === 'GABUNG_KARYAWAN' ? 'PER_KARYAWAN' : 'PER_SLIP',
+      filePrefix: isTerminTabActive ? 'Rekap_Penggajian_Termin' : 'Rekap_Penggajian',
       profilPerusahaan,
     });
     onFeedback?.(`Excel Rekap Penggajian (${viewMode === 'GABUNG_KARYAWAN' ? mergedRows.length + ' karyawan' : filteredList.length + ' slip'}) berhasil diunduh: ${fn}`);
@@ -808,6 +1018,14 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
               <span>+ Bonus Karyawan</span>
             </button>
           )}
+          <UnduhRekapTerminButton
+            terminExportRows={terminExportRows}
+            karyawanItems={karyawanDownloadItems}
+            periodeLabel={periodTitle}
+            divisiLabel={filterDivisi === 'ALL' ? 'Semua Divisi' : filterDivisi}
+            profilPerusahaan={profilPerusahaan}
+            onFeedback={onFeedback}
+          />
           <button
             type="button"
             disabled={filteredList.length === 0}
@@ -840,14 +1058,14 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
         </div>
       </div>
 
-      {/* Category Switcher: Penggajian Rutin vs Bonus Karyawan (Sudah Cair) */}
+      {/* Category Switcher: Penggajian Rutin vs Penggajian Termin vs Bonus Karyawan (Sudah Cair) */}
       <div className="flex flex-wrap items-center justify-between gap-2 bg-zinc-950/70 border border-zinc-800 rounded-xl p-2">
         <div className="inline-flex flex-wrap items-center gap-1">
           <button
             type="button"
             onClick={() => {
               setKategoriFilter('GAJI_RUTIN');
-              if (filterKondisi === 'HANYA_BONUS') setFilterKondisi('ALL');
+              if (filterKondisi === 'HANYA_BONUS' || filterKondisi === 'HANYA_TERMIN') setFilterKondisi('ALL');
             }}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
               kategoriFilter === 'GAJI_RUTIN'
@@ -860,8 +1078,23 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
           <button
             type="button"
             onClick={() => {
-              setKategoriFilter('BONUS');
+              setKategoriFilter('TERMIN');
               if (filterKondisi === 'HANYA_BONUS') setFilterKondisi('ALL');
+            }}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+              kategoriFilter === 'TERMIN'
+                ? 'bg-indigo-600 text-white'
+                : 'text-indigo-300 hover:bg-indigo-950/60'
+            }`}
+            title="Tampilkan khusus karyawan yang mengambil gaji secara termin / bertahap"
+          >
+            Penggajian Termin ({terminScopeInfo.terminGroupCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setKategoriFilter('BONUS');
+              if (filterKondisi === 'HANYA_BONUS' || filterKondisi === 'HANYA_TERMIN') setFilterKondisi('ALL');
             }}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${
               kategoriFilter === 'BONUS'
@@ -876,7 +1109,7 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
             type="button"
             onClick={() => {
               setKategoriFilter('SEMUA');
-              if (filterKondisi === 'HANYA_BONUS') setFilterKondisi('ALL');
+              if (filterKondisi === 'HANYA_BONUS' || filterKondisi === 'HANYA_TERMIN') setFilterKondisi('ALL');
             }}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
               kategoriFilter === 'SEMUA'
@@ -1030,11 +1263,14 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
               setFilterKondisi(val);
               if (val === 'HANYA_BONUS') {
                 setKategoriFilter('BONUS');
+              } else if (val === 'HANYA_TERMIN') {
+                setKategoriFilter('TERMIN');
               }
             }}
             className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200"
           >
             <option value="ALL">Semua Kondisi Pencairan</option>
+            <option value="HANYA_TERMIN">Khusus Penggajian Termin / Bertahap</option>
             <option value="HANYA_BONUS">Khusus Bonus Karyawan</option>
             <option value="CASH_ONLY">Pencairan Cash (Tunai)</option>
             <option value="TRANSFER_ONLY">Pencairan Transfer Bank</option>
@@ -1395,6 +1631,16 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
                             <Receipt className="w-3 h-3" />
                             <span>Thermal</span>
                           </button>
+                          <UnduhRekapKaryawanRowButton
+                            payloadPeriode={buildPayloadFromMergedRow(row)}
+                            payloadSemuaPeriode={buildAllPeriodsPayloadForEmployee(row.idKaryawan, {
+                              nama: row.namaKaryawan,
+                              nik: row.nikKaryawan,
+                              divisi: row.divisi,
+                            })}
+                            label="Unduh Rekap"
+                            onFeedback={onFeedback}
+                          />
                           <DownloadHistoryGajiButton
                             idKaryawan={row.idKaryawan}
                             namaKaryawan={row.namaKaryawan}
@@ -1751,6 +1997,34 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
                           <Receipt className="w-3 h-3" />
                           <span>Thermal</span>
                         </button>
+                        <UnduhRekapKaryawanRowButton
+                          payloadPeriode={
+                            mergedRows.find(
+                              (mr) =>
+                                mr.idKaryawan === g.idKaryawan &&
+                                mr.slips.some((s) => s.id === g.id)
+                            )
+                              ? buildPayloadFromMergedRow(
+                                  mergedRows.find(
+                                    (mr) =>
+                                      mr.idKaryawan === g.idKaryawan &&
+                                      mr.slips.some((s) => s.id === g.id)
+                                  )!
+                                )
+                              : buildAllPeriodsPayloadForEmployee(g.idKaryawan, {
+                                  nama: g.namaKaryawan,
+                                  nik: g.nikKaryawan,
+                                  divisi: g.divisi,
+                                })
+                          }
+                          payloadSemuaPeriode={buildAllPeriodsPayloadForEmployee(g.idKaryawan, {
+                            nama: g.namaKaryawan,
+                            nik: g.nikKaryawan,
+                            divisi: g.divisi,
+                          })}
+                          label="Unduh Rekap"
+                          onFeedback={onFeedback}
+                        />
                         <DownloadHistoryGajiButton
                           idKaryawan={g.idKaryawan}
                           namaKaryawan={g.namaKaryawan}
