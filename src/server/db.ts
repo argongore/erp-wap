@@ -53,9 +53,11 @@ import type {
   InvoiceSuratJalanRecord,
   AuditStokOpnameLog,
   RekapCtrContract,
+  DokumenPerusahaan,
   RekapCtrPartaiRow,
   TagihanPiutangMitraItem,
   ArsipTutupBukuBulanan,
+  DeletedTransactionArchiveEntry,
 } from './types.ts';
 import { getDefaultRekapCtrContracts } from '../utils/rekapCtrHelper.ts';
 import { supabaseSyncEngine } from './supabase.ts';
@@ -98,6 +100,12 @@ export interface DatabaseSchema {
   deletedProdukKodes?: string[];
   dismissedRekapCtrRefs?: string[];
   deletedTransactionIds?: string[];
+  deletedArchive?: DeletedTransactionArchiveEntry[];
+  dokumenPerusahaan?: DokumenPerusahaan[];
+  writeAuthConfig?: {
+    passwordHash: string;
+    updatedAt: string;
+  };
 }
 
 const RUNTIME_CACHE_DIR = path.join(os.tmpdir(), 'wijaya_agro_erp_runtime');
@@ -659,6 +667,7 @@ export function getDefaultDatabase(): DatabaseSchema {
     tutupBukuBulanan: [],
     dismissedRekapCtrRefs: [],
     deletedTransactionIds: [],
+    dokumenPerusahaan: [],
     auditStokLogs: [],
     auditLogs: [
       {
@@ -746,6 +755,15 @@ class DatabaseManager {
           deletedTransactionIds: Array.isArray(parsed.deletedTransactionIds)
             ? parsed.deletedTransactionIds
             : [],
+          deletedArchive: Array.isArray(parsed.deletedArchive) ? parsed.deletedArchive : [],
+          dokumenPerusahaan: Array.isArray(parsed.dokumenPerusahaan) ? parsed.dokumenPerusahaan : [],
+          writeAuthConfig:
+            parsed.writeAuthConfig && typeof parsed.writeAuthConfig.passwordHash === 'string'
+              ? {
+                  passwordHash: parsed.writeAuthConfig.passwordHash,
+                  updatedAt: String(parsed.writeAuthConfig.updatedAt || ''),
+                }
+              : undefined,
         };
 
         if (!Array.isArray(merged.karyawan)) {
@@ -994,7 +1012,76 @@ class DatabaseManager {
     for (const ctr of db.rekapCtr || []) pushId(ctr?.id || (ctr?.noUrut ? `CTR-${ctr.noUrut}` : ''));
     for (const tgh of db.tagihanPiutangMitra || []) pushId(tgh?.id);
     for (const inv of db.inventaris || []) pushId(inv?.id || inv?.kode);
+    for (const doc of db.dokumenPerusahaan || []) pushId(doc?.id);
     return ids;
+  }
+
+  private findTrackedRecordSnapshot(
+    db: DatabaseSchema,
+    targetNormId: string
+  ): {
+    tabel: string;
+    labelJenis: string;
+    tanggalAsli: string;
+    pihakTerkait: string;
+    nominal: number;
+    rekening: string;
+    keterangan: string;
+    snapshot: Record<string, any>;
+  } | null {
+    const tables: Array<{
+      key: keyof DatabaseSchema;
+      label: string;
+      getId: (x: any) => unknown;
+      getNominal: (x: any) => number;
+      getPihak: (x: any) => string;
+      getRek: (x: any) => string;
+    }> = [
+      { key: 'penjualan', label: 'Penjualan Barang', getId: (x) => x?.noPenjualan || x?.id, getNominal: (x) => Number(x?.total || x?.totalNominal || 0), getPihak: (x) => x?.namaMitra || x?.pelanggan || '-', getRek: (x) => x?.rekeningTujuan || x?.rekening || x?.metodePembayaran || '-' },
+      { key: 'pembelianBarang', label: 'Pembelian Barang', getId: (x) => x?.noPembelian || x?.id, getNominal: (x) => Number(x?.total || x?.totalNominal || 0), getPihak: (x) => x?.namaSupplier || x?.namaMitra || '-', getRek: (x) => x?.rekeningSumber || x?.metodePembayaran || '-' },
+      { key: 'pembelianHasilBumi', label: 'Pembelian Hasil Bumi', getId: (x) => x?.noPembelian || x?.id, getNominal: (x) => Number(x?.totalNominal || x?.total || 0), getPihak: (x) => x?.namaMitra || '-', getRek: (x) => x?.rekeningSumber || x?.metodePembayaran || '-' },
+      { key: 'penjualanHasilBumi', label: 'Penjualan Hasil Bumi', getId: (x) => x?.noPenjualan || x?.id, getNominal: (x) => Number(x?.totalNominal || x?.total || 0), getPihak: (x) => x?.namaBuyer || x?.namaMitra || '-', getRek: (x) => x?.rekeningTujuan || x?.metodePembayaran || '-' },
+      { key: 'kasbonUang', label: 'Kasbon Uang', getId: (x) => x?.idTransaksi || x?.id, getNominal: (x) => Number(x?.nominal || 0), getPihak: (x) => x?.namaMitra || '-', getRek: (x) => x?.rekeningSumber || x?.metode || '-' },
+      { key: 'bayarBon', label: 'Bayar Bon Mitra', getId: (x) => x?.idTransaksi || x?.id, getNominal: (x) => Number(x?.nominalBayar || x?.nominal || 0), getPihak: (x) => x?.namaMitra || '-', getRek: (x) => x?.rekeningTujuan || x?.metode || '-' },
+      { key: 'transferRekening', label: 'Transfer Rekening', getId: (x) => x?.noTransfer || x?.id, getNominal: (x) => Number(x?.nominal || 0), getPihak: (x) => x?.namaMitraTerkait || `${x?.rekeningSumber || ''} → ${x?.rekeningTujuan || ''}`, getRek: (x) => `${x?.rekeningSumber || ''} → ${x?.rekeningTujuan || ''}` },
+      { key: 'pengeluaran', label: 'Pengeluaran', getId: (x) => x?.idTransaksi || x?.id, getNominal: (x) => Number(x?.nominal || 0), getPihak: (x) => `${x?.divisi || ''} · ${x?.namaItem || x?.kategori || ''}`.trim(), getRek: (x) => x?.rekeningSumber || '-' },
+      { key: 'pencairanTitipan', label: 'Pencairan Titipan', getId: (x) => x?.idPencairan || x?.id, getNominal: (x) => Number(x?.nominalPencairan || x?.nominal || 0), getPihak: (x) => x?.namaMitra || '-', getRek: (x) => x?.rekeningSumber || x?.metodePembayaran || '-' },
+      { key: 'brilink', label: 'BRILink', getId: (x) => x?.idTransaksi || x?.id, getNominal: (x) => Number(x?.nominalPokok || x?.nominal || 0), getPihak: (x) => x?.namaPelanggan || '-', getRek: (x) => x?.rekeningTujuan || x?.rekeningSumber || 'BRI01' },
+      { key: 'uangMasuk', label: 'Uang Masuk', getId: (x) => x?.idTransaksi || x?.id, getNominal: (x) => Number(x?.nominal || 0), getPihak: (x) => x?.namaPengirim || x?.pengirim || x?.kategori || '-', getRek: (x) => x?.rekeningTujuan || '-' },
+      { key: 'upahHarian', label: 'Upah Harian', getId: (x) => x?.id, getNominal: (x) => Number(x?.totalUpah || x?.upahHarian || 0), getPihak: (x) => x?.namaKaryawan || '-', getRek: (x) => x?.divisi || '-' },
+      { key: 'penggajian', label: 'Penggajian / Bonus', getId: (x) => x?.id, getNominal: (x) => Number(x?.totalGajiKotor || x?.bonus || x?.gajiBersih || 0), getPihak: (x) => x?.namaKaryawan || '-', getRek: (x) => x?.rekeningSumber || '-' },
+      { key: 'suratJalan', label: 'Surat Jalan', getId: (x) => x?.noInvoice || x?.id, getNominal: (x) => Number(x?.totalTagihan || x?.totalNominal || 0), getPihak: (x) => x?.namaMitra || x?.namaBuyer || '-', getRek: (x) => x?.rekeningTujuan || '-' },
+      { key: 'inventaris', label: 'Inventaris', getId: (x) => x?.id || x?.kode, getNominal: (x) => Number(x?.nilaiPerolehan || x?.harga || 0), getPihak: (x) => x?.nama || '-', getRek: (x) => x?.divisi || '-' },
+    ];
+
+    for (const def of tables) {
+      const list = db[def.key];
+      if (!Array.isArray(list)) continue;
+      for (const item of list) {
+        if (this.normalizeTombstoneId(def.getId(item)) === targetNormId) {
+          const cleanSnap: Record<string, any> = { ...(item as any) };
+          for (const heavyKey of ['fotoNota', 'fotoBukti', 'fotoKuitansi', 'fotoItem', 'fotoStnk', 'fotoTimbangan', 'fotoNotaList']) {
+            const v = cleanSnap[heavyKey];
+            if (typeof v === 'string' && v.startsWith('data:image/')) {
+              delete cleanSnap[heavyKey];
+            } else if (Array.isArray(v)) {
+              cleanSnap[heavyKey] = v.filter((u: any) => typeof u === 'string' && !u.startsWith('data:image/'));
+            }
+          }
+          return {
+            tabel: String(def.key),
+            labelJenis: def.label,
+            tanggalAsli: String((item as any)?.tanggal || (item as any)?.tanggalKerja || '-'),
+            pihakTerkait: String(def.getPihak(item) || '-'),
+            nominal: Math.round(def.getNominal(item) || 0),
+            rekening: String(def.getRek(item) || '-'),
+            keterangan: String((item as any)?.keterangan || (item as any)?.catatan || (item as any)?.tugasPekerjaan || '-'),
+            snapshot: cleanSnap,
+          };
+        }
+      }
+    }
+    return null;
   }
 
   private purgeDeletedTransactions(db: DatabaseSchema) {
@@ -1031,6 +1118,7 @@ class DatabaseManager {
     db.rekapCtr = keepIfNotDeleted(db.rekapCtr, (ctr) => ctr?.id || (ctr?.noUrut ? `CTR-${ctr.noUrut}` : ''));
     db.tagihanPiutangMitra = keepIfNotDeleted(db.tagihanPiutangMitra, (tgh) => tgh?.id);
     db.inventaris = keepIfNotDeleted(db.inventaris, (inv) => inv?.id || inv?.kode);
+    db.dokumenPerusahaan = keepIfNotDeleted(db.dokumenPerusahaan, (doc) => doc?.id);
   }
 
   private mergeListById<T>(
@@ -1230,6 +1318,19 @@ class DatabaseManager {
       { skipLocalUnion, maxItems: 2500 }
     );
 
+    // Union-merge permanent deleted-transaction archive so audit history of deleted records never vanishes
+    const archiveMap = new Map<string, DeletedTransactionArchiveEntry>();
+    for (const entry of [...(incoming.deletedArchive || []), ...(this.db.deletedArchive || [])]) {
+      if (!entry || !entry.idTransaksi) continue;
+      const key = `${this.normalizeTombstoneId(entry.idTransaksi)}::${entry.deletedAt || ''}`;
+      if (!archiveMap.has(key)) {
+        archiveMap.set(key, entry);
+      }
+    }
+    this.db.deletedArchive = Array.from(archiveMap.values())
+      .sort((a, b) => String(b.deletedAt || '').localeCompare(String(a.deletedAt || '')))
+      .slice(0, 500);
+
     const deletedTxSet = new Set(
       (this.db.deletedTransactionIds || []).map((id) => this.normalizeTombstoneId(id)).filter(Boolean)
     );
@@ -1237,6 +1338,12 @@ class DatabaseManager {
     const masterMergeOpts = { authoritativeCloud };
 
     this.db.profilPerusahaan = incoming.profilPerusahaan || this.db.profilPerusahaan;
+    if (incoming.writeAuthConfig && typeof incoming.writeAuthConfig.passwordHash === 'string' && incoming.writeAuthConfig.passwordHash.trim()) {
+      this.db.writeAuthConfig = {
+        passwordHash: incoming.writeAuthConfig.passwordHash.trim(),
+        updatedAt: String(incoming.writeAuthConfig.updatedAt || ''),
+      };
+    }
     this.db.rekening =
       Array.isArray(incoming.rekening) && incoming.rekening.length > 0 ? incoming.rekening : this.db.rekening;
 
@@ -1409,6 +1516,25 @@ class DatabaseManager {
     }
     this.db.tutupBukuBulanan = Array.from(mergedTutupBukuMap.values()).sort((a, b) =>
       b.periodeKey.localeCompare(a.periodeKey)
+    );
+
+    // ANTI-WIPE GUARD for Dokumen Perusahaan (berkas unggahan tidak boleh hilang oleh snapshot lama)
+    const existingDocs = Array.isArray(this.db.dokumenPerusahaan) ? this.db.dokumenPerusahaan : [];
+    const incomingDocs = Array.isArray(incoming.dokumenPerusahaan) ? incoming.dokumenPerusahaan : null;
+    const rawMergedDocs =
+      incomingDocs === null
+        ? existingDocs.filter((d) => {
+            const norm = this.normalizeTombstoneId(d?.id);
+            return Boolean(norm) && !deletedTxSet.has(norm);
+          })
+        : this.mergeListById(existingDocs, incomingDocs, (d) => d.id, {
+            authoritativeCloud: false,
+            deletedSet: deletedTxSet,
+          });
+    this.db.dokumenPerusahaan = rawMergedDocs.sort(
+      (a, b) =>
+        (new Date(b.createdAt || 0).getTime() || 0) -
+        (new Date(a.createdAt || 0).getTime() || 0)
     );
   }
 
@@ -4921,12 +5047,42 @@ class DatabaseManager {
         let tombstonesChanged = false;
 
         // Rekam otomatis setiap ID transaksi/dokumen yang baru saja dihapus user
+        // beserta arsip permanen detail lengkapnya (Anti-Hilang)
+        if (!Array.isArray(this.db.deletedArchive)) {
+          this.db.deletedArchive = [];
+        }
+        const deleteTime = getWIBDateTime();
+        const latestAuditUser = String(this.db.auditLogs?.[0]?.user || 'Admin/Kasir');
+
         for (const id of beforeIds) {
           if (!afterIds.has(id) && !tombstoneSet.has(id)) {
             tombstoneSet.add(id);
             this.db.deletedTransactionIds.push(id);
             tombstonesChanged = true;
+
+            const snapInfo = this.findTrackedRecordSnapshot(preTxSnapshot, id);
+            if (snapInfo) {
+              this.db.deletedArchive.unshift({
+                archiveId: `ARC-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
+                idTransaksi: id,
+                tabel: snapInfo.tabel,
+                labelJenis: snapInfo.labelJenis,
+                tanggalAsli: snapInfo.tanggalAsli,
+                pihakTerkait: snapInfo.pihakTerkait,
+                nominal: snapInfo.nominal,
+                rekening: snapInfo.rekening,
+                keterangan: snapInfo.keterangan,
+                deletedAt: deleteTime.iso,
+                deletedTanggal: deleteTime.tanggal,
+                deletedJam: deleteTime.jam,
+                deletedBy: latestAuditUser,
+                snapshot: snapInfo.snapshot,
+              });
+            }
           }
+        }
+        if (this.db.deletedArchive.length > 500) {
+          this.db.deletedArchive = this.db.deletedArchive.slice(0, 500);
         }
 
         // Jika ID tertentu baru saja dibuat ulang secara eksplisit, lepaskan dari daftar tombstone

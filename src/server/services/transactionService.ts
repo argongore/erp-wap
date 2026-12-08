@@ -57,6 +57,7 @@ import type {
   DetailHarianKaryawanResponse,
   ItemMutasiUangTitipKaryawan,
   RingkasanUangTitipKaryawan,
+  ItemBonusRekapBulanan,
   ItemRekapPayrollBulanan,
   RekapPayrollBulananSummary,
   RincianRekeningPencairanGaji,
@@ -7636,6 +7637,260 @@ export class TransactionService {
   }
 
   /**
+   * Pencatatan & Pencairan Bonus Karyawan Mandiri (Non-Upah Harian)
+   * Mendukung pembayaran TUNAI, TRANSFER, SPLIT (Cash + Transfer), dan SINKRON,
+   * serta opsi potong kasbon (default 0 / tanpa potong bon).
+   */
+  public static async processBonusKaryawan(params: {
+    idKaryawan: string;
+    divisi?: NamaDivisi | string;
+    tanggalBayar?: string;
+    periodeBulan?: string;
+    jenisBonus?: string;
+    nominalBonus: number;
+    nominalPotongKasbon?: number;
+    metodePembayaran?: 'TUNAI' | 'TRANSFER' | 'SPLIT' | 'SINKRON';
+    rekeningSumber?: string;
+    nominalTunai?: number;
+    rekeningSumberTunai?: string;
+    nominalTransfer?: number;
+    rekeningSumberTransfer?: string;
+    keterangan?: string;
+  }): Promise<TransaksiPenggajian> {
+    return await dbManager.executeTransaction((db) => {
+      const { tanggal, jam, iso } = getWIBDateTime();
+      const kry = (db.karyawan || []).find((k) => k.id === params.idKaryawan);
+      if (!kry) {
+        throw new Error('Data karyawan tidak ditemukan');
+      }
+
+      const nominalBonus = Math.round(Number(params.nominalBonus) || 0);
+      if (nominalBonus <= 0) {
+        throw new Error('Nominal bonus karyawan harus lebih dari Rp 0');
+      }
+
+      const divisi =
+        params.divisi && String(params.divisi).trim()
+          ? String(params.divisi).trim()
+          : kry.divisi || kry.departemen || 'Gudang Wijaya Agro';
+
+      const targetTanggal = normalizeDateToDmy(params.tanggalBayar, tanggal);
+      const bulanNames = [
+        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+      ];
+      const tglParts = targetTanggal.split('/');
+      const defaultPeriode =
+        tglParts.length === 3
+          ? `${bulanNames[Math.max(0, (Number(tglParts[1]) || 1) - 1)] || 'Bulan'} ${tglParts[2]}`
+          : `Bulanan - ${targetTanggal.slice(3)}`;
+      const periodeFormatted = (params.periodeBulan && params.periodeBulan.trim()) || defaultPeriode;
+      const jenisBonusClean = (params.jenisBonus && params.jenisBonus.trim()) || 'Bonus Karyawan';
+
+      const mitraId = kry.idMitraTerkait || `MTR-${kry.id}`;
+      const { totalKasbonAwal } = this.getEmployeeOutstandingKasbon(db, mitraId);
+      const reqPotong = Math.max(0, Math.round(Number(params.nominalPotongKasbon) || 0));
+      const potonganKasbon = Math.min(reqPotong, totalKasbonAwal, nominalBonus);
+      const persentasePotongKasbon =
+        totalKasbonAwal > 0 && potonganKasbon > 0
+          ? Math.round((potonganKasbon / totalKasbonAwal) * 100)
+          : 0;
+      const gajiBersihDibayar = Math.max(0, nominalBonus - potonganKasbon);
+
+      const useSplit = params.metodePembayaran === 'SPLIT';
+      let splitTunai = 0;
+      let splitTransfer = 0;
+      let splitRekTunaiObj: Rekening | undefined;
+      let splitRekTrfObj: Rekening | undefined;
+      let resolvedRek = this.resolvePayrollRekeningSumber(
+        db,
+        params.rekeningSumber || 'KAS01',
+        useSplit ? 'TUNAI' : (params.metodePembayaran as any)
+      );
+
+      if (useSplit && gajiBersihDibayar > 0) {
+        splitTunai = Math.max(0, Math.round(Number(params.nominalTunai) || 0));
+        splitTransfer = Math.max(0, Math.round(Number(params.nominalTransfer) || 0));
+        if (splitTunai <= 0 || splitTransfer <= 0) {
+          throw new Error('Pembayaran SPLIT membutuhkan nominal Tunai dan Transfer masing-masing > Rp 0');
+        }
+        if (splitTunai + splitTransfer !== gajiBersihDibayar) {
+          throw new Error(
+            `Total Split (Rp ${(splitTunai + splitTransfer).toLocaleString('id-ID')}) harus sama dengan Bonus Bersih (Rp ${gajiBersihDibayar.toLocaleString('id-ID')})`
+          );
+        }
+        const rekTunaiKode = (params.rekeningSumberTunai || 'KAS01').trim();
+        const rekTrfKode = (params.rekeningSumberTransfer || '').trim();
+        splitRekTunaiObj = (db.rekening || []).find((r) => r.kode === rekTunaiKode);
+        splitRekTrfObj = (db.rekening || []).find((r) => r.kode === rekTrfKode);
+        if (!splitRekTunaiObj) throw new Error(`Rekening kas tunai (${rekTunaiKode}) tidak ditemukan`);
+        if (!splitRekTrfObj) throw new Error('Pilih rekening bank tujuan transfer untuk pembayaran Split');
+        if (
+          !this.isAnakPerusahaanRekening(splitRekTunaiObj) &&
+          splitRekTunaiObj.saldoSaatIni < splitTunai
+        ) {
+          throw new Error(
+            `Saldo ${splitRekTunaiObj.nama} (Rp ${splitRekTunaiObj.saldoSaatIni.toLocaleString('id-ID')}) tidak mencukupi untuk porsi tunai Rp ${splitTunai.toLocaleString('id-ID')}`
+          );
+        }
+        if (
+          !this.isAnakPerusahaanRekening(splitRekTrfObj) &&
+          splitRekTrfObj.saldoSaatIni < splitTransfer
+        ) {
+          throw new Error(
+            `Saldo ${splitRekTrfObj.nama} (Rp ${splitRekTrfObj.saldoSaatIni.toLocaleString('id-ID')}) tidak mencukupi untuk porsi transfer Rp ${splitTransfer.toLocaleString('id-ID')}`
+          );
+        }
+      } else if (
+        !resolvedRek.isSinkron &&
+        resolvedRek.rekeningObj &&
+        gajiBersihDibayar > 0 &&
+        !this.isAnakPerusahaanRekening(resolvedRek.rekeningObj) &&
+        resolvedRek.rekeningObj.saldoSaatIni < gajiBersihDibayar
+      ) {
+        throw new Error(
+          `Saldo rekening ${resolvedRek.rekeningObj.nama} (Rp ${resolvedRek.rekeningObj.saldoSaatIni.toLocaleString('id-ID')}) tidak mencukupi untuk pembayaran bonus sebesar Rp ${gajiBersihDibayar.toLocaleString('id-ID')}`
+        );
+      }
+
+      let idBayarBonTerkait: string | undefined;
+      if (potonganKasbon > 0) {
+        const ngunciBefore = this.getMitraNominalNotaNgunci(db, mitraId);
+        const alokasiList = this.allocateMitraBonFifo(db, mitraId, potonganKasbon);
+        const ngunciAfter = this.getMitraNominalNotaNgunci(db, mitraId);
+        const pengurangNgunci = Math.max(0, ngunciBefore - ngunciAfter);
+        const idBYB = generateId('BYB');
+        idBayarBonTerkait = idBYB;
+        db.bayarBon.unshift({
+          ...(ngunciBefore > 0
+            ? {
+                sisaNotaNgunciSebelum: ngunciBefore,
+                nominalPengurangNotaNgunci: pengurangNgunci,
+                sisaNotaNgunciSetelah: ngunciAfter,
+              }
+            : {}),
+          idTransaksi: idBYB,
+          tanggal: targetTanggal,
+          jam,
+          idMitra: mitraId,
+          namaMitra: kry.nama,
+          totalBonSebelum: totalKasbonAwal,
+          nominalBayar: potonganKasbon,
+          sisaBonSetelah: totalKasbonAwal - potonganKasbon,
+          metode: 'POTONG_GAJI',
+          rekeningTujuan: 'POTONG_GAJI',
+          isPotongGaji: true,
+          alokasi: alokasiList,
+          keterangan: `Potong Bonus Karyawan (${jenisBonusClean}) [${divisi}] Karyawan ${kry.nama}`,
+          createdAt: iso,
+        });
+      }
+
+      if (useSplit && splitRekTunaiObj && splitRekTrfObj) {
+        splitRekTunaiObj.saldoSaatIni -= splitTunai;
+        splitRekTrfObj.saldoSaatIni -= splitTransfer;
+      } else if (!resolvedRek.isSinkron && resolvedRek.rekeningObj && gajiBersihDibayar > 0) {
+        resolvedRek.rekeningObj.saldoSaatIni -= gajiBersihDibayar;
+      }
+
+      const finalMetode: 'TUNAI' | 'TRANSFER' | 'SPLIT' | 'SINKRON' = useSplit
+        ? 'SPLIT'
+        : resolvedRek.metode;
+      const finalRekKode =
+        useSplit && splitRekTunaiObj && splitRekTrfObj
+          ? `${splitRekTunaiObj.kode}+${splitRekTrfObj.kode}`
+          : resolvedRek.kode;
+      const finalRekNama =
+        useSplit && splitRekTunaiObj && splitRekTrfObj
+          ? `${splitRekTunaiObj.nama} + ${splitRekTrfObj.nama}`
+          : resolvedRek.nama;
+
+      const finalNominalTunai = useSplit
+        ? splitTunai
+        : finalMetode === 'TUNAI' && !resolvedRek.isSinkron
+        ? gajiBersihDibayar
+        : 0;
+      const finalNominalTransfer = useSplit
+        ? splitTransfer
+        : finalMetode === 'TRANSFER' && !resolvedRek.isSinkron
+        ? gajiBersihDibayar
+        : 0;
+
+      const idPayroll = generateId('GAJI');
+      const slipNomor = `SLIP/BNS/${targetTanggal.replace(/\//g, '')}/${idPayroll.slice(-4)}`;
+      const sisaKasbonAkhir = totalKasbonAwal - potonganKasbon;
+      const ketClean = (params.keterangan || '').trim();
+      const finalKeterangan = ketClean
+        ? `Bonus Karyawan (${jenisBonusClean}): ${ketClean}`
+        : `Bonus Karyawan (${jenisBonusClean}) · ${periodeFormatted} - ${kry.nama}`;
+
+      const bonusRecord: TransaksiPenggajian = {
+        id: idPayroll,
+        slipNomor,
+        tanggal: targetTanggal,
+        jam,
+        idKaryawan: kry.id,
+        nikKaryawan: kry.nik,
+        namaKaryawan: kry.nama,
+        jabatan: kry.jabatan,
+        departemen: kry.departemen,
+        divisi,
+        tipeGaji: 'BONUS',
+        isBonusKaryawan: true,
+        jenisBonus: jenisBonusClean,
+        periodeBulan: periodeFormatted,
+        gajiPokok: 0,
+        tunjangan: 0,
+        bonus: nominalBonus,
+        totalGajiKotor: nominalBonus,
+        totalKasbonAwal,
+        persentasePotongKasbon,
+        potonganKasbon,
+        sisaKasbonAkhir,
+        hakGajiSetelahPotongBon: gajiBersihDibayar,
+        saldoTitipAwal: 0,
+        nominalDititipkan: 0,
+        saldoTitipAkhir: 0,
+        gajiBersihDibayar,
+        metodePembayaran: finalMetode,
+        rekeningSumber: finalRekKode,
+        ...(finalNominalTunai > 0
+          ? {
+              nominalTunai: finalNominalTunai,
+              rekeningSumberTunai: useSplit ? splitRekTunaiObj?.kode || 'KAS01' : resolvedRek.kode,
+            }
+          : {}),
+        ...(finalNominalTransfer > 0
+          ? {
+              nominalTransfer: finalNominalTransfer,
+              rekeningSumberTransfer: useSplit ? splitRekTrfObj?.kode : resolvedRek.kode,
+            }
+          : {}),
+        keterangan: finalKeterangan,
+        idBayarBonTerkait,
+      };
+
+      if (!Array.isArray(db.penggajian)) db.penggajian = [];
+      db.penggajian.unshift(bonusRecord);
+      dbManager.synchronizeVirtualAccounts();
+      dbManager.synchronizeDivisiAccounts();
+
+      this.addAuditLog(
+        db,
+        'PAYROLL',
+        idPayroll,
+        `Bonus Karyawan (${jenisBonusClean}) [${periodeFormatted} | Divisi: ${divisi}] Karyawan ${kry.nama} (${kry.nik}): Bonus Rp ${nominalBonus.toLocaleString('id-ID')}${
+          potonganKasbon > 0 ? `, Potong Bon Rp ${potonganKasbon.toLocaleString('id-ID')}` : ''
+        }, Cair Rp ${gajiBersihDibayar.toLocaleString('id-ID')} via ${finalRekNama} (${finalRekKode}) pada tanggal ${targetTanggal}`,
+        gajiBersihDibayar,
+        finalRekKode
+      );
+
+      return bonusRecord;
+    });
+  }
+
+  /**
    * Process Batch Penggajian Harian (Multi-Karyawan Sekaligus)
    */
   public static async processBatchPenggajianHarian(batchData: {
@@ -9329,6 +9584,10 @@ export class TransactionService {
     let totalSisaBonKaryawan = 0;
     let totalPencairanCashAll = 0;
     let totalPencairanTransferAll = 0;
+    let totalBonusBulanIniAll = 0;
+    const daftarBonusBulanIniAll: ItemBonusRekapBulanan[] = [];
+    const isBonusSlip = (g: TransaksiPenggajian): boolean =>
+      Boolean(g.isBonusKaryawan) || g.tipeGaji === 'BONUS';
 
     const rekeningNamaMap = new Map<string, string>();
     for (const rek of db.rekening || []) {
@@ -9384,9 +9643,10 @@ export class TransactionService {
         return true;
       });
 
-      // Filter Penggajian for this month
+      // Filter Penggajian Rutin for this month (pisahkan Bonus Karyawan agar tidak bercampur dengan gaji rutin)
       const allGajiBulanIni = (db.penggajian || []).filter((g) => {
         if (g.idKaryawan !== kry.id) return false;
+        if (isBonusSlip(g)) return false;
         if (filterDivisi && g.divisi !== filterDivisi) return false;
         const tglNorm = normalizeDateToDmy(g.tanggal, g.tanggal);
         const parts = (tglNorm || '').split('/');
@@ -9414,6 +9674,60 @@ export class TransactionService {
         if (yearMatch && Number(yearMatch[1]) !== targetTahun) return false;
         return true;
       });
+
+      // Filter Bonus Karyawan yang sudah cair pada bulan periode ini (terpisah dari gaji rutin)
+      const bonusSlipsBulanIni = (db.penggajian || []).filter((g) => {
+        if (g.idKaryawan !== kry.id) return false;
+        if (!isBonusSlip(g)) return false;
+        if (filterDivisi && g.divisi !== filterDivisi) return false;
+        const tglNorm = normalizeDateToDmy(g.tanggal, g.tanggal);
+        const parts = (tglNorm || '').split('/');
+        const tglMonth = parts.length >= 3 ? Number(parts[1]) : 0;
+        const tglYear = parts.length >= 3 ? Number(parts[2]) : 0;
+        const explicitPeriod = parseExplicitPeriodMonthYear(g.periodeBulan, tglYear || targetTahun);
+        if (explicitPeriod) {
+          return explicitPeriod.bulan === targetBulan && explicitPeriod.tahun === targetTahun;
+        }
+        return tglMonth === targetBulan && tglYear === targetTahun;
+      });
+
+      const rincianBonusBulanIni: ItemBonusRekapBulanan[] = bonusSlipsBulanIni.map((b) => {
+        const rekKode = String(
+          b.metodePembayaran === 'SPLIT'
+            ? b.rekeningSumberTransfer || b.rekeningSumber || 'SPLIT'
+            : b.rekeningSumber || 'KAS01'
+        )
+          .trim()
+          .toUpperCase();
+        const namaRek =
+          b.metodePembayaran === 'SPLIT'
+            ? `Split (${resolveNamaRekening(b.rekeningSumberTunai || 'KAS01')} + ${resolveNamaRekening(
+                b.rekeningSumberTransfer || b.rekeningSumber
+              )})`
+            : resolveNamaRekening(rekKode);
+        return {
+          id: b.id,
+          slipNomor: b.slipNomor,
+          idKaryawan: kry.id,
+          nikKaryawan: kry.nik,
+          namaKaryawan: kry.nama,
+          divisi: b.divisi,
+          tanggal: normalizeDateToDmy(b.tanggal, b.tanggal),
+          jam: b.jam || '',
+          periodeBulan: b.periodeBulan || periodeBulan,
+          jenisBonus: b.jenisBonus || 'Bonus Karyawan',
+          nominalBonus: Math.max(0, Number(b.bonus) || Number(b.totalGajiKotor) || 0),
+          potonganKasbon: Math.max(0, Number(b.potonganKasbon) || 0),
+          gajiBersihDibayar: Math.max(0, Number(b.gajiBersihDibayar) || 0),
+          metodePembayaran: b.metodePembayaran,
+          rekeningSumber: b.rekeningSumber,
+          namaRekeningSumber: namaRek,
+          keterangan: b.keterangan,
+          status: 'SUDAH_CAIR',
+          slip: b,
+        };
+      });
+      const totalBonusBulanIni = rincianBonusBulanIni.reduce((sum, b) => sum + b.nominalBonus, 0);
 
       // Kasbon Barang & Hasil Bumi + Kasbon Uang (Outstanding)
       const {
@@ -9504,6 +9818,7 @@ export class TransactionService {
 
       const pencairanSlipsPeriodeIni = (db.penggajian || []).filter((g) => {
         if (g.idKaryawan !== kry.id) return false;
+        if (isBonusSlip(g)) return false;
         if (filterDivisi && g.divisi !== filterDivisi) return false;
 
         // 1. Terhubung langsung dengan log upah harian bulan ini
@@ -9617,12 +9932,13 @@ export class TransactionService {
         }
       }
 
-      // Jika ada filterDivisi spesifik: tampilkan karyawan apabila divisi aktifnya sesuai ATAU memiliki catatan kerja/gaji di divisi tersebut bulan ini
+      // Jika ada filterDivisi spesifik: tampilkan karyawan apabila divisi aktifnya sesuai ATAU memiliki catatan kerja/gaji/bonus di divisi tersebut bulan ini
       if (
         filterDivisi &&
         activeDivisiProfil !== filterDivisi &&
         allUpahBulanIni.length === 0 &&
-        allGajiBulanIni.length === 0
+        allGajiBulanIni.length === 0 &&
+        bonusSlipsBulanIni.length === 0
       ) {
         continue;
       }
@@ -9737,6 +10053,10 @@ export class TransactionService {
       totalSisaBonKaryawan += sisaBonKaryawan;
       totalPencairanCashAll += totalPencairanCash;
       totalPencairanTransferAll += totalPencairanTransfer;
+      totalBonusBulanIniAll += totalBonusBulanIni;
+      if (rincianBonusBulanIni.length > 0) {
+        daftarBonusBulanIniAll.push(...rincianBonusBulanIni);
+      }
 
       items.push({
         idKaryawan: kry.id,
@@ -9758,6 +10078,8 @@ export class TransactionService {
         totalPotonganBon: potongBon,
         totalGajiBersihDibayar: gajiBersihCair,
         totalHakUpahPending: hakPending,
+        totalBonusBulanIni,
+        rincianBonusBulanIni,
         standarGajiPokok: 0,
         tunjanganTetap: 0,
         totalUpahBelumDibayarSemuaPeriode,
@@ -9794,6 +10116,8 @@ export class TransactionService {
       totalSisaBonKaryawan,
       totalPencairanCash: totalPencairanCashAll,
       totalPencairanTransfer: totalPencairanTransferAll,
+      totalBonusBulanIni: totalBonusBulanIniAll,
+      daftarBonusBulanIni: daftarBonusBulanIniAll,
       items,
     };
   }
@@ -11468,11 +11792,17 @@ export class TransactionService {
           !isSilang &&
           !isPinjaman &&
           (Boolean(pb.noPembelian?.startsWith('TTG')) || pb.komoditasNama === 'Titipan Sisa Gaji');
+        const isPengembalianSaldo =
+          !isSilang &&
+          !isPinjaman &&
+          !isTitipGaji &&
+          Boolean(pb.noPembelian?.startsWith('RTD'));
         const isNotaLalu =
           !isSilang &&
           !isTitipGaji &&
+          !isPengembalianSaldo &&
           (pb.isNotaLalu || pb.keterangan?.includes('Nota Lalu') || pb.komoditasKode === 'TITIP_DANA');
-        const noNotaLabel = pb.noNotaLalu && !isTitipGaji ? ` [No. Nota: ${pb.noNotaLalu}]` : '';
+        const noNotaLabel = pb.noNotaLalu && !isTitipGaji && !isPengembalianSaldo ? ` [No. Nota: ${pb.noNotaLalu}]` : '';
 
         if (isSilang) {
           const pengambilNama = (pb.namaMitraPengambil || pb.komoditasNama || 'MITRA').trim();
@@ -11585,6 +11915,7 @@ export class TransactionService {
           const isBelumPutusPb = Boolean(
             !isPinjaman &&
               !isTitipGaji &&
+              !isPengembalianSaldo &&
               !isNotaLalu &&
               (pb.isBelumPutusHarga || pb.status === 'BELUM_PUTUS_HARGA')
           );
@@ -11593,6 +11924,8 @@ export class TransactionService {
             ? 'PINJAMAN UANG PT KE MITRA (SALDO TITIP)'
             : isTitipGaji
             ? 'TITIPAN SISA GAJI'
+            : isPengembalianSaldo
+            ? 'PENGEMBALIAN SALDO TITIP'
             : isNotaLalu
             ? 'NOTA LALU (TITIPAN UANG/PANEN)'
             : isTitipNonFisikPb
@@ -11601,6 +11934,9 @@ export class TransactionService {
             ? 'TITIP PANEN (BELUM PUTUS HARGA)'
             : 'TITIP HASIL BUMI';
           const catatanUser = extractUserCatatan(pb.keterangan);
+          const refundItem = isPengembalianSaldo && pb.itemsNotaSilang && pb.itemsNotaSilang.length > 0
+            ? pb.itemsNotaSilang[0]
+            : undefined;
 
           timeline.push({
             id: pb.noPembelian,
@@ -11612,6 +11948,8 @@ export class TransactionService {
               ? `${pb.keterangan || 'Pinjaman Uang dari PT ke Mitra (Masuk Saldo Titip)'}${noNotaLabel}`
               : isTitipGaji
               ? `${pb.keterangan || 'Titipan Sisa Gaji (Masuk Saldo Titip)'}`
+              : isPengembalianSaldo
+              ? `${pb.keterangan || pb.komoditasNama || 'Pengembalian Saldo Titip'}`
               : isNotaLalu
               ? `${pb.keterangan || 'Titipan Dana / Panen Masa Lalu'}${noNotaLabel}`
               : isTitipNonFisikPb
@@ -11619,16 +11957,20 @@ export class TransactionService {
               : isBelumPutusPb
               ? `Titip Hasil Panen ${pb.komoditasNama} (${pb.beratBersih} Kg · Belum Putus Harga)${catatanUser ? ` — ${catatanUser}` : ''}`
               : `Titip Hasil Panen ${pb.komoditasNama} (${pb.beratBersih} Kg @ Rp ${(pb.hargaPerKg || 0).toLocaleString('id-ID')}/Kg)${catatanUser ? ` — ${catatanUser}` : ''}`,
-            catatanTransaksi: catatanUser,
+            catatanTransaksi: isPengembalianSaldo ? (pb.keterangan || catatanUser) : catatanUser,
             qtyDisplay: isPinjaman
               ? 'Dana Tunai'
               : isTitipGaji
               ? '1 Slip'
+              : refundItem
+              ? `${refundItem.qty} ${refundItem.satuan || 'SAK'}`
               : pb.beratBersih > 0
               ? `${pb.beratBersih.toLocaleString('id-ID')} Kg`
               : '1 (Dana)',
             hargaSatuanDisplay: isBelumPutusPb
               ? 'Belum Putus'
+              : refundItem
+              ? `Rp ${(refundItem.harga || 0).toLocaleString('id-ID')}`
               : pb.beratBersih > 0 && (pb.hargaPerKg || 0) > 0
               ? `Rp ${(pb.hargaPerKg || 0).toLocaleString('id-ID')}`
               : `Rp ${pb.totalNominal.toLocaleString('id-ID')}`,
@@ -11638,13 +11980,25 @@ export class TransactionService {
                   ? `Pinjaman Uang dari PT ke Mitra (Masuk Saldo Titip)`
                   : isTitipGaji
                   ? `Titipan Sisa Gaji (${pb.noNotaLalu || pb.noPembelian})`
+                  : isPengembalianSaldo
+                  ? refundItem?.namaBarang || pb.komoditasNama || 'Pengembalian Saldo Titip'
                   : isNotaLalu
                   ? `Titipan Uang / Panen Nota Lalu (${pb.noNotaLalu || 'Nota Titip Lama'})`
                   : `Hasil Panen: ${pb.komoditasNama}`,
-                qty: pb.beratBersih > 0 ? pb.beratBersih : 1,
-                satuan: isPinjaman ? 'Dana' : isTitipGaji ? 'Slip' : pb.beratBersih > 0 ? 'Kg' : 'Titip',
+                qty: refundItem ? refundItem.qty : pb.beratBersih > 0 ? pb.beratBersih : 1,
+                satuan: refundItem
+                  ? refundItem.satuan || 'SAK'
+                  : isPinjaman
+                  ? 'Dana'
+                  : isTitipGaji
+                  ? 'Slip'
+                  : pb.beratBersih > 0
+                  ? 'Kg'
+                  : 'Titip',
                 harga: isBelumPutusPb
                   ? 0
+                  : refundItem
+                  ? refundItem.harga
                   : pb.beratBersih > 0 && (pb.hargaPerKg || 0) > 0
                   ? pb.hargaPerKg
                   : pb.totalNominal,
@@ -13008,7 +13362,10 @@ export class TransactionService {
 
                 let labelUraian = '';
                 if (isUang) {
-                  labelUraian = cleanCat ? `Kasbon Uang — ${cleanCat}` : 'Kasbon Uang (Tunai/Transfer)';
+                  const srcLabel = resolvePaymentMethodWithBankLabel(r.metodePembayaran, r.rekeningKode);
+                  labelUraian = cleanCat
+                    ? `Kasbon Uang (${srcLabel}) — ${cleanCat}`
+                    : `Kasbon Uang (${srcLabel})`;
                 } else if (isSilang) {
                   const pihak = r.pihakNotaSilang || 'Nota Silang';
                   const itemNames = (r.itemsDetail || [])
@@ -20261,6 +20618,21 @@ export class TransactionService {
           }
           if (params.noNotaLalu !== undefined) record.noNotaLalu = params.noNotaLalu.trim();
           if (params.keterangan !== undefined) record.keterangan = params.keterangan.trim();
+          if (record.noPembelian?.startsWith('RTD')) {
+            if (params.keterangan !== undefined && params.keterangan.trim()) {
+              record.komoditasNama = params.keterangan.trim();
+            }
+            if (Array.isArray(record.itemsNotaSilang) && record.itemsNotaSilang.length > 0) {
+              const firstIt = record.itemsNotaSilang[0];
+              if (params.keterangan !== undefined && params.keterangan.trim()) {
+                firstIt.namaBarang = params.keterangan.trim();
+              }
+              firstIt.subtotal = newNominal;
+              if ((firstIt.qty || 0) > 0) {
+                firstIt.harga = Math.round(newNominal / firstIt.qty);
+              }
+            }
+          }
 
           if (isPinjamanDana) {
             const targetRekKode = params.rekeningSumber || record.rekeningSumber || 'KAS01';

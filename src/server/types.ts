@@ -493,6 +493,28 @@ export interface RincianRekeningPencairanGaji {
   nominal: number;
 }
 
+export interface ItemBonusRekapBulanan {
+  id: string;
+  slipNomor: string;
+  idKaryawan: string;
+  nikKaryawan: string;
+  namaKaryawan: string;
+  divisi: string;
+  tanggal: string;
+  jam: string;
+  periodeBulan: string;
+  jenisBonus: string;
+  nominalBonus: number;
+  potonganKasbon: number;
+  gajiBersihDibayar: number;
+  metodePembayaran: 'TUNAI' | 'TRANSFER' | 'SPLIT' | 'SINKRON';
+  rekeningSumber: string;
+  namaRekeningSumber: string;
+  keterangan?: string;
+  status: 'SUDAH_CAIR';
+  slip: TransaksiPenggajian;
+}
+
 export interface ItemRekapPayrollBulanan {
   idKaryawan: string;
   nik: string;
@@ -513,6 +535,8 @@ export interface ItemRekapPayrollBulanan {
   totalPotonganBon: number;
   totalGajiBersihDibayar: number;
   totalHakUpahPending: number;
+  totalBonusBulanIni?: number;
+  rincianBonusBulanIni?: ItemBonusRekapBulanan[];
   standarGajiPokok?: number;
   tunjanganTetap?: number;
   totalUpahBelumDibayarSemuaPeriode?: number;
@@ -548,6 +572,8 @@ export interface RekapPayrollBulananSummary {
   totalSisaBonKaryawan: number;
   totalPencairanCash?: number;
   totalPencairanTransfer?: number;
+  totalBonusBulanIni?: number;
+  daftarBonusBulanIni?: ItemBonusRekapBulanan[];
   items: ItemRekapPayrollBulanan[];
 }
 
@@ -1465,7 +1491,9 @@ export interface TransaksiPenggajian {
   jabatan: string;
   departemen: string;
   divisi: string;          // Divisi utama / penugasan (atau TANPA_DIVISI)
-  tipeGaji: 'HARIAN' | 'BULANAN';
+  tipeGaji: 'HARIAN' | 'BULANAN' | 'BONUS';
+  isBonusKaryawan?: boolean;
+  jenisBonus?: string;
   periodeBulan: string;    // e.g. "Harian - 24/09/2026" atau "September 2026"
   gajiPokok: number;       // Nominal upah harian / akumulasi pokok
   tunjangan: number;
@@ -3434,6 +3462,65 @@ export interface ArsipTutupBukuLengkapBundle {
   penggajianBulanIni: TransaksiPenggajian[];
   riwayatStokOpnameBulanIni: AuditStokOpnameLog[];
   semuaTransaksiBulanIni: UnifiedTransactionItem[];
+}
+
+export interface DeletedTransactionArchiveEntry {
+  archiveId: string;
+  idTransaksi: string;
+  tabel: string;
+  labelJenis: string;
+  tanggalAsli: string;
+  pihakTerkait: string;
+  nominal: number;
+  rekening: string;
+  keterangan: string;
+  deletedAt: string;
+  deletedTanggal: string;
+  deletedJam: string;
+  deletedBy: string;
+  snapshot?: Record<string, any>;
+}
+
+export interface DuplicateTransactionMatch {
+  jenis: string;
+  id: string;
+  tanggal: string;
+  jam: string;
+  pihak: string;
+  nominal: number;
+  rekening: string;
+  keterangan: string;
+  selisihHari: number;
+}
+
+export type KategoriDokumenPerusahaan =
+  | 'LEGALITAS'
+  | 'KONTRAK'
+  | 'KEUANGAN'
+  | 'SDM'
+  | 'ARMADA_ASET'
+  | 'OPERASIONAL'
+  | 'LAINNYA';
+
+export interface DokumenPerusahaan {
+  id: string;
+  judul: string;
+  kategori: KategoriDokumenPerusahaan;
+  divisi: string;
+  catatan?: string;
+  namaFileAsli: string;
+  ekstensi: string;
+  mimeType: string;
+  ukuranByte: number;
+  storageMode: 'LOCAL_AND_CLOUD' | 'LOCAL_ONLY' | 'SUPABASE_STORAGE' | 'SUPABASE_CLOUD';
+  cloudRowId?: string;
+  cloudStoragePath?: string;
+  cloudUrl?: string;
+  diunggahOleh: string;
+  tanggalUnggah: string;
+  jamUnggah: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 

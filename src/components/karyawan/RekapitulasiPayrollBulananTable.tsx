@@ -36,6 +36,7 @@ import {
   Pencil,
   Printer,
   RotateCcw,
+  Gift,
 } from 'lucide-react';
 import { api, KaryawanWithBon } from '../../api/client.ts';
 import {
@@ -81,6 +82,8 @@ interface RekapitulasiPayrollBulananTableProps {
   onOpenKasbonUang?: (karyawanMitraId: string) => void;
   onOpenDetailKaryawan?: (idKaryawan: string) => void;
   onOpenProfilKaryawan?: (item: ItemRekapPayrollBulanan) => void;
+  onOpenSlip?: (slip: TransaksiPenggajian) => void;
+  onOpenBonus?: (idKaryawan?: string) => void;
   onRefreshAll?: () => void;
   refreshTrigger?: number;
 }
@@ -120,6 +123,8 @@ export const RekapitulasiPayrollBulananTable: React.FC<RekapitulasiPayrollBulana
   onOpenKasbonUang,
   onOpenDetailKaryawan,
   onOpenProfilKaryawan,
+  onOpenSlip,
+  onOpenBonus,
   onRefreshAll,
   refreshTrigger,
 }) => {
@@ -436,6 +441,20 @@ export const RekapitulasiPayrollBulananTable: React.FC<RekapitulasiPayrollBulana
     );
   });
 
+  const filteredBonusItems = (rekapData?.daftarBonusBulanIni || []).filter((b) => {
+    if (!searchQuery) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      b.namaKaryawan.toLowerCase().includes(q) ||
+      b.nikKaryawan.toLowerCase().includes(q) ||
+      b.divisi.toLowerCase().includes(q) ||
+      b.jenisBonus.toLowerCase().includes(q) ||
+      b.slipNomor.toLowerCase().includes(q) ||
+      (b.keterangan || '').toLowerCase().includes(q)
+    );
+  });
+  const totalBonusFiltered = filteredBonusItems.reduce((sum, b) => sum + (b.nominalBonus || 0), 0);
+
   const validRekeningList = rekeningList.filter(
     (r) =>
       r.status === 'AKTIF' &&
@@ -665,6 +684,111 @@ export const RekapitulasiPayrollBulananTable: React.FC<RekapitulasiPayrollBulana
         </div>
       )}
 
+      {/* Bonus Bulan Berjalan (Sudah Cair) — Terpisah dari Penggajian Rutin */}
+      {filteredBonusItems.length > 0 && (
+        <div className="bg-zinc-900 border border-amber-500/30 rounded-xl overflow-hidden shadow-md">
+          <div className="px-4 py-3 bg-amber-950/25 border-b border-amber-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <Gift className="w-4 h-4 text-amber-400 shrink-0" />
+              <span className="text-xs font-bold text-amber-200">
+                Bonus Bulan {rekapData?.periodeBulan || 'Berjalan'}
+              </span>
+              <span className="text-zinc-600">·</span>
+              <span className="text-[11px] font-semibold text-emerald-400">
+                Sudah Cair
+              </span>
+              <span className="text-zinc-600">·</span>
+              <span className="text-[11px] text-zinc-400">
+                Terpisah dari Gaji Kotor &amp; Absensi Harian
+              </span>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-mono tabular-nums font-bold text-amber-300">
+                {filteredBonusItems.length} Pencairan · {formatRupiah(totalBonusFiltered)}
+              </span>
+              {onOpenBonus && (
+                <button
+                  type="button"
+                  onClick={() => onOpenBonus()}
+                  className="px-2.5 py-1 bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-zinc-950 border border-amber-500/40 rounded-lg text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  + Bonus Baru
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead className="bg-zinc-950/80 text-[10px] uppercase tracking-wider text-zinc-400 border-b border-zinc-800">
+                <tr>
+                  <th className="py-2 px-3">Tanggal &amp; No. Slip</th>
+                  <th className="py-2 px-3">Karyawan &amp; Divisi</th>
+                  <th className="py-2 px-3">Jenis Bonus &amp; Keterangan</th>
+                  <th className="py-2 px-3">Metode &amp; Rekening</th>
+                  <th className="py-2 px-3 text-center">Status</th>
+                  <th className="py-2 px-3 text-right">Nominal Bonus</th>
+                  <th className="py-2 px-3 text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-800/60">
+                {filteredBonusItems.map((b) => (
+                  <tr key={b.id} className="hover:bg-zinc-800/35 transition-colors">
+                    <td className="py-2.5 px-3 whitespace-nowrap font-mono">
+                      <div className="text-zinc-200 font-semibold">{b.tanggal}</div>
+                      <div className="text-[10px] text-zinc-500">{b.slipNomor}</div>
+                    </td>
+                    <td className="py-2.5 px-3">
+                      <div className="font-bold text-zinc-100">{b.namaKaryawan}</div>
+                      <div className="text-[11px] text-zinc-400">
+                        {b.divisi} · <span className="font-mono text-zinc-500">{b.nikKaryawan}</span>
+                      </div>
+                    </td>
+                    <td className="py-2.5 px-3">
+                      <div className="font-semibold text-amber-300">{b.jenisBonus}</div>
+                      {b.keterangan && (
+                        <div className="text-[11px] text-zinc-400 truncate max-w-[260px]" title={b.keterangan}>
+                          {b.keterangan}
+                        </div>
+                      )}
+                    </td>
+                    <td className="py-2.5 px-3 whitespace-nowrap">
+                      <div className="text-zinc-200 font-medium">{b.metodePembayaran}</div>
+                      <div className="text-[11px] text-sky-400/90">{b.namaRekeningSumber}</div>
+                    </td>
+                    <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-400">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Sudah Cair</span>
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums whitespace-nowrap">
+                      <div className="font-bold text-amber-300">{formatRupiah(b.nominalBonus)}</div>
+                      {b.potonganKasbon > 0 && (
+                        <div className="text-[10px] font-sans text-rose-400">
+                          Pot. bon -{formatRupiah(b.potonganKasbon)} · Bersih {formatRupiah(b.gajiBersihDibayar)}
+                        </div>
+                      )}
+                    </td>
+                    <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                      {onOpenSlip && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenSlip(b.slip)}
+                          className="px-2.5 py-1 bg-zinc-800 hover:bg-zinc-700 text-amber-300 border border-zinc-700 rounded text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                        >
+                          <Receipt className="w-3 h-3" />
+                          <span>Slip</span>
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
       {/* Main Monthly Recap & Employee List Table */}
       <div className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden shadow-xl">
         <div className="p-3.5 bg-zinc-800/80 border-b border-zinc-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -879,6 +1003,11 @@ export const RekapitulasiPayrollBulananTable: React.FC<RekapitulasiPayrollBulana
                               Blm cair: {formatRupiah(hakPendingVal)}
                             </div>
                           ) : null}
+                          {(item.totalBonusBulanIni || 0) > 0 && (
+                            <div className="text-[10px] font-sans font-semibold text-amber-300 mt-0.5 whitespace-nowrap">
+                              Bonus cair: {formatRupiah(item.totalBonusBulanIni || 0)}
+                            </div>
+                          )}
                         </td>
 
                         {/* 7. Keterangan (Hutang / Piutang) */}

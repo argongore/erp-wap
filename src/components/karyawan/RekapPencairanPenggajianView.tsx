@@ -18,6 +18,8 @@ import {
   ChevronDown,
   ChevronRight,
   CornerDownRight,
+  Gift,
+  CheckCircle2,
 } from 'lucide-react';
 import { api, KaryawanWithBon } from '../../api/client.ts';
 import {
@@ -46,6 +48,7 @@ interface RekapPencairanPenggajianViewProps {
   karyawanList?: KaryawanWithBon[];
   rekeningList?: Rekening[];
   onOpenSlip: (slip: TransaksiPenggajian) => void;
+  onOpenBonus?: (idKry?: string) => void;
   onRefreshAll?: () => void;
   onFeedback?: (msg: string) => void;
 }
@@ -119,15 +122,17 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
   karyawanList = [],
   rekeningList = [],
   onOpenSlip,
+  onOpenBonus,
   onRefreshAll,
   onFeedback,
 }) => {
   const now = new Date();
   const [viewMode, setViewMode] = useState<'GABUNG_KARYAWAN' | 'PER_SLIP'>('GABUNG_KARYAWAN');
+  const [kategoriFilter, setKategoriFilter] = useState<'GAJI_RUTIN' | 'BONUS' | 'SEMUA'>('GAJI_RUTIN');
   const [filterBulan, setFilterBulan] = useState<string>('ALL'); // 'ALL' atau 'MM-YYYY'
   const [filterDivisi, setFilterDivisi] = useState<string>('ALL');
   const [filterKondisi, setFilterKondisi] = useState<
-    'ALL' | 'ADA_TITIPAN' | 'ADA_POTONG_BON' | 'CASH_ONLY' | 'TRANSFER_ONLY' | 'CAIR_PENUH'
+    'ALL' | 'HANYA_BONUS' | 'ADA_TITIPAN' | 'ADA_POTONG_BON' | 'CASH_ONLY' | 'TRANSFER_ONLY' | 'CAIR_PENUH'
   >('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [thermalReceipt, setThermalReceipt] = useState<ReceiptData | null>(null);
@@ -190,7 +195,7 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
     return Array.from(map.values()).sort((a, b) => b.sortVal - a.sortVal);
   }, [penggajianHistory]);
 
-  const filteredList = useMemo(() => {
+  const baseScopedList = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return penggajianHistory.filter((g) => {
       if (filterDivisi !== 'ALL' && g.divisi !== filterDivisi) return false;
@@ -200,22 +205,55 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
         const key = `${String(parsed.bulan).padStart(2, '0')}-${parsed.tahun}`;
         if (key !== filterBulan) return false;
       }
+      if (q) {
+        const hay = `${g.slipNomor} ${g.namaKaryawan} ${g.nikKaryawan} ${g.divisi} ${g.periodeBulan} ${g.jenisBonus || ''} ${g.rekeningSumber} ${g.keterangan || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [penggajianHistory, filterDivisi, filterBulan, searchQuery]);
+
+  const bonusSlipsInScope = useMemo(
+    () =>
+      baseScopedList
+        .filter((g) => Boolean(g.isBonusKaryawan) || g.tipeGaji === 'BONUS')
+        .sort(getSlipSortOrder),
+    [baseScopedList]
+  );
+
+  const regularSlipsInScopeCount = useMemo(
+    () =>
+      baseScopedList.filter((g) => !Boolean(g.isBonusKaryawan) && g.tipeGaji !== 'BONUS').length,
+    [baseScopedList]
+  );
+
+  const totalBonusInScope = useMemo(
+    () =>
+      bonusSlipsInScope.reduce(
+        (sum, b) => sum + Math.max(0, Number(b.bonus) || Number(b.totalGajiKotor) || 0),
+        0
+      ),
+    [bonusSlipsInScope]
+  );
+
+  const filteredList = useMemo(() => {
+    return baseScopedList.filter((g) => {
       const titip = Math.max(0, Number(g.nominalDititipkan) || 0);
       const potBon = Math.max(0, Number(g.potonganKasbon) || 0);
+      const isBonus = Boolean(g.isBonusKaryawan) || g.tipeGaji === 'BONUS';
       const ct = resolveSlipCashTransfer(g);
+
+      if (kategoriFilter === 'GAJI_RUTIN' && isBonus) return false;
+      if (kategoriFilter === 'BONUS' && !isBonus) return false;
+      if (filterKondisi === 'HANYA_BONUS' && !isBonus) return false;
       if (filterKondisi === 'ADA_TITIPAN' && titip <= 0) return false;
       if (filterKondisi === 'ADA_POTONG_BON' && potBon <= 0) return false;
       if (filterKondisi === 'CASH_ONLY' && ct.cash <= 0) return false;
       if (filterKondisi === 'TRANSFER_ONLY' && ct.transfer <= 0) return false;
       if (filterKondisi === 'CAIR_PENUH' && (titip > 0 || potBon > 0)) return false;
-
-      if (q) {
-        const hay = `${g.slipNomor} ${g.namaKaryawan} ${g.nikKaryawan} ${g.divisi} ${g.periodeBulan} ${g.rekeningSumber} ${g.keterangan || ''}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
       return true;
     });
-  }, [penggajianHistory, filterDivisi, filterBulan, filterKondisi, searchQuery]);
+  }, [baseScopedList, kategoriFilter, filterKondisi]);
 
   const getSlipTotalUangTitip = (g: TransaksiPenggajian): number => {
     if (g.saldoTitipAkhir !== undefined) return Math.max(0, Number(g.saldoTitipAkhir) || 0);
@@ -247,13 +285,19 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
     sisaBonAkhir: number;
     sisaTerminAktif: number;
     slipDenganTitip?: TransaksiPenggajian;
+    isBonusRow?: boolean;
+    jenisBonus?: string;
   }
 
   const mergedRows = useMemo<MergedEmployeePeriodRow[]>(() => {
     const map = new Map<string, { periodLabel: string; slips: TransaksiPenggajian[] }>();
     for (const g of filteredList) {
       const pg = resolvePeriodGroupKey(g);
-      const gk = `${g.idKaryawan}__${pg.key}`;
+      const isBonus = Boolean(g.isBonusKaryawan) || g.tipeGaji === 'BONUS';
+      // Pisahkan slip Bonus Karyawan ke baris tersendiri agar tidak bercampur dengan termin gaji rutin
+      const gk = isBonus
+        ? `${g.idKaryawan}__${pg.key}__BONUS__${g.id}`
+        : `${g.idKaryawan}__${pg.key}`;
       const existing = map.get(gk);
       if (existing) {
         existing.slips.push(g);
@@ -347,6 +391,8 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
         sisaBonAkhir,
         sisaTerminAktif,
         slipDenganTitip,
+        isBonusRow: Boolean(latestSlip.isBonusKaryawan) || latestSlip.tipeGaji === 'BONUS',
+        jenisBonus: latestSlip.jenisBonus,
       });
     }
 
@@ -364,6 +410,8 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
     let sisaBonAkhir = 0;
     let countTitip = 0;
     let countPotongBon = 0;
+    let totalBonus = 0;
+    let countBonus = 0;
 
     if (viewMode === 'GABUNG_KARYAWAN') {
       for (const r of mergedRows) {
@@ -377,6 +425,10 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
         sisaBonAkhir += r.sisaBonAkhir;
         if (r.titipBaru > 0) countTitip += 1;
         if (r.potongBon > 0) countPotongBon += 1;
+        if (r.isBonusRow) {
+          totalBonus += r.gajiKotor;
+          countBonus += 1;
+        }
       }
     } else {
       for (const g of filteredList) {
@@ -398,6 +450,10 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
         sisaBonAkhir += sisa;
         if (titipBaru > 0) countTitip += 1;
         if (pot > 0) countPotongBon += 1;
+        if (Boolean(g.isBonusKaryawan) || g.tipeGaji === 'BONUS') {
+          totalBonus += kotor;
+          countBonus += 1;
+        }
       }
     }
 
@@ -413,6 +469,8 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
       sisaBonAkhir,
       countTitip,
       countPotongBon,
+      totalBonus,
+      countBonus,
     };
   }, [viewMode, mergedRows, filteredList, empMap]);
 
@@ -739,6 +797,17 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
               </span>
             </button>
           )}
+          {onOpenBonus && (
+            <button
+              type="button"
+              onClick={() => onOpenBonus()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap shadow-sm"
+              title="Catat & cairkan bonus karyawan (kinerja, proyek/apps, target, THR)"
+            >
+              <Gift className="w-3.5 h-3.5" />
+              <span>+ Bonus Karyawan</span>
+            </button>
+          )}
           <button
             type="button"
             disabled={filteredList.length === 0}
@@ -771,11 +840,67 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
         </div>
       </div>
 
+      {/* Category Switcher: Penggajian Rutin vs Bonus Karyawan (Sudah Cair) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-zinc-950/70 border border-zinc-800 rounded-xl p-2">
+        <div className="inline-flex flex-wrap items-center gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              setKategoriFilter('GAJI_RUTIN');
+              if (filterKondisi === 'HANYA_BONUS') setFilterKondisi('ALL');
+            }}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+              kategoriFilter === 'GAJI_RUTIN'
+                ? 'bg-emerald-600 text-white'
+                : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/70'
+            }`}
+          >
+            Penggajian Rutin ({regularSlipsInScopeCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setKategoriFilter('BONUS');
+              if (filterKondisi === 'HANYA_BONUS') setFilterKondisi('ALL');
+            }}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${
+              kategoriFilter === 'BONUS'
+                ? 'bg-amber-500 text-zinc-950'
+                : 'text-amber-300 hover:bg-amber-950/50'
+            }`}
+          >
+            <Gift className="w-3.5 h-3.5" />
+            <span>Bonus Karyawan · Sudah Cair ({bonusSlipsInScope.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setKategoriFilter('SEMUA');
+              if (filterKondisi === 'HANYA_BONUS') setFilterKondisi('ALL');
+            }}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              kategoriFilter === 'SEMUA'
+                ? 'bg-zinc-700 text-zinc-100'
+                : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/70'
+            }`}
+          >
+            Semua ({regularSlipsInScopeCount + bonusSlipsInScope.length})
+          </button>
+        </div>
+        {bonusSlipsInScope.length > 0 && (
+          <div className="text-[11px] text-zinc-400 px-2 font-mono tabular-nums">
+            Total Bonus Sudah Cair: <span className="text-amber-300 font-bold">{formatRupiah(totalBonusInScope)}</span>
+          </div>
+        )}
+      </div>
+
       {/* 5-Column KPI Summary Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-3.5">
           <div className="flex items-center justify-between text-[11px] text-zinc-400">
-            <span className="uppercase tracking-wider font-semibold">Total Gaji Kotor</span>
+            <span className="uppercase tracking-wider font-semibold">
+              {kategoriFilter === 'BONUS' ? 'Total Bonus Sudah Cair' : 'Total Gaji Kotor'}
+            </span>
             <Wallet className="w-3.5 h-3.5 text-zinc-500" />
           </div>
           <div className="mt-1.5 text-base font-bold font-mono tabular-nums text-zinc-100">
@@ -783,6 +908,9 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
           </div>
           <div className="mt-1 text-[11px] text-zinc-500">
             {filteredList.length} slip · {periodTitle}
+            {kategoriFilter === 'SEMUA' && totals.totalBonus > 0 && (
+              <span className="text-amber-400"> · Bonus: {formatRupiah(totals.totalBonus)}</span>
+            )}
           </div>
         </div>
 
@@ -897,10 +1025,17 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
           <Filter className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
           <select
             value={filterKondisi}
-            onChange={(e) => setFilterKondisi(e.target.value as any)}
+            onChange={(e) => {
+              const val = e.target.value as any;
+              setFilterKondisi(val);
+              if (val === 'HANYA_BONUS') {
+                setKategoriFilter('BONUS');
+              }
+            }}
             className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200"
           >
-            <option value="ALL">Semua Jenis Pencairan</option>
+            <option value="ALL">Semua Kondisi Pencairan</option>
+            <option value="HANYA_BONUS">Khusus Bonus Karyawan</option>
             <option value="CASH_ONLY">Pencairan Cash (Tunai)</option>
             <option value="TRANSFER_ONLY">Pencairan Transfer Bank</option>
             <option value="ADA_POTONG_BON">Ada Potongan Piutang / Bon</option>
@@ -909,6 +1044,94 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
           </select>
         </div>
       </div>
+
+      {/* Ringkasan Bonus Sudah Cair (tampil saat tab Penggajian Rutin agar bonus langsung terlihat terpisah) */}
+      {kategoriFilter === 'GAJI_RUTIN' && bonusSlipsInScope.length > 0 && (
+        <div className="bg-zinc-950/90 border border-amber-500/30 rounded-xl overflow-hidden">
+          <div className="px-4 py-2.5 bg-amber-950/25 border-b border-amber-500/20 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <Gift className="w-4 h-4 text-amber-400 shrink-0" />
+              <span className="text-xs font-bold text-amber-200">
+                Bonus Karyawan — Sudah Cair ({periodTitle})
+              </span>
+              <span className="text-zinc-600">·</span>
+              <span className="text-[11px] text-zinc-400">
+                Terpisah dari tabel Penggajian Rutin di bawah
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setKategoriFilter('BONUS')}
+              className="text-[11px] font-bold text-amber-300 hover:text-amber-200 underline underline-offset-2 cursor-pointer whitespace-nowrap"
+            >
+              Buka Tab Bonus ({bonusSlipsInScope.length})
+            </button>
+          </div>
+          <div className="divide-y divide-zinc-800/60">
+            {bonusSlipsInScope.map((b) => {
+              const ct = resolveSlipCashTransfer(b);
+              const bankLabel = ct.bankLabel
+                ? rekNameMap.get(ct.bankLabel.toUpperCase()) || ct.bankLabel
+                : '';
+              const nom = Math.max(0, Number(b.bonus) || Number(b.totalGajiKotor) || 0);
+              return (
+                <div
+                  key={b.id}
+                  className="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-zinc-800/30 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="font-bold text-zinc-100">{b.namaKaryawan}</span>
+                      <span className="text-zinc-600">·</span>
+                      <span className="text-amber-300 font-semibold">
+                        {/^bonus\b/i.test(String(b.periodeBulan || '').trim())
+                          ? b.periodeBulan
+                          : `Bonus Bulan ${b.periodeBulan}`}
+                      </span>
+                      <span className="text-zinc-600">·</span>
+                      <span className="inline-flex items-center gap-1 text-emerald-400 font-semibold">
+                        <CheckCircle2 className="w-3 h-3" />
+                        Sudah Cair
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-zinc-400 mt-0.5">
+                      {b.divisi} · {b.jenisBonus || 'Bonus Karyawan'} ·{' '}
+                      <span className="font-mono text-zinc-300">{b.tanggal}</span> ·{' '}
+                      <span className="font-mono text-zinc-500">{b.slipNomor}</span>
+                      {ct.transfer > 0 && bankLabel ? (
+                        <span className="text-sky-300"> · Transfer {bankLabel}</span>
+                      ) : ct.cash > 0 ? (
+                        <span className="text-emerald-400"> · Tunai KAS01</span>
+                      ) : null}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="font-mono tabular-nums font-bold text-amber-300 text-sm">
+                      {formatRupiah(nom)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onOpenSlip(b)}
+                      className="px-2 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                    >
+                      <Printer className="w-3 h-3 text-emerald-400" />
+                      <span>Slip</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenThermal(b)}
+                      className="px-2 py-1 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 rounded text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                    >
+                      <Receipt className="w-3 h-3" />
+                      <span>Thermal</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Main Rekap Ledger Table */}
       <div className="overflow-x-auto border border-zinc-800 rounded-xl">
@@ -922,7 +1145,7 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
                 Karyawan &amp; Periode
               </th>
               <th rowSpan={2} className="py-2.5 px-3 border-b border-r border-zinc-800 text-right">
-                Gaji Kotor
+                {kategoriFilter === 'BONUS' ? 'Nominal Bonus' : 'Gaji Kotor'}
               </th>
               <th rowSpan={2} className="py-2.5 px-3 border-b border-r border-zinc-800 text-right">
                 Total Piutang
@@ -1025,13 +1248,42 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
                         )}
                       </td>
                       <td className="py-2.5 px-3 border-r border-zinc-800/60">
-                        <div className="font-semibold text-zinc-100">{row.namaKaryawan}</div>
+                        <div className="font-semibold text-zinc-100 flex items-center gap-1.5 flex-wrap">
+                          <span>{row.namaKaryawan}</span>
+                          {row.isBonusRow && (
+                            <>
+                              <span className="text-[10px] font-bold text-amber-400">
+                                · BONUS
+                              </span>
+                              <span className="text-[10px] font-semibold text-emerald-400">
+                                · Sudah Cair
+                              </span>
+                            </>
+                          )}
+                        </div>
                         <div className="text-[11px] text-zinc-400">
-                          {row.divisi} · <span className="text-zinc-300">{row.periodeLabel}</span>
+                          {row.divisi} ·{' '}
+                          <span className={row.isBonusRow ? 'text-amber-300 font-semibold' : 'text-zinc-300'}>
+                            {row.isBonusRow
+                              ? /^bonus\b/i.test(String(row.periodeLabel || '').trim())
+                                ? row.periodeLabel
+                                : `Bonus Bulan ${row.periodeLabel}`
+                              : row.periodeLabel}
+                          </span>
+                          {row.isBonusRow && (row.jenisBonus || row.latestSlip.keterangan) && (
+                            <span className="text-zinc-300">
+                              {' '}· {row.jenisBonus || 'Bonus Karyawan'}
+                            </span>
+                          )}
                           {isMultiTermin && (
                             <span className="text-sky-400/90"> · Total {row.slipsAsc.length} Termin</span>
                           )}
                         </div>
+                        {row.isBonusRow && row.latestSlip.keterangan && (
+                          <div className="text-[10px] text-zinc-500 truncate max-w-[260px]" title={row.latestSlip.keterangan}>
+                            {row.latestSlip.keterangan}
+                          </div>
+                        )}
                       </td>
                       <td className="py-2.5 px-3 text-right font-mono tabular-nums text-zinc-100 font-bold border-r border-zinc-800/60">
                         <div>{formatRupiah(row.gajiKotor)}</div>
@@ -1356,10 +1608,39 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
                       </div>
                     </td>
                     <td className="py-2.5 px-3 border-r border-zinc-800/60">
-                      <div className="font-semibold text-zinc-100">{g.namaKaryawan}</div>
-                      <div className="text-[11px] text-zinc-400">
-                        {g.divisi} · <span className="text-zinc-300">{g.periodeBulan}</span>
+                      <div className="font-semibold text-zinc-100 flex items-center gap-1.5 flex-wrap">
+                        <span>{g.namaKaryawan}</span>
+                        {(Boolean(g.isBonusKaryawan) || g.tipeGaji === 'BONUS') && (
+                          <>
+                            <span className="text-[10px] font-bold text-amber-400">· BONUS</span>
+                            <span className="text-[10px] font-semibold text-emerald-400">· Sudah Cair</span>
+                          </>
+                        )}
                       </div>
+                      <div className="text-[11px] text-zinc-400">
+                        {g.divisi} ·{' '}
+                        <span
+                          className={
+                            Boolean(g.isBonusKaryawan) || g.tipeGaji === 'BONUS'
+                              ? 'text-amber-300 font-semibold'
+                              : 'text-zinc-300'
+                          }
+                        >
+                          {Boolean(g.isBonusKaryawan) || g.tipeGaji === 'BONUS'
+                            ? /^bonus\b/i.test(String(g.periodeBulan || '').trim())
+                              ? g.periodeBulan
+                              : `Bonus Bulan ${g.periodeBulan}`
+                            : g.periodeBulan}
+                        </span>
+                        {(Boolean(g.isBonusKaryawan) || g.tipeGaji === 'BONUS') && g.jenisBonus && (
+                          <span className="text-zinc-300"> · {g.jenisBonus}</span>
+                        )}
+                      </div>
+                      {(Boolean(g.isBonusKaryawan) || g.tipeGaji === 'BONUS') && g.keterangan && (
+                        <div className="text-[10px] text-zinc-500 truncate max-w-[260px]" title={g.keterangan}>
+                          {g.keterangan}
+                        </div>
+                      )}
                     </td>
                     <td className="py-2.5 px-3 text-right font-mono tabular-nums text-zinc-100 font-bold border-r border-zinc-800/60">
                       <div>{formatRupiah(kotor)}</div>

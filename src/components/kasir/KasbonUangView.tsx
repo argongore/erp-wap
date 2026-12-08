@@ -99,6 +99,7 @@ export const KasbonUangView: React.FC<Props> = ({
 
   // Modals
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [confirmDuplicateOverride, setConfirmDuplicateOverride] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [editTxId, setEditTxId] = useState<string | null>(null);
@@ -193,9 +194,40 @@ export const KasbonUangView: React.FC<Props> = ({
         : activeSourceAccount.saldoSaatIni >= nominal
       : false;
 
+  const parseDmyToMs = (dmy?: string): number => {
+    const norm = normalizeDateToDmy(dmy || '');
+    const p = norm.split('/');
+    if (p.length < 3) return 0;
+    return new Date(Number(p[2]), Number(p[1]) - 1, Number(p[0])).getTime();
+  };
+
+  // Deteksi potensi input kasbon duplikat: mitra sama + nominal sama dalam rentang ±7 hari
+  const suspectedDuplicateKasbons =
+    nominal > 0 && selectedMitraId && effectiveOpsiPencairan !== 'AMBIL_TITIP_GAJI'
+      ? kasbonUangList.filter((k) => {
+          if (k.isNotaLalu) return false;
+          if (k.idMitra !== selectedMitraId) return false;
+          if (Math.round(Number(k.nominal) || 0) !== Math.round(nominal)) return false;
+          const targetMs = parseDmyToMs(tanggalKasbon);
+          const existingMs = parseDmyToMs(k.tanggal);
+          if (!targetMs || !existingMs) return true;
+          const diffDays = Math.abs(targetMs - existingMs) / (1000 * 60 * 60 * 24);
+          return diffDays <= 7;
+        })
+      : [];
+
+  useEffect(() => {
+    setConfirmDuplicateOverride(false);
+  }, [selectedMitraId, nominalInput, tanggalKasbon, showConfirmModal]);
+
   // Process standard Kasbon Uang Baru OR Pengambilan Titip Gaji Karyawan (or Gabungan)
   const handleProcessSubmitKasbonBaru = async () => {
+    if (submitting) return;
     setErrorMsg('');
+    if (suspectedDuplicateKasbons.length > 0 && !confirmDuplicateOverride) {
+      setErrorMsg('Centang konfirmasi anti-duplikat terlebih dahulu sebelum menyimpan kasbon dengan nominal sama.');
+      return;
+    }
     if (nominal <= 0) {
       setErrorMsg('Nominal uang harus lebih dari Rp 0');
       return;
@@ -1092,6 +1124,36 @@ export const KasbonUangView: React.FC<Props> = ({
                 />
               </div>
 
+              {/* Peringatan Potensi Duplikat Kasbon */}
+              {suspectedDuplicateKasbons.length > 0 && (
+                <div className="p-3 bg-amber-50 dark:bg-amber-950/50 border border-amber-400 dark:border-amber-700 rounded-lg text-xs space-y-1.5">
+                  <div className="flex items-center gap-1.5 font-bold text-amber-900 dark:text-amber-200">
+                    <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                    <span>
+                      Peringatan Potensi Duplikat ({suspectedDuplicateKasbons.length} kasbon serupa ditemukan dalam ±7 hari)
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-amber-800 dark:text-amber-300">
+                    {selectedMitra?.nama} sudah memiliki catatan kasbon dengan nominal sama ({formatRupiah(nominal)}):
+                  </div>
+                  <div className="space-y-1">
+                    {suspectedDuplicateKasbons.slice(0, 3).map((dup) => (
+                      <div
+                        key={dup.idTransaksi}
+                        className="px-2.5 py-1.5 bg-white/80 dark:bg-slate-900/80 border border-amber-300/70 dark:border-amber-800 rounded text-[11px] font-mono flex items-center justify-between gap-2"
+                      >
+                        <span className="text-zinc-800 dark:text-slate-200 truncate">
+                          {dup.tanggal} · {dup.idTransaksi} · {dup.metode} ({dup.rekeningSumber})
+                        </span>
+                        <span className="font-bold text-rose-700 dark:text-rose-300 shrink-0">
+                          {formatRupiah(dup.nominal)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Submit Button */}
               <button
                 type="button"
@@ -1719,6 +1781,36 @@ export const KasbonUangView: React.FC<Props> = ({
                 )}
               </div>
 
+              {suspectedDuplicateKasbons.length > 0 && (
+                <div className="p-3 bg-amber-50 dark:bg-amber-950/60 border border-amber-400 dark:border-amber-700 rounded-lg space-y-2 text-xs">
+                  <div className="flex items-center gap-1.5 font-bold text-amber-900 dark:text-amber-200">
+                    <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                    <span>Cek Ulang — Sudah Ada Kasbon Serupa!</span>
+                  </div>
+                  <div className="space-y-1">
+                    {suspectedDuplicateKasbons.slice(0, 3).map((dup) => (
+                      <div
+                        key={dup.idTransaksi}
+                        className="text-[11px] font-mono text-amber-900 dark:text-amber-200 bg-white/70 dark:bg-slate-900/70 px-2 py-1 rounded border border-amber-300/70 dark:border-amber-800"
+                      >
+                        {dup.tanggal} ({dup.jam}) · {dup.idTransaksi} · {dup.metode} {dup.rekeningSumber} · {formatRupiah(dup.nominal)}
+                      </div>
+                    ))}
+                  </div>
+                  <label className="flex items-start gap-2 pt-1 cursor-pointer select-none text-[11px] font-semibold text-amber-950 dark:text-amber-100">
+                    <input
+                      type="checkbox"
+                      checked={confirmDuplicateOverride}
+                      onChange={(e) => setConfirmDuplicateOverride(e.target.checked)}
+                      className="mt-0.5 rounded border-amber-500 text-amber-600 focus:ring-amber-500"
+                    />
+                    <span>
+                      Saya sudah cek mutasi kas/bank dan memastikan ini memang transaksi baru (bukan input duplikat).
+                    </span>
+                  </label>
+                </div>
+              )}
+
               <div className="flex justify-end space-x-2 pt-2 border-t border-zinc-200 dark:border-slate-700/80">
                 <button
                   type="button"
@@ -1729,7 +1821,7 @@ export const KasbonUangView: React.FC<Props> = ({
                 </button>
                 <button
                   type="button"
-                  disabled={submitting}
+                  disabled={submitting || (suspectedDuplicateKasbons.length > 0 && !confirmDuplicateOverride)}
                   onClick={handleProcessSubmitKasbonBaru}
                   className={`px-4 py-1.5 text-white font-bold rounded-md disabled:opacity-50 cursor-pointer ${
                     effectiveOpsiPencairan === 'AMBIL_TITIP_GAJI'

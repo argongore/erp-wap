@@ -17,12 +17,22 @@ import {
   FileSpreadsheet,
   Sun,
   Moon,
+  Lock,
+  ShieldCheck,
 } from 'lucide-react';
 import { formatRupiah, formatRupiahSingkat } from '../../utils/format.ts';
 import { DEFAULT_PT_LOGO_URL, ProfilPerusahaan, Rekening } from '../../server/types.ts';
 import { CashFlowDirection } from './Sidebar.tsx';
 import { PWAInstallButton } from '../common/PWAInstallButton.tsx';
 import { useAppTheme } from '../../utils/theme.ts';
+import { api } from '../../api/client.ts';
+import {
+  clearWriteAuthSession,
+  getWriteAuthSnapshot,
+  openWriteAuthModal,
+  subscribeWriteAuthState,
+  type WriteAuthSnapshot,
+} from '../../api/writeAuthSession.ts';
 
 const isAiStudioOrLocal =
   typeof window === 'undefined' ||
@@ -72,7 +82,28 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const [timeStr, setTimeStr] = useState<string>('');
   const [copiedQuick, setCopiedQuick] = useState(false);
+  const [writeAuth, setWriteAuth] = useState<WriteAuthSnapshot>(() => getWriteAuthSnapshot());
+  const [lockingWrite, setLockingWrite] = useState(false);
   const { isDark, toggleTheme } = useAppTheme();
+
+  useEffect(() => {
+    return subscribeWriteAuthState(() => {
+      setWriteAuth(getWriteAuthSnapshot());
+    });
+  }, []);
+
+  const handleQuickLockWrite = async () => {
+    if (lockingWrite) return;
+    setLockingWrite(true);
+    try {
+      await api.lockWriteAuth();
+    } catch {
+      // Clear local token regardless
+    } finally {
+      clearWriteAuthSession();
+      setLockingWrite(false);
+    }
+  };
 
   useEffect(() => {
     const updateTime = () => {
@@ -301,6 +332,47 @@ export const Header: React.FC<HeaderProps> = ({
             logoUrl={profilPerusahaan?.logoUrl || DEFAULT_PT_LOGO_URL}
             fullViewUrl={directFullScreenHref}
           />
+
+          {/* Write-Auth Control: Mode Lihat (Locked) vs Input Aktif + Quick Lock */}
+          {writeAuth.unlocked ? (
+            <div className="flex items-center rounded-xl shrink-0">
+              <button
+                type="button"
+                onClick={() => openWriteAuthModal('manage')}
+                className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-l-xl bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-r-0 border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-300 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                title="Akses Input Aktif untuk sesi ini — klik untuk kelola atau ganti Password Input"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span className="hidden sm:inline">Input Aktif</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleQuickLockWrite}
+                disabled={lockingWrite}
+                className="flex items-center space-x-1 px-2.5 py-1.5 rounded-r-xl bg-emerald-600 hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                title="Kunci kembali ke Mode Lihat sekarang"
+              >
+                <Lock className="w-3.5 h-3.5 shrink-0" />
+                <span>Kunci</span>
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => openWriteAuthModal(writeAuth.needsSetup ? 'setup' : 'unlock')}
+              className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              title={
+                writeAuth.needsSetup
+                  ? 'Buat Password Input Bersama untuk mengamankan transaksi'
+                  : 'Mode Lihat saja — klik untuk memasukkan Password Input agar bisa input/edit transaksi'
+              }
+            >
+              <Lock className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300 shrink-0" />
+              <span className="hidden sm:inline">
+                {writeAuth.needsSetup ? 'Atur Sandi Input' : 'Mode Lihat'}
+              </span>
+            </button>
+          )}
 
           {onLockScreen && (
             <button

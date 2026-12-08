@@ -273,20 +273,35 @@ export function buildThermalReceiptFromSlipGaji(
     highlight: true,
   });
 
+  const isBonusSlip = Boolean(slip.isBonusKaryawan) || slip.tipeGaji === 'BONUS';
+  const thermalItems =
+    isBonusSlip && sortedLogs.length === 0
+      ? [
+          {
+            name: slip.jenisBonus || 'Bonus Karyawan',
+            qty: 1,
+            price: Number(slip.bonus || slip.totalGajiKotor) || 0,
+            subtotal: Number(slip.bonus || slip.totalGajiKotor) || 0,
+          },
+        ]
+      : mapDailyLogsToThermalItems(sortedLogs, { includeStatusTag: false });
+
   return {
-    modalHeaderTitle: 'Cetak Thermal Slip Gaji & Rincian Harian',
-    title: 'SLIP GAJI & RINCIAN HARIAN',
+    modalHeaderTitle: isBonusSlip
+      ? 'Cetak Thermal Slip Bonus Karyawan'
+      : 'Cetak Thermal Slip Gaji & Rincian Harian',
+    title: isBonusSlip ? 'SLIP BONUS KARYAWAN' : 'SLIP GAJI & RINCIAN HARIAN',
     subtitle: `Periode: ${slip.periodeBulan || '-'} · ${slip.tipeGaji || 'HARIAN'}`,
     mitraLabel: 'Karyawan',
-    itemsHeaderLeft: 'TGL / RINCIAN KERJA',
-    itemsHeaderRight: 'UPAH',
+    itemsHeaderLeft: isBonusSlip ? 'JENIS BONUS' : 'TGL / RINCIAN KERJA',
+    itemsHeaderRight: isBonusSlip ? 'NOMINAL' : 'UPAH',
     signatureRightLabel: 'Karyawan Penerima',
     nomorTransaksi: slip.slipNomor || slip.id,
     tanggal: slip.tanggal || formatNowDmyAndTime().tanggal,
     jam: slip.jam || formatNowDmyAndTime().jam,
     mitra: `${slip.namaKaryawan}${slip.nikKaryawan ? ` (${slip.nikKaryawan})` : ''}`,
     kasir: 'Bag. Keuangan / Kasir',
-    items: mapDailyLogsToThermalItems(sortedLogs, { includeStatusTag: false }),
+    items: thermalItems,
     detailRows,
     total: Number(slip.gajiBersihDibayar) || 0,
     catatan: slip.keterangan || undefined,

@@ -12,6 +12,8 @@ import {
   RefreshCw,
   Lock,
   Printer,
+  Search,
+  X,
 } from 'lucide-react';
 import {
   Mitra,
@@ -25,6 +27,7 @@ import { formatRupiah, formatRupiahSingkat, dmyToIsoInput, normalizeDateToDmy } 
 import { api } from '../../api/client.ts';
 import { PrintReceiptModal, ReceiptData } from '../common/PrintReceiptModal.tsx';
 import { ModalEditTransaksiUniversal } from '../common/ModalEditTransaksiUniversal.tsx';
+import { SearchableMitraSelect } from '../common/SearchableMitraSelect.tsx';
 import { buildThermalReceiptPiutangHutangMitra } from '../../utils/thermalPiutangHutangReceipt.ts';
 
 interface Props {
@@ -82,6 +85,16 @@ export const BayarBonView: React.FC<Props> = ({
   const [editTxId, setEditTxId] = useState<string | null>(null);
   const [thermalReceipt, setThermalReceipt] = useState<ReceiptData | null>(null);
   const [profilPerusahaan, setProfilPerusahaan] = useState<ProfilPerusahaan | null>(null);
+  const [historySearch, setHistorySearch] = useState<string>('');
+
+  const filteredBayarBonList = useMemo(() => {
+    const q = historySearch.trim().toLowerCase();
+    if (!q) return bayarBonList;
+    return bayarBonList.filter((b) => {
+      const hay = `${b.namaMitra || ''} ${b.idTransaksi || ''} ${b.rekeningTujuan || ''} ${b.metode || ''} ${b.keterangan || ''} ${b.tanggal || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [bayarBonList, historySearch]);
 
   useEffect(() => {
     api
@@ -516,37 +529,37 @@ export const BayarBonView: React.FC<Props> = ({
               )}
             </div>
 
-            {/* Select Mitra */}
+            {/* Select Mitra (Searchable) */}
             <div>
               <label className="block text-[11px] font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                 Pilih Mitra <span className="text-rose-500">*</span>
               </label>
-              <select
+              <SearchableMitraSelect
+                mitras={sortedMitras}
                 value={selectedMitraId}
-                onChange={(e) => setSelectedMitraId(e.target.value)}
-                className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg text-xs font-medium focus:ring-1 focus:ring-emerald-600"
-              >
-                {sortedMitras.map((m) => {
+                onChange={(id) => setSelectedMitraId(id)}
+                placeholder="Cari & pilih nama mitra..."
+                searchPlaceholder="Ketik nama mitra, kode, atau no HP..."
+                accent="emerald"
+                showRolePrefix
+                getSubLabel={(m) => {
                   const r = rekapMap.get(m.id);
                   const bonKotor = r?.totalBonMitra || 0;
                   const titip = r?.totalTitipPanenMurni ?? 0;
                   const ngunci = r?.nominalNotaNgunci || 0;
                   const ngunciTag = ngunci > 0 ? ` · NOTA KUNCI: ${formatRupiah(ngunci)}` : '';
-                  let statusSuffix = 'Sisa Bon: Rp 0 (Lunas)';
                   if (bonKotor > 0 && titip >= bonKotor) {
-                    statusSuffix = `Bon: ${formatRupiah(bonKotor)} · Titipan: ${formatRupiah(titip)} (Siap SINKRON)${ngunciTag}`;
-                  } else if (bonKotor > 0 && titip > 0) {
-                    statusSuffix = `Bon: ${formatRupiah(bonKotor)} · Titipan: ${formatRupiah(titip)} (Bisa SINKRON)${ngunciTag}`;
-                  } else if (bonKotor > 0) {
-                    statusSuffix = `Sisa Bon: ${formatRupiah(bonKotor)}${ngunciTag}`;
+                    return `Bon: ${formatRupiah(bonKotor)} · Titipan: ${formatRupiah(titip)} (Siap SINKRON)${ngunciTag}`;
                   }
-                  return (
-                    <option key={m.id} value={m.id}>
-                      {m.nama} ({m.kode}) — {statusSuffix}
-                    </option>
-                  );
-                })}
-              </select>
+                  if (bonKotor > 0 && titip > 0) {
+                    return `Bon: ${formatRupiah(bonKotor)} · Titipan: ${formatRupiah(titip)} (Bisa SINKRON)${ngunciTag}`;
+                  }
+                  if (bonKotor > 0) {
+                    return `Sisa Bon: ${formatRupiah(bonKotor)}${ngunciTag}`;
+                  }
+                  return 'Sisa Bon: Rp 0 (Lunas)';
+                }}
+              />
             </div>
 
             {/* Live Bon Breakdown Cards */}
@@ -1015,19 +1028,49 @@ export const BayarBonView: React.FC<Props> = ({
         {/* Right: History Bayar Bon */}
         <div className="lg:col-span-5 space-y-4">
           <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-200 dark:border-slate-700/80 shadow-2xs overflow-hidden">
-            <div className="p-4 border-b border-zinc-100 dark:border-slate-800 flex items-center justify-between">
-              <div className="flex items-center space-x-2">
-                <History className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
-                <h2 className="text-xs font-bold text-zinc-900 dark:text-slate-100 uppercase">Riwayat Pelunasan Bon</h2>
+            <div className="p-4 border-b border-zinc-100 dark:border-slate-800 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <History className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
+                  <h2 className="text-xs font-bold text-zinc-900 dark:text-slate-100 uppercase">Riwayat Pelunasan Bon</h2>
+                </div>
+                <span className="text-xs text-zinc-500 dark:text-slate-400 tabular-nums">
+                  {historySearch.trim()
+                    ? `${filteredBayarBonList.length} / ${bayarBonList.length}`
+                    : `${bayarBonList.length} Transaksi`}
+                </span>
               </div>
-              <span className="text-xs text-zinc-500 dark:text-slate-400">{bayarBonList.length} Transaksi</span>
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={historySearch}
+                  onChange={(e) => setHistorySearch(e.target.value)}
+                  placeholder="Cari riwayat berdasarkan nama mitra, no. nota, atau rekening..."
+                  className="w-full pl-8 pr-7 py-1.5 bg-zinc-50 dark:bg-slate-800/70 border border-zinc-200 dark:border-slate-700 rounded-lg text-xs text-zinc-900 dark:text-slate-100 placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                />
+                {historySearch && (
+                  <button
+                    type="button"
+                    onClick={() => setHistorySearch('')}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 dark:hover:text-slate-200 cursor-pointer"
+                    aria-label="Hapus pencarian riwayat"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="divide-y divide-zinc-100 dark:divide-slate-800 max-h-[540px] overflow-y-auto text-xs">
-              {bayarBonList.length === 0 ? (
-                <div className="py-12 text-center text-zinc-400">Belum ada riwayat pembayaran bon</div>
+              {filteredBayarBonList.length === 0 ? (
+                <div className="py-12 text-center text-zinc-400">
+                  {historySearch.trim()
+                    ? `Tidak ada riwayat pelunasan untuk "${historySearch.trim()}"`
+                    : 'Belum ada riwayat pembayaran bon'}
+                </div>
               ) : (
-                bayarBonList.map((b) => {
+                filteredBayarBonList.map((b) => {
                   const isRowSinkron =
                     b.metode === 'SINKRON' ||
                     b.metode === 'KOMPENSASI_TITIP' ||

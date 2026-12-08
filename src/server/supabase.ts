@@ -390,8 +390,8 @@ class SupabaseSyncEngine {
     data: DatabaseSchema,
     options?: { fastMode?: boolean }
   ): Promise<void> {
-    if (Array.isArray(data.auditLogs) && data.auditLogs.length > 200) {
-      data.auditLogs = data.auditLogs.slice(0, 200);
+    if (Array.isArray(data.auditLogs) && data.auditLogs.length > 500) {
+      data.auditLogs = data.auditLogs.slice(0, 500);
     }
 
     const fastMode = Boolean(options?.fastMode);
@@ -645,8 +645,11 @@ class SupabaseSyncEngine {
       const dataCopy: DatabaseSchema = JSON.parse(JSON.stringify(data));
       await this.prepareCompactCloudData(dataCopy, { fastMode: options?.fastMode });
       const compactData = this.deepStripImagesForCloud(dataCopy);
-      if (Array.isArray(compactData.auditLogs) && compactData.auditLogs.length > 100) {
-        compactData.auditLogs = compactData.auditLogs.slice(0, 100);
+      if (Array.isArray(compactData.auditLogs) && compactData.auditLogs.length > 500) {
+        compactData.auditLogs = compactData.auditLogs.slice(0, 500);
+      }
+      if (Array.isArray(compactData.deletedArchive) && compactData.deletedArchive.length > 300) {
+        compactData.deletedArchive = compactData.deletedArchive.slice(0, 300);
       }
 
       const payload = {
@@ -694,8 +697,8 @@ class SupabaseSyncEngine {
             `[SupabaseSyncEngine] Upsert attempt ${attempt} failed (${isTimeout ? 'Statement Timeout 57014' : stateError.message}). Retrying in ${backoffDelay}ms...`
           );
           if (isTimeout && Array.isArray((payload.data as any).auditLogs)) {
-            // Trim logs further if timeout occurs
-            (payload.data as any).auditLogs = (payload.data as any).auditLogs.slice(0, 30);
+            // Trim logs moderately if statement timeout occurs (never wipe deletedArchive)
+            (payload.data as any).auditLogs = (payload.data as any).auditLogs.slice(0, 150);
           }
           await new Promise((r) => setTimeout(r, backoffDelay));
         }
@@ -1687,6 +1690,191 @@ WITH CHECK (bucket_id = 'erp-bukti-nota');
       return result;
     } catch {
       return null;
+    }
+  }
+
+  /**
+   * Persist an uploaded company document binary file to Supabase Cloud:
+   * 1. Tries Supabase Storage Bucket ('erp-bukti-nota' under `company-docs/`)
+   * 2. Automatically falls back to a dedicated Cloud row (`DOC_FILE_<docId>`) in `wijaya_agro_erp_state`
+   *    so files remain downloadable after restarts or across devices.
+   */
+  public async uploadCompanyDocumentFile(params: {
+    docId: string;
+    buffer: Buffer;
+    contentType: string;
+    ekstensi: string;
+    namaFileAsli: string;
+  }): Promise<{
+    storageMode: 'SUPABASE_STORAGE' | 'SUPABASE_CLOUD';
+    cloudRowId?: string;
+    cloudStoragePath?: string;
+    cloudUrl?: string;
+  } | null> {
+    if (!this.client) {
+      this.reloadConfigIfMissing();
+    }
+    if (!this.client) {
+      return null;
+    }
+
+    const safeDocId = String(params.docId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+    if (!safeDocId) return null;
+
+    const safeExt = String(params.ekstensi || 'bin').replace(/[^a-zA-Z0-9]/g, '').toLowerCase() || 'bin';
+    const now = new Date();
+    const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const objectPath = `company-docs/${ym}/${safeDocId}.${safeExt}`;
+    const bucketName = 'erp-bukti-nota';
+
+    // Layer 1: Try Supabase Storage Bucket
+    if (Date.now() >= this.storageUnavailableUntil) {
+      try {
+        const { error: uploadErr } = await this.client.storage
+          .from(bucketName)
+          .upload(objectPath, params.buffer, {
+            contentType: params.contentType || 'application/octet-stream',
+            upsert: true,
+          });
+        if (!uploadErr) {
+          this.storageUnavailableUntil = 0;
+          const { data: pub } = this.client.storage.from(bucketName).getPublicUrl(objectPath);
+          return {
+            storageMode: 'SUPABASE_STORAGE',
+            cloudStoragePath: objectPath,
+            cloudUrl: pub?.publicUrl || undefined,
+          };
+        }
+        this.storageUnavailableUntil = Date.now() + 2 * 60 * 1000;
+      } catch {
+        this.storageUnavailableUntil = Date.now() + 2 * 60 * 1000;
+      }
+    }
+
+    // Layer 2: Dedicated row in wijaya_agro_erp_state (safe for files up to ~15MB)
+    try {
+      const cloudRowId = `DOC_FILE_${safeDocId}`;
+      const { error: dbErr } = await this.client
+        .from('wijaya_agro_erp_state')
+        .upsert(
+          {
+            id: cloudRowId,
+            data: {
+              kind: 'COMPANY_DOCUMENT',
+              docId: safeDocId,
+              namaFileAsli: params.namaFileAsli,
+              contentType: params.contentType || 'application/octet-stream',
+              dataBase64: params.buffer.toString('base64'),
+              createdAt: now.toISOString(),
+            },
+            karyawan_count: 0,
+            mitra_count: 0,
+            transaksi_count: 0,
+            updated_at: now.toISOString(),
+            updated_by: 'Company Docs Archive',
+          },
+          { onConflict: 'id' }
+        );
+      if (!dbErr) {
+        return {
+          storageMode: 'SUPABASE_CLOUD',
+          cloudRowId,
+        };
+      }
+      console.warn('[SupabaseSyncEngine] Company document Cloud DB upsert failed:', dbErr.message);
+    } catch (err: any) {
+      console.warn('[SupabaseSyncEngine] Company document Cloud DB exception:', err?.message || err);
+    }
+
+    return null;
+  }
+
+  public async getCompanyDocumentFile(params: {
+    docId: string;
+    cloudRowId?: string;
+    cloudStoragePath?: string;
+  }): Promise<{ buffer: Buffer; contentType?: string } | null> {
+    if (!this.client) {
+      this.reloadConfigIfMissing();
+    }
+    if (!this.client) {
+      return null;
+    }
+
+    const safeDocId = String(params.docId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+    if (!safeDocId) return null;
+
+    // Try Storage bucket first if path recorded
+    if (params.cloudStoragePath) {
+      try {
+        const { data, error } = await this.client.storage
+          .from('erp-bukti-nota')
+          .download(params.cloudStoragePath);
+        if (!error && data) {
+          const arrBuf = await data.arrayBuffer();
+          return {
+            buffer: Buffer.from(arrBuf),
+            contentType: data.type || undefined,
+          };
+        }
+      } catch {
+        // Fall through to Cloud DB row check
+      }
+    }
+
+    // Try dedicated Cloud DB row
+    const rowId =
+      params.cloudRowId && /^DOC_FILE_[a-zA-Z0-9_-]+$/.test(params.cloudRowId)
+        ? params.cloudRowId
+        : `DOC_FILE_${safeDocId}`;
+    try {
+      const { data, error } = await this.client
+        .from('wijaya_agro_erp_state')
+        .select('data')
+        .eq('id', rowId)
+        .maybeSingle();
+      if (!error && data?.data?.dataBase64) {
+        return {
+          buffer: Buffer.from(String(data.data.dataBase64), 'base64'),
+          contentType: typeof data.data.contentType === 'string' ? data.data.contentType : undefined,
+        };
+      }
+    } catch {
+      return null;
+    }
+
+    return null;
+  }
+
+  public async deleteCompanyDocumentFile(params: {
+    docId: string;
+    cloudRowId?: string;
+    cloudStoragePath?: string;
+  }): Promise<void> {
+    if (!this.client) {
+      this.reloadConfigIfMissing();
+    }
+    if (!this.client) return;
+
+    const safeDocId = String(params.docId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+    if (!safeDocId) return;
+
+    if (params.cloudStoragePath) {
+      try {
+        await this.client.storage.from('erp-bukti-nota').remove([params.cloudStoragePath]);
+      } catch {
+        // Ignore storage cleanup error
+      }
+    }
+
+    const rowId =
+      params.cloudRowId && /^DOC_FILE_[a-zA-Z0-9_-]+$/.test(params.cloudRowId)
+        ? params.cloudRowId
+        : `DOC_FILE_${safeDocId}`;
+    try {
+      await this.client.from('wijaya_agro_erp_state').delete().eq('id', rowId);
+    } catch {
+      // Ignore DB cleanup error
     }
   }
 }

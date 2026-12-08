@@ -101,7 +101,8 @@ export const SlipGajiModal: React.FC<SlipGajiModalProps> = ({
             (Number(slip.totalGajiKotor) || 0) + nominalPakaiTitipan - (Number(slip.potonganKasbon) || 0)
           );
 
-    return `*SLIP GAJI KARYAWAN - PT WIJAYA AGRO*
+    const isBonusSlip = Boolean(slip.isBonusKaryawan) || slip.tipeGaji === 'BONUS';
+    return `*${isBonusSlip ? 'SLIP BONUS KARYAWAN' : 'SLIP GAJI KARYAWAN'} - PT WIJAYA AGRO*
 =========================================
 No. Slip : ${slip.slipNomor}
 Tanggal  : ${slip.tanggal} ${slip.jam} WIB
@@ -190,7 +191,11 @@ _Dokumen ini merupakan slip upah/gaji resmi PT Wijaya Agro._`;
         <div className="p-4 bg-zinc-800 border-b border-zinc-700 flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <Building2 className="w-5 h-5 text-emerald-400" />
-            <h2 className="font-semibold text-zinc-100">Slip Gaji & Bukti Potong Kasbon</h2>
+            <h2 className="font-semibold text-zinc-100">
+              {Boolean(slip.isBonusKaryawan) || slip.tipeGaji === 'BONUS'
+                ? 'Slip Bonus Karyawan'
+                : 'Slip Gaji & Bukti Potong Kasbon'}
+            </h2>
           </div>
           <button
             onClick={onClose}
@@ -221,7 +226,9 @@ _Dokumen ini merupakan slip upah/gaji resmi PT Wijaya Agro._`;
                 {profilPerusahaan?.telepon ? ` | Telp: ${profilPerusahaan.telepon}` : ''}
               </p>
               <div className="mt-2 inline-block bg-zinc-900 text-white font-bold px-4 py-0.5 rounded text-[11px] tracking-wide uppercase">
-                SLIP GAJI KARYAWAN & POTONGAN KASBON
+                {Boolean(slip.isBonusKaryawan) || slip.tipeGaji === 'BONUS'
+                  ? `SLIP BONUS KARYAWAN${slip.jenisBonus ? ` · ${slip.jenisBonus}` : ''}`
+                  : 'SLIP GAJI KARYAWAN & POTONGAN KASBON'}
               </div>
             </div>
 

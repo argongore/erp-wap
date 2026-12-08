@@ -36,6 +36,7 @@ import {
   Camera,
   Trash2,
   ArrowRightLeft,
+  Gift,
 } from 'lucide-react';
 import { api, KaryawanWithBon } from '../../api/client.ts';
 import {
@@ -69,6 +70,7 @@ import { DownloadHistoryGajiButton } from './DownloadHistoryGajiButton.tsx';
 import { RekapPencairanPenggajianView } from './RekapPencairanPenggajianView.tsx';
 import { MenuPencairanGajiView } from './MenuPencairanGajiView.tsx';
 import { ModalPemindahbukuanAnakPerusahaan } from './ModalPemindahbukuanAnakPerusahaan.tsx';
+import { ModalBonusKaryawan } from './ModalBonusKaryawan.tsx';
 
 interface MasterKaryawanViewProps {
   rekeningList: Rekening[];
@@ -201,6 +203,10 @@ export const MasterKaryawanView: React.FC<MasterKaryawanViewProps> = ({
 
   // History filters
   const [filterDivisiGaji, setFilterDivisiGaji] = useState<string>('ALL');
+
+  // Modal Bonus Karyawan
+  const [isBonusModalOpen, setIsBonusModalOpen] = useState<boolean>(false);
+  const [bonusKaryawanId, setBonusKaryawanId] = useState<string | undefined>(undefined);
 
   // Interactive Form State in Tab 2: "Input Gaji Manual Fleksibel"
   const todayStr = new Date().toISOString().split('T')[0];
@@ -733,6 +739,18 @@ export const MasterKaryawanView: React.FC<MasterKaryawanViewProps> = ({
           </button>
 
           <button
+            onClick={() => {
+              setBonusKaryawanId(undefined);
+              setIsBonusModalOpen(true);
+            }}
+            className="flex items-center space-x-1.5 px-3 py-2 bg-amber-950/70 hover:bg-amber-900/70 text-amber-200 border border-amber-600/70 rounded-lg text-xs font-bold shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+            title="Catat & cairkan bonus karyawan (kinerja, proyek/apps, target, THR)"
+          >
+            <Gift className="w-4 h-4 text-amber-400" />
+            <span>+ Bonus Karyawan</span>
+          </button>
+
+          <button
             onClick={() => setIsPemindahbukuanAnakOpen(true)}
             className="flex items-center space-x-1.5 px-3 py-2 bg-cyan-950/70 hover:bg-cyan-900/70 text-cyan-200 border border-cyan-700/80 rounded-lg text-xs font-bold shadow-xs transition-colors cursor-pointer"
             title="Pindahbukukan sisa bon/piutang karyawan anak perusahaan (DP Parabot) ke Rekening Koran anak perusahaan secara non-kas"
@@ -933,6 +951,10 @@ export const MasterKaryawanView: React.FC<MasterKaryawanViewProps> = ({
           rekeningList={rekeningList}
           onOpenBayarGaji={handleOpenBayarGaji}
           onOpenSlip={(slip) => setActiveSlip(slip)}
+          onOpenBonus={(idKry) => {
+            setBonusKaryawanId(idKry);
+            setIsBonusModalOpen(true);
+          }}
           onOpenStatement={onOpenStatement}
           onPreviewFoto={(info) => setPreviewFotoKry(info)}
           onEditKaryawan={(k) => handleOpenEdit(k)}
@@ -960,6 +982,11 @@ export const MasterKaryawanView: React.FC<MasterKaryawanViewProps> = ({
               setIsInputPayrollModalOpen(true);
             }}
             onOpenBayarGaji={(idKry, opts) => handleOpenBayarGaji(idKry, opts)}
+            onOpenSlip={(slip) => setActiveSlip(slip)}
+            onOpenBonus={(idKry) => {
+              setBonusKaryawanId(idKry);
+              setIsBonusModalOpen(true);
+            }}
             onOpenStatement={onOpenStatement}
             onOpenKasbonUang={onOpenKasbonUang}
             onOpenDetailKaryawan={(id) => setDetailKaryawanId(id)}
@@ -1980,6 +2007,10 @@ export const MasterKaryawanView: React.FC<MasterKaryawanViewProps> = ({
           karyawanList={karyawanList}
           rekeningList={rekeningList}
           onOpenSlip={(g) => setActiveSlip(g)}
+          onOpenBonus={(idKry) => {
+            setBonusKaryawanId(idKry);
+            setIsBonusModalOpen(true);
+          }}
           onRefreshAll={() => {
             loadData();
             setRefreshTrigger((p) => p + 1);
@@ -2255,6 +2286,28 @@ export const MasterKaryawanView: React.FC<MasterKaryawanViewProps> = ({
           }}
         />
       )}
+
+      {/* Modal: Bonus Karyawan */}
+      <ModalBonusKaryawan
+        isOpen={isBonusModalOpen}
+        onClose={() => setIsBonusModalOpen(false)}
+        karyawanList={karyawanList}
+        rekeningList={rekeningList}
+        defaultKaryawanId={bonusKaryawanId}
+        onSuccess={(slip) => {
+          setIsBonusModalOpen(false);
+          setSuccessBanner(
+            `Bonus ${slip.namaKaryawan} (${slip.jenisBonus || 'Bonus Karyawan'}) sebesar ${formatRupiah(
+              slip.gajiBersihDibayar
+            )} berhasil dicairkan pada ${slip.tanggal}.`
+          );
+          setTimeout(() => setSuccessBanner(''), 9000);
+          loadData();
+          setRefreshTrigger((p) => p + 1);
+          onRefreshAll?.();
+          setActiveSlip(slip);
+        }}
+      />
 
       {/* Modal: Slip Gaji */}
       {activeSlip && (

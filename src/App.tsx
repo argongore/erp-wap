@@ -34,6 +34,14 @@ import { DatabaseExplorerView } from './components/database/DatabaseExplorerView
 import { BackupMingguanView } from './components/database/BackupMingguanView.tsx';
 import { SupabaseSyncModal } from './components/database/SupabaseSyncModal.tsx';
 import { ModalBackupFullSpreadsheet } from './components/database/ModalBackupFullSpreadsheet.tsx';
+import { WriteAuthModal } from './components/auth/WriteAuthModal.tsx';
+import { DuplicateConfirmModal } from './components/common/DuplicateConfirmModal.tsx';
+import { ArsipDokumenView } from './components/dokumen/ArsipDokumenView.tsx';
+import {
+  clearWriteAuthSession,
+  closeWriteAuthModal,
+  syncWriteAuthStatusFromServer,
+} from './api/writeAuthSession.ts';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth as firebaseBackupAuth } from './lib/firebase.ts';
 import {
@@ -453,6 +461,9 @@ export default function App() {
   }, [checkAndSyncSupabase]);
 
   const expireSessionNow = useCallback(() => {
+    void api.lockWriteAuth().catch(() => null);
+    clearWriteAuthSession();
+    closeWriteAuthModal();
     setAuthRole(null);
     setPreviewBosView(false);
     setSessionExpiredNotice(true);
@@ -494,6 +505,9 @@ export default function App() {
 
   const handlePinAuthenticated = useCallback(
     (role: AuthenticatedRole, sessionDurationMs?: number) => {
+      // Every fresh login starts in Mode Lihat (write-auth locked until Password Input entered once)
+      clearWriteAuthSession();
+      closeWriteAuthModal();
       const now = Date.now();
       const duration = Math.min(sessionDurationMs || SESSION_MAX_AGE_MS, SESSION_MAX_AGE_MS);
       setAuthRole(role);
@@ -523,6 +537,9 @@ export default function App() {
   );
 
   const handleLockPinScreen = useCallback(() => {
+    void api.lockWriteAuth().catch(() => null);
+    clearWriteAuthSession();
+    closeWriteAuthModal();
     setAuthRole(null);
     setPreviewBosView(false);
     setSessionExpiredNotice(false);
@@ -556,6 +573,10 @@ export default function App() {
       void loadBosData(false);
       return;
     }
+    void api
+      .getWriteAuthStatus()
+      .then((st) => syncWriteAuthStatusFromServer(st))
+      .catch(() => null);
     void loadAllData();
   }, [loadAllData, loadBosData, authRole, verifySessionStillActive]);
 
@@ -1302,6 +1323,8 @@ export default function App() {
                 />
               )}
 
+              {activeTab === 'arsip-dokumen' && <ArsipDokumenView />}
+
               {activeTab === 'master-profil' && (
                 <div className="space-y-6 max-w-3xl mx-auto my-6">
                   <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xs p-6 sm:p-8 space-y-6">
@@ -1802,6 +1825,11 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {/* Global Shared Write-Auth Modal (1 Password Input Bersama) */}
+      <WriteAuthModal />
+      {/* Global Anti-Double Transaction Confirmation Modal */}
+      <DuplicateConfirmModal />
     </div>
   );
 }

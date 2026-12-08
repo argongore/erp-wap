@@ -36,6 +36,7 @@ import {
   ClipboardCheck,
   CalendarClock,
   Archive,
+  FolderOpen,
 } from 'lucide-react';
 
 export type ActiveTab =
@@ -74,7 +75,8 @@ export type ActiveTab =
   | 'audit-log'
   | 'tutup-buku-bulanan'
   | 'google-sheets-sync'
-  | 'backup-mingguan';
+  | 'backup-mingguan'
+  | 'arsip-dokumen';
 
 export type CashFlowDirection = 'MASUK' | 'KELUAR' | 'MUTASI' | null;
 
@@ -115,6 +117,7 @@ export const ACTIVE_TAB_LABELS: Record<ActiveTab, string> = {
   'tutup-buku-bulanan': 'Tutup Buku & Arsip Bulanan',
   'google-sheets-sync': 'Studio Database Master',
   'backup-mingguan': 'Backup Mingguan (DB Cadangan)',
+  'arsip-dokumen': 'Arsip Berkas Perusahaan',
 };
 
 export const ACTIVE_TAB_CASH_FLOW: Record<ActiveTab, CashFlowDirection> = {
@@ -154,6 +157,7 @@ export const ACTIVE_TAB_CASH_FLOW: Record<ActiveTab, CashFlowDirection> = {
   'tutup-buku-bulanan': null,
   'google-sheets-sync': null,
   'backup-mingguan': null,
+  'arsip-dokumen': null,
 };
 
 interface SidebarProps {
@@ -534,6 +538,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
               else setActiveTab('master-profil');
               onCloseMobile?.();
             },
+          },
+          {
+            id: 'arsip-dokumen',
+            label: 'Arsip Berkas Perusahaan',
+            sublabel: 'Unggah & download dokumen PT',
+            keywords: 'arsip berkas dokumen file upload unggah download unduh pdf excel word surat kontrak legalitas izin stnk npwp akta',
+            icon: FolderOpen,
+            tab: 'arsip-dokumen',
           },
         ],
       },

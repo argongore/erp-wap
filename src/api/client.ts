@@ -1,5 +1,14 @@
 import {
+  clearWriteAuthSession,
+  getWriteAuthToken,
+  requestWriteUnlock,
+} from './writeAuthSession.ts';
+import { requestDuplicateConfirmation } from './duplicateGuardSession.ts';
+import {
   AuditLog,
+  DeletedTransactionArchiveEntry,
+  DokumenPerusahaan,
+  KategoriDokumenPerusahaan,
   CatatanUpahHarian,
   DAFTAR_DIVISI,
   Karyawan,
@@ -197,6 +206,7 @@ export async function requestJson<T = any>(url: string, init?: RequestInit): Pro
 
   const methodUpper = (init?.method || 'GET').toUpperCase();
   const isGet = methodUpper === 'GET';
+  const isWriteAuthEndpoint = url.startsWith('/api/auth/write-');
   if (!isGet && methodUpper !== 'HEAD' && !headers['X-Idempotency-Key'] && !headers['x-idempotency-key']) {
     const randomPart =
       typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -205,7 +215,19 @@ export async function requestJson<T = any>(url: string, init?: RequestInit): Pro
     headers['X-Idempotency-Key'] = randomPart;
   }
 
+  let writeUnlockRetried = false;
+  let duplicateConfirmRetried = false;
+
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const currentWriteToken = getWriteAuthToken();
+    if (currentWriteToken) {
+      headers['Authorization'] = `Bearer ${currentWriteToken}`;
+      headers['X-Write-Auth-Token'] = currentWriteToken;
+    } else {
+      delete headers['Authorization'];
+      delete headers['X-Write-Auth-Token'];
+    }
+
     let res: Response;
     try {
       await waitForBrowserOnline(2000);
@@ -230,14 +252,14 @@ export async function requestJson<T = any>(url: string, init?: RequestInit): Pro
       trimmed.toLowerCase().startsWith('<html') ||
       (res.headers.get('content-type') || '').toLowerCase().includes('text/html');
 
-    if (
-      looksLikeHtml ||
+    const isRetryableHttpStatus =
       res.status === 408 ||
-      res.status === 429 ||
+      (res.status === 429 && !isWriteAuthEndpoint) ||
       res.status === 502 ||
       res.status === 503 ||
-      res.status === 504
-    ) {
+      res.status === 504;
+
+    if (looksLikeHtml || isRetryableHttpStatus) {
       // Do not retry auth/forbidden HTML pages; guide user to refresh session immediately
       if (res.status === 401 || res.status === 403) {
         throw new Error(
@@ -262,8 +284,9 @@ export async function requestJson<T = any>(url: string, init?: RequestInit): Pro
       return {} as T;
     }
 
+    let parsedJson: any;
     try {
-      return JSON.parse(trimmed) as T;
+      parsedJson = JSON.parse(trimmed);
     } catch {
       throw new Error(
         res.ok
@@ -271,6 +294,53 @@ export async function requestJson<T = any>(url: string, init?: RequestInit): Pro
           : `Permintaan gagal diproses (HTTP ${res.status}): ${trimmed.slice(0, 120)}`
       );
     }
+
+    if (
+      res.status === 423 &&
+      parsedJson?.code === 'WRITE_AUTH_REQUIRED' &&
+      !isWriteAuthEndpoint
+    ) {
+      clearWriteAuthSession();
+      if (!writeUnlockRetried) {
+        writeUnlockRetried = true;
+        const unlockedToken = await requestWriteUnlock({
+          needsSetup: Boolean(parsedJson.needsSetup),
+          envManaged: Boolean(parsedJson.envManaged),
+          reason: parsedJson.message,
+        });
+        if (unlockedToken) {
+          // Retry the exact same mutation seamlessly without consuming retry count
+          attempt = Math.max(-1, attempt - 1);
+          continue;
+        }
+        throw new Error('Input dibatalkan. Masukkan Password Input terlebih dahulu untuk menyimpan transaksi.');
+      }
+    }
+
+    if (
+      res.status === 409 &&
+      parsedJson?.code === 'DUPLICATE_TRANSACTION_DETECTED' &&
+      parsedJson?.duplicateMatch &&
+      !duplicateConfirmRetried
+    ) {
+      duplicateConfirmRetried = true;
+      const confirmed = await requestDuplicateConfirmation(
+        parsedJson.duplicateMatch,
+        parsedJson.message
+      );
+      if (confirmed) {
+        headers['X-Allow-Duplicate'] = 'true';
+        headers['X-Idempotency-Key'] =
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+        attempt = Math.max(-1, attempt - 1);
+        continue;
+      }
+      throw new Error('Input dibatalkan untuk mencegah transaksi ganda.');
+    }
+
+    return parsedJson as T;
   }
 
   throw new Error('Gagal memproses permintaan ke server.');
@@ -1980,6 +2050,31 @@ export const api = {
     return data.data;
   },
 
+  createBonusKaryawan: async (payload: {
+    idKaryawan: string;
+    divisi?: NamaDivisi | string;
+    tanggalBayar?: string;
+    periodeBulan?: string;
+    jenisBonus?: string;
+    nominalBonus: number;
+    nominalPotongKasbon?: number;
+    metodePembayaran?: 'TUNAI' | 'TRANSFER' | 'SPLIT' | 'SINKRON';
+    rekeningSumber?: string;
+    nominalTunai?: number;
+    rekeningSumberTunai?: string;
+    nominalTransfer?: number;
+    rekeningSumberTransfer?: string;
+    keterangan?: string;
+  }): Promise<TransaksiPenggajian> => {
+    const data = await requestJson('/api/transaksi/penggajian/bonus', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!data.success) throw new Error(data.message || 'Gagal mencatat bonus karyawan');
+    return data.data;
+  },
+
   getPenggajian: async (): Promise<TransaksiPenggajian[]> => {
     const data = await requestJson('/api/transaksi/penggajian');
     if (!data.success) throw new Error(data.message || 'Gagal memuat riwayat penggajian');
@@ -2929,6 +3024,150 @@ export const api = {
     if (!data.success) throw new Error(data.message || 'Gagal membatalkan tutup buku bulanan');
     return { message: data.message, data: data.data };
   },
+
+  // Write-Auth (1 Password Input Bersama)
+  getWriteAuthStatus: async (): Promise<{
+    configured: boolean;
+    needsSetup: boolean;
+    envManaged: boolean;
+    unlocked: boolean;
+    unlockedAt: number | null;
+    expiresAt: number | null;
+    updatedAt: string | null;
+  }> => {
+    const data = await requestJson('/api/auth/write-status');
+    if (!data.success) throw new Error(data.message || 'Gagal memeriksa status kunci input');
+    return data.data;
+  },
+
+  setupWriteAuthPassword: async (
+    password: string,
+    confirmPassword: string
+  ): Promise<{
+    token: string;
+    unlockedAt: number;
+    expiresAt: number;
+    configured: boolean;
+    envManaged: boolean;
+  }> => {
+    const data = await requestJson('/api/auth/write-setup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password, confirmPassword }),
+    });
+    if (!data.success) throw new Error(data.message || 'Gagal membuat Password Input');
+    return data.data;
+  },
+
+  unlockWriteAuth: async (
+    password: string
+  ): Promise<{
+    token: string;
+    unlockedAt: number;
+    expiresAt: number;
+    configured: boolean;
+    envManaged: boolean;
+  }> => {
+    const data = await requestJson('/api/auth/write-unlock', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password }),
+    });
+    if (!data.success) {
+      const err: any = new Error(data.message || 'Password Input tidak sesuai');
+      if (data.needsSetup) err.needsSetup = true;
+      throw err;
+    }
+    return data.data;
+  },
+
+  lockWriteAuth: async (): Promise<void> => {
+    await requestJson('/api/auth/write-lock', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+  },
+
+  changeWriteAuthPassword: async (
+    currentPassword: string,
+    newPassword: string,
+    confirmPassword: string
+  ): Promise<{
+    token: string;
+    unlockedAt: number;
+    expiresAt: number;
+    configured: boolean;
+    envManaged: boolean;
+  }> => {
+    const data = await requestJson('/api/auth/write-change-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ currentPassword, newPassword, confirmPassword }),
+    });
+    if (!data.success) throw new Error(data.message || 'Gagal mengganti Password Input');
+    return data.data;
+  },
+
+  getDeletedTransactionsArchive: async (): Promise<DeletedTransactionArchiveEntry[]> => {
+    const data = await requestJson('/api/audit/deleted-archive');
+    if (!data.success) throw new Error(data.message || 'Gagal memuat arsip transaksi dihapus');
+    return Array.isArray(data.data) ? data.data : [];
+  },
+
+  // Arsip Berkas & Dokumen Perusahaan
+  getDokumenPerusahaan: async (): Promise<DokumenPerusahaan[]> => {
+    const data = await requestJson('/api/dokumen-perusahaan');
+    if (!data.success) throw new Error(data.message || 'Gagal memuat arsip berkas perusahaan');
+    return Array.isArray(data.data) ? data.data : [];
+  },
+
+  uploadDokumenPerusahaan: async (payload: {
+    judul: string;
+    kategori: KategoriDokumenPerusahaan;
+    divisi: string;
+    catatan?: string;
+    namaFileAsli: string;
+    dataBase64: string;
+    diunggahOleh?: string;
+  }): Promise<DokumenPerusahaan> => {
+    const data = await requestJson('/api/dokumen-perusahaan/upload', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!data.success) throw new Error(data.message || 'Gagal mengunggah berkas');
+    return data.data;
+  },
+
+  updateDokumenPerusahaan: async (
+    id: string,
+    payload: {
+      judul?: string;
+      kategori?: KategoriDokumenPerusahaan;
+      divisi?: string;
+      catatan?: string;
+    }
+  ): Promise<DokumenPerusahaan> => {
+    const data = await requestJson(`/api/dokumen-perusahaan/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!data.success) throw new Error(data.message || 'Gagal memperbarui berkas');
+    return data.data;
+  },
+
+  deleteDokumenPerusahaan: async (id: string): Promise<{ id: string; judul: string }> => {
+    const data = await requestJson(`/api/dokumen-perusahaan/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+    if (!data.success) throw new Error(data.message || 'Gagal menghapus berkas');
+    return data.data;
+  },
+
+  getDokumenDownloadUrl: (id: string, inline = false): string =>
+    `/api/dokumen-perusahaan/${encodeURIComponent(id)}/download${inline ? '?inline=1' : ''}`,
 };
 
 export interface BillboardData {

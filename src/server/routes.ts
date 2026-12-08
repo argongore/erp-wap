@@ -31,8 +31,236 @@ import { supabaseSyncEngine } from './supabase.ts';
 import { generateFullBackupXlsxBuffer } from '../utils/fullBackupSpreadsheet.ts';
 import { formatHariTanggalLabel, normalizeDateToDmy } from '../utils/format.ts';
 import { calculateHbMovingAverage } from '../utils/hasilBumiMovingAverage.ts';
+import { WriteAuthService } from './services/writeAuthService.ts';
+import {
+  idempotencyGuardMiddleware,
+  duplicateTransactionGuardMiddleware,
+} from './services/transactionGuardService.ts';
+import { DokumenPerusahaanService } from './services/dokumenPerusahaanService.ts';
 
 export const apiRouter = Router();
+
+// ==========================================
+// SERVER-SIDE WRITE-AUTH GUARD (1 PASSWORD INPUT BERSAMA)
+// ==========================================
+// Mode Lihat (GET/HEAD/OPTIONS) always remains open after normal app login.
+// Any mutation (POST/PUT/PATCH/DELETE) outside this narrow non-mutation allowlist
+// requires a valid server-verified write-unlock Bearer token.
+const WRITE_AUTH_ALLOWLIST = new Set<string>([
+  '/auth/write-setup',
+  '/auth/write-unlock',
+  '/auth/write-lock',
+  '/access/verify-pin',
+  '/transaksi/detail',
+  '/supabase/auto-connect',
+  '/supabase/sync-pull',
+  '/supabase/test',
+]);
+
+apiRouter.use((req, res, next) => {
+  const method = String(req.method || 'GET').toUpperCase();
+  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') {
+    return next();
+  }
+  const cleanPath = String(req.path || '').replace(/\/+$/, '') || '/';
+  if (WRITE_AUTH_ALLOWLIST.has(cleanPath)) {
+    return next();
+  }
+
+  const token = WriteAuthService.extractTokenFromRequest(req);
+  const session = WriteAuthService.verifyToken(token);
+  if (!session) {
+    const configured = WriteAuthService.isConfigured();
+    return res.status(423).json({
+      success: false,
+      code: 'WRITE_AUTH_REQUIRED',
+      needsSetup: !configured,
+      envManaged: WriteAuthService.isEnvManaged(),
+      message: configured
+        ? 'Akses input masih terkunci (Mode Lihat). Masukkan Password Input sekali untuk menyimpan atau mengubah data.'
+        : 'Password Input Bersama belum dibuat. Buat Password Input terlebih dahulu untuk mengaktifkan akses input.',
+    });
+  }
+
+  return next();
+});
+
+apiRouter.get('/auth/write-status', (req, res) => {
+  try {
+    const status = WriteAuthService.getStatus(req);
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ success: true, data: status });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.post('/auth/write-setup', async (req, res) => {
+  try {
+    const { password, confirmPassword } = req.body || {};
+    const result = await WriteAuthService.setupInitialPassword(req, password, confirmPassword);
+    res.setHeader('Cache-Control', 'no-store');
+    if (!result.ok) {
+      return res.status(result.status).json({ success: false, message: result.message });
+    }
+    return res.json({ success: true, data: result.data, message: result.message });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.post('/auth/write-unlock', async (req, res) => {
+  try {
+    if (supabaseSyncEngine.isConfigured()) {
+      await supabaseSyncEngine.ensureFreshCloudState(dbManager, 1500);
+    }
+    const { password } = req.body || {};
+    const result = WriteAuthService.unlock(req, password);
+    res.setHeader('Cache-Control', 'no-store');
+    if (!result.ok) {
+      return res.status(result.status).json({
+        success: false,
+        needsSetup: Boolean((result as any).needsSetup),
+        message: result.message,
+      });
+    }
+    return res.json({ success: true, data: result.data, message: result.message });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.post('/auth/write-lock', (req, res) => {
+  try {
+    const result = WriteAuthService.revoke(req);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({ success: true, message: result.message });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.post('/auth/write-change-password', async (req, res) => {
+  try {
+    const { currentPassword, newPassword, confirmPassword } = req.body || {};
+    const result = await WriteAuthService.changePassword(
+      req,
+      currentPassword,
+      newPassword,
+      confirmPassword
+    );
+    res.setHeader('Cache-Control', 'no-store');
+    if (!result.ok) {
+      return res.status(result.status).json({ success: false, message: result.message });
+    }
+    return res.json({ success: true, data: result.data, message: result.message });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ==========================================
+// SERVER-SIDE IDEMPOTENCY & ANTI-DOUBLE GUARD
+// ==========================================
+apiRouter.use(idempotencyGuardMiddleware);
+apiRouter.use(duplicateTransactionGuardMiddleware);
+
+apiRouter.get('/audit/deleted-archive', (_req, res) => {
+  try {
+    const archive = dbManager.get().deletedArchive || [];
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ success: true, data: archive });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ==========================================
+// ARSIP BERKAS & DOKUMEN PERUSAHAAN
+// ==========================================
+apiRouter.get('/dokumen-perusahaan', async (_req, res) => {
+  try {
+    if (supabaseSyncEngine.isConfigured()) {
+      await supabaseSyncEngine.ensureFreshCloudState(dbManager, 1500);
+    }
+    const docs = DokumenPerusahaanService.listDocuments();
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ success: true, data: docs });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message || 'Gagal memuat daftar berkas' });
+  }
+});
+
+apiRouter.post('/dokumen-perusahaan/upload', async (req, res) => {
+  try {
+    const { judul, kategori, divisi, catatan, namaFileAsli, dataBase64, diunggahOleh } = req.body || {};
+    const created = await DokumenPerusahaanService.uploadDocument({
+      judul,
+      kategori,
+      divisi,
+      catatan,
+      namaFileAsli,
+      dataBase64,
+      diunggahOleh,
+    });
+    res.status(201).json({
+      success: true,
+      data: created,
+      message: `Berkas "${created.judul}" berhasil diunggah dan disimpan.`,
+    });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message || 'Gagal mengunggah berkas' });
+  }
+});
+
+apiRouter.patch('/dokumen-perusahaan/:id', async (req, res) => {
+  try {
+    const updated = await DokumenPerusahaanService.updateDocumentMetadata(req.params.id, req.body || {});
+    res.json({
+      success: true,
+      data: updated,
+      message: `Informasi berkas "${updated.judul}" berhasil diperbarui.`,
+    });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message || 'Gagal memperbarui berkas' });
+  }
+});
+
+apiRouter.delete('/dokumen-perusahaan/:id', async (req, res) => {
+  try {
+    const removed = await DokumenPerusahaanService.deleteDocument(req.params.id);
+    res.json({
+      success: true,
+      data: removed,
+      message: `Berkas "${removed.judul}" berhasil dihapus.`,
+    });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message || 'Gagal menghapus berkas' });
+  }
+});
+
+apiRouter.get('/dokumen-perusahaan/:id/download', async (req, res) => {
+  try {
+    const preferInline = String(req.query.inline || '') === '1';
+    const { doc, buffer, contentType, disposition } = await DokumenPerusahaanService.getDocumentBinary(
+      req.params.id,
+      preferInline
+    );
+    const asciiFallback = doc.namaFileAsli.replace(/[^\x20-\x7E]+/g, '_').replace(/["\\;]/g, '_');
+    const encodedUtf8 = encodeURIComponent(doc.namaFileAsli);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'private, max-age=300');
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Length', String(buffer.length));
+    res.setHeader(
+      'Content-Disposition',
+      `${disposition}; filename="${asciiFallback}"; filename*=UTF-8''${encodedUtf8}`
+    );
+    res.send(buffer);
+  } catch (err: any) {
+    res.status(404).json({ success: false, message: err.message || 'Berkas tidak ditemukan' });
+  }
+});
 
 async function ensureAttachmentPersisted(body: any, defaultPrefix = 'nota') {
   if (!body || typeof body !== 'object') return;
@@ -3604,6 +3832,15 @@ apiRouter.post('/transaksi/penggajian/batch', async (req, res) => {
   }
 });
 
+apiRouter.post('/transaksi/penggajian/bonus', async (req, res) => {
+  try {
+    const record = await TransactionService.processBonusKaryawan(req.body);
+    res.json({ success: true, data: record });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
 apiRouter.get('/transaksi/penggajian', (req, res) => {
   try {
     const db = dbManager.get();
@@ -3844,13 +4081,13 @@ apiRouter.post('/database/reset-clean', async (_req, res) => {
 // Download Cadangan JSON Lengkap (Anti Kehilangan Data)
 apiRouter.get('/database/backup-json', (_req, res) => {
   try {
-    const data = dbManager.get();
+    const { writeAuthConfig: _omitAuth, ...safeData } = dbManager.get();
     const d = new Date();
     const dateStr = d.toISOString().split('T')[0];
     const filename = `wijaya_agro_erp_backup_${dateStr}_${d.getHours()}h.json`;
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.setHeader('Content-Type', 'application/json');
-    res.send(JSON.stringify(data, null, 2));
+    res.send(JSON.stringify(safeData, null, 2));
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -3859,14 +4096,14 @@ apiRouter.get('/database/backup-json', (_req, res) => {
 // Paket Backup Full Terpadu (Raw DB + Rekap Mitra & Nota Kunci) untuk Sinkronisasi Google Sheets / Cache Darurat
 apiRouter.get('/database/backup-full-bundle', (_req, res) => {
   try {
-    const db = dbManager.get();
+    const { writeAuthConfig: _omitAuth, ...safeDb } = dbManager.get();
     const rekapMitra = TransactionService.getRekapMasterMitra();
     const serverTime = getWIBDateTime();
     res.setHeader('Cache-Control', 'no-store');
     res.json({
       success: true,
       data: {
-        db,
+        db: safeDb,
         rekapMitra,
         serverTime,
         source: 'SERVER_LIVE',
