@@ -3619,6 +3619,33 @@ export interface DokumenPerusahaan {
   updatedAt: string;
 }
 
+export type RekeningKoranCheckStatus = 'SUDAH_DICEK' | 'PERLU_TINDAK_LANJUT';
+
+export interface RekeningKoranCheckEntry {
+  idMitra: string;
+  namaMitra: string;
+  kodeMitra: string;
+  status: RekeningKoranCheckStatus;
+  catatan?: string;
+  petugas?: string;
+  tanggal: string;   // DD/MM/YYYY WIB
+  jam: string;       // HH:mm WIB
+  checkedAt: string; // ISO timestamp
+}
+
+export interface RekeningKoranCheckState {
+  siklusLabel: string;
+  startedAt: string;
+  updatedAt: string;
+  lastOpenedMitraId?: string;
+  lastOpenedMitraNama?: string;
+  lastOpenedMitraKode?: string;
+  lastOpenedAt?: string;
+  lastOpenedTanggal?: string;
+  lastOpenedJam?: string;
+  checkedMap: Record<string, RekeningKoranCheckEntry>;
+}
+
 
 
 

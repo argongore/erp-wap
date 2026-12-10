@@ -58,6 +58,7 @@ import type {
   TagihanPiutangMitraItem,
   ArsipTutupBukuBulanan,
   DeletedTransactionArchiveEntry,
+  RekeningKoranCheckState,
 } from './types.ts';
 import { getDefaultRekapCtrContracts } from '../utils/rekapCtrHelper.ts';
 import { supabaseSyncEngine } from './supabase.ts';
@@ -102,6 +103,7 @@ export interface DatabaseSchema {
   deletedTransactionIds?: string[];
   deletedArchive?: DeletedTransactionArchiveEntry[];
   dokumenPerusahaan?: DokumenPerusahaan[];
+  rekeningKoranCheck?: RekeningKoranCheckState;
   writeAuthConfig?: {
     passwordHash: string;
     updatedAt: string;
@@ -757,6 +759,25 @@ class DatabaseManager {
             : [],
           deletedArchive: Array.isArray(parsed.deletedArchive) ? parsed.deletedArchive : [],
           dokumenPerusahaan: Array.isArray(parsed.dokumenPerusahaan) ? parsed.dokumenPerusahaan : [],
+          rekeningKoranCheck:
+            parsed.rekeningKoranCheck && typeof parsed.rekeningKoranCheck === 'object'
+              ? {
+                  siklusLabel: String(parsed.rekeningKoranCheck.siklusLabel || 'Siklus Pengecekan Berjalan'),
+                  startedAt: String(parsed.rekeningKoranCheck.startedAt || ''),
+                  updatedAt: String(parsed.rekeningKoranCheck.updatedAt || ''),
+                  lastOpenedMitraId: parsed.rekeningKoranCheck.lastOpenedMitraId || undefined,
+                  lastOpenedMitraNama: parsed.rekeningKoranCheck.lastOpenedMitraNama || undefined,
+                  lastOpenedMitraKode: parsed.rekeningKoranCheck.lastOpenedMitraKode || undefined,
+                  lastOpenedAt: parsed.rekeningKoranCheck.lastOpenedAt || undefined,
+                  lastOpenedTanggal: parsed.rekeningKoranCheck.lastOpenedTanggal || undefined,
+                  lastOpenedJam: parsed.rekeningKoranCheck.lastOpenedJam || undefined,
+                  checkedMap:
+                    parsed.rekeningKoranCheck.checkedMap &&
+                    typeof parsed.rekeningKoranCheck.checkedMap === 'object'
+                      ? parsed.rekeningKoranCheck.checkedMap
+                      : {},
+                }
+              : undefined,
           writeAuthConfig:
             parsed.writeAuthConfig && typeof parsed.writeAuthConfig.passwordHash === 'string'
               ? {
@@ -1536,6 +1557,52 @@ class DatabaseManager {
         (new Date(b.createdAt || 0).getTime() || 0) -
         (new Date(a.createdAt || 0).getTime() || 0)
     );
+
+    // Merge Rekening Koran Audit Checklist state (non-destructive; prefers newer cycle or newer check entries)
+    const existingRkCheck = this.db.rekeningKoranCheck;
+    const incomingRkCheck = incoming.rekeningKoranCheck;
+    if (incomingRkCheck && typeof incomingRkCheck === 'object') {
+      if (!existingRkCheck) {
+        this.db.rekeningKoranCheck = incomingRkCheck;
+      } else {
+        const exStart = Date.parse(existingRkCheck.startedAt || '') || 0;
+        const inStart = Date.parse(incomingRkCheck.startedAt || '') || 0;
+        if (inStart > exStart) {
+          // Incoming started a newer checklist cycle
+          this.db.rekeningKoranCheck = incomingRkCheck;
+        } else if (exStart > inStart) {
+          // Keep existing newer cycle
+        } else {
+          // Same cycle: merge checkedMap keeping the latest checkedAt per mitra, and latest lastOpenedAt
+          const mergedChecked = { ...(existingRkCheck.checkedMap || {}) };
+          for (const [k, v] of Object.entries(incomingRkCheck.checkedMap || {})) {
+            const cur = mergedChecked[k];
+            const curMs = cur ? Date.parse(cur.checkedAt || '') || 0 : 0;
+            const inMs = v ? Date.parse(v.checkedAt || '') || 0 : 0;
+            if (!cur || inMs >= curMs) {
+              mergedChecked[k] = v;
+            }
+          }
+          const exOpenMs = Date.parse(existingRkCheck.lastOpenedAt || '') || 0;
+          const inOpenMs = Date.parse(incomingRkCheck.lastOpenedAt || '') || 0;
+          const useIncomingLast = inOpenMs > exOpenMs;
+          const exUpdMs = Date.parse(existingRkCheck.updatedAt || '') || 0;
+          const inUpdMs = Date.parse(incomingRkCheck.updatedAt || '') || 0;
+          this.db.rekeningKoranCheck = {
+            siklusLabel: (inUpdMs > exUpdMs ? incomingRkCheck.siklusLabel : existingRkCheck.siklusLabel) || 'Siklus Pengecekan Berjalan',
+            startedAt: existingRkCheck.startedAt || incomingRkCheck.startedAt || '',
+            updatedAt: inUpdMs > exUpdMs ? incomingRkCheck.updatedAt : existingRkCheck.updatedAt,
+            lastOpenedMitraId: useIncomingLast ? incomingRkCheck.lastOpenedMitraId : existingRkCheck.lastOpenedMitraId,
+            lastOpenedMitraNama: useIncomingLast ? incomingRkCheck.lastOpenedMitraNama : existingRkCheck.lastOpenedMitraNama,
+            lastOpenedMitraKode: useIncomingLast ? incomingRkCheck.lastOpenedMitraKode : existingRkCheck.lastOpenedMitraKode,
+            lastOpenedAt: useIncomingLast ? incomingRkCheck.lastOpenedAt : existingRkCheck.lastOpenedAt,
+            lastOpenedTanggal: useIncomingLast ? incomingRkCheck.lastOpenedTanggal : existingRkCheck.lastOpenedTanggal,
+            lastOpenedJam: useIncomingLast ? incomingRkCheck.lastOpenedJam : existingRkCheck.lastOpenedJam,
+            checkedMap: mergedChecked,
+          };
+        }
+      }
+    }
   }
 
   /**

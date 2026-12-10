@@ -21,6 +21,7 @@ import { formatRupiah } from '../../utils/format.ts';
 import { KaryawanAvatar } from '../karyawan/ModalProfilKaryawan.tsx';
 import { FotoNotaPreviewModal } from '../common/FotoNotaPreviewModal.tsx';
 import type { InitialCetakMitraPreset } from './CetakListMitraModal.tsx';
+import { compareMitraByNameAsc } from '../../utils/mitraSort.ts';
 
 interface RekapMitraViewProps {
   rekapData: RekapMasterMitraSummary | null;
@@ -145,7 +146,7 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
         (m.alamat || '').toLowerCase().includes(q) ||
         (m.telepon || '').toLowerCase().includes(q)
       );
-    });
+    }).sort(compareMitraByNameAsc);
   }, [items, search, statusFilter, roleGroupFilter]);
 
   const filteredSumPiutangAktif = useMemo(
@@ -814,11 +815,17 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
           (m.telepon || '').toLowerCase().includes(q) ||
           (m.catatanNgunci || '').toLowerCase().includes(q)
         );
-      });
+      })
+      .sort(compareMitraByNameAsc);
   }, [items, search]);
 
   const daftarNotaNgunci: NotaNgunciDetailItem[] = useMemo(() => {
-    const raw = rekapData?.daftarNotaNgunci || [];
+    const raw = [...(rekapData?.daftarNotaNgunci || [])].sort((a, b) =>
+      String(a.namaMitra || '').trim().localeCompare(String(b.namaMitra || '').trim(), 'id', {
+        sensitivity: 'base',
+        numeric: true,
+      })
+    );
     const q = search.trim().toLowerCase();
     if (!q) return raw;
     return raw.filter(

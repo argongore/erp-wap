@@ -1102,6 +1102,130 @@ apiRouter.get('/mitra/rekap', (_req, res) => {
   }
 });
 
+// ==========================================
+// CHECKLIST PENGECEKAN REKENING KORAN MITRA (NON-DESTRUKTIF, TIDAK MENGUBAH TRANSAKSI)
+// ==========================================
+const ensureRekeningKoranCheckState = () => {
+  const db = dbManager.get();
+  if (!db.rekeningKoranCheck || typeof db.rekeningKoranCheck !== 'object') {
+    const now = getWIBDateTime();
+    db.rekeningKoranCheck = {
+      siklusLabel: `Pengecekan Mulai ${now.tanggal}`,
+      startedAt: now.iso,
+      updatedAt: now.iso,
+      checkedMap: {},
+    };
+  }
+  if (!db.rekeningKoranCheck.checkedMap || typeof db.rekeningKoranCheck.checkedMap !== 'object') {
+    db.rekeningKoranCheck.checkedMap = {};
+  }
+  return db.rekeningKoranCheck;
+};
+
+apiRouter.get('/mitra/rekening-koran-check', (_req, res) => {
+  try {
+    const state = ensureRekeningKoranCheckState();
+    res.json({ success: true, data: state });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.post('/mitra/rekening-koran-check/mark', (req, res) => {
+  try {
+    const { idMitra, status, catatan, petugas } = req.body || {};
+    const cleanId = String(idMitra || '').trim();
+    if (!cleanId) {
+      return res.status(400).json({ success: false, message: 'idMitra wajib diisi' });
+    }
+    const db = dbManager.get();
+    const mitra = (db.mitra || []).find((m) => m.id === cleanId);
+    const state = ensureRekeningKoranCheckState();
+    const now = getWIBDateTime();
+    const jamShort = String(now.jam || '').slice(0, 5);
+
+    if (status === 'UNCHECK' || status === 'BELUM_DICEK' || !status) {
+      delete state.checkedMap[cleanId];
+    } else if (status === 'SUDAH_DICEK' || status === 'PERLU_TINDAK_LANJUT') {
+      state.checkedMap[cleanId] = {
+        idMitra: cleanId,
+        namaMitra: mitra?.nama || cleanId,
+        kodeMitra: mitra?.kode || '-',
+        status,
+        catatan: typeof catatan === 'string' && catatan.trim() ? catatan.trim() : undefined,
+        petugas: typeof petugas === 'string' && petugas.trim() ? petugas.trim() : 'Kasir / Admin',
+        tanggal: now.tanggal,
+        jam: jamShort,
+        checkedAt: now.iso,
+      };
+    } else {
+      return res.status(400).json({ success: false, message: 'Status cek tidak valid' });
+    }
+
+    state.lastOpenedMitraId = cleanId;
+    state.lastOpenedMitraNama = mitra?.nama || state.lastOpenedMitraNama || cleanId;
+    state.lastOpenedMitraKode = mitra?.kode || state.lastOpenedMitraKode || '-';
+    state.lastOpenedAt = now.iso;
+    state.lastOpenedTanggal = now.tanggal;
+    state.lastOpenedJam = jamShort;
+    state.updatedAt = now.iso;
+
+    dbManager.save();
+    res.json({ success: true, data: state });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.post('/mitra/rekening-koran-check/visit', (req, res) => {
+  try {
+    const { idMitra } = req.body || {};
+    const cleanId = String(idMitra || '').trim();
+    if (!cleanId) {
+      return res.status(400).json({ success: false, message: 'idMitra wajib diisi' });
+    }
+    const db = dbManager.get();
+    const mitra = (db.mitra || []).find((m) => m.id === cleanId);
+    const state = ensureRekeningKoranCheckState();
+    const now = getWIBDateTime();
+    const jamShort = String(now.jam || '').slice(0, 5);
+
+    state.lastOpenedMitraId = cleanId;
+    state.lastOpenedMitraNama = mitra?.nama || cleanId;
+    state.lastOpenedMitraKode = mitra?.kode || '-';
+    state.lastOpenedAt = now.iso;
+    state.lastOpenedTanggal = now.tanggal;
+    state.lastOpenedJam = jamShort;
+    state.updatedAt = now.iso;
+
+    dbManager.save();
+    res.json({ success: true, data: state });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.post('/mitra/rekening-koran-check/reset', (req, res) => {
+  try {
+    const { siklusLabel } = req.body || {};
+    const db = dbManager.get();
+    const now = getWIBDateTime();
+    db.rekeningKoranCheck = {
+      siklusLabel:
+        typeof siklusLabel === 'string' && siklusLabel.trim()
+          ? siklusLabel.trim()
+          : `Pengecekan Mulai ${now.tanggal} ${String(now.jam || '').slice(0, 5)} WIB`,
+      startedAt: now.iso,
+      updatedAt: now.iso,
+      checkedMap: {},
+    };
+    dbManager.save();
+    res.json({ success: true, data: db.rekeningKoranCheck });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 apiRouter.get('/mitra/:id/titip-gaji-status', (req, res) => {
   try {
     const status = TransactionService.getMitraTitipGajiStatus(req.params.id);

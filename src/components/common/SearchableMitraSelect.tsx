@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Search, ChevronDown, Check, X, User } from 'lucide-react';
 import type { Mitra } from '../../server/types.ts';
+import { sortMitraAlphabetically } from '../../utils/mitraSort.ts';
 
 interface SearchableMitraSelectProps {
   mitras: Mitra[];
@@ -12,6 +13,9 @@ interface SearchableMitraSelectProps {
   showRolePrefix?: boolean;
   getRoleLabel?: (mitra: Mitra) => string;
   getSubLabel?: (mitra: Mitra) => string;
+  getIndexLabel?: (mitra: Mitra) => string | number | undefined;
+  getStatusBadge?: (mitra: Mitra) => { label: string; className: string } | null;
+  autoSortAlphabetical?: boolean;
   className?: string;
 }
 
@@ -25,6 +29,9 @@ export const SearchableMitraSelect: React.FC<SearchableMitraSelectProps> = ({
   showRolePrefix = false,
   getRoleLabel,
   getSubLabel,
+  getIndexLabel,
+  getStatusBadge,
+  autoSortAlphabetical = true,
   className = '',
 }) => {
   const [open, setOpen] = useState(false);
@@ -42,15 +49,21 @@ export const SearchableMitraSelect: React.FC<SearchableMitraSelectProps> = ({
   const resolveRoleText = (m: Mitra): string =>
     getRoleLabel ? getRoleLabel(m) : m.role || '';
 
+  const orderedMitras = useMemo(
+    () => (autoSortAlphabetical ? sortMitraAlphabetically(mitras) : mitras),
+    [mitras, autoSortAlphabetical]
+  );
+
   const filteredMitras = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return mitras;
-    return mitras.filter((m) => {
+    if (!q) return orderedMitras;
+    return orderedMitras.filter((m) => {
       const roleText = getRoleLabel ? getRoleLabel(m) : m.role || '';
-      const haystack = `${m.nama || ''} ${m.kode || ''} ${m.role || ''} ${roleText} ${m.telepon || ''} ${m.alamat || ''}`.toLowerCase();
+      const idxText = getIndexLabel ? `#${getIndexLabel(m) ?? ''}` : '';
+      const haystack = `${idxText} ${m.nama || ''} ${m.kode || ''} ${m.role || ''} ${roleText} ${m.telepon || ''} ${m.alamat || ''}`.toLowerCase();
       return haystack.includes(q);
     });
-  }, [mitras, query, getRoleLabel]);
+  }, [orderedMitras, query, getRoleLabel, getIndexLabel]);
 
   useEffect(() => {
     if (open) {
@@ -164,16 +177,23 @@ export const SearchableMitraSelect: React.FC<SearchableMitraSelectProps> = ({
             <Search className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
           )}
           {selectedMitra ? (
-            <span className="truncate">
-              {showRolePrefix && selectedMitra.role === 'KARYAWAN' ? '[KARYAWAN] ' : ''}
-              {selectedMitra.nama}{' '}
-              <span className="font-mono font-normal text-zinc-500 dark:text-slate-400">({selectedMitra.kode})</span>
-              {getSubLabel && getSubLabel(selectedMitra) && (
-                <span className="font-mono font-normal text-zinc-600 dark:text-slate-300">
-                  {' '}
-                  — {getSubLabel(selectedMitra)}
+            <span className="truncate flex items-center gap-1.5">
+              {getIndexLabel && getIndexLabel(selectedMitra) !== undefined && (
+                <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900/50 text-indigo-800 dark:text-indigo-200 shrink-0">
+                  #{getIndexLabel(selectedMitra)}
                 </span>
               )}
+              <span className="truncate">
+                {showRolePrefix && selectedMitra.role === 'KARYAWAN' ? '[KARYAWAN] ' : ''}
+                {selectedMitra.nama}{' '}
+                <span className="font-mono font-normal text-zinc-500 dark:text-slate-400">({selectedMitra.kode})</span>
+                {getSubLabel && getSubLabel(selectedMitra) && (
+                  <span className="font-mono font-normal text-zinc-600 dark:text-slate-300">
+                    {' '}
+                    — {getSubLabel(selectedMitra)}
+                  </span>
+                )}
+              </span>
             </span>
           ) : (
             <span className="text-zinc-400 font-normal truncate">{placeholder}</span>
@@ -242,6 +262,8 @@ export const SearchableMitraSelect: React.FC<SearchableMitraSelectProps> = ({
               filteredMitras.map((m, idx) => {
                 const isSelected = m.id === value;
                 const isHighlighted = idx === activeIndex;
+                const idxBadge = getIndexLabel ? getIndexLabel(m) : undefined;
+                const statusBadge = getStatusBadge ? getStatusBadge(m) : null;
                 return (
                   <button
                     key={`${m.id}-${m.kode}`}
@@ -258,6 +280,11 @@ export const SearchableMitraSelect: React.FC<SearchableMitraSelectProps> = ({
                   >
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-bold text-zinc-900 dark:text-slate-100 truncate flex items-center gap-1.5">
+                        {idxBadge !== undefined && (
+                          <span className="font-mono text-[10px] font-bold px-1.5 py-0.2 rounded bg-zinc-100 dark:bg-slate-800 text-zinc-600 dark:text-slate-300 border border-zinc-200 dark:border-slate-700 shrink-0">
+                            #{idxBadge}
+                          </span>
+                        )}
                         <span className="truncate">
                           {showRolePrefix && m.role === 'KARYAWAN' ? '[KARYAWAN] ' : ''}
                           {m.nama}
@@ -278,7 +305,14 @@ export const SearchableMitraSelect: React.FC<SearchableMitraSelectProps> = ({
                         </div>
                       )}
                     </div>
-                    {isSelected && <Check className={`w-4 h-4 shrink-0 ${accentStyles.check}`} />}
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {statusBadge && (
+                        <span className={`text-[9.5px] font-bold px-1.5 py-0.5 rounded border whitespace-nowrap ${statusBadge.className}`}>
+                          {statusBadge.label}
+                        </span>
+                      )}
+                      {isSelected && <Check className={`w-4 h-4 shrink-0 ${accentStyles.check}`} />}
+                    </div>
                   </button>
                 );
               })

@@ -67,6 +67,7 @@ import {
   normalizeRoleMitra,
   ProfilPerusahaan,
   Rekening,
+  RekeningKoranCheckState,
   RekeningKoranHistoryItem,
   RekeningKoranMitraSummary,
   RekeningTitipAuditSummary,
@@ -116,6 +117,11 @@ import {
   ModalPilihBulanDownloadRekeningKoran,
   RekeningKoranExportFormat,
 } from './ModalPilihBulanDownloadRekeningKoran.tsx';
+import {
+  RekeningKoranCheckToolbar,
+  CheckFilterScope,
+} from './RekeningKoranCheckToolbar.tsx';
+import { sortMitraAlphabetically } from '../../utils/mitraSort.ts';
 
 // Generated authentic visual preview mockup
 import rekeningKoranMockupImg from '../../assets/images/rekening_koran_preview_1790406863342.jpg';
@@ -143,7 +149,101 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
   onRefreshParent,
   onSuccessReceipt,
 }) => {
-  const currentMitraId = selectedMitraId || mitraList[0]?.id || '';
+  const sortedMitraList = useMemo(() => sortMitraAlphabetically(mitraList), [mitraList]);
+  const alphaIndexMap = useMemo(() => {
+    const map = new Map<string, number>();
+    sortedMitraList.forEach((m, idx) => map.set(m.id, idx + 1));
+    return map;
+  }, [sortedMitraList]);
+
+  const currentMitraId = selectedMitraId || sortedMitraList[0]?.id || '';
+  const [checkState, setCheckState] = useState<RekeningKoranCheckState | null>(null);
+  const [checkFilterScope, setCheckFilterScope] = useState<CheckFilterScope>('ALL');
+  const [checkBusy, setCheckBusy] = useState<boolean>(false);
+
+  const loadCheckState = async () => {
+    try {
+      const data = await api.getRekeningKoranCheck();
+      setCheckState(data);
+    } catch {
+      // Non-blocking: checklist status must never interrupt statement viewing
+    }
+  };
+
+  useEffect(() => {
+    loadCheckState();
+    const onCheckUpdated = () => {
+      loadCheckState();
+    };
+    window.addEventListener('erp:rk-check-updated', onCheckUpdated);
+    return () => window.removeEventListener('erp:rk-check-updated', onCheckUpdated);
+  }, []);
+
+  const handleSelectMitraTracked = (id: string) => {
+    onSelectMitra(id);
+    if (id) {
+      api
+        .recordRekeningKoranVisit(id)
+        .then((updated) => {
+          setCheckState(updated);
+          window.dispatchEvent(new CustomEvent('erp:rk-check-updated'));
+        })
+        .catch(() => {});
+    }
+  };
+
+  const handleMarkCheckStatus = async (
+    idMitra: string,
+    status: 'SUDAH_DICEK' | 'PERLU_TINDAK_LANJUT' | 'UNCHECK',
+    catatan?: string
+  ) => {
+    setCheckBusy(true);
+    try {
+      const updated = await api.markRekeningKoranCheck({
+        idMitra,
+        status,
+        catatan,
+      });
+      setCheckState(updated);
+      window.dispatchEvent(new CustomEvent('erp:rk-check-updated'));
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Gagal menyimpan tanda cek Rekening Koran');
+    } finally {
+      setCheckBusy(false);
+    }
+  };
+
+  const handleResetCheckCycle = async () => {
+    setCheckBusy(true);
+    try {
+      const updated = await api.resetRekeningKoranCheck();
+      setCheckState(updated);
+      setCheckFilterScope('ALL');
+      window.dispatchEvent(new CustomEvent('erp:rk-check-updated'));
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Gagal mereset siklus pengecekan');
+    } finally {
+      setCheckBusy(false);
+    }
+  };
+
+  const dropdownMitras = useMemo(() => {
+    const map = checkState?.checkedMap || {};
+    if (checkFilterScope === 'ALL') return sortedMitraList;
+    const filtered = sortedMitraList.filter((m) => {
+      const st = map[m.id]?.status;
+      if (checkFilterScope === 'SUDAH_DICEK') return st === 'SUDAH_DICEK';
+      if (checkFilterScope === 'PERLU_TINDAK_LANJUT') return st === 'PERLU_TINDAK_LANJUT';
+      return !st;
+    });
+    // Always keep currently viewed mitra visible in selector value lookup
+    if (currentMitraId && !filtered.some((m) => m.id === currentMitraId)) {
+      const cur = sortedMitraList.find((m) => m.id === currentMitraId);
+      if (cur) return sortMitraAlphabetically([cur, ...filtered]);
+    }
+    return filtered;
+  }, [sortedMitraList, checkState, checkFilterScope, currentMitraId]);
+
   const [statement, setStatement] = useState<RekeningKoranMitraSummary | null>(null);
   const [fetchedProfilFallback, setFetchedProfilFallback] = useState<ProfilPerusahaan | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
@@ -1789,22 +1889,60 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
         )}
       </div>
 
+      {/* Checklist & Navigasi Pengecekan Rekening Koran Urut A-Z (Anti-Lupa Setelah Istirahat) */}
+      <RekeningKoranCheckToolbar
+        sortedMitraList={sortedMitraList}
+        alphaIndexMap={alphaIndexMap}
+        currentMitraId={currentMitraId}
+        checkState={checkState}
+        filterScope={checkFilterScope}
+        onFilterScopeChange={setCheckFilterScope}
+        onSelectMitra={handleSelectMitraTracked}
+        onMarkStatus={handleMarkCheckStatus}
+        onResetCycle={handleResetCheckCycle}
+        busy={checkBusy}
+      />
+
       {/* Select Mitra Card */}
       <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-zinc-200 dark:border-slate-700/80 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex-1 max-w-md">
           <label className="block text-xs font-bold text-zinc-700 dark:text-slate-200 mb-1 uppercase tracking-wider flex items-center justify-between">
-            <span>Pilih Nama Mitra / Petani:</span>
+            <span>Pilih Nama Mitra / Petani (Urut A–Z):</span>
             <span className="text-[10px] font-semibold normal-case tracking-normal text-indigo-700 dark:text-indigo-300">
-              Cari Nama / Kode / HP
+              Cari #Urutan / Nama / Kode / HP
             </span>
           </label>
           <SearchableMitraSelect
-            mitras={mitraList}
+            mitras={dropdownMitras}
             value={currentMitraId}
-            onChange={(id) => onSelectMitra(id)}
-            placeholder="Cari & pilih nama mitra / petani..."
-            searchPlaceholder="Ketik nama mitra, kode, role, atau no HP..."
+            onChange={(id) => handleSelectMitraTracked(id)}
+            placeholder="Cari & pilih nama mitra / petani (A–Z)..."
+            searchPlaceholder="Ketik #urutan, nama mitra, kode, role, atau no HP..."
             accent="indigo"
+            autoSortAlphabetical={true}
+            getIndexLabel={(m) => alphaIndexMap.get(m.id)}
+            getStatusBadge={(m) => {
+              const entry = checkState?.checkedMap?.[m.id];
+              if (entry?.status === 'SUDAH_DICEK') {
+                return {
+                  label: '✓ Sudah',
+                  className:
+                    'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70',
+                };
+              }
+              if (entry?.status === 'PERLU_TINDAK_LANJUT') {
+                return {
+                  label: '⚑ Pending',
+                  className:
+                    'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800/70',
+                };
+              }
+              return {
+                label: 'Belum',
+                className:
+                  'bg-zinc-50 dark:bg-slate-800 text-zinc-500 dark:text-slate-400 border-zinc-200 dark:border-slate-700',
+              };
+            }}
             getRoleLabel={(m) =>
               getRoleMitraLabel(m.role, {
                 isAnakPerusahaan: m.isAnakPerusahaan,

@@ -432,6 +432,51 @@ export const api = {
     return data.data;
   },
 
+  getRekeningKoranCheck: async (): Promise<import('../server/types.ts').RekeningKoranCheckState> => {
+    const data = await requestJson('/api/mitra/rekening-koran-check');
+    if (!data.success) throw new Error(data.message || 'Gagal memuat status pengecekan rekening koran');
+    return data.data;
+  },
+
+  markRekeningKoranCheck: async (payload: {
+    idMitra: string;
+    status: 'SUDAH_DICEK' | 'PERLU_TINDAK_LANJUT' | 'UNCHECK';
+    catatan?: string;
+    petugas?: string;
+  }): Promise<import('../server/types.ts').RekeningKoranCheckState> => {
+    const data = await requestJson('/api/mitra/rekening-koran-check/mark', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!data.success) throw new Error(data.message || 'Gagal menyimpan status cek rekening koran');
+    return data.data;
+  },
+
+  recordRekeningKoranVisit: async (
+    idMitra: string
+  ): Promise<import('../server/types.ts').RekeningKoranCheckState> => {
+    const data = await requestJson('/api/mitra/rekening-koran-check/visit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idMitra }),
+    });
+    if (!data.success) throw new Error(data.message || 'Gagal mencatat mitra terakhir dibuka');
+    return data.data;
+  },
+
+  resetRekeningKoranCheck: async (
+    siklusLabel?: string
+  ): Promise<import('../server/types.ts').RekeningKoranCheckState> => {
+    const data = await requestJson('/api/mitra/rekening-koran-check/reset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ siklusLabel }),
+    });
+    if (!data.success) throw new Error(data.message || 'Gagal mereset siklus pengecekan');
+    return data.data;
+  },
+
   createMitra: async (payload: Partial<Mitra>): Promise<Mitra> => {
     const data = await requestJson('/api/mitra', {
       method: 'POST',

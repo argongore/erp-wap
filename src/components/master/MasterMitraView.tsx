@@ -27,6 +27,11 @@ import {
   FileDown,
   Printer,
   Store,
+  Flag,
+  Play,
+  ListChecks,
+  Clock,
+  Bookmark,
 } from 'lucide-react';
 import {
   CanonicalRoleMitra,
@@ -38,8 +43,10 @@ import {
   RekapMasterMitraSummary,
   RekapMitraItem,
   Rekening,
+  RekeningKoranCheckState,
   RoleMitra,
 } from '../../server/types.ts';
+import { sortMitraAlphabetically } from '../../utils/mitraSort.ts';
 import { api } from '../../api/client.ts';
 import { formatRupiah, formatRupiahSingkat } from '../../utils/format.ts';
 import { InputNotaLaluModal } from '../common/InputNotaLaluModal.tsx';
@@ -87,7 +94,10 @@ type FilterTab =
   | 'HUTANG_TITIP'
   | 'BON_AKTIF'
   | 'SIAP_KLIRING'
-  | 'NOTA_NGUNCI';
+  | 'NOTA_NGUNCI'
+  | 'BELUM_DICEK_RK'
+  | 'PENDING_RK'
+  | 'SUDAH_DICEK_RK';
 type MasterMitraViewMode = 'BUKU_OPERASIONAL' | 'REKAP_UANG_KITA' | 'KHUSUS_NOTA_NGUNCI';
 
 export const MasterMitraView: React.FC<Props> = ({
@@ -105,6 +115,8 @@ export const MasterMitraView: React.FC<Props> = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [activeFilter, setActiveFilter] = useState<FilterTab>('ALL');
   const [viewModeMaster, setViewModeMaster] = useState<MasterMitraViewMode>('BUKU_OPERASIONAL');
+  const [rkCheckState, setRkCheckState] = useState<RekeningKoranCheckState | null>(null);
+  const [togglingCheckMitraId, setTogglingCheckMitraId] = useState<string | null>(null);
 
   // Supabase sync state
   const [isSyncingSupabase, setIsSyncingSupabase] = useState(false);
@@ -299,21 +311,71 @@ export const MasterMitraView: React.FC<Props> = ({
     }
   };
 
+  const loadRkCheckState = async () => {
+    try {
+      const data = await api.getRekeningKoranCheck();
+      setRkCheckState(data);
+    } catch {
+      // Non-blocking
+    }
+  };
+
   useEffect(() => {
     loadRekap(Boolean(rekapData));
   }, [mitraList]);
 
   useEffect(() => {
+    loadRkCheckState();
     const onErpUpdated = () => {
       loadRekap(true);
     };
+    const onRkCheckUpdated = () => {
+      loadRkCheckState();
+    };
     window.addEventListener('erp:data-updated', onErpUpdated);
-    return () => window.removeEventListener('erp:data-updated', onErpUpdated);
+    window.addEventListener('erp:rk-check-updated', onRkCheckUpdated);
+    return () => {
+      window.removeEventListener('erp:data-updated', onErpUpdated);
+      window.removeEventListener('erp:rk-check-updated', onRkCheckUpdated);
+    };
   }, []);
+
+  const handleOpenStatementTracked = (idMitra: string) => {
+    if (idMitra) {
+      api
+        .recordRekeningKoranVisit(idMitra)
+        .then((updated) => {
+          setRkCheckState(updated);
+          window.dispatchEvent(new CustomEvent('erp:rk-check-updated'));
+        })
+        .catch(() => {});
+    }
+    onOpenStatement(idMitra);
+  };
+
+  const handleQuickToggleRkCheck = async (m: RekapMitraItem) => {
+    setTogglingCheckMitraId(m.id);
+    try {
+      const cur = rkCheckState?.checkedMap?.[m.id];
+      const nextStatus = cur?.status === 'SUDAH_DICEK' ? 'UNCHECK' : 'SUDAH_DICEK';
+      const updated = await api.markRekeningKoranCheck({
+        idMitra: m.id,
+        status: nextStatus,
+        catatan: cur?.catatan,
+      });
+      setRkCheckState(updated);
+      window.dispatchEvent(new CustomEvent('erp:rk-check-updated'));
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Gagal memperbarui status cek Rekening Koran');
+    } finally {
+      setTogglingCheckMitraId(null);
+    }
+  };
 
   const handleRefreshAll = () => {
     onRefresh();
     loadRekap(true);
+    loadRkCheckState();
   };
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -476,8 +538,8 @@ export const MasterMitraView: React.FC<Props> = ({
     }
   };
 
-  // Merge items
-  const items: RekapMitraItem[] = rekapData?.items || mitraList.map((m) => ({
+  // Merge items & urutkan berdasarkan abjad (A–Z) secara deterministik tanpa mengubah data transaksi apa pun
+  const rawItems: RekapMitraItem[] = rekapData?.items || mitraList.map((m) => ({
     id: m.id,
     kode: m.kode,
     nama: m.nama,
@@ -501,6 +563,24 @@ export const MasterMitraView: React.FC<Props> = ({
     totalTransaksiCount: 0,
   }));
 
+  const items: RekapMitraItem[] = sortMitraAlphabetically(rawItems);
+
+  const alphaIndexMap = new Map<string, number>();
+  items.forEach((it, idx) => alphaIndexMap.set(it.id, idx + 1));
+
+  const rkCheckedMap = rkCheckState?.checkedMap || {};
+  const countRkSudah = items.filter((i) => rkCheckedMap[i.id]?.status === 'SUDAH_DICEK').length;
+  const countRkPending = items.filter(
+    (i) => rkCheckedMap[i.id]?.status === 'PERLU_TINDAK_LANJUT'
+  ).length;
+  const countRkBelum = Math.max(0, items.length - countRkSudah - countRkPending);
+  const pctRkSudah = items.length > 0 ? Math.round((countRkSudah / items.length) * 100) : 0;
+  const pctRkPending = items.length > 0 ? Math.round((countRkPending / items.length) * 100) : 0;
+  const firstUncheckedMitra = items.find((i) => !rkCheckedMap[i.id]) || null;
+  const lastOpenedMitraItem = rkCheckState?.lastOpenedMitraId
+    ? items.find((i) => i.id === rkCheckState.lastOpenedMitraId) || null
+    : null;
+
   const getItemCanonicalRole = (i: RekapMitraItem): CanonicalRoleMitra =>
     normalizeRoleMitra(i.role, {
       isAnakPerusahaan: i.isAnakPerusahaan,
@@ -515,11 +595,13 @@ export const MasterMitraView: React.FC<Props> = ({
   const countAnakPerusahaan = items.filter((i) => getItemCanonicalRole(i) === 'ANAK_PERUSAHAAN').length;
   const countKaryawanMitra = items.filter((i) => getItemCanonicalRole(i) === 'KARYAWAN').length;
 
-  // Filtering
+  // Filtering (tetap terjaga urutan A–Z)
   const filteredItems = items.filter((item) => {
     const q = searchTerm.trim().toLowerCase();
+    const seqNo = alphaIndexMap.get(item.id);
     const matchesSearch =
       !q ||
+      `#${seqNo}`.includes(q) ||
       item.nama.toLowerCase().includes(q) ||
       item.kode.toLowerCase().includes(q) ||
       item.telepon.toLowerCase().includes(q) ||
@@ -538,6 +620,15 @@ export const MasterMitraView: React.FC<Props> = ({
     }
     if (activeFilter === 'NOTA_NGUNCI') {
       return Boolean(item.isNotaNgunci || (item.nominalNotaNgunci || 0) > 0);
+    }
+    if (activeFilter === 'BELUM_DICEK_RK') {
+      return !rkCheckedMap[item.id];
+    }
+    if (activeFilter === 'PENDING_RK') {
+      return rkCheckedMap[item.id]?.status === 'PERLU_TINDAK_LANJUT';
+    }
+    if (activeFilter === 'SUDAH_DICEK_RK') {
+      return rkCheckedMap[item.id]?.status === 'SUDAH_DICEK';
     }
     if (activeFilter !== 'ALL') {
       return getItemCanonicalRole(item) === activeFilter;
@@ -1041,6 +1132,80 @@ export const MasterMitraView: React.FC<Props> = ({
       {/* TAMPILAN 1: BUKU OPERASIONAL MASTER MITRA */}
       {viewModeMaster === 'BUKU_OPERASIONAL' && (
         <>
+          {/* Progress Pengecekan Rekening Koran Urut Abjad A-Z (Anti-Lupa Setelah Istirahat) */}
+          {items.length > 0 && (
+            <div className="bg-gradient-to-r from-indigo-50/80 via-white to-emerald-50/50 dark:from-indigo-950/30 dark:via-slate-900 dark:to-emerald-950/20 border border-indigo-200/80 dark:border-indigo-800/60 rounded-xl p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-2xs">
+              <div className="space-y-1.5 flex-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="inline-flex items-center gap-1.5 font-extrabold text-indigo-950 dark:text-indigo-200">
+                    <ListChecks className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                    <span>Progress Cek Rekening Koran (Urut Abjad A–Z)</span>
+                  </span>
+                  <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200">
+                    ✓ {countRkSudah}/{items.length} ({pctRkSudah}%)
+                  </span>
+                  {countRkPending > 0 && (
+                    <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-900/50 text-amber-900 dark:text-amber-200">
+                      ⚑ {countRkPending} Pending
+                    </span>
+                  )}
+                  <span className="font-mono text-[11px] font-semibold text-zinc-600 dark:text-slate-300">
+                    · Sisa Belum Dicek: <strong>{countRkBelum}</strong>
+                  </span>
+                </div>
+                <div className="flex items-center gap-2.5 max-w-xl">
+                  <div className="flex-1 h-1.5 bg-zinc-200 dark:bg-slate-800 rounded-full overflow-hidden flex">
+                    <div
+                      className="bg-emerald-500 h-full transition-all duration-300"
+                      style={{ width: `${pctRkSudah}%` }}
+                    />
+                    <div
+                      className="bg-amber-400 h-full transition-all duration-300"
+                      style={{ width: `${pctRkPending}%` }}
+                    />
+                  </div>
+                  {lastOpenedMitraItem && (
+                    <span className="text-[10.5px] text-zinc-600 dark:text-slate-300 truncate flex items-center gap-1">
+                      <Bookmark className="w-3 h-3 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                      <span>
+                        Terakhir dibuka:{' '}
+                        <strong>
+                          #{alphaIndexMap.get(lastOpenedMitraItem.id)} {lastOpenedMitraItem.nama}
+                        </strong>
+                        {rkCheckState?.lastOpenedJam ? ` (${rkCheckState.lastOpenedJam} WIB)` : ''}
+                      </span>
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {firstUncheckedMitra ? (
+                  <button
+                    type="button"
+                    onClick={() => handleOpenStatementTracked(firstUncheckedMitra.id)}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors shadow-2xs cursor-pointer"
+                    title="Lanjutkan mengecek Rekening Koran dari mitra urutan A–Z pertama yang belum dicek"
+                  >
+                    <Play className="w-3.5 h-3.5 fill-current" />
+                    <span>
+                      Lanjut Cek Berikutnya (#{alphaIndexMap.get(firstUncheckedMitra.id)}{' '}
+                      {firstUncheckedMitra.nama.length > 20
+                        ? `${firstUncheckedMitra.nama.slice(0, 20)}…`
+                        : firstUncheckedMitra.nama}
+                      )
+                    </span>
+                  </button>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-emerald-800 dark:text-emerald-200 bg-emerald-100 dark:bg-emerald-900/50 border border-emerald-300 dark:border-emerald-700">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Semua Mitra Sudah Dicek!</span>
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Filter Tabs & Search Bar */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
@@ -1171,6 +1336,45 @@ export const MasterMitraView: React.FC<Props> = ({
                 <Lock className="w-3.5 h-3.5" />
                 <span>Nota Ngunci ({rekapData?.mitraNotaNgunciCount || 0})</span>
               </button>
+
+              <button
+                onClick={() => setActiveFilter('BELUM_DICEK_RK')}
+                className={`flex items-center space-x-1 px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
+                  activeFilter === 'BELUM_DICEK_RK'
+                    ? 'bg-slate-800 text-white shadow-2xs'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700'
+                }`}
+                title="Tampilkan hanya mitra yang Rekening Korannya belum dicek di siklus ini"
+              >
+                <Clock className="w-3.5 h-3.5" />
+                <span>Belum Dicek RK ({countRkBelum})</span>
+              </button>
+
+              <button
+                onClick={() => setActiveFilter('PENDING_RK')}
+                className={`flex items-center space-x-1 px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
+                  activeFilter === 'PENDING_RK'
+                    ? 'bg-amber-600 text-white shadow-2xs'
+                    : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800/70'
+                }`}
+                title="Tampilkan mitra yang ditandai Pending / Perlu Tindak Lanjut saat cek Rekening Koran"
+              >
+                <Flag className="w-3.5 h-3.5" />
+                <span>Pending RK ({countRkPending})</span>
+              </button>
+
+              <button
+                onClick={() => setActiveFilter('SUDAH_DICEK_RK')}
+                className={`flex items-center space-x-1 px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
+                  activeFilter === 'SUDAH_DICEK_RK'
+                    ? 'bg-emerald-700 text-white shadow-2xs'
+                    : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/70'
+                }`}
+                title="Tampilkan mitra yang Rekening Korannya sudah selesai dicek"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>Sudah Dicek RK ({countRkSudah})</span>
+              </button>
             </div>
 
             {/* Search Input */}
@@ -1178,7 +1382,7 @@ export const MasterMitraView: React.FC<Props> = ({
               <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-2.5" />
               <input
                 type="text"
-                placeholder="Cari nama, kode, HP..."
+                placeholder="Cari #urutan, nama, kode, HP..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-full pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-sky-600 text-zinc-800 dark:text-slate-100"
@@ -1192,7 +1396,14 @@ export const MasterMitraView: React.FC<Props> = ({
           <table className="w-full text-xs text-left border-collapse">
             <thead className="bg-zinc-50 dark:bg-slate-800/60 border-b border-zinc-200 dark:border-slate-700/80 text-zinc-600 dark:text-slate-300 font-semibold uppercase tracking-wider text-[10px]">
               <tr>
-                <th className="py-3 px-4">KODE / IDENTITAS MITRA</th>
+                <th className="py-3 px-4">
+                  <div className="flex items-center gap-1.5">
+                    <span># · KODE / IDENTITAS MITRA</span>
+                    <span className="px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900/50 text-indigo-800 dark:text-indigo-200 text-[9px] font-extrabold">
+                      A–Z
+                    </span>
+                  </div>
+                </th>
                 <th className="py-3 px-4">ROLE &amp; KONTAK</th>
                 <th className="py-3 px-4 text-right">
                   HUTANG KITA KE MITRA
@@ -1287,7 +1498,13 @@ export const MasterMitraView: React.FC<Props> = ({
                             }
                           />
                           <div>
-                            <div className="flex items-center space-x-2">
+                            <div className="flex items-center flex-wrap gap-1.5">
+                              <span
+                                className="font-mono font-extrabold text-[10px] px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/50 text-indigo-800 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800/70"
+                                title={`Urutan Abjad A–Z ke-${alphaIndexMap.get(m.id)}`}
+                              >
+                                #{alphaIndexMap.get(m.id)}
+                              </span>
                               <span className="font-mono font-bold text-zinc-900 dark:text-slate-100 bg-zinc-100 dark:bg-slate-800 px-2 py-0.5 rounded border border-zinc-200 dark:border-slate-700/80">
                                 {m.kode}
                               </span>
@@ -1670,8 +1887,51 @@ export const MasterMitraView: React.FC<Props> = ({
                             </button>
                           )}
 
+                          {(() => {
+                            const ck = rkCheckedMap[m.id];
+                            const isBusy = togglingCheckMitraId === m.id;
+                            return (
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => handleQuickToggleRkCheck(m)}
+                                className={`flex items-center space-x-1 px-2 py-1.5 text-[10px] font-bold rounded-lg border transition-colors shadow-2xs cursor-pointer disabled:opacity-50 ${
+                                  ck?.status === 'SUDAH_DICEK'
+                                    ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700 hover:bg-emerald-100'
+                                    : ck?.status === 'PERLU_TINDAK_LANJUT'
+                                    ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700 hover:bg-amber-100'
+                                    : 'bg-zinc-50 dark:bg-slate-800 text-zinc-600 dark:text-slate-300 border-zinc-200 dark:border-slate-700 hover:bg-zinc-100'
+                                }`}
+                                title={
+                                  ck?.status === 'SUDAH_DICEK'
+                                    ? `Sudah Dicek pada ${ck.tanggal} ${ck.jam} WIB${ck.catatan ? ` · Catatan: ${ck.catatan}` : ''}. Klik untuk batalkan tanda cek.`
+                                    : ck?.status === 'PERLU_TINDAK_LANJUT'
+                                    ? `Pending / Tindak Lanjut (${ck.tanggal} ${ck.jam} WIB)${ck.catatan ? ` · Catatan: ${ck.catatan}` : ''}. Klik untuk tandai Sudah Dicek.`
+                                    : 'Belum dicek di siklus ini. Klik untuk tandai Sudah Dicek cepat.'
+                                }
+                              >
+                                {ck?.status === 'SUDAH_DICEK' ? (
+                                  <>
+                                    <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                                    <span>Dicek {ck.jam}</span>
+                                  </>
+                                ) : ck?.status === 'PERLU_TINDAK_LANJUT' ? (
+                                  <>
+                                    <Flag className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+                                    <span>Pending</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Clock className="w-3 h-3 text-zinc-400" />
+                                    <span>Belum Cek</span>
+                                  </>
+                                )}
+                              </button>
+                            );
+                          })()}
+
                           <button
-                            onClick={() => onOpenStatement(m.id)}
+                            onClick={() => handleOpenStatementTracked(m.id)}
                             className="flex items-center space-x-1 px-2.5 py-1.5 text-[11px] font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 rounded-lg border border-indigo-200 dark:border-indigo-800/70 transition-colors shadow-2xs cursor-pointer"
                             title="Buka Rekening Koran Lengkap Mitra Ini"
                           >
