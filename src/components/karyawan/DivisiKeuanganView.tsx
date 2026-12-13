@@ -36,6 +36,7 @@ import {
   PergerakanKeuanganDivisiSummary,
   Rekening,
   TransaksiPenggajian,
+  isRekeningBolehMinus,
 } from '../../server/types.ts';
 import { formatRupiah, formatRupiahSingkat } from '../../utils/format.ts';
 import { ProsesGajiModal } from './ProsesGajiModal.tsx';
@@ -285,7 +286,7 @@ export const DivisiKeuanganView: React.FC<DivisiKeuanganViewProps> = ({
     }
 
     const sumberRek = rekeningList.find((r) => r.kode === dropSumberRek);
-    if (!sumberRek || sumberRek.saldoSaatIni < dropNominal) {
+    if (!sumberRek || (!isRekeningBolehMinus(sumberRek) && sumberRek.saldoSaatIni < dropNominal)) {
       setDropError(
         `Saldo rekening sumber ${sumberRek ? sumberRek.nama : dropSumberRek} (${formatRupiah(
           sumberRek?.saldoSaatIni || 0

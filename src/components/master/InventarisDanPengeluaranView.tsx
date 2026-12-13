@@ -21,7 +21,6 @@ export const InventarisDanPengeluaranView: React.FC<Props> = ({
   pengeluaranList,
   rekeningList,
   karyawanList = [],
-  mitraList = [],
   initialSubMenu = 'INVENTARIS',
   preselectedInventarisId = null,
   onClearPreselectedInventaris,
@@ -148,7 +147,6 @@ export const InventarisDanPengeluaranView: React.FC<Props> = ({
           rekeningList={rekeningList}
           inventarisList={inventarisList}
           karyawanList={karyawanList}
-          mitraList={mitraList}
           preselectedInventarisId={localInventarisId}
           onClearPreselectedInventaris={() => {
             setLocalInventarisId(null);

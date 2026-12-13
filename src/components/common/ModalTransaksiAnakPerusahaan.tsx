@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowLeftRight, Building2, CheckCircle2, AlertCircle, RefreshCw } from 'lucide-react';
-import { Rekening, TransaksiTransferRekening } from '../../server/types.ts';
+import { Rekening, TransaksiTransferRekening, isRekeningBolehMinus } from '../../server/types.ts';
 import { formatRupiah } from '../../utils/format.ts';
 import { api } from '../../api/client.ts';
 import { ReceiptData } from './PrintReceiptModal.tsx';
@@ -57,7 +57,11 @@ export const ModalTransaksiAnakPerusahaan: React.FC<Props> = ({
   const nominal = Number(nominalInput) || 0;
 
   const isLawanBalanceSufficient =
-    arahMutasi === 'SIMPAN' ? (lawanRek ? lawanRek.saldoSaatIni >= nominal : false) : true;
+    arahMutasi === 'SIMPAN'
+      ? lawanRek
+        ? isRekeningBolehMinus(lawanRek) || lawanRek.saldoSaatIni >= nominal
+        : false
+      : true;
 
   const estimasiSaldoAnakSetelah =
     (anakRek?.saldoSaatIni || 0) + (arahMutasi === 'SIMPAN' ? nominal : -nominal);
@@ -74,7 +78,7 @@ export const ModalTransaksiAnakPerusahaan: React.FC<Props> = ({
       setErrorMsg('Nominal transaksi harus lebih dari Rp 0.');
       return;
     }
-    if (arahMutasi === 'SIMPAN' && lawanRek.saldoSaatIni < nominal) {
+    if (arahMutasi === 'SIMPAN' && !isRekeningBolehMinus(lawanRek) && lawanRek.saldoSaatIni < nominal) {
       setErrorMsg(
         `Saldo ${lawanRek.nama} (${lawanRek.kode}) tidak mencukupi. Tersedia: ${formatRupiah(
           lawanRek.saldoSaatIni

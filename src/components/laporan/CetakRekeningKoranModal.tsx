@@ -13,11 +13,18 @@ import {
   Calendar,
   CheckSquare,
   Square,
+  ArrowLeft,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Flag,
 } from 'lucide-react';
 import {
   DEFAULT_PT_LOGO_URL,
   getRoleMitraLabel,
   ProfilPerusahaan,
+  RekeningKoranCheckEntry,
   RekeningKoranHistoryItem,
   RekeningKoranMitraSummary,
 } from '../../server/types.ts';
@@ -43,6 +50,15 @@ interface Props {
     atasNama?: string;
   };
   onClose: () => void;
+  backButtonLabel?: string;
+  alphaIndexLabel?: number;
+  checkEntry?: RekeningKoranCheckEntry;
+  checkBusy?: boolean;
+  onToggleCheckStatus?: (nextStatus: 'SUDAH_DICEK' | 'PERLU_TINDAK_LANJUT' | 'UNCHECK') => void;
+  prevMitraLabel?: string;
+  nextMitraLabel?: string;
+  onNavigatePrev?: () => void;
+  onNavigateNext?: () => void;
 }
 
 export const CetakRekeningKoranModal: React.FC<Props> = ({
@@ -50,6 +66,15 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
   profilPerusahaan,
   rekeningUtamaDetail,
   onClose,
+  backButtonLabel = 'Kembali ke Daftar Mitra',
+  alphaIndexLabel,
+  checkEntry,
+  checkBusy = false,
+  onToggleCheckStatus,
+  prevMitraLabel,
+  nextMitraLabel,
+  onNavigatePrev,
+  onNavigateNext,
 }) => {
   const [copied, setCopied] = useState(false);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
@@ -587,19 +612,30 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
         >
           {/* Modal Top Header (Interactive Actions - Hidden on Print) */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between px-5 py-3.5 bg-zinc-900 text-white gap-3 shrink-0 print:hidden">
-            <div className="flex items-center space-x-2.5">
-              <div className="w-8 h-8 rounded-lg bg-amber-500/20 flex items-center justify-center text-amber-400">
-                <FileText className="w-4 h-4" />
-              </div>
-              <div>
-                <h2 className="text-sm font-bold tracking-tight text-white flex items-center gap-2">
-                  Pratinjau &amp; Cetak Rekening Koran Resmi
+            <div className="flex items-center space-x-3 min-w-0">
+              <button
+                type="button"
+                onClick={onClose}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-700 text-xs font-bold transition-colors shrink-0 cursor-pointer"
+                title="Tutup pop-up dan kembali ke daftar Master Mitra"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>{backButtonLabel}</span>
+              </button>
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold tracking-tight text-white flex flex-wrap items-center gap-2">
+                  {alphaIndexLabel ? (
+                    <span className="font-mono text-[11px] font-extrabold px-1.5 py-0.5 rounded bg-indigo-600 text-white">
+                      #{alphaIndexLabel}
+                    </span>
+                  ) : null}
+                  <span className="truncate">{statement.namaMitra}</span>
                   <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300">
                     {statement.kodeMitra}
                   </span>
                 </h2>
-                <p className="text-[11px] text-zinc-400">
-                  Format Nota Modern {activeProfil.namaPerusahaan} (Kolom Piutang, Titip &amp; Keterangan)
+                <p className="text-[11px] text-zinc-400 truncate">
+                  Rekening Koran Resmi · {activeProfil.namaPerusahaan}
                 </p>
               </div>
             </div>
@@ -722,11 +758,106 @@ export const CetakRekeningKoranModal: React.FC<Props> = ({
                 type="button"
                 onClick={onClose}
                 className="text-zinc-400 hover:text-white p-1 rounded-lg hover:bg-zinc-800 transition-colors ml-1 cursor-pointer"
+                title="Tutup"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
           </div>
+
+          {/* Audit Status Bar (Sudah Diperiksa / Pending + Prev/Next A-Z) */}
+          {(onToggleCheckStatus || onNavigatePrev || onNavigateNext) && (
+            <div className="px-5 py-2.5 bg-slate-950/90 border-t border-zinc-800 text-white flex flex-wrap items-center justify-between gap-2.5 shrink-0 print:hidden">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                {checkEntry?.status === 'SUDAH_DICEK' ? (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-600/20 border border-emerald-500/50 text-emerald-300 font-bold">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <span>
+                      Sudah Diperiksa ({checkEntry.tanggal} {checkEntry.jam} WIB
+                      {checkEntry.petugas ? ` · ${checkEntry.petugas}` : ''})
+                    </span>
+                  </span>
+                ) : checkEntry?.status === 'PERLU_TINDAK_LANJUT' ? (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-500/50 text-amber-300 font-bold">
+                    <Flag className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <span>
+                      Pending / Perlu Tindak Lanjut ({checkEntry.tanggal} {checkEntry.jam} WIB)
+                      {checkEntry.catatan ? ` · ${checkEntry.catatan}` : ''}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-800 border border-zinc-700 text-zinc-300 font-semibold">
+                    <Clock className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                    <span>Belum Diperiksa</span>
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {onToggleCheckStatus && (
+                  <>
+                    {checkEntry?.status !== 'SUDAH_DICEK' ? (
+                      <button
+                        type="button"
+                        disabled={checkBusy}
+                        onClick={() => onToggleCheckStatus('SUDAH_DICEK')}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-50 transition-colors cursor-pointer"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Tandai Sudah Diperiksa</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={checkBusy}
+                        onClick={() => onToggleCheckStatus('UNCHECK')}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-zinc-800 hover:bg-rose-900/60 text-zinc-200 hover:text-rose-200 border border-zinc-700 disabled:opacity-50 transition-colors cursor-pointer"
+                      >
+                        <X className="w-3 h-3" />
+                        <span>Batalkan Tanda Diperiksa</span>
+                      </button>
+                    )}
+                    {checkEntry?.status !== 'PERLU_TINDAK_LANJUT' && (
+                      <button
+                        type="button"
+                        disabled={checkBusy}
+                        onClick={() => onToggleCheckStatus('PERLU_TINDAK_LANJUT')}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-600/20 hover:bg-amber-600/40 text-amber-200 border border-amber-500/40 disabled:opacity-50 transition-colors cursor-pointer"
+                      >
+                        <Flag className="w-3 h-3" />
+                        <span>Pending</span>
+                      </button>
+                    )}
+                  </>
+                )}
+
+                {(onNavigatePrev || onNavigateNext) && (
+                  <div className="inline-flex items-center rounded-lg border border-zinc-700 bg-zinc-800 overflow-hidden ml-1">
+                    <button
+                      type="button"
+                      disabled={!onNavigatePrev || checkBusy}
+                      onClick={onNavigatePrev}
+                      title={prevMitraLabel ? `Sebelumnya: ${prevMitraLabel}` : 'Sudah di urutan pertama'}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-zinc-200 hover:bg-zinc-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer border-r border-zinc-700"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                      <span>Sebelumnya</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!onNavigateNext || checkBusy}
+                      onClick={onNavigateNext}
+                      title={nextMitraLabel ? `Berikutnya: ${nextMitraLabel}` : 'Sudah di urutan terakhir'}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-zinc-200 hover:bg-zinc-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                    >
+                      <span>Berikutnya</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Checklist Pilih Bulan (Non-Print Toolbar) */}
           {availableMonths.length > 0 && (

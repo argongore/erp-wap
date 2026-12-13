@@ -25,6 +25,7 @@ import {
   TransaksiPencairanTitipan,
   TransaksiPenjualan,
   TransaksiPenjualanHasilBumi,
+  isRekeningBolehMinus,
 } from '../../server/types.ts';
 import { formatRupiah, formatRupiahSingkat, dmyToIsoInput } from '../../utils/format.ts';
 import { api } from '../../api/client.ts';
@@ -406,18 +407,13 @@ export const BayarTitipanHasilBumiView: React.FC<Props> = ({
       return;
     }
 
-    const isRekAnakPerusahaan = Boolean(
-      selectedRekening &&
-        (selectedRekening.isAnakPerusahaan ||
-          selectedRekening.kategori === 'ANAK_PERUSAHAAN' ||
-          selectedRekening.kode === 'REK-DPPARABO')
-    );
+    const isBolehMinus = isRekeningBolehMinus(selectedRekening);
 
     if (
       metode !== 'SINKRON' &&
       nominalToPay > 0 &&
       selectedRekening &&
-      !isRekAnakPerusahaan &&
+      !isBolehMinus &&
       selectedRekening.saldoSaatIni < nominalToPay
     ) {
       setErrorMsg(

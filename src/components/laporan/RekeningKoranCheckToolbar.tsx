@@ -317,7 +317,7 @@ export const RekeningKoranCheckToolbar: React.FC<Props> = ({
                   : 'bg-white dark:bg-slate-800 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/70 hover:bg-indigo-50 dark:hover:bg-indigo-950/50'
               }`}
             >
-              Belum Dicek ({stats.belum})
+              Belum Diperiksa ({stats.belum})
             </button>
             <button
               type="button"
@@ -339,14 +339,14 @@ export const RekeningKoranCheckToolbar: React.FC<Props> = ({
                   : 'bg-white dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70 hover:bg-emerald-50 dark:hover:bg-emerald-950/50'
               }`}
             >
-              Sudah Dicek ({stats.sudah})
+              Sudah Diperiksa ({stats.sudah})
             </button>
           </div>
 
           {stats.belum === 0 && stats.total > 0 && (
             <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-1 rounded-md border border-emerald-200 dark:border-emerald-800/60">
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Semua {stats.total} Mitra Sudah Ditandai!</span>
+              <span>Semua {stats.total} Mitra Sudah Diperiksa!</span>
             </span>
           )}
         </div>
@@ -365,7 +365,7 @@ export const RekeningKoranCheckToolbar: React.FC<Props> = ({
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700/70">
                 <CheckCircle2 className="w-3 h-3" />
                 <span>
-                  Sudah Dicek ({currentEntry.tanggal} {currentEntry.jam} WIB)
+                  Sudah Diperiksa ({currentEntry.tanggal} {currentEntry.jam} WIB)
                 </span>
               </span>
             ) : currentEntry?.status === 'PERLU_TINDAK_LANJUT' ? (
@@ -378,7 +378,7 @@ export const RekeningKoranCheckToolbar: React.FC<Props> = ({
             ) : (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-zinc-100 dark:bg-slate-800 text-zinc-600 dark:text-slate-300 border border-zinc-200 dark:border-slate-700">
                 <Clock className="w-3 h-3" />
-                <span>Belum Dicek</span>
+                <span>Belum Diperiksa</span>
               </span>
             )}
             {currentEntry?.catatan && (
@@ -414,16 +414,16 @@ export const RekeningKoranCheckToolbar: React.FC<Props> = ({
               </button>
             </div>
 
-            {/* Primary: Tandai Sudah Dicek & Lanjut */}
+            {/* Primary: Tandai Sudah Diperiksa & Lanjut */}
             <button
               type="button"
               disabled={isDisabled}
               onClick={() => handleMarkAndAdvance('SUDAH_DICEK', currentEntry?.catatan)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 transition-colors shadow-2xs cursor-pointer"
-              title="Tandai mitra ini Sudah Dicek lalu otomatis buka mitra berikutnya yang belum dicek"
+              title="Tandai mitra ini Sudah Diperiksa lalu otomatis buka mitra berikutnya yang belum diperiksa"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Sudah Dicek &amp; Lanjut</span>
+              <span>Sudah Diperiksa &amp; Lanjut</span>
               <ArrowRight className="w-3 h-3" />
             </button>
 
@@ -434,10 +434,10 @@ export const RekeningKoranCheckToolbar: React.FC<Props> = ({
                 disabled={isDisabled}
                 onClick={() => handleMarkStay('UNCHECK')}
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-zinc-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-700 border border-zinc-300 dark:border-slate-700 transition-colors cursor-pointer"
-                title="Kembalikan status mitra ini ke Belum Dicek"
+                title="Kembalikan status mitra ini ke Belum Diperiksa"
               >
                 <X className="w-3 h-3" />
-                <span>Batalkan Cek</span>
+                <span>Batalkan Tanda</span>
               </button>
             ) : (
               <button
@@ -445,10 +445,10 @@ export const RekeningKoranCheckToolbar: React.FC<Props> = ({
                 disabled={isDisabled}
                 onClick={() => handleMarkStay('SUDAH_DICEK', currentEntry?.catatan)}
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-300 dark:border-emerald-700/70 transition-colors cursor-pointer"
-                title="Tandai Sudah Dicek tanpa pindah halaman"
+                title="Tandai Sudah Diperiksa tanpa pindah halaman"
               >
                 <Check className="w-3.5 h-3.5" />
-                <span>Tandai Selesai</span>
+                <span>Tandai Diperiksa</span>
               </button>
             )}
 

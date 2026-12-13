@@ -24,6 +24,7 @@ import {
   normalizeRoleMitra,
   resolveDivisiKode,
   resolveKelompokItemPengeluaran,
+  isRekeningBolehMinus,
 } from '../types.ts';
 import { formatHariTanggalLabel, normalizeDateToDmy } from '../../utils/format.ts';
 import { calculateHbMovingAverage, parseTanggalSortKey } from '../../utils/hasilBumiMovingAverage.ts';
@@ -1271,7 +1272,7 @@ export class TransactionService {
         finalRekeningSumber = 'KAS01';
         const kasAcc = db.rekening.find((r) => r.kode === 'KAS01');
         if (!kasAcc) throw new Error('Rekening Kas Tunai (KAS01) tidak ditemukan');
-        if (kasAcc.saldoSaatIni < totalNominal) {
+        if (!isRekeningBolehMinus(kasAcc) && kasAcc.saldoSaatIni < totalNominal) {
           throw new Error(
             `Saldo Kas Tunai tidak mencukupi untuk kulakan. Saldo: Rp ${kasAcc.saldoSaatIni.toLocaleString('id-ID')}, dibutuhkan: Rp ${totalNominal.toLocaleString('id-ID')}`
           );
@@ -1297,7 +1298,7 @@ export class TransactionService {
             `Buku "${bankAcc.nama}" adalah buku tracking divisi, bukan rekening bank fisik. Pilih rekening riil sumber dana (misal BNI, BCA, BRI, Mandiri).`
           );
         }
-        if (!this.isAnakPerusahaanRekening(bankAcc) && bankAcc.saldoSaatIni < totalNominal) {
+        if (!isRekeningBolehMinus(bankAcc) && bankAcc.saldoSaatIni < totalNominal) {
           throw new Error(
             `Saldo rekening ${bankAcc.nama} tidak mencukupi. Saldo: Rp ${bankAcc.saldoSaatIni.toLocaleString('id-ID')}, dibutuhkan: Rp ${totalNominal.toLocaleString('id-ID')}`
           );
@@ -2401,7 +2402,7 @@ export class TransactionService {
         finalRekeningSumber = 'KAS01';
         const kasAcc = db.rekening.find((r) => r.kode === 'KAS01');
         if (!kasAcc) throw new Error('Rekening KAS01 tidak ditemukan');
-        if (kasAcc.saldoSaatIni < totalNominal) {
+        if (!isRekeningBolehMinus(kasAcc) && kasAcc.saldoSaatIni < totalNominal) {
           throw new Error(
             `Saldo kas tidak mencukupi untuk pembayaran tunai. Saldo KAS01: Rp ${kasAcc.saldoSaatIni.toLocaleString(
               'id-ID'
@@ -2425,7 +2426,7 @@ export class TransactionService {
           );
         }
         if (bankAcc.status !== 'AKTIF') throw new Error(`Rekening ${bankAcc.nama} tidak aktif`);
-        if (!this.isAnakPerusahaanRekening(bankAcc) && bankAcc.saldoSaatIni < totalNominal) {
+        if (!isRekeningBolehMinus(bankAcc) && bankAcc.saldoSaatIni < totalNominal) {
           throw new Error(
             `Saldo rekening ${bankAcc.nama} tidak mencukupi. Saldo: Rp ${bankAcc.saldoSaatIni.toLocaleString(
               'id-ID'
@@ -2452,7 +2453,7 @@ export class TransactionService {
         const rekTunaiKode = String(params.rekeningSumberTunai || 'KAS01').trim();
         const kasAcc = db.rekening.find((r) => r.kode === rekTunaiKode);
         if (!kasAcc) throw new Error(`Rekening tunai ${rekTunaiKode} tidak ditemukan`);
-        if (kasAcc.saldoSaatIni < nomTunai) {
+        if (!isRekeningBolehMinus(kasAcc) && kasAcc.saldoSaatIni < nomTunai) {
           throw new Error(
             `Saldo ${kasAcc.kode} tidak mencukupi untuk porsi tunai Rp ${nomTunai.toLocaleString('id-ID')} (Saldo: Rp ${kasAcc.saldoSaatIni.toLocaleString('id-ID')})`
           );
@@ -2470,7 +2471,7 @@ export class TransactionService {
           );
         }
         if (bankAcc.status !== 'AKTIF') throw new Error(`Rekening ${bankAcc.nama} tidak aktif`);
-        if (!this.isAnakPerusahaanRekening(bankAcc) && bankAcc.saldoSaatIni < nomTrf) {
+        if (!isRekeningBolehMinus(bankAcc) && bankAcc.saldoSaatIni < nomTrf) {
           throw new Error(
             `Saldo rekening ${bankAcc.nama} tidak mencukupi untuk porsi transfer Rp ${nomTrf.toLocaleString('id-ID')} (Saldo: Rp ${bankAcc.saldoSaatIni.toLocaleString('id-ID')})`
           );
@@ -2743,7 +2744,7 @@ export class TransactionService {
         if (totalNominalDibayarSekarang > 0) {
           const kasAcc = db.rekening.find((r) => r.kode === 'KAS01');
           if (!kasAcc) throw new Error('Rekening KAS01 tidak ditemukan');
-          if (kasAcc.saldoSaatIni < totalNominalDibayarSekarang) {
+          if (!isRekeningBolehMinus(kasAcc) && kasAcc.saldoSaatIni < totalNominalDibayarSekarang) {
             throw new Error(
               `Saldo kas tidak mencukupi untuk total keranjang Rp ${totalNominalDibayarSekarang.toLocaleString(
                 'id-ID'
@@ -2773,7 +2774,7 @@ export class TransactionService {
         }
         if (bankAcc.status !== 'AKTIF') throw new Error(`Rekening ${bankAcc.nama} tidak aktif`);
         if (
-          !this.isAnakPerusahaanRekening(bankAcc) &&
+          !isRekeningBolehMinus(bankAcc) &&
           totalNominalDibayarSekarang > 0 &&
           bankAcc.saldoSaatIni < totalNominalDibayarSekarang
         ) {
@@ -2807,7 +2808,7 @@ export class TransactionService {
         const rekTunaiKode = String(params.rekeningSumberTunai || 'KAS01').trim();
         const kasAcc = db.rekening.find((r) => r.kode === rekTunaiKode);
         if (!kasAcc) throw new Error(`Rekening tunai ${rekTunaiKode} tidak ditemukan`);
-        if (kasAcc.saldoSaatIni < nomTunai) {
+        if (!isRekeningBolehMinus(kasAcc) && kasAcc.saldoSaatIni < nomTunai) {
           throw new Error(
             `Saldo ${kasAcc.kode} tidak mencukupi untuk porsi tunai Rp ${nomTunai.toLocaleString('id-ID')} (Saldo: Rp ${kasAcc.saldoSaatIni.toLocaleString('id-ID')})`
           );
@@ -2830,7 +2831,7 @@ export class TransactionService {
           );
         }
         if (bankAcc.status !== 'AKTIF') throw new Error(`Rekening ${bankAcc.nama} tidak aktif`);
-        if (!this.isAnakPerusahaanRekening(bankAcc) && bankAcc.saldoSaatIni < nomTrf) {
+        if (!isRekeningBolehMinus(bankAcc) && bankAcc.saldoSaatIni < nomTrf) {
           throw new Error(
             `Saldo rekening ${bankAcc.nama} tidak mencukupi untuk porsi transfer Rp ${nomTrf.toLocaleString('id-ID')} (Saldo: Rp ${bankAcc.saldoSaatIni.toLocaleString('id-ID')})`
           );
@@ -3199,23 +3200,39 @@ export class TransactionService {
       }
 
       const saldoSebelum = Math.round(Number(kasirAcc.saldoSaatIni) || 0);
+      const saldoAwalSebelum = Math.round(Number(kasirAcc.saldoAwal) || 0);
       kasirAcc.saldoAwal = 0;
       const saldoSesudah = this.computeNetMutasiKasirLedger(db, 'KAS01', !resetOpname);
       const selisihDikoreksi = saldoSesudah - saldoSebelum;
       kasirAcc.saldoSaatIni = saldoSesudah;
 
-      this.addAuditLog(
-        db,
-        'UPDATE',
-        'SYNC-KAS01-NOL',
-        `Sinkronisasi Saldo Awal Kasir (KAS01) = Rp 0: Saldo sistem disesuaikan dari Rp ${saldoSebelum.toLocaleString(
-          'id-ID'
-        )} menjadi Rp ${saldoSesudah.toLocaleString('id-ID')} (Koreksi selisih awal: Rp ${selisihDikoreksi.toLocaleString(
-          'id-ID'
-        )})`,
-        Math.abs(selisihDikoreksi),
-        'KAS01'
-      );
+      const { tanggal, jam, iso } = getWIBDateTime();
+      const resetLogId = `LOG-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+      const resetDetail = `Sinkronisasi Saldo Awal Kasir (KAS01) = Rp 0: Saldo sistem disesuaikan dari Rp ${saldoSebelum.toLocaleString(
+        'id-ID'
+      )} menjadi Rp ${saldoSesudah.toLocaleString('id-ID')} (Koreksi selisih awal: Rp ${selisihDikoreksi.toLocaleString(
+        'id-ID'
+      )})`;
+
+      db.auditLogs.unshift({
+        id: resetLogId,
+        timestamp: iso,
+        tanggal,
+        jam,
+        user: 'Kasir Wijaya Agro',
+        jenisTransaksi: 'UPDATE',
+        idTransaksi: 'SYNC-KAS01-NOL',
+        detail: resetDetail,
+        nominal: Math.abs(selisihDikoreksi),
+        rekeningTerkait: 'KAS01',
+        saldoSebelum,
+        saldoSesudah,
+        selisihSaldo: selisihDikoreksi,
+        saldoAwalSebelum,
+        saldoAwalSesudah: 0,
+        alasanPenyesuaian: 'Sinkronisasi Saldo Awal Kasir ke Rp 0',
+        sumberPerubahanSaldo: 'RESET_KASIR',
+      });
 
       return {
         kodeKasir: 'KAS01',
@@ -3909,7 +3926,7 @@ export class TransactionService {
       if (params.metodePembayaran === 'TUNAI') {
         const kasAcc = db.rekening.find((r) => r.kode === 'KAS01');
         if (!kasAcc) throw new Error('Rekening Kas Tunai KAS01 tidak ditemukan');
-        if (kasAcc.saldoSaatIni < totalNominalBaru) {
+        if (!isRekeningBolehMinus(kasAcc) && kasAcc.saldoSaatIni < totalNominalBaru) {
           throw new Error(`Saldo KAS01 tidak cukup untuk bayar tunai Rp ${totalNominalBaru.toLocaleString('id-ID')}`);
         }
         kasAcc.saldoSaatIni -= totalNominalBaru;
@@ -3925,7 +3942,7 @@ export class TransactionService {
             `Buku "${bankAcc.nama}" adalah buku tracking divisi, bukan rekening bank fisik. Pilih rekening riil sumber dana.`
           );
         }
-        if (!this.isAnakPerusahaanRekening(bankAcc) && bankAcc.saldoSaatIni < totalNominalBaru) {
+        if (!isRekeningBolehMinus(bankAcc) && bankAcc.saldoSaatIni < totalNominalBaru) {
           throw new Error(`Saldo bank ${bankAcc.nama} tidak mencukupi`);
         }
         bankAcc.saldoSaatIni -= totalNominalBaru;
@@ -3949,7 +3966,7 @@ export class TransactionService {
         const rekTunaiKode = String(params.rekeningSumberTunai || 'KAS01').trim();
         const kasAcc = db.rekening.find((r) => r.kode === rekTunaiKode);
         if (!kasAcc) throw new Error(`Rekening tunai ${rekTunaiKode} tidak ditemukan`);
-        if (kasAcc.saldoSaatIni < nomTunai) {
+        if (!isRekeningBolehMinus(kasAcc) && kasAcc.saldoSaatIni < nomTunai) {
           throw new Error(`Saldo ${kasAcc.kode} tidak cukup untuk porsi tunai Rp ${nomTunai.toLocaleString('id-ID')}`);
         }
         const rekTrfKode = String(params.rekeningSumberTransfer || params.rekeningSumber || '').trim();
@@ -3963,7 +3980,7 @@ export class TransactionService {
             `Buku "${bankAcc.nama}" adalah buku tracking divisi, bukan rekening bank fisik. Pilih rekening riil sumber dana.`
           );
         }
-        if (!this.isAnakPerusahaanRekening(bankAcc) && bankAcc.saldoSaatIni < nomTrf) {
+        if (!isRekeningBolehMinus(bankAcc) && bankAcc.saldoSaatIni < nomTrf) {
           throw new Error(`Saldo bank ${bankAcc.nama} tidak mencukupi untuk porsi transfer Rp ${nomTrf.toLocaleString('id-ID')}`);
         }
         kasAcc.saldoSaatIni -= nomTunai;
@@ -5038,7 +5055,7 @@ export class TransactionService {
         if (rekeningSumber.status !== 'AKTIF') {
           throw new Error(`Rekening sumber ${rekeningSumber.nama} tidak aktif`);
         }
-        if (!this.isAnakPerusahaanRekening(rekeningSumber) && rekeningSumber.saldoSaatIni < params.nominal) {
+        if (!isRekeningBolehMinus(rekeningSumber) && rekeningSumber.saldoSaatIni < params.nominal) {
           throw new Error(
             `Saldo rekening ${rekeningSumber.nama} (${rekeningSumber.kode}) tidak mencukupi! Saldo saat ini: Rp ${rekeningSumber.saldoSaatIni.toLocaleString(
               'id-ID'
@@ -6624,11 +6641,12 @@ export class TransactionService {
 
       // Validasi saldo sumber mencukupi (Anak Perusahaan seperti DP Parabot bukan bank, sehingga dapat menalangi dana PT)
       const isSumberAnak = this.isAnakPerusahaanRekening(sumberAcc);
+      const isSumberBolehMinus = isRekeningBolehMinus(sumberAcc);
       const isTujuanAnak = this.isAnakPerusahaanRekening(tujuanAcc);
       const isSumberTitip = this.isRekeningTitipAccount(sumberAcc);
       const isTujuanTitip = this.isRekeningTitipAccount(tujuanAcc);
 
-      if (!isSumberAnak && sumberAcc.saldoSaatIni < params.nominal) {
+      if (!isSumberBolehMinus && sumberAcc.saldoSaatIni < params.nominal) {
         throw new Error(
           `Saldo rekening sumber ${sumberAcc.nama} (${sumberAcc.kode}) tidak mencukupi! Saldo saat ini: Rp ${sumberAcc.saldoSaatIni.toLocaleString(
             'id-ID'
@@ -7642,7 +7660,7 @@ export class TransactionService {
         !resolvedRek.isSinkron &&
         resolvedRek.rekeningObj &&
         gajiBersihDibayar > 0 &&
-        !this.isAnakPerusahaanRekening(resolvedRek.rekeningObj) &&
+        !isRekeningBolehMinus(resolvedRek.rekeningObj) &&
         resolvedRek.rekeningObj.saldoSaatIni < gajiBersihDibayar
       ) {
         throw new Error(
@@ -7937,7 +7955,7 @@ export class TransactionService {
         if (!splitRekTunaiObj) throw new Error(`Rekening kas tunai (${rekTunaiKode}) tidak ditemukan`);
         if (!splitRekTrfObj) throw new Error('Pilih rekening bank tujuan transfer untuk pembayaran Split');
         if (
-          !this.isAnakPerusahaanRekening(splitRekTunaiObj) &&
+          !isRekeningBolehMinus(splitRekTunaiObj) &&
           splitRekTunaiObj.saldoSaatIni < splitTunai
         ) {
           throw new Error(
@@ -7945,7 +7963,7 @@ export class TransactionService {
           );
         }
         if (
-          !this.isAnakPerusahaanRekening(splitRekTrfObj) &&
+          !isRekeningBolehMinus(splitRekTrfObj) &&
           splitRekTrfObj.saldoSaatIni < splitTransfer
         ) {
           throw new Error(
@@ -7956,7 +7974,7 @@ export class TransactionService {
         !resolvedRek.isSinkron &&
         resolvedRek.rekeningObj &&
         gajiBersihDibayar > 0 &&
-        !this.isAnakPerusahaanRekening(resolvedRek.rekeningObj) &&
+        !isRekeningBolehMinus(resolvedRek.rekeningObj) &&
         resolvedRek.rekeningObj.saldoSaatIni < gajiBersihDibayar
       ) {
         throw new Error(
@@ -8230,7 +8248,7 @@ export class TransactionService {
           !resolvedRek.isSinkron &&
           resolvedRek.rekeningObj &&
           gajiBersihDibayar > 0 &&
-          !this.isAnakPerusahaanRekening(resolvedRek.rekeningObj) &&
+          !isRekeningBolehMinus(resolvedRek.rekeningObj) &&
           resolvedRek.rekeningObj.saldoSaatIni < gajiBersihDibayar
         ) {
           throw new Error(
@@ -8942,12 +8960,12 @@ export class TransactionService {
           if (!splitRekTrfObj) {
             throw new Error('Pilih rekening Bank aktif untuk porsi pembayaran Transfer.');
           }
-          if (!this.isAnakPerusahaanRekening(splitRekTunaiObj) && splitRekTunaiObj.saldoSaatIni < splitTunai) {
+          if (!isRekeningBolehMinus(splitRekTunaiObj) && splitRekTunaiObj.saldoSaatIni < splitTunai) {
             throw new Error(
               `Saldo ${splitRekTunaiObj.nama} (Rp ${splitRekTunaiObj.saldoSaatIni.toLocaleString('id-ID')}) tidak mencukupi untuk porsi Cash Rp ${splitTunai.toLocaleString('id-ID')}`
             );
           }
-          if (!this.isAnakPerusahaanRekening(splitRekTrfObj) && splitRekTrfObj.saldoSaatIni < splitTransfer) {
+          if (!isRekeningBolehMinus(splitRekTrfObj) && splitRekTrfObj.saldoSaatIni < splitTransfer) {
             throw new Error(
               `Saldo ${splitRekTrfObj.nama} (Rp ${splitRekTrfObj.saldoSaatIni.toLocaleString('id-ID')}) tidak mencukupi untuk porsi Transfer Rp ${splitTransfer.toLocaleString('id-ID')}`
             );
@@ -8979,7 +8997,7 @@ export class TransactionService {
         !resolvedRek.isSinkron &&
         resolvedRek.rekeningObj &&
         gajiBersihDibayar > 0 &&
-        !this.isAnakPerusahaanRekening(resolvedRek.rekeningObj) &&
+        !isRekeningBolehMinus(resolvedRek.rekeningObj) &&
         resolvedRek.rekeningObj.saldoSaatIni < gajiBersihDibayar
       ) {
         throw new Error(
@@ -15378,7 +15396,7 @@ export class TransactionService {
         if (delta < 0) {
           const acc = db.rekening.find((r) => r.kode === kode);
           if (!acc) throw new Error(`Rekening ${kode} tidak ditemukan`);
-          if (!this.isAnakPerusahaanRekening(acc) && acc.saldoSaatIni + delta < 0) {
+          if (!isRekeningBolehMinus(acc) && acc.saldoSaatIni + delta < 0) {
             throw new Error(
               `Saldo ${acc.nama} (${acc.kode}) tidak mencukupi. Tersedia: Rp ${acc.saldoSaatIni.toLocaleString(
                 'id-ID'
@@ -15505,7 +15523,7 @@ export class TransactionService {
       for (const [kode, delta] of reverseDelta.entries()) {
         if (delta < 0) {
           const acc = db.rekening.find((r) => r.kode === kode);
-          if (acc && !this.isAnakPerusahaanRekening(acc) && acc.saldoSaatIni + delta < 0) {
+          if (acc && !isRekeningBolehMinus(acc) && acc.saldoSaatIni + delta < 0) {
             throw new Error(
               `Tidak dapat membatalkan ${idTransaksi}: Saldo ${acc.nama} (${acc.kode}) tersisa Rp ${acc.saldoSaatIni.toLocaleString(
                 'id-ID'
@@ -16117,7 +16135,7 @@ export class TransactionService {
       ) {
         const acc = db.rekening.find((r) => r.kode === target.rekeningTujuan);
         if (acc) {
-          if (!this.isAnakPerusahaanRekening(acc) && acc.saldoSaatIni < target.nominal) {
+          if (!isRekeningBolehMinus(acc) && acc.saldoSaatIni < target.nominal) {
             throw new Error(
               `Tidak dapat membatalkan ${idTransaksi}: Saldo ${acc.nama} (${acc.kode}) tersisa Rp ${acc.saldoSaatIni.toLocaleString(
                 'id-ID'
@@ -16506,7 +16524,7 @@ export class TransactionService {
         rekeningNamaLabel = rekening.nama;
 
         if (arah === 'TAMBAH') {
-          if (!this.isAnakPerusahaanRekening(rekening) && rekening.saldoSaatIni < absNominal) {
+          if (!isRekeningBolehMinus(rekening) && rekening.saldoSaatIni < absNominal) {
             throw new Error(
               `Saldo ${rekening.nama} tidak mencukupi (Tersedia: Rp ${rekening.saldoSaatIni.toLocaleString('id-ID')})`
             );
@@ -16805,7 +16823,7 @@ export class TransactionService {
         : undefined;
       if (nominalFisik > 0 && !isSinkronCair) {
         if (!rekening) throw new Error('Rekening pembayaran kas/bank tidak ditemukan');
-        if (!this.isAnakPerusahaanRekening(rekening) && rekening.saldoSaatIni < nominalFisik) {
+        if (!isRekeningBolehMinus(rekening) && rekening.saldoSaatIni < nominalFisik) {
           throw new Error(
             `Saldo ${rekening.nama} tidak mencukupi untuk pembayaran (Tersedia: Rp ${rekening.saldoSaatIni.toLocaleString(
               'id-ID'
@@ -19868,7 +19886,7 @@ export class TransactionService {
         }
         const rekAcc = db.rekening.find((r) => r.kode === rekKode && r.status === 'AKTIF');
         if (!rekAcc) throw new Error(`Rekening ${rekKode} tidak ditemukan atau tidak aktif`);
-        if (!this.isAnakPerusahaanRekening(rekAcc) && rekAcc.saldoSaatIni < nominalFisik) {
+        if (!isRekeningBolehMinus(rekAcc) && rekAcc.saldoSaatIni < nominalFisik) {
           throw new Error(
             `Saldo ${rekAcc.nama} (Rp ${rekAcc.saldoSaatIni.toLocaleString('id-ID')}) tidak cukup untuk mencairkan Rp ${nominalFisik.toLocaleString('id-ID')}`
           );
@@ -20284,6 +20302,8 @@ export class TransactionService {
       masterItemPengeluaranList: MasterItemPengeluaran[];
       inventarisList: ItemInventaris[];
       divisiList: Array<{ id: string; nama: string; kodeRekening: string }>;
+      pembelianHasilBumiList?: Partial<TransaksiPembelianHasilBumi>[];
+      penjualanHasilBumiList?: Partial<TransaksiPenjualanHasilBumi>[];
     };
   } {
     const db = dbManager.get();
@@ -20295,7 +20315,19 @@ export class TransactionService {
       throw new Error('ID transaksi wajib diisi');
     }
 
-    const masters = {
+    const masters: {
+      rekeningList: Rekening[];
+      produkList: Produk[];
+      stokBarangList: StokBarang[];
+      stokHasilBumiList: StokHasilBumi[];
+      mitraList: Mitra[];
+      karyawanList: Karyawan[];
+      masterItemPengeluaranList: MasterItemPengeluaran[];
+      inventarisList: ItemInventaris[];
+      divisiList: Array<{ id: string; nama: string; kodeRekening: string }>;
+      pembelianHasilBumiList?: Partial<TransaksiPembelianHasilBumi>[];
+      penjualanHasilBumiList?: Partial<TransaksiPenjualanHasilBumi>[];
+    } = {
       rekeningList: db.rekening || [],
       produkList: db.produk || [],
       stokBarangList: db.stokBarang || [],
@@ -20305,6 +20337,42 @@ export class TransactionService {
       masterItemPengeluaranList: this.getMasterItemPengeluaran(),
       inventarisList: db.inventaris || [],
       divisiList: dbManager.getDivisiList(),
+    };
+
+    const attachHbTimelineMasters = () => {
+      masters.pembelianHasilBumiList = (db.pembelianHasilBumi || []).map((p) => ({
+        noPembelian: p.noPembelian,
+        tanggal: p.tanggal,
+        tanggalNotaLalu: p.tanggalNotaLalu,
+        createdAt: p.createdAt,
+        komoditasKode: p.komoditasKode,
+        komoditasNama: p.komoditasNama,
+        beratBersih: p.beratBersih,
+        hargaPerKg: p.hargaPerKg,
+        totalNominal: p.totalNominal,
+        namaMitra: p.namaMitra,
+        isNotaSilang: p.isNotaSilang,
+        isTitipNonFisik: p.isTitipNonFisik,
+        isBelumPutusHarga: p.isBelumPutusHarga,
+        status: p.status,
+      }));
+      masters.penjualanHasilBumiList = (db.penjualanHasilBumi || []).map((j) => ({
+        noPenjualan: j.noPenjualan,
+        tanggal: j.tanggal,
+        createdAt: j.createdAt,
+        komoditasKode: j.komoditasKode,
+        komoditasNama: j.komoditasNama,
+        beratBersih: j.beratBersih,
+        namaMitra: j.namaMitra,
+        hargaJualPerKg: j.hargaJualPerKg,
+        modalRataRataPerKg: j.modalRataRataPerKg,
+        stokGudangSetelah: j.stokGudangSetelah,
+        isHabisMuatSusut: j.isHabisMuatSusut,
+        sisaFisikAktualKg: j.sisaFisikAktualKg,
+        biarkanStokMinus: j.biarkanStokMinus,
+        selisihLebihMuatKg: j.selisihLebihMuatKg,
+        beratSusutKg: j.beratSusutKg,
+      }));
     };
 
     // Deteksi prioritas NOTA_SILANG terlebih dahulu (baik dari sisi noNotaSilang maupun noRef -DPP / -MTR)
@@ -20453,6 +20521,7 @@ export class TransactionService {
       if (exact) {
         const found = exact.finder();
         if (found) {
+          if (exact.jenis === 'PENJUALAN_HASIL_BUMI') attachHbTimelineMasters();
           return { jenis: exact.jenis, id: cleanId, record: found, masters };
         }
       }
@@ -20461,6 +20530,7 @@ export class TransactionService {
     for (const c of candidates) {
       const found = c.finder();
       if (found) {
+        if (c.jenis === 'PENJUALAN_HASIL_BUMI') attachHbTimelineMasters();
         return { jenis: c.jenis, id: cleanId, record: found, masters };
       }
     }
@@ -20495,6 +20565,10 @@ export class TransactionService {
     hargaJualPerKg?: number;
     isBelumPutusHarga?: boolean;
     isTitipNonFisik?: boolean;
+    modeSisaGudang?: 'NORMAL' | 'SISA_FISIK_AKTUAL' | 'HABIS_MUAT';
+    isHabisMuatSusut?: boolean;
+    sisaFisikAktualKg?: number;
+    biarkanStokMinus?: boolean;
     noSuratJalan?: string;
     noNotaLalu?: string;
     // Multi-item (Penjualan Toko, Nota Silang & Pembelian Barang)
@@ -21007,7 +21081,7 @@ export class TransactionService {
             if (targetRekKode !== 'TIT01' && targetRekKode !== 'BON01' && targetRekKode !== 'SINKRON') {
               const newRek = db.rekening.find((r) => r.kode === targetRekKode);
               if (!newRek) throw new Error(`Rekening ${targetRekKode} tidak ditemukan`);
-              if (newRek.saldoSaatIni + newNominal < 0 && !this.isAnakPerusahaanRekening(newRek)) {
+              if (newRek.saldoSaatIni + newNominal < 0 && !isRekeningBolehMinus(newRek)) {
                 throw new Error(`Saldo rekening ${newRek.nama} menjadi negatif akibat koreksi nominal ini`);
               }
               newRek.saldoSaatIni += newNominal;
@@ -21123,7 +21197,7 @@ export class TransactionService {
             finalRekSumber = 'KAS01';
             const kasAcc = db.rekening.find((r) => r.kode === 'KAS01');
             if (!kasAcc) throw new Error('Rekening KAS01 tidak ditemukan');
-            if (kasAcc.saldoSaatIni < totalNominal) {
+            if (!isRekeningBolehMinus(kasAcc) && kasAcc.saldoSaatIni < totalNominal) {
               throw new Error(
                 `Saldo KAS01 tidak mencukupi (Tersedia: Rp ${kasAcc.saldoSaatIni.toLocaleString('id-ID')}, dibutuhkan: Rp ${totalNominal.toLocaleString('id-ID')})`
               );
@@ -21140,7 +21214,7 @@ export class TransactionService {
             if (bankAcc.kategori === 'OPERASIONAL_DIVISI') {
               throw new Error(`Buku "${bankAcc.nama}" adalah buku tracking divisi, bukan rekening bank fisik`);
             }
-            if (!this.isAnakPerusahaanRekening(bankAcc) && bankAcc.saldoSaatIni < totalNominal) {
+            if (!isRekeningBolehMinus(bankAcc) && bankAcc.saldoSaatIni < totalNominal) {
               throw new Error(
                 `Saldo ${bankAcc.nama} tidak mencukupi (Tersedia: Rp ${bankAcc.saldoSaatIni.toLocaleString('id-ID')}, dibutuhkan: Rp ${totalNominal.toLocaleString('id-ID')})`
               );
@@ -21200,16 +21274,25 @@ export class TransactionService {
             k.nama.toUpperCase().trim() === record.komoditasNama.toUpperCase().trim()
         );
 
-        if (oldKomoditas) {
-          oldKomoditas.stok = Math.round((oldKomoditas.stok + oldKg) * 100) / 100;
-        }
-        if (
+        if (record.metodePembayaran === 'SPLIT') {
+          const oldTunai = Math.round(Number(record.nominalTunai) || 0);
+          const oldTrf = Math.round(Number(record.nominalTransfer) || 0);
+          if (oldTunai > 0) {
+            const rekT = db.rekening.find((r) => r.kode === (record.rekeningTujuanTunai || 'KAS01'));
+            if (rekT && !rekT.isVirtual) rekT.saldoSaatIni -= oldTunai;
+          }
+          if (record.rekeningTujuanTransfer && oldTrf > 0) {
+            const rekB = db.rekening.find((r) => r.kode === record.rekeningTujuanTransfer);
+            if (rekB && !rekB.isVirtual) rekB.saldoSaatIni -= oldTrf;
+          }
+        } else if (
           (record.metodePembayaran === 'TUNAI' || record.metodePembayaran === 'TRANSFER') &&
           record.rekeningTujuan &&
           record.rekeningTujuan !== 'BON01' &&
           record.rekeningTujuan !== 'TIT01' &&
           record.rekeningTujuan !== 'SINKRON' &&
-          record.rekeningTujuan !== 'MENUNGGU_TRANSFER'
+          record.rekeningTujuan !== 'MENUNGGU_TRANSFER' &&
+          record.rekeningTujuan !== 'MENUNGGU_UANG_MASUK'
         ) {
           const oldRek = db.rekening.find((r) => r.kode === record.rekeningTujuan);
           if (oldRek) {
@@ -21247,10 +21330,130 @@ export class TransactionService {
             : Math.max(0, Number((params as any).tonaseAkhir ?? record.tonaseAkhir ?? 0));
         const beratPenentuHarga = tonaseAkhirParam > 0 ? tonaseAkhirParam : beratBersih;
 
-        if (newKomoditas.stok < beratBersih) {
-          throw new Error(
-            `Stok Ready Gudang "${newKomoditas.nama}" tidak mencukupi untuk koreksi tonase jual ini. Tersedia: ${newKomoditas.stok.toLocaleString('id-ID')} Kg, dibutuhkan: ${beratBersih.toLocaleString('id-ID')} Kg.`
-          );
+        const newTanggal = params.tanggal
+          ? normalizeDateToDmy(params.tanggal, record.tanggal)
+          : record.tanggal;
+
+        // Resolusi 3 mode sisa stok gudang tepat setelah muat (Normal/Minus, Sisa Fisik Aktual, Habis Muat 0 Kg)
+        const explicitMode = params.modeSisaGudang;
+        const hasParamSisaFisik =
+          params.sisaFisikAktualKg !== undefined &&
+          params.sisaFisikAktualKg !== null &&
+          Number.isFinite(Number(params.sisaFisikAktualKg)) &&
+          Number(params.sisaFisikAktualKg) >= 0;
+
+        let effectiveMode: 'NORMAL' | 'SISA_FISIK_AKTUAL' | 'HABIS_MUAT';
+        if (explicitMode === 'SISA_FISIK_AKTUAL') {
+          if (!hasParamSisaFisik) {
+            throw new Error(
+              'Isi Sisa Fisik Aktual di gudang (minimal 0 Kg) untuk mode Input Sisa Fisik Gudang.'
+            );
+          }
+          effectiveMode = 'SISA_FISIK_AKTUAL';
+        } else if (explicitMode === 'HABIS_MUAT') {
+          effectiveMode = 'HABIS_MUAT';
+        } else if (explicitMode === 'NORMAL') {
+          effectiveMode = 'NORMAL';
+        } else if (hasParamSisaFisik) {
+          effectiveMode = 'SISA_FISIK_AKTUAL';
+        } else if (params.isHabisMuatSusut === true) {
+          effectiveMode = 'HABIS_MUAT';
+        } else if (params.isHabisMuatSusut === false && params.biarkanStokMinus !== undefined) {
+          effectiveMode = 'NORMAL';
+        } else {
+          const recHasSisaFisik =
+            record.sisaFisikAktualKg !== undefined &&
+            record.sisaFisikAktualKg !== null &&
+            Number.isFinite(Number(record.sisaFisikAktualKg)) &&
+            Number(record.sisaFisikAktualKg) >= 0;
+          if (recHasSisaFisik) {
+            effectiveMode = 'SISA_FISIK_AKTUAL';
+          } else if (record.isHabisMuatSusut) {
+            effectiveMode = 'HABIS_MUAT';
+          } else {
+            effectiveMode = 'NORMAL';
+          }
+        }
+
+        // Simulasi kronologis untuk mendapatkan Stok Gudang Tepat Sebelum Muat ini & HPP Moving Average saat tanggal muat
+        const probeSales = (db.penjualanHasilBumi || []).map((j) =>
+          j.noPenjualan === record.noPenjualan
+            ? {
+                ...j,
+                komoditasKode: newKomoditas.kode,
+                komoditasNama: newKomoditas.nama,
+                tanggal: newTanggal,
+                beratBersih,
+                stokGudangSetelah: -1,
+                isHabisMuatSusut: false,
+                sisaFisikAktualKg: undefined,
+                biarkanStokMinus: true,
+              }
+            : j
+        );
+        const probeMovingAvg = calculateHbMovingAverage(
+          newKomoditas,
+          db.pembelianHasilBumi,
+          probeSales
+        );
+        const probeStep = probeMovingAvg.steps.find(
+          (s) => s.type === 'SELL' && s.refId === record.noPenjualan
+        );
+
+        const stokPadaTanggal =
+          Math.round(Number(probeStep?.poolKgBefore ?? 0) * 100) / 100;
+        const modalRataRataPerKg =
+          Number(probeStep?.exactUnitRate || 0) > 0
+            ? Math.round(Number(probeStep?.exactUnitRate))
+            : computeKomoditasModalPerKg(newKomoditas) || Number(record.modalRataRataPerKg) || 0;
+
+        let sisaFisikAktualVal: number | undefined = undefined;
+        let isHabisMuatSusutFlag = false;
+        let biarkanStokMinusFlag = false;
+        let beratSusutKg = 0;
+        let selisihLebihMuatKg = 0;
+        let stokGudangSetelah = 0;
+
+        if (effectiveMode === 'SISA_FISIK_AKTUAL') {
+          const rawVal = hasParamSisaFisik
+            ? Number(params.sisaFisikAktualKg)
+            : Number(record.sisaFisikAktualKg);
+          sisaFisikAktualVal = Math.max(0, Math.round(rawVal * 100) / 100);
+          stokGudangSetelah = sisaFisikAktualVal;
+          const expectedSisaBuku = Math.round((stokPadaTanggal - beratBersih) * 100) / 100;
+          const varianceKg = Math.round((sisaFisikAktualVal - expectedSisaBuku) * 100) / 100;
+          if (varianceKg > 0) {
+            selisihLebihMuatKg = varianceKg;
+          } else if (varianceKg < 0) {
+            beratSusutKg = Math.abs(varianceKg);
+          }
+          isHabisMuatSusutFlag = sisaFisikAktualVal === 0;
+          biarkanStokMinusFlag = false;
+        } else if (effectiveMode === 'HABIS_MUAT') {
+          isHabisMuatSusutFlag = true;
+          sisaFisikAktualVal = undefined;
+          biarkanStokMinusFlag = false;
+          stokGudangSetelah = 0;
+          if (beratBersih > stokPadaTanggal) {
+            selisihLebihMuatKg = Math.round((beratBersih - stokPadaTanggal) * 100) / 100;
+            beratSusutKg = 0;
+          } else {
+            beratSusutKg = Math.round(Math.max(0, stokPadaTanggal - beratBersih) * 100) / 100;
+            selisihLebihMuatKg = 0;
+          }
+        } else {
+          // NORMAL / BIARKAN MINUS BUKU
+          sisaFisikAktualVal = undefined;
+          isHabisMuatSusutFlag = false;
+          const melebihiBuku = beratBersih > stokPadaTanggal;
+          biarkanStokMinusFlag = Boolean(params.biarkanStokMinus ?? melebihiBuku);
+          stokGudangSetelah = biarkanStokMinusFlag
+            ? Math.round((stokPadaTanggal - beratBersih) * 100) / 100
+            : Math.max(0, Math.round((stokPadaTanggal - beratBersih) * 100) / 100);
+          selisihLebihMuatKg = melebihiBuku
+            ? Math.round((beratBersih - stokPadaTanggal) * 100) / 100
+            : 0;
+          beratSusutKg = 0;
         }
 
         const newMetode = (params.metode || record.metodePembayaran) as
@@ -21260,15 +21463,24 @@ export class TransactionService {
           | 'SINKRON'
           | 'BELUM_PUTUS_HARGA';
         const isBelumPutusJual = newMetode === 'BELUM_PUTUS_HARGA';
+        const isAlreadyLunasUm = dpTerkumpul > 0 && record.statusUangMasuk === 'LUNAS';
 
         let hargaJualPerKg = Math.max(
           0,
           Number(params.hargaJualPerKg ?? params.hargaPerKg ?? record.hargaJualPerKg)
         );
-        let totalNominal = Math.round(beratPenentuHarga * hargaJualPerKg);
-        if (params.nominal !== undefined && params.hargaJualPerKg === undefined && params.hargaPerKg === undefined) {
+        let totalNominal = isBelumPutusJual ? 0 : Math.round(beratPenentuHarga * hargaJualPerKg);
+        if (
+          !isBelumPutusJual &&
+          params.nominal !== undefined &&
+          params.hargaJualPerKg === undefined &&
+          params.hargaPerKg === undefined
+        ) {
           totalNominal = Math.round(Number(params.nominal));
           hargaJualPerKg = beratPenentuHarga > 0 ? Math.round(totalNominal / beratPenentuHarga) : 0;
+        }
+        if (isBelumPutusJual && hargaJualPerKg <= 0) {
+          hargaJualPerKg = modalRataRataPerKg;
         }
         if (!isBelumPutusJual && (hargaJualPerKg <= 0 || totalNominal <= 0)) {
           throw new Error('Harga jual per Kg harus lebih dari Rp 0');
@@ -21288,11 +21500,8 @@ export class TransactionService {
         let sisaPiutang = 0;
 
         if (newMetode === 'BELUM_PUTUS_HARGA') {
-          finalRekTujuan = 'MENUNGGU_TRANSFER';
-          statusPembayaran =
-            dpTerkumpul > 0 && record.statusUangMasuk === 'LUNAS'
-              ? 'LUNAS'
-              : 'MENUNGGU_UANG_MASUK';
+          finalRekTujuan = 'MENUNGGU_UANG_MASUK';
+          statusPembayaran = isAlreadyLunasUm ? 'LUNAS' : 'MENUNGGU_UANG_MASUK';
           sisaPiutang = 0;
         } else if (newMetode === 'SINKRON') {
           finalRekTujuan = 'SINKRON';
@@ -21327,13 +21536,12 @@ export class TransactionService {
           statusPembayaran = sisaPiutang === 0 ? 'LUNAS' : 'BELUM_BAYAR';
         }
 
-        const stokSebelum = newKomoditas.stok;
-        newKomoditas.stok = Math.max(0, Math.round((newKomoditas.stok - beratBersih) * 100) / 100);
-        newKomoditas.updateTerakhir = iso;
-
-        const modalRataRataPerKg = computeKomoditasModalPerKg(newKomoditas);
         const totalModalHpp = Math.round(beratBersih * modalRataRataPerKg);
-        const labaKotor = totalNominal - totalModalHpp;
+        const labaKotor = isBelumPutusJual
+          ? isAlreadyLunasUm
+            ? dpTerkumpul - totalModalHpp
+            : 0
+          : totalNominal - totalModalHpp;
 
         record.idMitra = party.id;
         record.namaMitra = party.nama;
@@ -21352,18 +21560,71 @@ export class TransactionService {
         record.hargaJualPerKg = hargaJualPerKg;
         record.modalRataRataPerKg = modalRataRataPerKg;
         record.totalModalHpp = totalModalHpp;
+        record.nilaiModalPengurangStok = totalModalHpp;
         record.totalNominal = totalNominal;
         record.labaKotor = labaKotor;
         record.metodePembayaran = newMetode;
         record.rekeningTujuan = finalRekTujuan;
         record.statusPembayaran = statusPembayaran;
         record.sisaPiutang = sisaPiutang;
-        record.stokGudangSebelum = stokSebelum;
-        record.stokGudangSetelah = newKomoditas.stok;
+        record.isBelumPutusHargaJual = isBelumPutusJual ? !isAlreadyLunasUm : false;
+        record.nominalTunai = undefined;
+        record.rekeningTujuanTunai = undefined;
+        record.nominalTransfer = undefined;
+        record.rekeningTujuanTransfer = undefined;
+
+        record.stokGudangSebelum = stokPadaTanggal;
+        record.stokGudangSetelah = stokGudangSetelah;
+        record.isHabisMuatSusut = isHabisMuatSusutFlag;
+        record.beratSusutKg = beratSusutKg;
+        record.selisihTimbangMuatKg = selisihLebihMuatKg;
+        if (sisaFisikAktualVal !== undefined) {
+          record.sisaFisikAktualKg = sisaFisikAktualVal;
+        } else {
+          delete record.sisaFisikAktualKg;
+        }
+        if (biarkanStokMinusFlag) {
+          record.biarkanStokMinus = true;
+        } else {
+          delete record.biarkanStokMinus;
+        }
+        if (selisihLebihMuatKg > 0) {
+          record.selisihLebihMuatKg = selisihLebihMuatKg;
+        } else {
+          delete record.selisihLebihMuatKg;
+        }
+
         if (params.divisi !== undefined) record.divisi = params.divisi.trim();
         if (params.noSuratJalan !== undefined) record.noSuratJalan = params.noSuratJalan.trim();
-        if (params.tanggal) record.tanggal = params.tanggal.trim();
+        record.tanggal = newTanggal;
         if (params.keterangan !== undefined) record.keterangan = params.keterangan.trim();
+
+        // Hitung ulang stok ready terkini secara kronologis (komoditas baru & lama bila pindah komoditas)
+        const updatedMovingAvg = calculateHbMovingAverage(
+          newKomoditas,
+          db.pembelianHasilBumi,
+          db.penjualanHasilBumi
+        );
+        newKomoditas.stok = updatedMovingAvg.stokReadyKg;
+        if (updatedMovingAvg.rataRataModalTerkini > 0) {
+          newKomoditas.hargaBeliStandar = updatedMovingAvg.rataRataModalTerkini;
+        } else if (modalRataRataPerKg > 0) {
+          newKomoditas.hargaBeliStandar = modalRataRataPerKg;
+        }
+        newKomoditas.updateTerakhir = iso;
+
+        if (oldKomoditas && oldKomoditas.kode !== newKomoditas.kode) {
+          const oldMovingAvg = calculateHbMovingAverage(
+            oldKomoditas,
+            db.pembelianHasilBumi,
+            db.penjualanHasilBumi
+          );
+          oldKomoditas.stok = oldMovingAvg.stokReadyKg;
+          if (oldMovingAvg.rataRataModalTerkini > 0) {
+            oldKomoditas.hargaBeliStandar = oldMovingAvg.rataRataModalTerkini;
+          }
+          oldKomoditas.updateTerakhir = iso;
+        }
 
         // Sinkronkan juga catatan Uang Masuk yang terhubung ke nota JHB ini bila ada
         const linkedUmList = (db.uangMasuk || []).filter(
@@ -21389,13 +21650,20 @@ export class TransactionService {
             u.hargaDealPerKg = hargaJualPerKg;
             u.hargaRealisasiPerKg = hargaJualPerKg;
             u.nominal = Math.max(0, totalNominal - dpTerkumpul);
-            if (params.tanggal) u.tanggal = params.tanggal.trim();
+            u.tanggal = newTanggal;
           }
         }
 
+        const modeKet =
+          effectiveMode === 'HABIS_MUAT'
+            ? `Kosongkan Stok (0 Kg${beratSusutKg > 0 ? ` · Susut ${beratSusutKg} Kg` : ''}${selisihLebihMuatKg > 0 ? ` · Surplus +${selisihLebihMuatKg} Kg` : ''})`
+            : effectiveMode === 'SISA_FISIK_AKTUAL'
+            ? `Sisa Fisik ${stokGudangSetelah} Kg${beratSusutKg > 0 ? ` · Susut -${beratSusutKg} Kg` : ''}${selisihLebihMuatKg > 0 ? ` · Lebih Muat +${selisihLebihMuatKg} Kg` : ''}`
+            : `Normal Sisa Buku ${stokGudangSetelah} Kg`;
+
         auditSummary = `Edit Penjualan Hasil Bumi ${cleanId} (${record.namaMitra} - ${record.komoditasNama}): Muat ${oldKg} Kg -> ${beratBersih} Kg${
           tonaseAkhirParam > 0 ? ` (Akhir: ${tonaseAkhirParam} Kg)` : ''
-        }, Omzet Rp ${oldNominal.toLocaleString('id-ID')} -> Rp ${totalNominal.toLocaleString('id-ID')} [${newMetode}${record.divisi ? ` | Divisi: ${record.divisi}` : ''}]`;
+        } · ${modeKet}, Omzet Rp ${oldNominal.toLocaleString('id-ID')} -> Rp ${totalNominal.toLocaleString('id-ID')} [${newMetode}${record.divisi ? ` | Divisi: ${record.divisi}` : ''}]`;
         auditNominal = totalNominal;
         auditRekening = finalRekTujuan;
         updatedRecord = record;
@@ -21547,7 +21815,7 @@ export class TransactionService {
           finalRekSumber = 'KAS01';
           const kasAcc = db.rekening.find((r) => r.kode === 'KAS01');
           if (!kasAcc) throw new Error('Rekening KAS01 tidak ditemukan');
-          if (kasAcc.saldoSaatIni < newTotalNominal) {
+          if (!isRekeningBolehMinus(kasAcc) && kasAcc.saldoSaatIni < newTotalNominal) {
             throw new Error(
               `Saldo KAS01 tidak mencukupi (Tersedia: Rp ${kasAcc.saldoSaatIni.toLocaleString('id-ID')}, dibutuhkan: Rp ${newTotalNominal.toLocaleString('id-ID')})`
             );
@@ -21563,7 +21831,7 @@ export class TransactionService {
           if (bankAcc.kategori === 'OPERASIONAL_DIVISI') {
             throw new Error(`Buku "${bankAcc.nama}" adalah buku tracking divisi, bukan rekening bank fisik`);
           }
-          if (!this.isAnakPerusahaanRekening(bankAcc) && bankAcc.saldoSaatIni < newTotalNominal) {
+          if (!isRekeningBolehMinus(bankAcc) && bankAcc.saldoSaatIni < newTotalNominal) {
             throw new Error(
               `Saldo ${bankAcc.nama} tidak mencukupi (Tersedia: Rp ${bankAcc.saldoSaatIni.toLocaleString('id-ID')}, dibutuhkan: Rp ${newTotalNominal.toLocaleString('id-ID')})`
             );
@@ -21955,7 +22223,7 @@ export class TransactionService {
             }
             const newRek = db.rekening.find((r) => r.kode === targetRekKode && r.status === 'AKTIF');
             if (!newRek) throw new Error(`Rekening ${targetRekKode} tidak ditemukan atau nonaktif`);
-            if (!this.isAnakPerusahaanRekening(newRek) && newRek.saldoSaatIni < newNominal) {
+            if (!isRekeningBolehMinus(newRek) && newRek.saldoSaatIni < newNominal) {
               throw new Error(
                 `Saldo ${newRek.nama} tidak mencukupi (Tersedia: Rp ${newRek.saldoSaatIni.toLocaleString('id-ID')}, dibutuhkan: Rp ${newNominal.toLocaleString('id-ID')})`
               );
@@ -22190,7 +22458,7 @@ export class TransactionService {
           }
           const newRek = db.rekening.find((r) => r.kode === targetRekKode && r.status === 'AKTIF');
           if (!newRek) throw new Error(`Rekening ${targetRekKode} tidak ditemukan atau nonaktif`);
-          if (!this.isAnakPerusahaanRekening(newRek) && newRek.saldoSaatIni < newNominal) {
+          if (!isRekeningBolehMinus(newRek) && newRek.saldoSaatIni < newNominal) {
             throw new Error(
               `Saldo ${newRek.nama} tidak mencukupi (Tersedia: Rp ${newRek.saldoSaatIni.toLocaleString('id-ID')}, dibutuhkan: Rp ${newNominal.toLocaleString('id-ID')})`
             );
@@ -22282,7 +22550,7 @@ export class TransactionService {
           if (!newRek) throw new Error(`Rekening ${targetRekKode} tidak ditemukan atau nonaktif`);
           if (
             arah === 'TAMBAH' &&
-            !this.isAnakPerusahaanRekening(newRek) &&
+            !isRekeningBolehMinus(newRek) &&
             newRek.saldoSaatIni < absNewNominal
           ) {
             throw new Error(
@@ -22465,7 +22733,7 @@ export class TransactionService {
         } else if (newMetode === 'TUNAI') {
           const kasAcc = db.rekening.find((r) => r.kode === 'KAS01');
           if (!kasAcc) throw new Error('Rekening KAS01 tidak ditemukan');
-          if (!this.isAnakPerusahaanRekening(kasAcc) && kasAcc.saldoSaatIni + newNominal < 0) {
+          if (!isRekeningBolehMinus(kasAcc) && kasAcc.saldoSaatIni + newNominal < 0) {
             throw new Error('Saldo KAS01 menjadi negatif akibat pengurangan nominal Uang Masuk');
           }
           kasAcc.saldoSaatIni += newNominal;
@@ -22483,7 +22751,7 @@ export class TransactionService {
           }
           const bankAcc = db.rekening.find((r) => r.kode === bankKode && r.status === 'AKTIF');
           if (!bankAcc) throw new Error(`Rekening ${bankKode} tidak ditemukan atau nonaktif`);
-          if (!this.isAnakPerusahaanRekening(bankAcc) && bankAcc.saldoSaatIni + newNominal < 0) {
+          if (!isRekeningBolehMinus(bankAcc) && bankAcc.saldoSaatIni + newNominal < 0) {
             throw new Error(`Saldo ${bankAcc.nama} menjadi negatif akibat koreksi ini`);
           }
           bankAcc.saldoSaatIni += newNominal;
@@ -22706,7 +22974,7 @@ export class TransactionService {
         for (const [kode, delta] of netDelta.entries()) {
           if (delta < 0) {
             const acc = db.rekening.find((r) => r.kode === kode);
-            if (acc && !this.isAnakPerusahaanRekening(acc) && acc.saldoSaatIni + delta < 0) {
+            if (acc && !isRekeningBolehMinus(acc) && acc.saldoSaatIni + delta < 0) {
               throw new Error(
                 `Saldo ${acc.nama} (${acc.kode}) tidak mencukupi (Tersedia: Rp ${acc.saldoSaatIni.toLocaleString('id-ID')}, pengurangan: Rp ${Math.abs(delta).toLocaleString('id-ID')})`
               );
@@ -22781,7 +23049,7 @@ export class TransactionService {
           simulatedSumberSaldo -= oldNominal;
         }
 
-        if (!this.isAnakPerusahaanRekening(newSumber) && simulatedSumberSaldo < newNominal) {
+        if (!isRekeningBolehMinus(newSumber) && simulatedSumberSaldo < newNominal) {
           throw new Error(
             `Saldo ${newSumber.nama} tidak mencukupi (Tersedia: Rp ${simulatedSumberSaldo.toLocaleString('id-ID')}, dibutuhkan: Rp ${newNominal.toLocaleString('id-ID')})`
           );
@@ -23011,7 +23279,7 @@ export class TransactionService {
           !resolvedRek.isSinkron &&
           resolvedRek.rekeningObj &&
           gajiBersihDibayar > 0 &&
-          !this.isAnakPerusahaanRekening(resolvedRek.rekeningObj) &&
+          !isRekeningBolehMinus(resolvedRek.rekeningObj) &&
           resolvedRek.rekeningObj.saldoSaatIni < gajiBersihDibayar
         ) {
           throw new Error(

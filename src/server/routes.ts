@@ -14,7 +14,11 @@ import {
 import {
   getMutasiRekeningKas,
   getMutasiDivisi,
+  getRingkasanMutasiRekeningPerusahaan,
   sinkronkanSaldoRekeningKeMutasi,
+  previewTutupBukuRekening,
+  applyTutupBukuRekening,
+  type AuditPeriodeMode,
 } from './services/mutasiAuditService.ts';
 import {
   DAFTAR_DIVISI,
@@ -26,6 +30,7 @@ import {
   getRoleMitraLabel,
   sortTransactionsByDateDesc,
   type RiwayatDivisiKaryawan,
+  type SumberPerubahanSaldo,
 } from './types.ts';
 import { supabaseSyncEngine } from './supabase.ts';
 import { generateFullBackupXlsxBuffer } from '../utils/fullBackupSpreadsheet.ts';
@@ -55,6 +60,9 @@ const WRITE_AUTH_ALLOWLIST = new Set<string>([
   '/supabase/auto-connect',
   '/supabase/sync-pull',
   '/supabase/test',
+  '/mitra/rekening-koran-check/visit',
+  '/mitra/rekening-koran-check/mark',
+  '/mitra/rekening-koran-check/reset',
 ]);
 
 apiRouter.use((req, res, next) => {
@@ -410,6 +418,7 @@ apiRouter.post('/rekening', async (req, res) => {
       rekeningIndukPenyimpan,
       idMitraTerkait,
       idKaryawanTerkait,
+      bolehMinus,
     } = req.body;
     if (!kode || !nama || !atasNama) {
       return res.status(400).json({ success: false, message: 'Kode, Nama, dan Atas Nama wajib diisi' });
@@ -492,6 +501,7 @@ apiRouter.post('/rekening', async (req, res) => {
         ...(resolvedMitraNama ? { namaMitraTerkait: resolvedMitraNama } : {}),
         kategori: finalKategori,
         rekeningIndukPenyimpan: finalKategori === 'OPERASIONAL_DIVISI' ? (rekeningIndukPenyimpan || 'KAS01') : undefined,
+        ...(typeof bolehMinus === 'boolean' && !isTitip ? { bolehMinus } : {}),
         keterangan:
           keterangan ||
           (isTitip
@@ -553,6 +563,7 @@ async function handleUpdateRekeningRequest(rawKode: string, body: any) {
     saldoSaatIni,
     saldoAwal,
     alasanPenyesuaian,
+    bolehMinus,
   } = body || {};
 
   return await dbManager.executeTransaction((db) => {
@@ -582,6 +593,13 @@ async function handleUpdateRekeningRequest(rawKode: string, body: any) {
           delete rek.idMitraTerkait;
           delete rek.namaMitraTerkait;
         }
+      }
+    }
+    if (!rek.isVirtual && typeof bolehMinus === 'boolean') {
+      if (rek.isRekeningTitip || rek.kategori === 'REKENING_TITIP') {
+        rek.bolehMinus = false;
+      } else {
+        rek.bolehMinus = bolehMinus;
       }
     }
 
@@ -656,15 +674,17 @@ async function handleUpdateRekeningRequest(rawKode: string, body: any) {
       const selisih = parsedSaldoSaatIni - oldSaldo;
       const cleanAlasan = String(alasanPenyesuaian || '').trim();
       const { iso, tanggal, jam } = getWIBDateTime();
+      const auditId = `AUDIT-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`;
+      const detailText = `Penyesuaian Saldo Rekening ${rek.nama} (${rek.kode}): Rp ${oldSaldo.toLocaleString('id-ID')} -> Rp ${parsedSaldoSaatIni.toLocaleString('id-ID')}${cleanAlasan ? ` (${cleanAlasan})` : ''}`;
       db.auditLogs.unshift({
-        id: `AUDIT-${Date.now().toString().slice(-6)}`,
+        id: auditId,
         timestamp: iso,
         tanggal,
         jam,
         user: 'Admin Keuangan',
         jenisTransaksi: 'UPDATE',
         idTransaksi: rek.kode,
-        detail: `Penyesuaian Saldo Rekening ${rek.nama} (${rek.kode}): Rp ${oldSaldo.toLocaleString('id-ID')} -> Rp ${parsedSaldoSaatIni.toLocaleString('id-ID')}${cleanAlasan ? ` (${cleanAlasan})` : ''}`,
+        detail: detailText,
         nominal: Math.abs(selisih),
         rekeningTerkait: rek.kode,
         saldoSebelum: oldSaldo,
@@ -674,6 +694,24 @@ async function handleUpdateRekeningRequest(rawKode: string, body: any) {
         saldoAwalSesudah: Number(rek.saldoAwal) || 0,
         alasanPenyesuaian: cleanAlasan || undefined,
         sumberPerubahanSaldo: 'EDIT_REKENING',
+      });
+      if (!Array.isArray(db.riwayatUbahSaldo)) db.riwayatUbahSaldo = [];
+      db.riwayatUbahSaldo.unshift({
+        id: auditId,
+        timestamp: iso,
+        tanggal,
+        jam,
+        user: 'Admin Keuangan',
+        kodeRekening: rek.kode,
+        namaRekening: rek.nama,
+        saldoSebelum: oldSaldo,
+        saldoSesudah: parsedSaldoSaatIni,
+        selisih,
+        saldoAwalSebelum: oldSaldoAwal,
+        saldoAwalSesudah: Number(rek.saldoAwal) || 0,
+        alasan: cleanAlasan || '-',
+        detail: detailText,
+        sumber: 'EDIT_REKENING',
       });
     } else if (parsedSaldoAwal !== null && !rek.isVirtual) {
       rek.saldoAwal = parsedSaldoAwal;
@@ -723,15 +761,17 @@ async function handleUpdateSaldoRekeningRequest(rawKode: string, body: any) {
     const selisih = numSaldo - oldSaldo;
     const cleanAlasan = String(alasan || '').trim();
     const { iso, tanggal, jam } = getWIBDateTime();
+    const auditId = `AUDIT-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`;
+    const detailText = `Pembaruan Nominal Saldo Fleksibel Rekening ${rek.nama} (${rek.kode}): Rp ${oldSaldo.toLocaleString('id-ID')} -> Rp ${numSaldo.toLocaleString('id-ID')}${cleanAlasan ? ` (Catatan: ${cleanAlasan})` : ''}`;
     db.auditLogs.unshift({
-      id: `AUDIT-${Date.now().toString().slice(-6)}`,
+      id: auditId,
       timestamp: iso,
       tanggal,
       jam,
       user: 'Admin Keuangan',
       jenisTransaksi: 'UPDATE',
       idTransaksi: rek.kode,
-      detail: `Pembaruan Nominal Saldo Fleksibel Rekening ${rek.nama} (${rek.kode}): Rp ${oldSaldo.toLocaleString('id-ID')} -> Rp ${numSaldo.toLocaleString('id-ID')}${cleanAlasan ? ` (Catatan: ${cleanAlasan})` : ''}`,
+      detail: detailText,
       nominal: Math.abs(selisih),
       rekeningTerkait: rek.kode,
       saldoSebelum: oldSaldo,
@@ -741,6 +781,24 @@ async function handleUpdateSaldoRekeningRequest(rawKode: string, body: any) {
       saldoAwalSesudah: Number(rek.saldoAwal) || 0,
       alasanPenyesuaian: cleanAlasan || undefined,
       sumberPerubahanSaldo: 'UBAH_SALDO',
+    });
+    if (!Array.isArray(db.riwayatUbahSaldo)) db.riwayatUbahSaldo = [];
+    db.riwayatUbahSaldo.unshift({
+      id: auditId,
+      timestamp: iso,
+      tanggal,
+      jam,
+      user: 'Admin Keuangan',
+      kodeRekening: rek.kode,
+      namaRekening: rek.nama,
+      saldoSebelum: oldSaldo,
+      saldoSesudah: numSaldo,
+      selisih,
+      saldoAwalSebelum: oldSaldoAwal,
+      saldoAwalSesudah: Number(rek.saldoAwal) || 0,
+      alasan: cleanAlasan || '-',
+      detail: detailText,
+      sumber: 'UBAH_SALDO',
     });
 
     return rek;
@@ -768,7 +826,7 @@ apiRouter.get('/rekening/riwayat-ubah-saldo', (req, res) => {
       rekNameMap.set(String(r.kode || '').toUpperCase(), r.nama || r.kode);
     }
 
-    const items: Array<{
+    const byId = new Map<string, {
       id: string;
       timestamp: string;
       tanggal: string;
@@ -783,11 +841,22 @@ apiRouter.get('/rekening/riwayat-ubah-saldo', (req, res) => {
       saldoAwalSesudah?: number;
       alasan: string;
       detail: string;
-      sumber: 'UBAH_SALDO' | 'EDIT_REKENING' | 'RESET_KASIR' | 'CASH_OPNAME';
-    }> = [];
+      sumber: SumberPerubahanSaldo;
+    }>();
 
-    const seenIds = new Set<string>();
+    // 1. Ambil arsip permanen db.riwayatUbahSaldo (tidak pernah terpotong batas auditLogs)
+    for (const archived of db.riwayatUbahSaldo || []) {
+      if (!archived || !archived.id) continue;
+      const kodeRek = String(archived.kodeRekening || '').trim().toUpperCase();
+      if (filterKode && filterKode !== 'ALL' && kodeRek !== filterKode) continue;
+      byId.set(String(archived.id).trim(), {
+        ...archived,
+        kodeRekening: kodeRek || '-',
+        namaRekening: rekNameMap.get(kodeRek) || archived.namaRekening || kodeRek || 'Rekening',
+      });
+    }
 
+    // 2. Gabungkan juga dengan auditLogs berjalan jika ada yang belum masuk
     for (const log of db.auditLogs || []) {
       const detailStr = String(log.detail || '');
       const hasStructured =
@@ -797,14 +866,19 @@ apiRouter.get('/rekening/riwayat-ubah-saldo', (req, res) => {
       const isLegacyBalanceUpdate =
         detailStr.includes('Pembaruan Nominal Saldo Fleksibel Rekening') ||
         detailStr.includes('Penyesuaian Saldo Rekening') ||
-        detailStr.includes('Reset Saldo Awal Kasir');
+        detailStr.includes('Reset Saldo Awal Kasir') ||
+        detailStr.includes('Sinkronisasi Saldo Awal Kasir');
 
       if (!hasStructured && !isLegacyBalanceUpdate) continue;
 
       const kodeRek = String(log.rekeningTerkait || log.idTransaksi || '')
         .trim()
         .toUpperCase();
+      if (!kodeRek || kodeRek === 'SYS-RESET' || kodeRek === 'SYS-CLEAN-DATA') continue;
       if (filterKode && filterKode !== 'ALL' && kodeRek !== filterKode) continue;
+
+      const entryId = String(log.id || `LOG-${log.timestamp}-${kodeRek}`).trim();
+      if (byId.has(entryId)) continue;
 
       let saldoSebelum: number | null =
         log.saldoSebelum !== undefined && Number.isFinite(Number(log.saldoSebelum))
@@ -817,7 +891,7 @@ apiRouter.get('/rekening/riwayat-ubah-saldo', (req, res) => {
 
       if (saldoSebelum === null || saldoSesudah === null) {
         const matchArrow = detailStr.match(
-          /Rp\s*([-−]?[0-9.,]+)\s*(?:->|→)\s*Rp\s*([-−]?[0-9.,]+)/i
+          /Rp\s*([-−]?[0-9.,]+)\s*(?:->|→|menjadi)\s*Rp\s*([-−]?[0-9.,]+)/i
         );
         if (matchArrow) {
           saldoSebelum = parseIndoRpNumber(matchArrow[1]);
@@ -838,26 +912,26 @@ apiRouter.get('/rekening/riwayat-ubah-saldo', (req, res) => {
         if (mCat) {
           alasan = mCat[1].trim();
         } else {
-          const mParen = detailStr.match(/->\s*Rp\s*[-−]?[0-9.,]+\s*\(([^)]+)\)\s*$/i);
+          const mParen = detailStr.match(/(?:->|→)\s*Rp\s*[-−]?[0-9.,]+\s*\(([^)]+)\)\s*$/i);
           if (mParen) {
             alasan = mParen[1].trim();
           }
         }
       }
 
-      const sumber: 'UBAH_SALDO' | 'EDIT_REKENING' | 'RESET_KASIR' | 'CASH_OPNAME' =
+      const sumber: SumberPerubahanSaldo =
         log.sumberPerubahanSaldo ||
-        (detailStr.includes('Reset Saldo Awal Kasir')
+        (detailStr.includes('Tutup Buku Rekening')
+          ? 'TUTUP_BUKU_REKENING'
+          : detailStr.includes('Reset Saldo Awal Kasir') || detailStr.includes('Sinkronisasi Saldo Awal Kasir')
           ? 'RESET_KASIR'
           : detailStr.includes('Penyesuaian Saldo Rekening')
           ? 'EDIT_REKENING'
+          : detailStr.includes('Cash Opname')
+          ? 'CASH_OPNAME'
           : 'UBAH_SALDO');
 
-      const entryId = log.id || `LOG-${log.timestamp}-${kodeRek}`;
-      if (seenIds.has(entryId)) continue;
-      seenIds.add(entryId);
-
-      items.push({
+      byId.set(entryId, {
         id: entryId,
         timestamp: log.timestamp || '',
         tanggal: log.tanggal || '-',
@@ -878,20 +952,19 @@ apiRouter.get('/rekening/riwayat-ubah-saldo', (req, res) => {
       });
     }
 
-    // Sertakan juga riwayat Cash Opname yang menyelaraskan saldo sistem kasir
+    // 3. Sertakan juga riwayat Cash Opname yang menyelaraskan saldo sistem kasir
     for (const op of db.cashOpnameLogs || []) {
       if (!op.sesuaikanSaldoSistem) continue;
       const kodeRek = 'KAS01';
       if (filterKode && filterKode !== 'ALL' && kodeRek !== filterKode) continue;
       const entryId = `OPNAME-${op.id}`;
-      if (seenIds.has(entryId)) continue;
-      seenIds.add(entryId);
+      if (byId.has(entryId)) continue;
 
       const sBefore = Math.round(Number(op.saldoSistemSebelum) || 0);
       const sAfter = Math.round(Number(op.totalFisikLaci) || 0);
       const diff = Number.isFinite(Number(op.selisih)) ? Math.round(Number(op.selisih)) : sAfter - sBefore;
 
-      items.push({
+      byId.set(entryId, {
         id: entryId,
         timestamp: op.createdAt || '',
         tanggal: op.tanggal || '-',
@@ -908,7 +981,7 @@ apiRouter.get('/rekening/riwayat-ubah-saldo', (req, res) => {
       });
     }
 
-    items.sort((a, b) => {
+    const items = Array.from(byId.values()).sort((a, b) => {
       const ta = Date.parse(a.timestamp || '') || 0;
       const tb = Date.parse(b.timestamp || '') || 0;
       return tb - ta;
@@ -937,6 +1010,13 @@ apiRouter.get('/rekening/riwayat-ubah-saldo', (req, res) => {
       }
     }
 
+    const sortedAuditLogs = (db.auditLogs || [])
+      .filter((l) => l && l.timestamp)
+      .slice()
+      .sort((a, b) => (Date.parse(a.timestamp || '') || 0) - (Date.parse(b.timestamp || '') || 0));
+    const oldestAuditLogTanggal = sortedAuditLogs[0]?.tanggal;
+    const oldestRiwayatTanggal = items.length > 0 ? items[items.length - 1]?.tanggal : oldestAuditLogTanggal;
+
     res.json({
       success: true,
       data: {
@@ -950,11 +1030,38 @@ apiRouter.get('/rekening/riwayat-ubah-saldo', (req, res) => {
           netSelisih,
           kas01Count,
           kas01NetSelisih,
+          oldestAuditLogTanggal,
+          oldestRiwayatTanggal,
         },
       },
     });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Tutup Buku Rekening Bulanan (Preview Cut-off & Terapkan Saldo Awal Periode + Arsip)
+apiRouter.get('/rekening/tutup-buku-bulanan', (req, res) => {
+  try {
+    const tanggalMulai = String(req.query?.tanggalMulai || '').trim() || undefined;
+    const data = previewTutupBukuRekening(tanggalMulai);
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ success: true, data });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message || 'Gagal memuat pratinjau tutup buku rekening' });
+  }
+});
+
+apiRouter.post('/rekening/tutup-buku-bulanan', async (req, res) => {
+  try {
+    const result = await applyTutupBukuRekening(req.body || {});
+    res.json({
+      success: true,
+      data: result,
+      message: `Tutup Buku Rekening berhasil diterapkan untuk ${result.updatedCount} rekening dan tersinkron ke Cloud Supabase.`,
+    });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message || 'Gagal menyimpan tutup buku rekening' });
   }
 });
 
@@ -4561,14 +4668,37 @@ apiRouter.delete('/tutup-buku/:periodeKey', async (req, res) => {
   }
 });
 
-// Audit Mutasi Rekening Kas & Bank Fisik (dengan Rekonsiliasi Saldo Awal + Masuk - Keluar)
+// Ringkasan Mutasi Semua Rekening Perusahaan Per Periode (Desember, November, Cut-off Aktif, Semua Histori)
+apiRouter.get('/audit/mutasi-rekening-ringkasan', (req, res) => {
+  try {
+    const rawMode = String(req.query?.periodeMode || '').trim().toUpperCase();
+    const periodeMode: AuditPeriodeMode | undefined =
+      rawMode === 'BULAN' || rawMode === 'SEMUA_HISTORI' || rawMode === 'CUTOFF_AKTIF'
+        ? (rawMode as AuditPeriodeMode)
+        : undefined;
+    const monthKey = String(req.query?.monthKey || '').trim() || undefined;
+    const data = getRingkasanMutasiRekeningPerusahaan({ periodeMode, monthKey });
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ success: true, data });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message || 'Gagal memuat ringkasan mutasi rekening' });
+  }
+});
+
+// Audit Mutasi Rekening Kas & Bank Fisik (dengan Rekonsiliasi Saldo Awal + Masuk - Keluar & Filter Periode)
 apiRouter.get('/audit/mutasi-rekening/:kode', (req, res) => {
   try {
     const kode = decodeURIComponent(String(req.params.kode || '')).trim();
     if (!kode) {
       return res.status(400).json({ success: false, message: 'Kode rekening wajib diisi' });
     }
-    const data = getMutasiRekeningKas(kode);
+    const rawMode = String(req.query?.periodeMode || '').trim().toUpperCase();
+    const periodeMode: AuditPeriodeMode | undefined =
+      rawMode === 'BULAN' || rawMode === 'SEMUA_HISTORI' || rawMode === 'CUTOFF_AKTIF'
+        ? (rawMode as AuditPeriodeMode)
+        : undefined;
+    const monthKey = String(req.query?.monthKey || '').trim() || undefined;
+    const data = getMutasiRekeningKas(kode, { periodeMode, monthKey });
     res.setHeader('Cache-Control', 'no-store');
     res.json({ success: true, data });
   } catch (err: any) {
@@ -4583,7 +4713,13 @@ apiRouter.get('/audit/mutasi-divisi/:namaOrKode', (req, res) => {
     if (!namaOrKode) {
       return res.status(400).json({ success: false, message: 'Nama atau kode divisi wajib diisi' });
     }
-    const data = getMutasiDivisi(namaOrKode);
+    const rawMode = String(req.query?.periodeMode || '').trim().toUpperCase();
+    const periodeMode: AuditPeriodeMode | undefined =
+      rawMode === 'BULAN' || rawMode === 'SEMUA_HISTORI' || rawMode === 'CUTOFF_AKTIF'
+        ? (rawMode as AuditPeriodeMode)
+        : undefined;
+    const monthKey = String(req.query?.monthKey || '').trim() || undefined;
+    const data = getMutasiDivisi(namaOrKode, { periodeMode, monthKey });
     res.setHeader('Cache-Control', 'no-store');
     res.json({ success: true, data });
   } catch (err: any) {

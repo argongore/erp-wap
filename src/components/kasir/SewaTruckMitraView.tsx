@@ -22,6 +22,7 @@ import {
   TransaksiPengeluaran,
   TANPA_DIVISI_VALUE,
   isTanpaDivisi,
+  isRekeningBolehMinus,
 } from '../../server/types.ts';
 import { api } from '../../api/client.ts';
 import {
@@ -296,13 +297,8 @@ export const SewaTruckMitraView: React.FC<Props> = ({
     const isNonKas = metode === 'HUTANG_MITRA';
     if (!isNonKas) {
       const selectedRek = rekeningList.find((r) => r.kode === rekSumberFinal);
-      const isRekAnak = Boolean(
-        selectedRek &&
-          (selectedRek.isAnakPerusahaan ||
-            selectedRek.kategori === 'ANAK_PERUSAHAAN' ||
-            selectedRek.kode === 'REK-DPPARABO')
-      );
-      if (selectedRek && !isRekAnak && selectedRek.saldoSaatIni < absNominal) {
+      const isBolehMinus = isRekeningBolehMinus(selectedRek);
+      if (selectedRek && !isBolehMinus && selectedRek.saldoSaatIni < absNominal) {
         setErrorMsg(
           `Saldo rekening ${selectedRek.nama} tidak mencukupi (Tersedia: ${formatRupiah(
             selectedRek.saldoSaatIni

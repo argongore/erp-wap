@@ -26,6 +26,7 @@ import {
   TransaksiPenggajian,
   TANPA_DIVISI_VALUE,
   getAnakPerusahaanKaryawanOptions,
+  isRekeningBolehMinus,
 } from '../../server/types.ts';
 import { dmyToIsoInput } from '../../utils/format.ts';
 import { PrintReceiptModal, ReceiptData } from '../common/PrintReceiptModal.tsx';
@@ -470,16 +471,25 @@ export const BayarGajiKaryawanModal: React.FC<BayarGajiKaryawanModalProps> = ({
     : undefined;
 
   const saldoCashTidakCukup =
-    isSplitMode && cashDiterima > 0 && kasirUtamaRek
+    isSplitMode &&
+    cashDiterima > 0 &&
+    kasirUtamaRek &&
+    !isRekeningBolehMinus(kasirUtamaRek)
       ? kasirUtamaRek.saldoSaatIni < cashDiterima
       : false;
   const saldoTransferTidakCukup =
-    isSplitMode && transferDiterima > 0 && selectedRekTransferObj
+    isSplitMode &&
+    transferDiterima > 0 &&
+    selectedRekTransferObj &&
+    !isRekeningBolehMinus(selectedRekTransferObj)
       ? selectedRekTransferObj.saldoSaatIni < transferDiterima
       : false;
   const saldoTidakCukup = isSplitMode
     ? saldoCashTidakCukup || saldoTransferTidakCukup
-    : !isSinkronMode && gajiBersihDiterima > 0 && selectedRekObj
+    : !isSinkronMode &&
+      gajiBersihDiterima > 0 &&
+      selectedRekObj &&
+      !isRekeningBolehMinus(selectedRekObj)
     ? selectedRekObj.saldoSaatIni < gajiBersihDiterima
     : false;
 

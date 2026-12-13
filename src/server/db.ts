@@ -59,6 +59,8 @@ import type {
   ArsipTutupBukuBulanan,
   DeletedTransactionArchiveEntry,
   RekeningKoranCheckState,
+  RiwayatUbahSaldoItem,
+  TutupBukuRekeningItem,
 } from './types.ts';
 import { getDefaultRekapCtrContracts } from '../utils/rekapCtrHelper.ts';
 import { supabaseSyncEngine } from './supabase.ts';
@@ -104,6 +106,8 @@ export interface DatabaseSchema {
   deletedArchive?: DeletedTransactionArchiveEntry[];
   dokumenPerusahaan?: DokumenPerusahaan[];
   rekeningKoranCheck?: RekeningKoranCheckState;
+  riwayatUbahSaldo?: RiwayatUbahSaldoItem[];
+  tutupBukuRekening?: TutupBukuRekeningItem[];
   writeAuthConfig?: {
     passwordHash: string;
     updatedAt: string;
@@ -671,6 +675,8 @@ export function getDefaultDatabase(): DatabaseSchema {
     deletedTransactionIds: [],
     dokumenPerusahaan: [],
     auditStokLogs: [],
+    riwayatUbahSaldo: [],
+    tutupBukuRekening: [],
     auditLogs: [
       {
         id: 'LOG-INIT',
@@ -759,6 +765,8 @@ class DatabaseManager {
             : [],
           deletedArchive: Array.isArray(parsed.deletedArchive) ? parsed.deletedArchive : [],
           dokumenPerusahaan: Array.isArray(parsed.dokumenPerusahaan) ? parsed.dokumenPerusahaan : [],
+          riwayatUbahSaldo: Array.isArray(parsed.riwayatUbahSaldo) ? parsed.riwayatUbahSaldo : [],
+          tutupBukuRekening: Array.isArray(parsed.tutupBukuRekening) ? parsed.tutupBukuRekening : [],
           rekeningKoranCheck:
             parsed.rekeningKoranCheck && typeof parsed.rekeningKoranCheck === 'object'
               ? {
@@ -1539,6 +1547,16 @@ class DatabaseManager {
       b.periodeKey.localeCompare(a.periodeKey)
     );
 
+    // ANTI-WIPE GUARD for Riwayat Perubahan Saldo & Tutup Buku Rekening (additive permanent archive)
+    this.db.riwayatUbahSaldo = this.mergeRiwayatUbahSaldoLists(
+      this.db.riwayatUbahSaldo,
+      incoming.riwayatUbahSaldo
+    );
+    this.db.tutupBukuRekening = this.mergeTutupBukuRekeningLists(
+      this.db.tutupBukuRekening,
+      incoming.tutupBukuRekening
+    );
+
     // ANTI-WIPE GUARD for Dokumen Perusahaan (berkas unggahan tidak boleh hilang oleh snapshot lama)
     const existingDocs = Array.isArray(this.db.dokumenPerusahaan) ? this.db.dokumenPerusahaan : [];
     const incomingDocs = Array.isArray(incoming.dokumenPerusahaan) ? incoming.dokumenPerusahaan : null;
@@ -1603,6 +1621,202 @@ class DatabaseManager {
         }
       }
     }
+  }
+
+  private parseIndoRpSafe(raw: string): number | null {
+    const cleaned = String(raw || '').trim();
+    if (!cleaned) return null;
+    const isNeg = cleaned.startsWith('-') || cleaned.startsWith('−');
+    const digits = cleaned.replace(/[^0-9]/g, '');
+    if (!digits) return null;
+    const n = Number(digits);
+    if (!Number.isFinite(n)) return null;
+    return isNeg ? -n : n;
+  }
+
+  public mergeRiwayatUbahSaldoLists(
+    primaryList?: RiwayatUbahSaldoItem[],
+    secondaryList?: RiwayatUbahSaldoItem[]
+  ): RiwayatUbahSaldoItem[] {
+    const byId = new Map<string, RiwayatUbahSaldoItem>();
+    const ingest = (list?: RiwayatUbahSaldoItem[]) => {
+      if (!Array.isArray(list)) return;
+      for (const item of list) {
+        if (!item || !item.id) continue;
+        const id = String(item.id).trim();
+        if (!id) continue;
+        const prev = byId.get(id);
+        if (!prev) {
+          byId.set(id, item);
+        } else {
+          const prevMs = Date.parse(prev.timestamp || '') || 0;
+          const nextMs = Date.parse(item.timestamp || '') || 0;
+          if (nextMs >= prevMs) {
+            byId.set(id, { ...prev, ...item });
+          }
+        }
+      }
+    };
+    ingest(secondaryList);
+    ingest(primaryList);
+    return Array.from(byId.values()).sort(
+      (a, b) => (Date.parse(b.timestamp || '') || 0) - (Date.parse(a.timestamp || '') || 0)
+    );
+  }
+
+  public mergeTutupBukuRekeningLists(
+    primaryList?: TutupBukuRekeningItem[],
+    secondaryList?: TutupBukuRekeningItem[]
+  ): TutupBukuRekeningItem[] {
+    const byId = new Map<string, TutupBukuRekeningItem>();
+    const ingest = (list?: TutupBukuRekeningItem[]) => {
+      if (!Array.isArray(list)) return;
+      for (const item of list) {
+        if (!item || !item.id) continue;
+        const id = String(item.id).trim();
+        if (!id) continue;
+        const prev = byId.get(id);
+        if (!prev) {
+          byId.set(id, item);
+        } else {
+          const prevMs = Date.parse(prev.createdAt || '') || 0;
+          const nextMs = Date.parse(item.createdAt || '') || 0;
+          if (nextMs >= prevMs) {
+            byId.set(id, { ...prev, ...item });
+          }
+        }
+      }
+    };
+    ingest(secondaryList);
+    ingest(primaryList);
+    return Array.from(byId.values()).sort(
+      (a, b) => (Date.parse(b.createdAt || '') || 0) - (Date.parse(a.createdAt || '') || 0)
+    );
+  }
+
+  public backfillRiwayatUbahSaldo(db: DatabaseSchema): number {
+    if (!Array.isArray(db.riwayatUbahSaldo)) db.riwayatUbahSaldo = [];
+    const rekNameMap = new Map<string, string>();
+    for (const r of db.rekening || []) {
+      rekNameMap.set(String(r.kode || '').toUpperCase(), r.nama || r.kode);
+    }
+
+    const extracted: RiwayatUbahSaldoItem[] = [];
+
+    for (const log of db.auditLogs || []) {
+      const detailStr = String(log?.detail || '');
+      const hasStructured =
+        log?.sumberPerubahanSaldo !== undefined ||
+        (log?.saldoSebelum !== undefined && log?.saldoSesudah !== undefined);
+      const isLegacyBalanceUpdate =
+        detailStr.includes('Pembaruan Nominal Saldo Fleksibel Rekening') ||
+        detailStr.includes('Penyesuaian Saldo Rekening') ||
+        detailStr.includes('Reset Saldo Awal Kasir') ||
+        detailStr.includes('Sinkronisasi Saldo Awal Kasir');
+
+      if (!hasStructured && !isLegacyBalanceUpdate) continue;
+
+      const kodeRek = String(log.rekeningTerkait || log.idTransaksi || '')
+        .trim()
+        .toUpperCase();
+      if (!kodeRek || kodeRek === 'SYS-RESET' || kodeRek === 'SYS-CLEAN-DATA') continue;
+
+      let saldoSebelum: number | null =
+        log.saldoSebelum !== undefined && Number.isFinite(Number(log.saldoSebelum))
+          ? Math.round(Number(log.saldoSebelum))
+          : null;
+      let saldoSesudah: number | null =
+        log.saldoSesudah !== undefined && Number.isFinite(Number(log.saldoSesudah))
+          ? Math.round(Number(log.saldoSesudah))
+          : null;
+
+      if (saldoSebelum === null || saldoSesudah === null) {
+        const matchArrow = detailStr.match(
+          /Rp\s*([-−]?[0-9.,]+)\s*(?:->|→|menjadi)\s*Rp\s*([-−]?[0-9.,]+)/i
+        );
+        if (matchArrow) {
+          saldoSebelum = this.parseIndoRpSafe(matchArrow[1]);
+          saldoSesudah = this.parseIndoRpSafe(matchArrow[2]);
+        }
+      }
+
+      const selisih =
+        log.selisihSaldo !== undefined && Number.isFinite(Number(log.selisihSaldo))
+          ? Math.round(Number(log.selisihSaldo))
+          : saldoSebelum !== null && saldoSesudah !== null
+          ? saldoSesudah - saldoSebelum
+          : Math.round(Number(log.nominal) || 0);
+
+      let alasan = String(log.alasanPenyesuaian || '').trim();
+      if (!alasan) {
+        const mCat = detailStr.match(/\(Catatan:\s*([^)]+)\)\s*$/i);
+        if (mCat) {
+          alasan = mCat[1].trim();
+        } else {
+          const mParen = detailStr.match(/(?:->|→)\s*Rp\s*[-−]?[0-9.,]+\s*\(([^)]+)\)\s*$/i);
+          if (mParen) {
+            alasan = mParen[1].trim();
+          }
+        }
+      }
+
+      const sumber =
+        log.sumberPerubahanSaldo ||
+        (detailStr.includes('Reset Saldo Awal Kasir') || detailStr.includes('Sinkronisasi Saldo Awal Kasir')
+          ? 'RESET_KASIR'
+          : detailStr.includes('Penyesuaian Saldo Rekening')
+          ? 'EDIT_REKENING'
+          : detailStr.includes('Cash Opname')
+          ? 'CASH_OPNAME'
+          : 'UBAH_SALDO');
+
+      const entryId = String(log.id || `LOG-${log.timestamp}-${kodeRek}`).trim();
+      extracted.push({
+        id: entryId,
+        timestamp: log.timestamp || '',
+        tanggal: log.tanggal || '-',
+        jam: log.jam || '-',
+        user: log.user || 'Admin Keuangan',
+        kodeRekening: kodeRek,
+        namaRekening: rekNameMap.get(kodeRek) || kodeRek,
+        saldoSebelum,
+        saldoSesudah,
+        selisih,
+        saldoAwalSebelum:
+          log.saldoAwalSebelum !== undefined ? Math.round(Number(log.saldoAwalSebelum)) : undefined,
+        saldoAwalSesudah:
+          log.saldoAwalSesudah !== undefined ? Math.round(Number(log.saldoAwalSesudah)) : undefined,
+        alasan: alasan || '-',
+        detail: detailStr,
+        sumber,
+      });
+    }
+
+    for (const op of db.cashOpnameLogs || []) {
+      if (!op?.sesuaikanSaldoSistem) continue;
+      const sBefore = Math.round(Number(op.saldoSistemSebelum) || 0);
+      const sAfter = Math.round(Number(op.totalFisikLaci) || 0);
+      const diff = Number.isFinite(Number(op.selisih)) ? Math.round(Number(op.selisih)) : sAfter - sBefore;
+      extracted.push({
+        id: `OPNAME-${op.id}`,
+        timestamp: op.createdAt || '',
+        tanggal: op.tanggal || '-',
+        jam: op.jam || '-',
+        user: op.petugasKasir || 'Kasir',
+        kodeRekening: 'KAS01',
+        namaRekening: rekNameMap.get('KAS01') || 'Kas Utama Kasir (Brankas Fisik)',
+        saldoSebelum: sBefore,
+        saldoSesudah: sAfter,
+        selisih: diff,
+        alasan: op.catatan || 'Penyelarasan Cash Opname Fisik Kasir',
+        detail: `Cash Opname KAS01: Sistem Rp ${sBefore.toLocaleString('id-ID')} -> Fisik Rp ${sAfter.toLocaleString('id-ID')}${op.catatan ? ` (${op.catatan})` : ''}`,
+        sumber: 'CASH_OPNAME',
+      });
+    }
+
+    const beforeLen = db.riwayatUbahSaldo.length;
+    db.riwayatUbahSaldo = this.mergeRiwayatUbahSaldoLists(db.riwayatUbahSaldo, extracted);
+    return Math.max(0, db.riwayatUbahSaldo.length - beforeLen);
   }
 
   /**
@@ -1842,6 +2056,9 @@ class DatabaseManager {
     if (!Array.isArray(this.db.masterItemPengeluaran)) this.db.masterItemPengeluaran = [];
     if (!Array.isArray(this.db.suratJalan)) this.db.suratJalan = [];
     if (!Array.isArray(this.db.deletedTransactionIds)) this.db.deletedTransactionIds = [];
+    if (!Array.isArray(this.db.riwayatUbahSaldo)) this.db.riwayatUbahSaldo = [];
+    if (!Array.isArray(this.db.tutupBukuRekening)) this.db.tutupBukuRekening = [];
+    this.backfillRiwayatUbahSaldo(this.db);
 
     // Pastikan transaksi yang sudah resmi dihapus pengguna (tombstone) tidak pernah bangkit kembali
     this.purgeDeletedTransactions(this.db);
@@ -1996,6 +2213,12 @@ class DatabaseManager {
       ber01Acc.isVirtual = true;
       ber01Acc.kategori = 'VIRTUAL_SISTEM';
       delete ber01Acc.rekeningIndukPenyimpan;
+    }
+
+    // Aktifkan Mode Audit (boleh saldo minus sementara) KHUSUS untuk rekening BRI utama (BRI01) jika belum pernah disetel manual
+    const bri01Audit = this.db.rekening.find((r) => r.kode === 'BRI01');
+    if (bri01Audit && typeof bri01Audit.bolehMinus !== 'boolean') {
+      bri01Audit.bolehMinus = true;
     }
 
 

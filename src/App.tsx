@@ -1576,6 +1576,9 @@ export default function App() {
                   onSelectMitra={setSelectedMitraForStatement}
                   onRefreshParent={loadAllData}
                   onSuccessReceipt={handleTransactionSuccess}
+                  onBackToMasterMitra={() => setActiveTab('master-mitra')}
+                  autoMarkOnSelect={true}
+                  petugasLabel="Admin"
                 />
               )}
 

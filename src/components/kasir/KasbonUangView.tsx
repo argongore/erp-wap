@@ -27,6 +27,7 @@ import {
   Rekening,
   TransaksiKasbonUang,
   TransaksiPencairanTitipan,
+  isRekeningBolehMinus,
 } from '../../server/types.ts';
 import {
   formatRupiah,
@@ -179,17 +180,12 @@ export const KasbonUangView: React.FC<Props> = ({
       : metode === 'TUNAI'
       ? kas01
       : availableBanks.find((b) => b.kode === rekeningSumber);
-  const isSourceAnakPerusahaan = Boolean(
-    activeSourceAccount &&
-      (activeSourceAccount.isAnakPerusahaan ||
-        activeSourceAccount.kategori === 'ANAK_PERUSAHAAN' ||
-        activeSourceAccount.kode === 'REK-DPPARABO')
-  );
+  const isSourceBolehMinus = isRekeningBolehMinus(activeSourceAccount);
   const isBalanceSufficient =
     metode === 'SINKRON'
       ? true
       : activeSourceAccount
-      ? isSourceAnakPerusahaan
+      ? isSourceBolehMinus
         ? true
         : activeSourceAccount.saldoSaatIni >= nominal
       : false;
@@ -248,7 +244,7 @@ export const KasbonUangView: React.FC<Props> = ({
         return;
       }
 
-      if (!isSourceAnakPerusahaan && activeSourceAccount.saldoSaatIni < nominal) {
+      if (!isSourceBolehMinus && activeSourceAccount.saldoSaatIni < nominal) {
         setErrorMsg(
           `Saldo ${activeSourceAccount.nama} (${activeSourceAccount.kode}) tidak mencukupi! Saldo: ${formatRupiah(
             activeSourceAccount.saldoSaatIni

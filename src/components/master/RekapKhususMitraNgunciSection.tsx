@@ -97,7 +97,7 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
       const nKunci = m.nominalNotaNgunci || 0;
       const pAktif = m.nominalPiutangAktif ?? Math.max(0, pTotal - nKunci);
       const hPt = m.totalHutangTitipPanen || 0;
-      const pBanding = pAktif > 0 ? pAktif : hPt > 0 && pTotal > 0 ? pTotal : 0;
+      const pBanding = pAktif;
       const isKunci = Boolean(m.isNotaNgunci || nKunci > 0);
       if (pBanding > hPt) piutang += 1;
       if (hPt > pBanding) hutang += 1;
@@ -128,8 +128,7 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
       const nominalNgunci = m.nominalNotaNgunci || 0;
       const piutangAktif = m.nominalPiutangAktif ?? Math.max(0, piutangTotal - nominalNgunci);
       const hutangPt = m.totalHutangTitipPanen || 0;
-      const piutangBanding =
-        piutangAktif > 0 ? piutangAktif : hutangPt > 0 && piutangTotal > 0 ? piutangTotal : 0;
+      const piutangBanding = piutangAktif;
       const isNgunci = Boolean(m.isNotaNgunci || nominalNgunci > 0);
       const isNotaAktif = piutangAktif > 0 || hutangPt > 0;
 
@@ -409,7 +408,9 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
                   return (
                     <tr
                       key={m.id}
-                      className={`hover:bg-zinc-50/80 dark:hover:bg-slate-800/80 transition-colors ${
+                      onClick={() => onOpenStatement(m.id)}
+                      title={`Klik baris untuk membuka Pop-Up Rekening Koran ${m.nama}`}
+                      className={`cursor-pointer hover:bg-indigo-50/45 dark:hover:bg-slate-800/80 transition-colors ${
                         isNgunci && !isNotaAktif ? 'bg-rose-50/30 dark:bg-rose-950/40' : ''
                       }`}
                     >
@@ -420,13 +421,8 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
                       {/* Status Rekening Mitra (Disesuaikan: Piutang > Hutang -> PIUTANG, Hutang > Piutang -> HUTANG) */}
                       <td className="py-3 px-3 whitespace-nowrap">
                         {(() => {
-                          const pBanding =
-                            nominalAktif > 0
-                              ? nominalAktif
-                              : hutangSupplier > 0 && piutangTotal > 0
-                                ? piutangTotal
-                                : 0;
-                          const adaDuaSisi = piutangTotal > 0 && hutangSupplier > 0;
+                          const pBanding = nominalAktif;
+                          const adaDuaSisi = nominalAktif > 0 && hutangSupplier > 0;
                           return (
                             <div className="space-y-0.5">
                               {pBanding > hutangSupplier ? (
@@ -478,21 +474,26 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
                       {/* Nama Mitra */}
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-2.5">
-                          <KaryawanAvatar
-                            nama={m.nama}
-                            fotoUrl={m.fotoUrl}
-                            size="sm"
-                            onClick={
-                              m.fotoUrl && onPreviewFotoMitra
-                                ? () =>
-                                    onPreviewFotoMitra({
-                                      nama: m.nama,
-                                      roleLabel,
-                                      fotoUrl: m.fotoUrl!,
-                                    })
-                                : undefined
-                            }
-                          />
+                          <div
+                            onClick={m.fotoUrl && onPreviewFotoMitra ? (e) => e.stopPropagation() : undefined}
+                            className="shrink-0"
+                          >
+                            <KaryawanAvatar
+                              nama={m.nama}
+                              fotoUrl={m.fotoUrl}
+                              size="sm"
+                              onClick={
+                                m.fotoUrl && onPreviewFotoMitra
+                                  ? () =>
+                                      onPreviewFotoMitra({
+                                        nama: m.nama,
+                                        roleLabel,
+                                        fotoUrl: m.fotoUrl!,
+                                      })
+                                  : undefined
+                              }
+                            />
+                          </div>
                           <div>
                             <div className="font-bold text-zinc-900 dark:text-slate-100 text-xs sm:text-sm">
                               {m.nama}
@@ -592,7 +593,10 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
                           {piutangTotal > 0 && hutangSupplier > 0 && onOpenKliringSilang && (
                             <button
                               type="button"
-                              onClick={() => onOpenKliringSilang(m)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenKliringSilang(m);
+                              }}
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-white bg-indigo-700 hover:bg-indigo-800 transition-colors cursor-pointer"
                               title="Kliring Silang Otomatis Piutang vs Hutang Mitra"
                             >
@@ -604,15 +608,16 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
                           {piutangTotal > 0 && (
                             <button
                               type="button"
-                              onClick={() =>
+                              onClick={(e) => {
+                                e.stopPropagation();
                                 onRequestToggleNgunci({
                                   idMitra: m.id,
                                   namaMitra: m.nama,
                                   nominal: piutangTotal,
                                   targetNgunci: !isNgunci,
                                   currentCatatan: m.catatanNgunci,
-                                })
-                              }
+                                });
+                              }}
                               className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer ${
                                 isNgunci
                                   ? 'bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700/80'
@@ -642,7 +647,10 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
                             <button
                               type="button"
                               disabled={printingThermalMitraId === m.id}
-                              onClick={() => onPrintThermalMitra(m.id, m.nama)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onPrintThermalMitra(m.id, m.nama);
+                              }}
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-amber-950 dark:text-amber-200 bg-amber-100 dark:bg-amber-900/40 hover:bg-amber-200 dark:hover:bg-amber-800/60 border border-amber-300 dark:border-amber-700/80 transition-colors cursor-pointer disabled:opacity-50"
                               title="Cetak rincian Piutang & Hutang mitra ini ke printer thermal 80mm / 58mm"
                             >
@@ -653,7 +661,10 @@ export const RekapMitraPosisiUangSection: React.FC<RekapMitraViewProps> = ({
 
                           <button
                             type="button"
-                            onClick={() => onOpenStatement(m.id)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onOpenStatement(m.id);
+                            }}
                             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-zinc-800 dark:text-slate-100 bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-900 hover:text-white transition-colors cursor-pointer"
                           >
                             <FileText className="w-3 h-3" />
@@ -1029,7 +1040,12 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
                       isKaryawan: m.isKaryawan || Boolean(m.idKaryawanTerkait),
                     });
                     return (
-                      <tr key={m.id} className="hover:bg-rose-50/30 dark:hover:bg-rose-950/60 transition-colors">
+                      <tr
+                        key={m.id}
+                        onClick={() => onOpenStatement(m.id)}
+                        title={`Klik baris untuk membuka Pop-Up Rekening Koran ${m.nama}`}
+                        className="cursor-pointer hover:bg-rose-50/45 dark:hover:bg-rose-950/60 transition-colors"
+                      >
                         <td className="py-3 px-3 text-center font-mono text-zinc-400 tabular-nums">
                           {idx + 1}
                         </td>
@@ -1044,21 +1060,26 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
                         </td>
                         <td className="py-3 px-4">
                           <div className="flex items-center gap-2.5">
-                            <KaryawanAvatar
-                              nama={m.nama}
-                              fotoUrl={m.fotoUrl}
-                              size="sm"
-                              onClick={
-                                m.fotoUrl && onPreviewFotoMitra
-                                  ? () =>
-                                      onPreviewFotoMitra({
-                                        nama: m.nama,
-                                        roleLabel,
-                                        fotoUrl: m.fotoUrl!,
-                                      })
-                                  : undefined
-                              }
-                            />
+                            <div
+                              onClick={m.fotoUrl && onPreviewFotoMitra ? (e) => e.stopPropagation() : undefined}
+                              className="shrink-0"
+                            >
+                              <KaryawanAvatar
+                                nama={m.nama}
+                                fotoUrl={m.fotoUrl}
+                                size="sm"
+                                onClick={
+                                  m.fotoUrl && onPreviewFotoMitra
+                                    ? () =>
+                                        onPreviewFotoMitra({
+                                          nama: m.nama,
+                                          roleLabel,
+                                          fotoUrl: m.fotoUrl!,
+                                        })
+                                    : undefined
+                                }
+                              />
+                            </div>
                             <div>
                               <div className="font-bold text-zinc-900 dark:text-slate-100 text-xs sm:text-sm">
                                 {m.nama}
@@ -1093,15 +1114,16 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
                           <div className="inline-flex items-center gap-1.5">
                             <button
                               type="button"
-                              onClick={() =>
+                              onClick={(e) => {
+                                e.stopPropagation();
                                 onRequestToggleNgunci({
                                   idMitra: m.id,
                                   namaMitra: m.nama,
                                   nominal: nominalNgunci,
                                   targetNgunci: false,
                                   currentCatatan: m.catatanNgunci,
-                                })
-                              }
+                                });
+                              }}
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/80 transition-colors cursor-pointer"
                               title="Pulihkan ke Nota Aktif apabila mitra merespon / membayar"
                             >
@@ -1112,7 +1134,10 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
                               <button
                                 type="button"
                                 disabled={printingThermalMitraId === m.id}
-                                onClick={() => onPrintThermalMitra(m.id, m.nama)}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onPrintThermalMitra(m.id, m.nama);
+                                }}
                                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-amber-950 dark:text-amber-200 bg-amber-100 dark:bg-amber-900/40 hover:bg-amber-200 dark:hover:bg-amber-800/60 border border-amber-300 dark:border-amber-700/80 transition-colors cursor-pointer disabled:opacity-50"
                                 title="Cetak rincian Nota Ngunci & Piutang mitra ini ke printer thermal 80mm / 58mm"
                               >
@@ -1122,7 +1147,10 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
                             )}
                             <button
                               type="button"
-                              onClick={() => onOpenStatement(m.id)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenStatement(m.id);
+                              }}
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-zinc-800 dark:text-slate-100 bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-900 hover:text-white transition-colors cursor-pointer"
                               title="Buka Rekening Mitra untuk kelola status Nota Kunci atau terima pembayaran"
                             >
@@ -1181,7 +1209,12 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
                   </tr>
                 ) : (
                   daftarNotaNgunci.map((n) => (
-                    <tr key={`${n.idMitra}-${n.idNota}`} className="hover:bg-rose-50/30 dark:hover:bg-rose-950/60 transition-colors">
+                    <tr
+                      key={`${n.idMitra}-${n.idNota}`}
+                      onClick={() => onOpenStatement(n.idMitra)}
+                      title={`Klik baris untuk membuka Pop-Up Rekening Koran ${n.namaMitra}`}
+                      className="cursor-pointer hover:bg-rose-50/45 dark:hover:bg-rose-950/60 transition-colors"
+                    >
                       <td className="py-3 px-3 whitespace-nowrap">
                         <div className="inline-flex items-center gap-1 font-mono font-bold text-rose-800 dark:text-rose-300">
                           <Lock className="w-3 h-3" />
@@ -1224,7 +1257,8 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
                             return (
                               <button
                                 type="button"
-                                onClick={() =>
+                                onClick={(e) => {
+                                  e.stopPropagation();
                                   setPreviewFotoNota({
                                     imageUrl: photoUrl,
                                     title: `Bukti Nota Ngunci — ${n.noNota}`,
@@ -1233,8 +1267,8 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
                                     tanggal: n.tanggal,
                                     nominalText: formatRupiah(n.sisaNominalNgunci),
                                     keterangan: n.rincian,
-                                  })
-                                }
+                                  });
+                                }}
                                 className="inline-flex items-center gap-1.5 p-1 pr-2 rounded-lg text-[10px] font-bold bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700/80 cursor-pointer shadow-2xs group"
                                 title="Klik untuk memperbesar bukti fisik nota"
                               >
@@ -1253,7 +1287,8 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
                           })()}
                           <button
                             type="button"
-                            onClick={() =>
+                            onClick={(e) => {
+                              e.stopPropagation();
                               onRequestToggleNgunci({
                                 idMitra: n.idMitra,
                                 namaMitra: n.namaMitra,
@@ -1262,8 +1297,8 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
                                 nominal: n.sisaNominalNgunci,
                                 targetNgunci: false,
                                 currentCatatan: n.catatanNgunci,
-                              })
-                            }
+                              });
+                            }}
                             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/80 cursor-pointer"
                           >
                             <Unlock className="w-3 h-3" />
@@ -1273,7 +1308,10 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
                             <button
                               type="button"
                               disabled={printingThermalMitraId === n.idMitra}
-                              onClick={() => onPrintThermalMitra(n.idMitra, n.namaMitra)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onPrintThermalMitra(n.idMitra, n.namaMitra);
+                              }}
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-amber-950 dark:text-amber-200 bg-amber-100 dark:bg-amber-900/40 hover:bg-amber-200 dark:hover:bg-amber-800/60 border border-amber-300 dark:border-amber-700/80 cursor-pointer disabled:opacity-50"
                               title="Cetak rincian Piutang / Nota Ngunci mitra ini ke printer thermal"
                             >
@@ -1283,7 +1321,10 @@ export const KhususNotaNgunciSection: React.FC<RekapMitraViewProps> = ({
                           )}
                           <button
                             type="button"
-                            onClick={() => onOpenStatement(n.idMitra)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onOpenStatement(n.idMitra);
+                            }}
                             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-zinc-800 dark:text-slate-100 bg-zinc-100 dark:bg-slate-800 hover:bg-zinc-900 hover:text-white cursor-pointer"
                           >
                             <FileText className="w-3 h-3" />

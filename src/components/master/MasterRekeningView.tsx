@@ -24,6 +24,7 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   Search,
+  BookOpenCheck,
 } from 'lucide-react';
 import {
   Rekening,
@@ -42,6 +43,7 @@ import {
   ModalAuditMutasiRekening,
   type AuditMutasiTarget,
 } from '../common/ModalAuditMutasiRekening.tsx';
+import { ModalTutupBukuRekening } from '../common/ModalTutupBukuRekening.tsx';
 import { exportRekeningTitipToPdf } from '../../utils/exportRekeningTitip.ts';
 
 interface Props {
@@ -74,11 +76,13 @@ export const MasterRekeningView: React.FC<Props> = ({
   const [rekeningTitipModalKode, setRekeningTitipModalKode] = useState<string | null>(null);
   const [auditRekeningTitipKode, setAuditRekeningTitipKode] = useState<string | null>(null);
   const [auditMutasiTarget, setAuditMutasiTarget] = useState<AuditMutasiTarget | null>(null);
+  const [showTutupBukuModal, setShowTutupBukuModal] = useState(false);
   const [downloadingTitipKode, setDownloadingTitipKode] = useState<string | null>(null);
   const [karyawanList, setKaryawanList] = useState<Karyawan[]>([]);
 
   // Audit Riwayat Perubahan Saldo Rekening
   const [riwayatSaldoList, setRiwayatSaldoList] = useState<RiwayatUbahSaldoItem[]>([]);
+  const [oldestAuditLogTanggal, setOldestAuditLogTanggal] = useState<string | undefined>(undefined);
   const [loadingRiwayatSaldo, setLoadingRiwayatSaldo] = useState<boolean>(false);
   const [riwayatFilterKode, setRiwayatFilterKode] = useState<string>('ALL');
   const [riwayatFilterArah, setRiwayatFilterArah] = useState<'ALL' | 'NAIK' | 'TURUN'>('ALL');
@@ -89,6 +93,7 @@ export const MasterRekeningView: React.FC<Props> = ({
     try {
       const res = await api.getRiwayatUbahSaldo();
       setRiwayatSaldoList(Array.isArray(res?.items) ? res.items : []);
+      setOldestAuditLogTanggal(res?.summary?.oldestRiwayatTanggal || res?.summary?.oldestAuditLogTanggal);
     } catch {
       // keep existing state
     } finally {
@@ -250,6 +255,7 @@ export const MasterRekeningView: React.FC<Props> = ({
   const [formKategori, setFormKategori] = useState<KategoriRekening>('PERUSAHAAN');
   const [formIndukPenyimpan, setFormIndukPenyimpan] = useState('KAS01');
   const [formIdKaryawanTerkait, setFormIdKaryawanTerkait] = useState('');
+  const [formBolehMinus, setFormBolehMinus] = useState(false);
 
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -397,6 +403,8 @@ export const MasterRekeningView: React.FC<Props> = ({
         isAnakPerusahaan: formKategori === 'ANAK_PERUSAHAAN',
         idKaryawanTerkait: formKategori === 'REKENING_TITIP' ? formIdKaryawanTerkait : undefined,
         rekeningIndukPenyimpan: formKategori === 'OPERASIONAL_DIVISI' ? formIndukPenyimpan : undefined,
+        bolehMinus:
+          editingRekening.isVirtual || formKategori === 'REKENING_TITIP' ? false : formBolehMinus,
         saldoSaatIni: numSaldoSaatIni,
         saldoAwal: numSaldoAwal,
         alasanPenyesuaian: formAlasanPenyesuaian.trim() || undefined,
@@ -424,6 +432,7 @@ export const MasterRekeningView: React.FC<Props> = ({
     setFormKategori(getKategori(rek));
     setFormIndukPenyimpan(rek.rekeningIndukPenyimpan || 'KAS01');
     setFormIdKaryawanTerkait(rek.idKaryawanTerkait || '');
+    setFormBolehMinus(Boolean(rek.bolehMinus));
     setErrorMsg('');
     setSuccessMsg('');
   };
@@ -531,6 +540,43 @@ export const MasterRekeningView: React.FC<Props> = ({
             <span className="px-1.5 py-0.5 rounded bg-amber-700 text-white text-[10px] font-mono tabular-nums">
               {riwayatSaldoList.length}
             </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              const nowWibMonth = new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'Asia/Jakarta',
+                year: 'numeric',
+                month: '2-digit',
+              }).format(new Date());
+              setAuditMutasiTarget({
+                type: 'REKENING_KAS',
+                kodeOrNama: 'BRI01',
+                label: 'Mutasi Rekening Perusahaan',
+                initialPeriodeMode: 'BULAN',
+                initialMonthKey: nowWibMonth,
+                initialShowAllSummary: true,
+              });
+            }}
+            className="flex items-center space-x-1.5 px-3.5 py-2 text-xs font-bold text-white bg-slate-800 hover:bg-slate-900 rounded-lg shadow-xs transition-colors cursor-pointer"
+            title="Lihat mutasi bulan berjalan, bulan November, atau semua histori tiap rekening perusahaan"
+          >
+            <Eye className="w-4 h-4 text-emerald-400" />
+            <span>Mutasi Per Bulan (Des / Nov)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setErrorMsg('');
+              setShowTutupBukuModal(true);
+            }}
+            className="flex items-center space-x-1.5 px-3.5 py-2 text-xs font-bold text-white bg-indigo-700 hover:bg-indigo-800 rounded-lg shadow-xs transition-colors cursor-pointer"
+            title="Tetapkan cut-off saldo awal rekening per awal bulan agar selisih mudah diaudit"
+          >
+            <BookOpenCheck className="w-4 h-4" />
+            <span>Tutup Buku Rekening</span>
           </button>
 
           <button
@@ -910,8 +956,15 @@ export const MasterRekeningView: React.FC<Props> = ({
                     </td>
                     <td className="py-3 px-4">
                       {isPerusahaan && (
-                        <div className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">
-                          Rekening Perusahaan · Kas/Bank
+                        <div className="space-y-1">
+                          <div className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">
+                            Rekening Perusahaan · Kas/Bank
+                          </div>
+                          {rek.bolehMinus && (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[10px] font-bold">
+                              Mode Audit: Boleh Minus
+                            </span>
+                          )}
                         </div>
                       )}
                       {isRekeningTitip && (
@@ -981,7 +1034,12 @@ export const MasterRekeningView: React.FC<Props> = ({
                     </td>
                     <td className="py-3 px-4 font-mono text-zinc-600 dark:text-slate-300">{rek.nomorRekening || '-'}</td>
                     <td className="py-3 px-4 text-right text-zinc-500 dark:text-slate-400 font-mono tabular-nums">
-                      {formatRupiah(rek.saldoAwal)}
+                      <div>{formatRupiah(rek.saldoAwal)}</div>
+                      {rek.ledgerStartDate && (
+                        <div className="text-[10px] font-semibold text-indigo-700 dark:text-indigo-300 mt-0.5">
+                          Cut-off {rek.ledgerStartDate}
+                        </div>
+                      )}
                     </td>
                     <td className="py-3 px-4 text-right font-bold text-zinc-900 dark:text-slate-100">
                       <div
@@ -997,12 +1055,19 @@ export const MasterRekeningView: React.FC<Props> = ({
                               ? 'text-rose-700 dark:text-rose-300 font-mono text-sm tabular-nums'
                               : 'text-teal-800 dark:text-teal-300 font-mono text-sm tabular-nums'
                             : isPerusahaan
-                            ? 'text-emerald-700 dark:text-emerald-300 font-mono text-sm tabular-nums'
+                            ? rek.saldoSaatIni < 0
+                              ? 'text-rose-700 dark:text-rose-300 font-mono text-sm tabular-nums'
+                              : 'text-emerald-700 dark:text-emerald-300 font-mono text-sm tabular-nums'
                             : 'text-indigo-800 dark:text-indigo-300 font-mono text-sm tabular-nums'
                         }
                       >
                         {formatRupiah(rek.saldoSaatIni)}
                       </div>
+                      {isPerusahaan && rek.bolehMinus && (
+                        <div className="text-[10px] font-normal text-amber-700 dark:text-amber-300 mt-0.5">
+                          {rek.saldoSaatIni < 0 ? 'Saldo Minus Audit Sementara' : 'Audit Aktif · Boleh Minus'}
+                        </div>
+                      )}
                       {isSinkronRek && (
                         <div className="text-[10px] font-normal text-cyan-700 dark:text-cyan-300 mt-0.5">
                           Total Volume Potong Bon Non-Tunai
@@ -1228,9 +1293,12 @@ export const MasterRekeningView: React.FC<Props> = ({
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-200/80 dark:bg-amber-900/60 text-amber-950 dark:text-amber-200">
                   {filteredRiwayatStats.totalCount} Catatan
                 </span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-700/70">
+                  Arsip Permanen
+                </span>
               </div>
               <p className="text-xs text-zinc-600 dark:text-slate-300 mt-0.5">
-                Jejak lengkap setiap kali tombol <strong>Ubah Saldo</strong>, <strong>Edit Saldo</strong>, <strong>Reset Kasir</strong>, atau <strong>Cash Opname</strong> dijalankan — membantu melacak sumber selisih &amp; penyebab ketidak-sinkronan saldo riil.
+                Jejak lengkap setiap kali tombol <strong>Ubah Saldo</strong>, <strong>Edit Saldo</strong>, <strong>Tutup Buku Rekening</strong>, <strong>Reset Kasir</strong>, atau <strong>Cash Opname</strong> dijalankan — tersimpan permanen di arsip cloud khusus agar tidak pernah terpotong batas log sistem{oldestAuditLogTanggal ? ` (catatan sistem tersedia mulai ${oldestAuditLogTanggal})` : ''}.
               </p>
             </div>
           </div>
@@ -1413,6 +1481,11 @@ export const MasterRekeningView: React.FC<Props> = ({
                       ? {
                           label: 'Ubah Saldo',
                           cls: 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700',
+                        }
+                      : row.sumber === 'TUTUP_BUKU_REKENING'
+                      ? {
+                          label: 'Tutup Buku',
+                          cls: 'bg-indigo-100 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border-indigo-300 dark:border-indigo-700',
                         }
                       : row.sumber === 'EDIT_REKENING'
                       ? {
@@ -2190,6 +2263,25 @@ export const MasterRekeningView: React.FC<Props> = ({
                 </div>
               </div>
 
+              {!editingRekening.isVirtual && formKategori !== 'REKENING_TITIP' && (
+                <label className="p-3 border border-amber-300 dark:border-amber-700/80 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 flex items-start space-x-2.5 cursor-pointer hover:bg-amber-100/60 dark:hover:bg-amber-950/50 transition-colors">
+                  <input
+                    type="checkbox"
+                    checked={formBolehMinus}
+                    onChange={(e) => setFormBolehMinus(e.target.checked)}
+                    className="mt-0.5 rounded text-amber-600 focus:ring-amber-500"
+                  />
+                  <div>
+                    <div className="font-bold text-amber-950 dark:text-amber-200 text-xs">
+                      Izinkan Saldo Minus Sementara (Mode Audit)
+                    </div>
+                    <div className="text-[11px] text-amber-800 dark:text-amber-300/90 leading-snug mt-0.5">
+                      Aktifkan hanya saat rekening sedang diaudit agar transaksi pengeluaran tetap berjalan meski saldo turun di bawah Rp 0. Matikan kembali setelah audit selesai.
+                    </div>
+                  </div>
+                </label>
+              )}
+
               <div>
                 <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">Keterangan</label>
                 <input
@@ -2326,6 +2418,17 @@ export const MasterRekeningView: React.FC<Props> = ({
         target={auditMutasiTarget}
         onClose={() => setAuditMutasiTarget(null)}
         onSaldoSynced={onRefresh}
+      />
+
+      {/* Modal 9: Tutup Buku Rekening Bulanan (Cut-off Saldo Awal & Arsip) */}
+      <ModalTutupBukuRekening
+        open={showTutupBukuModal}
+        onClose={() => setShowTutupBukuModal(false)}
+        onSaved={(msg) => {
+          setSuccessMsg(msg);
+          loadRiwayatUbahSaldo();
+          onRefresh();
+        }}
       />
     </div>
   );

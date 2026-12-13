@@ -22,9 +22,17 @@ import {
   Calendar,
   Sun,
   Moon,
+  CheckCircle2,
+  Clock,
+  Flag,
+  ListChecks,
+  Play,
+  RotateCcw,
+  Bookmark,
 } from 'lucide-react';
 import { useAppTheme } from '../../utils/theme.ts';
 import { api, KaryawanWithBon } from '../../api/client.ts';
+import { sortMitraAlphabetically } from '../../utils/mitraSort.ts';
 import {
   CanonicalRoleMitra,
   DAFTAR_DIVISI,
@@ -48,6 +56,8 @@ import {
   isKategoriAlatNonStok,
   getAnakPerusahaanKaryawanOptions,
   Produk,
+  RekapMitraItem,
+  RekeningKoranCheckState,
 } from '../../server/types.ts';
 import { formatRupiah, formatRupiahSingkat } from '../../utils/format.ts';
 import { CetakRekeningKoranModal } from '../laporan/CetakRekeningKoranModal.tsx';
@@ -199,6 +209,11 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
   const [mitraVisibleLimit, setMitraVisibleLimit] = useState<number>(60);
   const [selectedStatement, setSelectedStatement] = useState<RekeningKoranMitraSummary | null>(null);
   const [loadingStatementId, setLoadingStatementId] = useState<string | null>(null);
+  const [rkCheckState, setRkCheckState] = useState<RekeningKoranCheckState | null>(null);
+  const [mitraCheckFilter, setMitraCheckFilter] = useState<'ALL' | 'BELUM' | 'SUDAH' | 'PENDING'>('ALL');
+  const [rkCheckBusyId, setRkCheckBusyId] = useState<string | null>(null);
+  const [confirmResetCycleBos, setConfirmResetCycleBos] = useState(false);
+  const [resetCycleBosBusy, setResetCycleBosBusy] = useState(false);
 
   // Valuasi stok barang penjualan & modal hasil bumi untuk Kas & Saldo PT
   const [produkList, setProdukList] = useState<Produk[]>([]);
@@ -254,12 +269,29 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
   const loadMitraTab = useCallback(async (silent = false) => {
     if (!silent) setLoadingMitra(true);
     try {
-      const mitraRes = await api.getRekapMitra().catch(() => null);
+      const [mitraRes, checkRes] = await Promise.all([
+        api.getRekapMitra().catch(() => null),
+        api.getRekeningKoranCheck().catch(() => null),
+      ]);
       if (mitraRes) setRekapMitra(mitraRes);
+      if (checkRes) setRkCheckState(checkRes);
       loadedTabsRef.current.mitra = true;
     } finally {
       setLoadingMitra(false);
     }
+  }, []);
+
+  useEffect(() => {
+    const onCheckUpdated = () => {
+      api
+        .getRekeningKoranCheck()
+        .then((res) => {
+          if (res) setRkCheckState(res);
+        })
+        .catch(() => {});
+    };
+    window.addEventListener('erp:rk-check-updated', onCheckUpdated);
+    return () => window.removeEventListener('erp:rk-check-updated', onCheckUpdated);
   }, []);
 
   const loadKasValuasi = useCallback(async () => {
@@ -309,7 +341,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
 
   useEffect(() => {
     setMitraVisibleLimit(60);
-  }, [deferredMitraSearch, mitraFilter, mitraRoleFilter]);
+  }, [deferredMitraSearch, mitraFilter, mitraRoleFilter, mitraCheckFilter]);
 
   const openProfilKaryawanModalById = useCallback(
     (idKry: string) => {
@@ -357,16 +389,112 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
     setTimeout(() => setRefreshing(false), 300);
   };
 
+  const markMitraAuditOpened = useCallback(
+    (idMitra: string) => {
+      if (!idMitra) return;
+      const existingStatus = rkCheckState?.checkedMap?.[idMitra]?.status;
+      if (existingStatus !== 'SUDAH_DICEK' && existingStatus !== 'PERLU_TINDAK_LANJUT') {
+        const target = rekapMitra?.items.find((m) => m.id === idMitra);
+        const nowD = new Date();
+        const jamShort = nowD.toLocaleTimeString('id-ID', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        });
+        const tglStr = nowD.toLocaleDateString('id-ID');
+        setRkCheckState((prev) => ({
+          siklusLabel: prev?.siklusLabel || `Pengecekan Mulai ${tglStr}`,
+          startedAt: prev?.startedAt || nowD.toISOString(),
+          updatedAt: nowD.toISOString(),
+          lastOpenedMitraId: idMitra,
+          lastOpenedMitraNama: target?.nama || idMitra,
+          lastOpenedMitraKode: target?.kode || '-',
+          lastOpenedAt: nowD.toISOString(),
+          lastOpenedTanggal: tglStr,
+          lastOpenedJam: jamShort,
+          checkedMap: {
+            ...(prev?.checkedMap || {}),
+            [idMitra]: {
+              idMitra,
+              namaMitra: target?.nama || idMitra,
+              kodeMitra: target?.kode || '-',
+              status: 'SUDAH_DICEK',
+              petugas: 'Bos',
+              tanggal: tglStr,
+              jam: jamShort,
+              checkedAt: nowD.toISOString(),
+            },
+          },
+        }));
+        api
+          .markRekeningKoranCheck({
+            idMitra,
+            status: 'SUDAH_DICEK',
+            petugas: 'Bos',
+          })
+          .then((updated) => {
+            setRkCheckState(updated);
+            window.dispatchEvent(new CustomEvent('erp:rk-check-updated'));
+          })
+          .catch(() => {});
+      } else {
+        api
+          .recordRekeningKoranVisit(idMitra)
+          .then((updated) => {
+            setRkCheckState(updated);
+            window.dispatchEvent(new CustomEvent('erp:rk-check-updated'));
+          })
+          .catch(() => {});
+      }
+    },
+    [rkCheckState, rekapMitra]
+  );
+
   const handleOpenStatement = async (idMitra: string) => {
     if (!idMitra) return;
     setLoadingStatementId(idMitra);
     try {
       const stmt = await api.getRekeningKoranMitra(idMitra);
       setSelectedStatement(stmt);
+      markMitraAuditOpened(idMitra);
     } catch (err) {
       console.warn('Gagal membuka rekening koran:', err);
     } finally {
       setLoadingStatementId(null);
+    }
+  };
+
+  const handleToggleBosRkCheck = async (
+    idMitra: string,
+    nextStatus: 'SUDAH_DICEK' | 'PERLU_TINDAK_LANJUT' | 'UNCHECK'
+  ) => {
+    setRkCheckBusyId(idMitra);
+    try {
+      const updated = await api.markRekeningKoranCheck({
+        idMitra,
+        status: nextStatus,
+        petugas: 'Bos',
+      });
+      setRkCheckState(updated);
+      window.dispatchEvent(new CustomEvent('erp:rk-check-updated'));
+    } catch (err) {
+      console.warn('Gagal mengubah tanda audit Rekening Koran:', err);
+    } finally {
+      setRkCheckBusyId(null);
+    }
+  };
+
+  const handleResetBosRkCycle = async () => {
+    setResetCycleBosBusy(true);
+    try {
+      const updated = await api.resetRekeningKoranCheck();
+      setRkCheckState(updated);
+      setConfirmResetCycleBos(false);
+      window.dispatchEvent(new CustomEvent('erp:rk-check-updated'));
+    } catch (err) {
+      console.warn('Gagal mereset siklus audit:', err);
+    } finally {
+      setResetCycleBosBusy(false);
     }
   };
 
@@ -598,27 +726,95 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
     });
   }, [penggajianList, selectedDivisiKaryawan, deferredKaryawanSearch]);
 
+  const sortedBosMitraItems = useMemo(
+    () => sortMitraAlphabetically(rekapMitra?.items || []),
+    [rekapMitra]
+  );
+
+  const bosAlphaIndexMap = useMemo(() => {
+    const map = new Map<string, number>();
+    sortedBosMitraItems.forEach((m, idx) => map.set(m.id, idx + 1));
+    return map;
+  }, [sortedBosMitraItems]);
+
+  const rkCheckedMap = rkCheckState?.checkedMap || {};
+
+  const rkCheckStats = useMemo(() => {
+    let sudah = 0;
+    let pending = 0;
+    let belum = 0;
+    for (const m of sortedBosMitraItems) {
+      const st = rkCheckedMap[m.id]?.status;
+      if (st === 'SUDAH_DICEK') sudah += 1;
+      else if (st === 'PERLU_TINDAK_LANJUT') pending += 1;
+      else belum += 1;
+    }
+    const total = sortedBosMitraItems.length;
+    const pctSudah = total > 0 ? Math.round((sudah / total) * 100) : 0;
+    const pctPending = total > 0 ? Math.round((pending / total) * 100) : 0;
+    const firstUnchecked = sortedBosMitraItems.find((m) => !rkCheckedMap[m.id]) || null;
+    const lastOpened = rkCheckState?.lastOpenedMitraId
+      ? sortedBosMitraItems.find((m) => m.id === rkCheckState.lastOpenedMitraId) || null
+      : null;
+    return { total, sudah, pending, belum, pctSudah, pctPending, firstUnchecked, lastOpened };
+  }, [sortedBosMitraItems, rkCheckedMap, rkCheckState?.lastOpenedMitraId]);
+
+  const getBosNetObligation = (m: RekapMitraItem) => {
+    const pAktif = m.nominalPiutangAktif ?? Math.max(0, (m.totalBonMitra || 0) - (m.nominalNotaNgunci || 0));
+    const hPt = m.totalHutangTitipPanen || 0;
+    const netPiutang = m.sisaBonBersih ?? Math.max(0, pAktif - hPt);
+    const netHutang = m.sisaTitipanBersih ?? Math.max(0, hPt - pAktif);
+    return { netPiutang, netHutang };
+  };
+
+  const bosNetFilterCounts = useMemo(() => {
+    let piutang = 0;
+    let hutang = 0;
+    for (const m of sortedBosMitraItems) {
+      const { netPiutang, netHutang } = getBosNetObligation(m);
+      if (netPiutang > 0) piutang += 1;
+      if (netHutang > 0) hutang += 1;
+    }
+    return { piutang, hutang };
+  }, [sortedBosMitraItems]);
+
   const filteredMitraItems = useMemo(() => {
-    const items = rekapMitra?.items || [];
     const q = deferredMitraSearch.trim().toLowerCase();
-    return items.filter((m) => {
+    return sortedBosMitraItems.filter((m) => {
       const canonicalRole = normalizeRoleMitra(m.role, {
         isAnakPerusahaan: m.isAnakPerusahaan,
         isKaryawan: m.isKaryawan,
       });
       if (mitraRoleFilter !== 'ALL' && canonicalRole !== mitraRoleFilter) return false;
-      if (mitraFilter === 'BON' && (m.sisaBonBersih ?? m.totalBonMitra) <= 0) return false;
-      if (mitraFilter === 'TITIP' && (m.sisaTitipanBersih ?? m.totalHutangTitipPanen) <= 0) return false;
+      const { netPiutang, netHutang } = getBosNetObligation(m);
+      if (mitraFilter === 'BON' && netPiutang <= 0) return false;
+      if (mitraFilter === 'TITIP' && netHutang <= 0) return false;
       if (mitraFilter === 'NGUNCI' && !(m.isNotaNgunci || (m.nominalNotaNgunci || 0) > 0)) return false;
+
+      const ckStatus = rkCheckedMap[m.id]?.status;
+      if (mitraCheckFilter === 'BELUM' && ckStatus) return false;
+      if (mitraCheckFilter === 'SUDAH' && ckStatus !== 'SUDAH_DICEK') return false;
+      if (mitraCheckFilter === 'PENDING' && ckStatus !== 'PERLU_TINDAK_LANJUT') return false;
+
       if (!q) return true;
+      const seqNo = bosAlphaIndexMap.get(m.id);
       return (
+        `#${seqNo}`.includes(q) ||
         m.nama.toLowerCase().includes(q) ||
         m.kode.toLowerCase().includes(q) ||
         (m.telepon || '').toLowerCase().includes(q) ||
         (m.alamat || '').toLowerCase().includes(q)
       );
     });
-  }, [rekapMitra, deferredMitraSearch, mitraFilter, mitraRoleFilter]);
+  }, [
+    sortedBosMitraItems,
+    bosAlphaIndexMap,
+    deferredMitraSearch,
+    mitraFilter,
+    mitraRoleFilter,
+    mitraCheckFilter,
+    rkCheckedMap,
+  ]);
 
   const mitraRoleCounts = useMemo(() => {
     const counts: Record<CanonicalRoleMitra, number> = {
@@ -2218,6 +2414,117 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                 </div>
               </div>
 
+              {/* Progress Audit Rekening Koran Urut A-Z (Bos / Admin) */}
+              {rkCheckStats.total > 0 && (
+                <div className="mt-4 p-3.5 rounded-xl bg-gradient-to-r from-indigo-50/80 via-white to-emerald-50/50 dark:from-indigo-950/30 dark:via-slate-900 dark:to-emerald-950/20 border border-indigo-200/80 dark:border-indigo-800/60 space-y-2.5">
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+                    <div className="space-y-1.5 flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="inline-flex items-center gap-1.5 font-extrabold text-indigo-950 dark:text-indigo-200">
+                          <ListChecks className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                          <span>Audit Rekening Koran Mitra (Urut A–Z)</span>
+                        </span>
+                        <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200">
+                          ✓ Sudah Diperiksa: {rkCheckStats.sudah}/{rkCheckStats.total} ({rkCheckStats.pctSudah}%)
+                        </span>
+                        {rkCheckStats.pending > 0 && (
+                          <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-900/50 text-amber-900 dark:text-amber-200">
+                            ⚑ {rkCheckStats.pending} Pending
+                          </span>
+                        )}
+                        <span className="font-mono text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                          · Belum Diperiksa: <strong>{rkCheckStats.belum}</strong>
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2.5 max-w-xl">
+                        <div className="flex-1 h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden flex">
+                          <div
+                            className="bg-emerald-500 h-full transition-all duration-300"
+                            style={{ width: `${rkCheckStats.pctSudah}%` }}
+                          />
+                          <div
+                            className="bg-amber-400 h-full transition-all duration-300"
+                            style={{ width: `${rkCheckStats.pctPending}%` }}
+                          />
+                        </div>
+                        {rkCheckStats.lastOpened && (
+                          <span className="text-[10.5px] text-slate-600 dark:text-slate-300 truncate flex items-center gap-1">
+                            <Bookmark className="w-3 h-3 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                            <span>
+                              Terakhir:{' '}
+                              <strong>
+                                #{bosAlphaIndexMap.get(rkCheckStats.lastOpened.id)} {rkCheckStats.lastOpened.nama}
+                              </strong>
+                              {rkCheckState?.lastOpenedJam ? ` (${rkCheckState.lastOpenedJam} WIB)` : ''}
+                            </span>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {rkCheckStats.firstUnchecked ? (
+                        <button
+                          type="button"
+                          onClick={() => void handleOpenStatement(rkCheckStats.firstUnchecked!.id)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors shadow-2xs cursor-pointer"
+                          title="Buka pop-up Rekening Koran mitra urutan A–Z pertama yang belum diperiksa"
+                        >
+                          <Play className="w-3.5 h-3.5 fill-current" />
+                          <span>
+                            Lanjut Periksa (#{bosAlphaIndexMap.get(rkCheckStats.firstUnchecked.id)}{' '}
+                            {rkCheckStats.firstUnchecked.nama.length > 20
+                              ? `${rkCheckStats.firstUnchecked.nama.slice(0, 20)}…`
+                              : rkCheckStats.firstUnchecked.nama}
+                            )
+                          </span>
+                        </button>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-emerald-800 dark:text-emerald-200 bg-emerald-100 dark:bg-emerald-900/50 border border-emerald-300 dark:border-emerald-700">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Semua Mitra Sudah Diperiksa!</span>
+                        </span>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => setConfirmResetCycleBos((prev) => !prev)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+                        title="Mulai siklus pemeriksaan baru dari huruf A (hanya mengosongkan tanda Sudah Diperiksa)"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Siklus Baru</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {confirmResetCycleBos && (
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/70 text-xs">
+                      <div className="text-amber-950 dark:text-amber-200">
+                        <strong>Mulai siklus audit baru?</strong> Semua tanda <em>Sudah Diperiksa</em> akan dikosongkan ke 0 agar dapat dicek ulang dari A. Transaksi &amp; saldo tetap aman.
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setConfirmResetCycleBos(false)}
+                          className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 cursor-pointer"
+                        >
+                          Batal
+                        </button>
+                        <button
+                          type="button"
+                          disabled={resetCycleBosBusy}
+                          onClick={() => void handleResetBosRkCycle()}
+                          className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-amber-600 hover:bg-amber-700 text-white disabled:opacity-50 cursor-pointer"
+                        >
+                          {resetCycleBosBusy ? 'Mereset...' : 'Ya, Mulai dari A'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Search, 5 Role Mitra Filter & Balance Filter */}
               <div className="pt-4 space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2227,7 +2534,7 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                       type="text"
                       value={mitraSearch}
                       onChange={(e) => setMitraSearch(e.target.value)}
-                      placeholder="Cari nama mitra, role, nomor HP, kode, atau alamat..."
+                      placeholder="Cari #urutan, nama mitra, role, nomor HP, kode..."
                       className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600"
                     />
                   </div>
@@ -2252,8 +2559,9 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                           ? 'bg-white dark:bg-slate-900 text-amber-800 dark:text-amber-300 shadow-2xs'
                           : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                       }`}
+                      title="Mitra dengan selisih aktif 1. Piutang > 2. Hutang"
                     >
-                      1. Piutang ({rekapMitra?.mitraPiutangAktifCount ?? rekapMitra?.mitraDenganBonCount ?? 0})
+                      1. Piutang ({bosNetFilterCounts.piutang})
                     </button>
                     <button
                       type="button"
@@ -2263,8 +2571,9 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                           ? 'bg-white dark:bg-slate-900 text-purple-800 dark:text-purple-300 shadow-2xs'
                           : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                       }`}
+                      title="Mitra dengan selisih aktif 2. Hutang > 1. Piutang"
                     >
-                      2. Hutang / Titip ({rekapMitra?.mitraDenganHutangTitipCount || 0})
+                      2. Hutang / Titip ({bosNetFilterCounts.hutang})
                     </button>
                     <button
                       type="button"
@@ -2354,6 +2663,51 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                       {r.label} ({mitraRoleCounts[r.value] || 0})
                     </button>
                   ))}
+                  <span className="text-slate-300 dark:text-slate-700 px-0.5">|</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setMitraCheckFilter((prev) => (prev === 'BELUM' ? 'ALL' : 'BELUM'))
+                    }
+                    className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${
+                      mitraCheckFilter === 'BELUM'
+                        ? 'bg-indigo-700 text-white'
+                        : 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800/70 hover:bg-indigo-100'
+                    }`}
+                  >
+                    <Clock className="w-3.5 h-3.5" />
+                    <span>Belum Diperiksa ({rkCheckStats.belum})</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setMitraCheckFilter((prev) => (prev === 'SUDAH' ? 'ALL' : 'SUDAH'))
+                    }
+                    className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${
+                      mitraCheckFilter === 'SUDAH'
+                        ? 'bg-emerald-700 text-white'
+                        : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/70 hover:bg-emerald-100'
+                    }`}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Sudah Diperiksa ({rkCheckStats.sudah})</span>
+                  </button>
+                  {rkCheckStats.pending > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setMitraCheckFilter((prev) => (prev === 'PENDING' ? 'ALL' : 'PENDING'))
+                      }
+                      className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${
+                        mitraCheckFilter === 'PENDING'
+                          ? 'bg-amber-600 text-white'
+                          : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/70 hover:bg-amber-100'
+                      }`}
+                    >
+                      <Flag className="w-3.5 h-3.5" />
+                      <span>Pending ({rkCheckStats.pending})</span>
+                    </button>
+                  )}
                 </div>
               </div>
             </section>
@@ -2373,12 +2727,13 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                     <table className="w-full text-left border-collapse text-xs sm:text-sm">
                       <thead>
                         <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 text-xs">
-                          <th className="py-3 px-5 font-semibold">Nama &amp; Role Mitra</th>
+                          <th className="py-3 px-5 font-semibold"># · Nama &amp; Role Mitra (A–Z)</th>
                           <th className="py-3 px-4 font-semibold text-right">Sisa Bon ke PT</th>
                           <th className="py-3 px-4 font-bold text-right text-rose-700 dark:text-rose-300 bg-rose-50/50 dark:bg-rose-950/40">
                             Nominal Nota Ngunci
                           </th>
                           <th className="py-3 px-4 font-semibold text-right">Saldo Titip di PT</th>
+                          <th className="py-3 px-4 font-semibold text-center">Status Periksa</th>
                           <th className="py-3 px-5 font-semibold text-right">Rekening Koran</th>
                         </tr>
                       </thead>
@@ -2387,33 +2742,64 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                           const bonBersih = m.sisaBonBersih ?? m.totalBonMitra;
                           const titipBersih = m.sisaTitipanBersih ?? m.totalHutangTitipPanen;
                           const isLoadingThis = loadingStatementId === m.id;
+                          const ckEntry = rkCheckedMap[m.id];
+                          const isSudahPeriksa = ckEntry?.status === 'SUDAH_DICEK';
+                          const isPendingPeriksa = ckEntry?.status === 'PERLU_TINDAK_LANJUT';
+                          const alphaNum = bosAlphaIndexMap.get(m.id);
                           const roleLabel = getRoleMitraLabel(m.role, {
                             isAnakPerusahaan: m.isAnakPerusahaan,
                             isKaryawan: m.isKaryawan,
                           });
                           return (
-                            <tr key={m.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/80">
+                            <tr
+                              key={m.id}
+                              onClick={() => void handleOpenStatement(m.id)}
+                              title={`Klik baris untuk membuka Pop-Up Rekening Koran ${m.nama}`}
+                              className={`cursor-pointer hover:bg-indigo-50/40 dark:hover:bg-slate-800/80 transition-colors ${
+                                isSudahPeriksa ? 'bg-emerald-50/35 dark:bg-emerald-950/20' : ''
+                              }`}
+                            >
                               <td className="py-3.5 px-5">
                                 <div className="flex items-center gap-3">
-                                  <KaryawanAvatar
-                                    nama={m.nama}
-                                    fotoUrl={m.fotoUrl}
-                                    size="sm"
-                                    onClick={
-                                      m.fotoUrl
-                                        ? () =>
-                                            setPreviewFotoKry({
-                                              nama: m.nama,
-                                              jabatan: roleLabel,
-                                              divisi: m.divisiKaryawan,
-                                              fotoUrl: m.fotoUrl!,
-                                            })
-                                        : undefined
-                                    }
-                                  />
+                                  <div
+                                    onClick={m.fotoUrl ? (e) => e.stopPropagation() : undefined}
+                                    className="shrink-0"
+                                  >
+                                    <KaryawanAvatar
+                                      nama={m.nama}
+                                      fotoUrl={m.fotoUrl}
+                                      size="sm"
+                                      onClick={
+                                        m.fotoUrl
+                                          ? () =>
+                                              setPreviewFotoKry({
+                                                nama: m.nama,
+                                                jabatan: roleLabel,
+                                                divisi: m.divisiKaryawan,
+                                                fotoUrl: m.fotoUrl!,
+                                              })
+                                          : undefined
+                                      }
+                                    />
+                                  </div>
                                   <div>
                                     <div className="flex items-center flex-wrap gap-1.5">
-                                      <span className="font-semibold text-slate-900 dark:text-slate-100">{m.nama}</span>
+                                      {alphaNum ? (
+                                        <span className="font-mono font-extrabold text-[10px] px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/50 text-indigo-800 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800/70">
+                                          #{alphaNum}
+                                        </span>
+                                      ) : null}
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          void handleOpenStatement(m.id);
+                                        }}
+                                        className="font-semibold text-slate-900 dark:text-slate-100 hover:text-emerald-700 dark:hover:text-emerald-300 hover:underline underline-offset-2 text-left cursor-pointer"
+                                        title="Klik untuk membuka pop-up Rekening Koran Mitra"
+                                      >
+                                        {m.nama}
+                                      </button>
                                       {(m.isNotaNgunci || (m.nominalNotaNgunci || 0) > 0) && (
                                         <span className="text-[10px] font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 px-1.5 py-0.5 rounded">
                                           NOTA NGUNCI
@@ -2487,14 +2873,61 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
                                   '-'
                                 )}
                               </td>
+                              <td className="py-3.5 px-4 text-center whitespace-nowrap">
+                                <button
+                                  type="button"
+                                  disabled={rkCheckBusyId === m.id}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    void handleToggleBosRkCheck(
+                                      m.id,
+                                      isSudahPeriksa ? 'UNCHECK' : 'SUDAH_DICEK'
+                                    );
+                                  }}
+                                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer disabled:opacity-50 ${
+                                    isSudahPeriksa
+                                      ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700 hover:bg-emerald-100'
+                                      : isPendingPeriksa
+                                      ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 border-amber-300 dark:border-amber-700 hover:bg-amber-100'
+                                      : 'bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100'
+                                  }`}
+                                  title={
+                                    isSudahPeriksa
+                                      ? `Sudah Diperiksa (${ckEntry.tanggal} ${ckEntry.jam} WIB${ckEntry.petugas ? ` · ${ckEntry.petugas}` : ''}). Klik untuk batalkan tanda.`
+                                      : isPendingPeriksa
+                                      ? 'Pending / Tindak Lanjut. Klik untuk tandai Sudah Diperiksa.'
+                                      : 'Belum diperiksa. Klik untuk tandai Sudah Diperiksa.'
+                                  }
+                                >
+                                  {isSudahPeriksa ? (
+                                    <>
+                                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                                      <span>Sudah Diperiksa · {ckEntry.jam}</span>
+                                    </>
+                                  ) : isPendingPeriksa ? (
+                                    <>
+                                      <Flag className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                                      <span>Pending</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Clock className="w-3.5 h-3.5 text-slate-400" />
+                                      <span>Belum Diperiksa</span>
+                                    </>
+                                  )}
+                                </button>
+                              </td>
                               <td className="py-3.5 px-5 text-right whitespace-nowrap">
                                 <button
                                   type="button"
                                   disabled={isLoadingThis}
-                                  onClick={() => void handleOpenStatement(m.id)}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    void handleOpenStatement(m.id);
+                                  }}
                                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-emerald-700 hover:text-white text-slate-800 dark:text-slate-100 text-xs font-semibold transition-colors cursor-pointer"
                                 >
-                                  <span>{isLoadingThis ? 'Memuat...' : 'Buka & PDF'}</span>
+                                  <span>{isLoadingThis ? 'Memuat...' : 'Lihat Rekening Koran'}</span>
                                   <ArrowUpRight className="w-3.5 h-3.5" />
                                 </button>
                               </td>
@@ -2553,14 +2986,33 @@ const PortalEksekutifBosViewInner: React.FC<PortalEksekutifBosViewProps> = ({
       </main>
 
       {/* Read-Only Rekening Koran + Bukti Nota Lalu + PDF Export Modal */}
-      {selectedStatement && (
-        <CetakRekeningKoranModal
-          statement={selectedStatement}
-          profilPerusahaan={profilPerusahaan}
-          rekeningUtamaDetail={rekeningUtamaDetail}
-          onClose={() => setSelectedStatement(null)}
-        />
-      )}
+      {selectedStatement && (() => {
+        const navIdx = sortedBosMitraItems.findIndex((x) => x.id === selectedStatement.idMitra);
+        const prevItem = navIdx > 0 ? sortedBosMitraItems[navIdx - 1] : null;
+        const nextItem =
+          navIdx >= 0 && navIdx < sortedBosMitraItems.length - 1
+            ? sortedBosMitraItems[navIdx + 1]
+            : null;
+        return (
+          <CetakRekeningKoranModal
+            statement={selectedStatement}
+            profilPerusahaan={profilPerusahaan}
+            rekeningUtamaDetail={rekeningUtamaDetail}
+            onClose={() => setSelectedStatement(null)}
+            backButtonLabel="Kembali ke Daftar Mitra"
+            alphaIndexLabel={bosAlphaIndexMap.get(selectedStatement.idMitra)}
+            checkEntry={rkCheckedMap[selectedStatement.idMitra]}
+            checkBusy={rkCheckBusyId === selectedStatement.idMitra}
+            onToggleCheckStatus={(nextStatus) =>
+              void handleToggleBosRkCheck(selectedStatement.idMitra, nextStatus)
+            }
+            prevMitraLabel={prevItem?.nama}
+            nextMitraLabel={nextItem?.nama}
+            onNavigatePrev={prevItem ? () => void handleOpenStatement(prevItem.id) : undefined}
+            onNavigateNext={nextItem ? () => void handleOpenStatement(nextItem.id) : undefined}
+          />
+        );
+      })()}
 
       {/* Read-Only Slip Gaji Karyawan Modal */}
       {activeSlip && <SlipGajiModal slip={activeSlip} onClose={() => setActiveSlip(null)} />}

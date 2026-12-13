@@ -8,7 +8,11 @@ import {
   AlertTriangle,
   Pencil,
 } from 'lucide-react';
-import { Rekening, TransaksiTransferRekening } from '../../server/types.ts';
+import {
+  Rekening,
+  TransaksiTransferRekening,
+  isRekeningBolehMinus,
+} from '../../server/types.ts';
 import { formatRupiah, dmyToIsoInput, normalizeDateToDmy } from '../../utils/format.ts';
 import { api } from '../../api/client.ts';
 import { ReceiptData } from '../common/PrintReceiptModal.tsx';
@@ -78,8 +82,9 @@ export const TransferRekeningView: React.FC<Props> = ({
   const isTouchTitip = !isTouchAnakPerusahaan && (isSourceTitip || isDestTitip);
 
   const isSameAccount = rekeningSumber === rekeningTujuan;
+  const isSourceBolehMinus = isRekeningBolehMinus(sourceObj);
   const isBalanceSufficient = sourceObj
-    ? isSourceAnakPerusahaan
+    ? isSourceBolehMinus
       ? true
       : sourceObj.saldoSaatIni >= nominal
     : false;
@@ -337,7 +342,7 @@ export const TransferRekeningView: React.FC<Props> = ({
               <div className="text-xs font-semibold text-sky-800 dark:text-sky-300 mt-1">{formatRupiah(nominal)}</div>
             </div>
 
-            {/* Balance check warning */}
+            {/* Balance check warning / Mode Audit notice */}
             {!isBalanceSufficient && !isSameAccount && (
               <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-700/80 rounded-lg text-xs text-rose-800 dark:text-rose-300 flex items-start space-x-2">
                 <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
@@ -346,6 +351,19 @@ export const TransferRekeningView: React.FC<Props> = ({
                   <p className="text-[11px] mt-0.5">
                     Saldo {sourceObj?.kode} ({formatRupiah(sourceObj?.saldoSaatIni || 0)}) tidak cukup untuk transfer{' '}
                     {formatRupiah(nominal)}.
+                  </p>
+                </div>
+              </div>
+            )}
+            {isBalanceSufficient && isSourceBolehMinus && !isSourceAnakPerusahaan && sourceObj && sourceObj.saldoSaatIni - nominal < 0 && !isSameAccount && (
+              <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/80 rounded-lg text-xs text-amber-900 dark:text-amber-200 flex items-start space-x-2">
+                <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                <div>
+                  <strong>Mode Audit Aktif ({sourceObj.kode}): Boleh Saldo Minus</strong>
+                  <p className="text-[11px] mt-0.5">
+                    Setelah transfer, saldo {sourceObj.kode} menjadi{' '}
+                    <span className="font-mono font-bold">{formatRupiah(sourceObj.saldoSaatIni - nominal)}</span>{' '}
+                    (tetap diizinkan selama proses audit).
                   </p>
                 </div>
               </div>

@@ -9,6 +9,7 @@ import {
   isExcludedUangMasukFromDivisiCashflow,
   isTanpaDivisi,
   parseTransactionDateTimeMs,
+  type TutupBukuRekeningItem,
 } from '../types.ts';
 
 export type AuditMutasiTargetType = 'REKENING_KAS' | 'DIVISI';
@@ -40,6 +41,22 @@ export interface AuditKategoriBreakdown {
   net: number;
 }
 
+export type AuditPeriodeMode = 'CUTOFF_AKTIF' | 'BULAN' | 'SEMUA_HISTORI';
+
+export interface AuditMutasiPeriodeOption {
+  monthKey: string; // e.g. '2026-12'
+  label: string;    // e.g. 'Desember 2026'
+  jumlahTrx: number;
+  totalMasuk: number;
+  totalKeluar: number;
+}
+
+export interface AuditMutasiQueryOptions {
+  overrideLedgerStartDate?: string;
+  periodeMode?: AuditPeriodeMode;
+  monthKey?: string;
+}
+
 export interface AuditMutasiResponse {
   targetType: AuditMutasiTargetType;
   kode: string;
@@ -48,6 +65,12 @@ export interface AuditMutasiResponse {
   atasNama?: string;
   kategoriRekening?: string;
   ledgerStartDate?: string;
+  cutoffResmiRekening?: string;
+  periodeMode?: AuditPeriodeMode;
+  activeMonthKey?: string;
+  activePeriodeLabel?: string;
+  isHistoricalPreview?: boolean;
+  availableMonths?: AuditMutasiPeriodeOption[];
   updatedAt: string;
 
   saldoAwal: number;
@@ -77,6 +100,49 @@ function toTsMs(tanggal?: string, jam?: string, createdAt?: string): number {
   return parseTransactionDateTimeMs({ tanggal, jam, createdAt });
 }
 
+function getMonthKeyFromDmy(tgl?: string): string | null {
+  if (!tgl) return null;
+  const parts = String(tgl).trim().split(/[-/]/);
+  if (parts.length !== 3) return null;
+  if (parts[0].length === 4) {
+    const yyyy = parts[0];
+    const mm = parts[1].padStart(2, '0');
+    return `${yyyy}-${mm}`;
+  }
+  const yyyy = parts[2];
+  const mm = parts[1].padStart(2, '0');
+  if (!/^\d{4}$/.test(yyyy) || !/^\d{2}$/.test(mm)) return null;
+  return `${yyyy}-${mm}`;
+}
+
+function formatMonthLabel(monthKey: string): string {
+  const [yyyy, mm] = monthKey.split('-');
+  const idx = Math.max(0, Math.min(11, Number(mm) - 1));
+  return `${NAMA_BULAN_ID[idx] || mm} ${yyyy}`;
+}
+
+function computeAvailableMonths(
+  rows: Array<Pick<AuditMutasiRow, 'tanggal' | 'masuk' | 'keluar'>>
+): AuditMutasiPeriodeOption[] {
+  const map = new Map<string, AuditMutasiPeriodeOption>();
+  for (const r of rows) {
+    const mk = getMonthKeyFromDmy(r.tanggal);
+    if (!mk) continue;
+    const existing = map.get(mk) || {
+      monthKey: mk,
+      label: formatMonthLabel(mk),
+      jumlahTrx: 0,
+      totalMasuk: 0,
+      totalKeluar: 0,
+    };
+    existing.jumlahTrx += 1;
+    existing.totalMasuk += Math.max(0, Math.round(Number(r.masuk) || 0));
+    existing.totalKeluar += Math.max(0, Math.round(Number(r.keluar) || 0));
+    map.set(mk, existing);
+  }
+  return Array.from(map.values()).sort((a, b) => b.monthKey.localeCompare(a.monthKey));
+}
+
 function buildFinalAuditResponse(params: {
   targetType: AuditMutasiTargetType;
   kode: string;
@@ -85,6 +151,12 @@ function buildFinalAuditResponse(params: {
   atasNama?: string;
   kategoriRekening?: string;
   ledgerStartDate?: string;
+  cutoffResmiRekening?: string;
+  periodeMode?: AuditPeriodeMode;
+  activeMonthKey?: string;
+  activePeriodeLabel?: string;
+  isHistoricalPreview?: boolean;
+  availableMonths?: AuditMutasiPeriodeOption[];
   saldoAwal: number;
   saldoTercatatSistem: number;
   rawRows: Array<Omit<AuditMutasiRow, 'saldoBerjalan'>>;
@@ -149,6 +221,12 @@ function buildFinalAuditResponse(params: {
     atasNama: params.atasNama,
     kategoriRekening: params.kategoriRekening,
     ledgerStartDate: params.ledgerStartDate,
+    cutoffResmiRekening: params.cutoffResmiRekening,
+    periodeMode: params.periodeMode,
+    activeMonthKey: params.activeMonthKey,
+    activePeriodeLabel: params.activePeriodeLabel,
+    isHistoricalPreview: params.isHistoricalPreview,
+    availableMonths: params.availableMonths || computeAvailableMonths(mutasi),
     updatedAt: wib.iso,
     saldoAwal,
     totalMasuk,
@@ -167,7 +245,10 @@ function buildFinalAuditResponse(params: {
  * Audit Mutasi Rekening Kas & Bank Fisik (BNI01 Direct, KAS01, BCA01, BRI01, MAN01, dll.)
  * Menarik 100% seluruh transaksi yang menyentuh rekening ini untuk rekonsiliasi saldo.
  */
-export function getMutasiRekeningKas(kodeInput: string): AuditMutasiResponse {
+export function getMutasiRekeningKas(
+  kodeInput: string,
+  overrideOrOptions?: string | AuditMutasiQueryOptions
+): AuditMutasiResponse {
   dbManager.synchronizeVirtualAccounts();
   const db = dbManager.get();
   const cleanKode = String(kodeInput || '').trim();
@@ -179,6 +260,11 @@ export function getMutasiRekeningKas(kodeInput: string): AuditMutasiResponse {
     throw new Error(`Rekening "${cleanKode}" tidak ditemukan.`);
   }
 
+  const opts: AuditMutasiQueryOptions =
+    typeof overrideOrOptions === 'string'
+      ? { overrideLedgerStartDate: overrideOrOptions }
+      : overrideOrOptions || {};
+
   // Jika rekening operasional divisi (REK-GWA, REK-WAP, dll.), arahkan ke mutasi divisi
   if (
     rek.kategori === 'OPERASIONAL_DIVISI' ||
@@ -188,14 +274,14 @@ export function getMutasiRekeningKas(kodeInput: string): AuditMutasiResponse {
       !rek.isRekeningTitip &&
       rek.kategori !== 'REKENING_TITIP')
   ) {
-    return getMutasiDivisi(rek.kode);
+    return getMutasiDivisi(rek.kode, opts);
   }
 
   const targetKode = rek.kode;
   const targetUp = targetKode.toUpperCase();
   const isKas01 = targetUp === 'KAS01';
-  const cutoff = rek.ledgerStartDate ? toDateKey(rek.ledgerStartDate) : 0;
-  const inRange = (tgl?: string) => !cutoff || toDateKey(tgl) >= cutoff;
+  // Kumpulkan seluruh histori transaksi terlebih dahulu agar daftar bulan (Nov, Des, dll.) selalu terdeteksi utuh
+  const inRange = (_tgl?: string) => true;
 
   const rekNameMap = new Map(
     (db.rekening || []).map((r) => [r.kode.toUpperCase(), `${r.nama} (${r.kode})`])
@@ -999,6 +1085,76 @@ export function getMutasiRekeningKas(kodeInput: string): AuditMutasiResponse {
     }
   }
 
+  const availableMonths = computeAvailableMonths(rawRows);
+  const officialCutoff = rek.ledgerStartDate;
+  const officialCutoffKey = officialCutoff ? toDateKey(officialCutoff) : 0;
+  const requestedMode: AuditPeriodeMode = opts.overrideLedgerStartDate
+    ? 'CUTOFF_AKTIF'
+    : opts.periodeMode === 'SEMUA_HISTORI'
+    ? 'SEMUA_HISTORI'
+    : opts.periodeMode === 'BULAN' && opts.monthKey && /^\d{4}-\d{2}$/.test(opts.monthKey)
+    ? 'BULAN'
+    : 'CUTOFF_AKTIF';
+
+  let filteredRows = rawRows;
+  let effectiveStartDate = officialCutoff;
+  let saldoAwalUsed = Math.round(Number(rek.saldoAwal) || 0);
+  let activeMonthKey: string | undefined;
+  let activePeriodeLabel = officialCutoff
+    ? `Periode Cut-off Aktif (Mulai ${officialCutoff})`
+    : 'Semua Histori Aktif';
+  let isHistoricalPreview = false;
+
+  if (opts.overrideLedgerStartDate) {
+    effectiveStartDate = normalizeCutoffDmy(opts.overrideLedgerStartDate);
+    const k = toDateKey(effectiveStartDate);
+    filteredRows = rawRows.filter((r) => !k || toDateKey(r.tanggal) >= k);
+    activePeriodeLabel = `Simulasi Cut-off ${effectiveStartDate}`;
+  } else if (requestedMode === 'SEMUA_HISTORI') {
+    filteredRows = rawRows;
+    effectiveStartDate = undefined;
+    activePeriodeLabel = 'Semua Histori Transaksi (Sejak Awal Sistem)';
+    if (officialCutoffKey > 0) {
+      saldoAwalUsed = 0;
+      isHistoricalPreview = true;
+    }
+  } else if (requestedMode === 'BULAN' && opts.monthKey) {
+    activeMonthKey = opts.monthKey;
+    const [yyyyStr, mmStr] = opts.monthKey.split('-');
+    const yyyy = Number(yyyyStr);
+    const mm = Number(mmStr);
+    const monthStartKey = yyyy * 10000 + mm * 100 + 1;
+    const monthEndKey = yyyy * 10000 + mm * 100 + 31;
+    effectiveStartDate = `01/${mmStr}/${yyyyStr}`;
+    activePeriodeLabel = `Bulan ${formatMonthLabel(opts.monthKey)}`;
+    filteredRows = rawRows.filter((r) => {
+      const k = toDateKey(r.tanggal);
+      return k >= monthStartKey && k <= monthEndKey;
+    });
+
+    const wib = getWIBDateTime();
+    const currentMonthKey = `${wib.tanggal.slice(6, 10)}-${wib.tanggal.slice(3, 5)}`;
+
+    if (!officialCutoffKey || officialCutoffKey <= monthStartKey) {
+      const priorNet = rawRows
+        .filter((r) => {
+          const k = toDateKey(r.tanggal);
+          return (!officialCutoffKey || k >= officialCutoffKey) && k < monthStartKey;
+        })
+        .reduce(
+          (sum, r) => sum + (Math.round(Number(r.masuk) || 0) - Math.round(Number(r.keluar) || 0)),
+          0
+        );
+      saldoAwalUsed = Math.round((Number(rek.saldoAwal) || 0) + priorNet);
+      isHistoricalPreview = opts.monthKey !== currentMonthKey;
+    } else {
+      saldoAwalUsed = 0;
+      isHistoricalPreview = true;
+    }
+  } else {
+    filteredRows = rawRows.filter((r) => !officialCutoffKey || toDateKey(r.tanggal) >= officialCutoffKey);
+  }
+
   return buildFinalAuditResponse({
     targetType: 'REKENING_KAS',
     kode: rek.kode,
@@ -1006,10 +1162,16 @@ export function getMutasiRekeningKas(kodeInput: string): AuditMutasiResponse {
     nomorRekening: rek.nomorRekening,
     atasNama: rek.atasNama,
     kategoriRekening: rek.kategori || 'PERUSAHAAN',
-    ledgerStartDate: rek.ledgerStartDate,
-    saldoAwal: rek.saldoAwal || 0,
+    ledgerStartDate: effectiveStartDate,
+    cutoffResmiRekening: officialCutoff,
+    periodeMode: requestedMode,
+    activeMonthKey,
+    activePeriodeLabel,
+    isHistoricalPreview,
+    availableMonths,
+    saldoAwal: saldoAwalUsed,
     saldoTercatatSistem: rek.saldoSaatIni || 0,
-    rawRows,
+    rawRows: filteredRows,
   });
 }
 
@@ -1017,7 +1179,10 @@ export function getMutasiRekeningKas(kodeInput: string): AuditMutasiResponse {
  * Audit Mutasi Keuangan Lengkap Per Divisi (PT WAP, GWA, CV WA, WT, BRILink, Okussa, WK)
  * Menggunakan aturan routing 100% identik dengan Laba Rugi Divisi + Dropping Kas Divisi.
  */
-export function getMutasiDivisi(namaOrKodeInput: string): AuditMutasiResponse {
+export function getMutasiDivisi(
+  namaOrKodeInput: string,
+  opts?: AuditMutasiQueryOptions
+): AuditMutasiResponse {
   dbManager.synchronizeDivisiAccounts();
   const db = dbManager.get();
   const cleanKey = String(namaOrKodeInput || '').trim().toLowerCase();
@@ -1473,15 +1638,59 @@ export function getMutasiDivisi(namaOrKodeInput: string): AuditMutasiResponse {
     }
   }
 
+  const availableMonths = computeAvailableMonths(rawRows);
+  const requestedMode: AuditPeriodeMode =
+    opts?.periodeMode === 'BULAN' && opts.monthKey && /^\d{4}-\d{2}$/.test(opts.monthKey)
+      ? 'BULAN'
+      : 'SEMUA_HISTORI';
+
+  let filteredRows = rawRows;
+  let saldoAwalUsed = Math.round(Number(rekDiv?.saldoAwal) || 0);
+  let activeMonthKey: string | undefined;
+  let activePeriodeLabel = 'Semua Histori Divisi';
+  let effectiveStartDate: string | undefined;
+  let isHistoricalPreview = false;
+
+  if (requestedMode === 'BULAN' && opts?.monthKey) {
+    activeMonthKey = opts.monthKey;
+    const [yyyyStr, mmStr] = opts.monthKey.split('-');
+    const yyyy = Number(yyyyStr);
+    const mm = Number(mmStr);
+    const monthStartKey = yyyy * 10000 + mm * 100 + 1;
+    const monthEndKey = yyyy * 10000 + mm * 100 + 31;
+    effectiveStartDate = `01/${mmStr}/${yyyyStr}`;
+    activePeriodeLabel = `Bulan ${formatMonthLabel(opts.monthKey)}`;
+    const priorNet = rawRows
+      .filter((r) => toDateKey(r.tanggal) < monthStartKey)
+      .reduce(
+        (sum, r) => sum + (Math.round(Number(r.masuk) || 0) - Math.round(Number(r.keluar) || 0)),
+        0
+      );
+    saldoAwalUsed = Math.round(saldoAwalUsed + priorNet);
+    filteredRows = rawRows.filter((r) => {
+      const k = toDateKey(r.tanggal);
+      return k >= monthStartKey && k <= monthEndKey;
+    });
+    const wib = getWIBDateTime();
+    const currentMonthKey = `${wib.tanggal.slice(6, 10)}-${wib.tanggal.slice(3, 5)}`;
+    isHistoricalPreview = opts.monthKey !== currentMonthKey;
+  }
+
   return buildFinalAuditResponse({
     targetType: 'DIVISI',
     kode: targetDiv.kodeRekening,
     nama: targetDiv.nama,
     atasNama: targetDiv.penanggungJawab || `Divisi ${targetDiv.nama}`,
     kategoriRekening: 'OPERASIONAL_DIVISI',
-    saldoAwal: rekDiv?.saldoAwal || 0,
+    ledgerStartDate: effectiveStartDate,
+    periodeMode: requestedMode,
+    activeMonthKey,
+    activePeriodeLabel,
+    isHistoricalPreview,
+    availableMonths,
+    saldoAwal: saldoAwalUsed,
     saldoTercatatSistem: rekDiv?.saldoSaatIni || 0,
-    rawRows,
+    rawRows: filteredRows,
   });
 }
 
@@ -1537,3 +1746,491 @@ export async function sinkronkanSaldoRekeningKeMutasi(kodeRekening: string): Pro
     };
   });
 }
+
+const NAMA_BULAN_ID = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
+
+function normalizeCutoffDmy(raw?: string): string {
+  const s = String(raw || '').trim();
+  if (!s) {
+    const { tanggal } = getWIBDateTime();
+    return `01/${tanggal.slice(3)}`;
+  }
+  const parts = s.split(/[-/]/).map((p) => p.trim());
+  if (parts.length !== 3) {
+    throw new Error(`Format tanggal cut-off tidak valid: "${s}". Gunakan DD/MM/YYYY atau YYYY-MM-DD.`);
+  }
+  let dd: number;
+  let mm: number;
+  let yyyy: number;
+  if (parts[0].length === 4) {
+    yyyy = Number(parts[0]);
+    mm = Number(parts[1]);
+    dd = Number(parts[2]);
+  } else {
+    dd = Number(parts[0]);
+    mm = Number(parts[1]);
+    yyyy = Number(parts[2]);
+  }
+  if (
+    !Number.isInteger(dd) ||
+    !Number.isInteger(mm) ||
+    !Number.isInteger(yyyy) ||
+    yyyy < 2000 ||
+    yyyy > 2100 ||
+    mm < 1 ||
+    mm > 12 ||
+    dd < 1 ||
+    dd > 31
+  ) {
+    throw new Error(`Tanggal cut-off tidak valid: "${s}".`);
+  }
+  return `${String(dd).padStart(2, '0')}/${String(mm).padStart(2, '0')}/${yyyy}`;
+}
+
+function buildPeriodeMetaFromDmy(dmy: string): { periodeKey: string; periodeLabel: string } {
+  const [dd, mm, yyyy] = dmy.split('/');
+  const mIdx = Math.max(0, Math.min(11, Number(mm) - 1));
+  const namaBulan = NAMA_BULAN_ID[mIdx] || mm;
+  return {
+    periodeKey: `${yyyy}-${mm}`,
+    periodeLabel: `${namaBulan} ${yyyy} (Cut-off ${dmy})`,
+  };
+}
+
+function isRekeningPerusahaanEligibleForTutupBuku(r: {
+  kode: string;
+  isVirtual?: boolean;
+  isRekeningTitip?: boolean;
+  isAnakPerusahaan?: boolean;
+  kategori?: string;
+  status?: string;
+}): boolean {
+  const kode = String(r.kode || '').toUpperCase();
+  if (!kode || r.isVirtual) return false;
+  if (kode === 'BON01' || kode === 'TIT01' || kode === 'SINKRON' || kode === 'BER01') return false;
+  if (r.isRekeningTitip || r.kategori === 'REKENING_TITIP') return false;
+  if (r.isAnakPerusahaan || r.kategori === 'ANAK_PERUSAHAAN' || kode === 'REK-DPPARABO') return false;
+  if (r.kategori === 'OPERASIONAL_DIVISI' || kode.startsWith('REK-') || kode.startsWith('DIV-')) {
+    return false;
+  }
+  return r.status !== 'NONAKTIF';
+}
+
+export interface TutupBukuRekeningAccountPreview {
+  kode: string;
+  nama: string;
+  nomorRekening: string;
+  atasNama: string;
+  ledgerStartDateLama?: string;
+  saldoAwalLama: number;
+  saldoSaatIniSekarang: number;
+  masukPeriode: number;
+  keluarPeriode: number;
+  netPeriode: number;
+  jumlahTransaksiPeriode: number;
+  saldoHitungJikaSaldoAwalTetap: number;
+  selisihAuditSekarang: number;
+  isKasir: boolean;
+}
+
+export interface TutupBukuRekeningPreviewResponse {
+  tanggalMulaiDefault: string;
+  accounts: TutupBukuRekeningAccountPreview[];
+  archives: TutupBukuRekeningItem[];
+}
+
+export interface ApplyTutupBukuRekeningEntry {
+  kodeRekening: string;
+  saldoAwalBaru: number;
+  tanggalMulaiBaru?: string;
+  modePenyesuaian?: 'IKUT_HITUNG_MUTASI' | 'PERTAHANKAN_SALDO_SISTEM';
+  catatan?: string;
+}
+
+export interface ApplyTutupBukuRekeningPayload {
+  tanggalMulaiBaru?: string;
+  modePenyesuaian?: 'IKUT_HITUNG_MUTASI' | 'PERTAHANKAN_SALDO_SISTEM';
+  catatanUmum?: string;
+  dibuatOleh?: string;
+  entries: ApplyTutupBukuRekeningEntry[];
+}
+
+export function previewTutupBukuRekening(
+  tanggalMulaiInput?: string
+): TutupBukuRekeningPreviewResponse {
+  dbManager.synchronizeVirtualAccounts();
+  const db = dbManager.get();
+  const tanggalMulaiDefault = normalizeCutoffDmy(tanggalMulaiInput);
+
+  const priorityOrder = ['KAS01', 'BRI01', 'BCA01', 'BNI02', 'BNI01', 'MAN01', 'BSS01', 'BRK01'];
+  const eligible = (db.rekening || [])
+    .filter((r) => isRekeningPerusahaanEligibleForTutupBuku(r))
+    .slice()
+    .sort((a, b) => {
+      const ia = priorityOrder.indexOf(a.kode.toUpperCase());
+      const ib = priorityOrder.indexOf(b.kode.toUpperCase());
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
+      return a.nama.localeCompare(b.nama, 'id');
+    });
+
+  const accounts: TutupBukuRekeningAccountPreview[] = eligible.map((r) => {
+    const isKasir = r.kode.toUpperCase() === 'KAS01';
+    const periodeAudit = getMutasiRekeningKas(r.kode, tanggalMulaiDefault);
+    const currentAudit = getMutasiRekeningKas(r.kode);
+    const netPeriode = Math.round(periodeAudit.totalMasuk - periodeAudit.totalKeluar);
+    const saldoAwalLama = Math.round(Number(r.saldoAwal) || 0);
+
+    return {
+      kode: r.kode,
+      nama: r.nama,
+      nomorRekening: r.nomorRekening || '-',
+      atasNama: r.atasNama || '-',
+      ledgerStartDateLama: r.ledgerStartDate,
+      saldoAwalLama,
+      saldoSaatIniSekarang: Math.round(Number(r.saldoSaatIni) || 0),
+      masukPeriode: periodeAudit.totalMasuk,
+      keluarPeriode: periodeAudit.totalKeluar,
+      netPeriode,
+      jumlahTransaksiPeriode: periodeAudit.jumlahTransaksi,
+      saldoHitungJikaSaldoAwalTetap: Math.round(saldoAwalLama + netPeriode),
+      selisihAuditSekarang: currentAudit.selisihAudit,
+      isKasir,
+    };
+  });
+
+  const archives = [...(db.tutupBukuRekening || [])].sort((a, b) => {
+    const ta = Date.parse(a.createdAt || '') || 0;
+    const tb = Date.parse(b.createdAt || '') || 0;
+    return tb - ta;
+  });
+
+  return {
+    tanggalMulaiDefault,
+    accounts,
+    archives,
+  };
+}
+
+export async function applyTutupBukuRekening(payload: ApplyTutupBukuRekeningPayload): Promise<{
+  updatedCount: number;
+  items: TutupBukuRekeningItem[];
+}> {
+  if (!payload || !Array.isArray(payload.entries) || payload.entries.length === 0) {
+    throw new Error('Pilih minimal 1 rekening perusahaan untuk diterapkan Tutup Buku Rekening.');
+  }
+
+  dbManager.synchronizeVirtualAccounts();
+  const globalTanggalBaru = payload.tanggalMulaiBaru
+    ? normalizeCutoffDmy(payload.tanggalMulaiBaru)
+    : undefined;
+  const globalMode =
+    payload.modePenyesuaian === 'PERTAHANKAN_SALDO_SISTEM'
+      ? 'PERTAHANKAN_SALDO_SISTEM'
+      : 'IKUT_HITUNG_MUTASI';
+  const dibuatOleh = String(payload.dibuatOleh || 'Admin Keuangan').trim() || 'Admin Keuangan';
+  const catatanUmum = String(payload.catatanUmum || '').trim();
+
+  // Pre-compute net mutasi periode per rekening untuk tanggal cut-off masing-masing
+  const precomputedMap = new Map<
+    string,
+    { tglBaru: string; netPeriode: number; selisihAuditSebelum: number }
+  >();
+
+  for (const entry of payload.entries) {
+    const kodeUp = String(entry.kodeRekening || '').trim().toUpperCase();
+    if (!kodeUp) throw new Error('Kode rekening tidak boleh kosong.');
+    const numSaldoAwal = Number(entry.saldoAwalBaru);
+    if (!Number.isFinite(numSaldoAwal)) {
+      throw new Error(`Nominal saldo awal baru untuk ${kodeUp} harus berupa angka valid.`);
+    }
+    const tglBaru = normalizeCutoffDmy(entry.tanggalMulaiBaru || globalTanggalBaru);
+    const currentAudit = getMutasiRekeningKas(kodeUp);
+    const periodeAudit = getMutasiRekeningKas(kodeUp, tglBaru);
+    precomputedMap.set(kodeUp, {
+      tglBaru,
+      netPeriode: Math.round(periodeAudit.totalMasuk - periodeAudit.totalKeluar),
+      selisihAuditSebelum: currentAudit.selisihAudit,
+    });
+  }
+
+  const wib = getWIBDateTime();
+
+  return await dbManager.executeTransaction((db) => {
+    if (!Array.isArray(db.tutupBukuRekening)) db.tutupBukuRekening = [];
+    if (!Array.isArray(db.riwayatUbahSaldo)) db.riwayatUbahSaldo = [];
+    if (!Array.isArray(db.auditLogs)) db.auditLogs = [];
+
+    const createdItems: TutupBukuRekeningItem[] = [];
+
+    for (let idx = 0; idx < payload.entries.length; idx++) {
+      const entry = payload.entries[idx];
+      const kodeUp = String(entry.kodeRekening || '').trim().toUpperCase();
+      const rek = (db.rekening || []).find((r) => r.kode.toUpperCase() === kodeUp);
+      if (!rek) throw new Error(`Rekening ${kodeUp} tidak ditemukan.`);
+      if (!isRekeningPerusahaanEligibleForTutupBuku(rek)) {
+        throw new Error(
+          `Tutup Buku Rekening hanya berlaku untuk Rekening Kas & Bank Perusahaan aktif (bukan ${rek.kode}).`
+        );
+      }
+
+      const meta = precomputedMap.get(kodeUp)!;
+      const tglBaru = meta.tglBaru;
+      const netPeriode =
+        kodeUp === 'KAS01' ? dbManager.computeKasirNetLedger(tglBaru) : meta.netPeriode;
+      const saldoAwalLama = Math.round(Number(rek.saldoAwal) || 0);
+      const saldoAwalBaru = Math.round(Number(entry.saldoAwalBaru) || 0);
+      const saldoSistemSebelum = Math.round(Number(rek.saldoSaatIni) || 0);
+      const tanggalMulaiLama = rek.ledgerStartDate;
+      const mode =
+        kodeUp === 'KAS01'
+          ? 'IKUT_HITUNG_MUTASI'
+          : entry.modePenyesuaian === 'PERTAHANKAN_SALDO_SISTEM' ||
+            (!entry.modePenyesuaian && globalMode === 'PERTAHANKAN_SALDO_SISTEM')
+          ? 'PERTAHANKAN_SALDO_SISTEM'
+          : 'IKUT_HITUNG_MUTASI';
+
+      const saldoHitungMutasiPeriode = Math.round(saldoAwalBaru + netPeriode);
+      const saldoSistemSesudah =
+        mode === 'PERTAHANKAN_SALDO_SISTEM' ? saldoSistemSebelum : saldoHitungMutasiPeriode;
+      const selisihSesudah = Math.round(saldoSistemSesudah - saldoHitungMutasiPeriode);
+
+      rek.ledgerStartDate = tglBaru;
+      rek.saldoAwal = saldoAwalBaru;
+      rek.saldoSaatIni = saldoSistemSesudah;
+
+      const { periodeKey, periodeLabel } = buildPeriodeMetaFromDmy(tglBaru);
+      const cleanCatatan = String(entry.catatan || catatanUmum || '').trim();
+      const itemId = `TBR-${periodeKey.replace('-', '')}-${rek.kode}-${Date.now()}-${idx}`;
+
+      const archiveItem: TutupBukuRekeningItem = {
+        id: itemId,
+        periodeKey,
+        periodeLabel,
+        kodeRekening: rek.kode,
+        namaRekening: rek.nama,
+        tanggalMulaiLama,
+        tanggalMulaiBaru: tglBaru,
+        saldoAwalLama,
+        saldoAwalBaru,
+        saldoSistemSebelum,
+        saldoHitungMutasiPeriode,
+        saldoSistemSesudah,
+        selisihSebelum: meta.selisihAuditSebelum,
+        selisihSesudah,
+        modePenyesuaian: mode,
+        catatan: cleanCatatan || undefined,
+        dibuatOleh,
+        createdAt: wib.iso,
+        tanggalDibuat: wib.tanggal,
+        jamDibuat: wib.jam,
+      };
+
+      db.tutupBukuRekening.unshift(archiveItem);
+      createdItems.push(archiveItem);
+
+      const selisihSaldoSistem = saldoSistemSesudah - saldoSistemSebelum;
+      const reasonText =
+        cleanCatatan ||
+        `Tutup Buku ${periodeLabel}: Saldo Awal Rp ${saldoAwalBaru.toLocaleString('id-ID')}`;
+      const detailText = `Tutup Buku Rekening ${rek.nama} (${rek.kode}) Cut-off ${tglBaru}: Saldo Awal Rp ${saldoAwalLama.toLocaleString('id-ID')} → Rp ${saldoAwalBaru.toLocaleString('id-ID')}; Saldo Sistem Rp ${saldoSistemSebelum.toLocaleString('id-ID')} → Rp ${saldoSistemSesudah.toLocaleString('id-ID')}${cleanCatatan ? ` (${cleanCatatan})` : ''}`;
+
+      db.auditLogs.unshift({
+        id: itemId,
+        timestamp: wib.iso,
+        tanggal: wib.tanggal,
+        jam: wib.jam,
+        user: dibuatOleh,
+        jenisTransaksi: 'UPDATE',
+        idTransaksi: rek.kode,
+        detail: detailText,
+        nominal: Math.abs(selisihSaldoSistem),
+        rekeningTerkait: rek.kode,
+        saldoSebelum: saldoSistemSebelum,
+        saldoSesudah: saldoSistemSesudah,
+        selisihSaldo: selisihSaldoSistem,
+        saldoAwalSebelum: saldoAwalLama,
+        saldoAwalSesudah: saldoAwalBaru,
+        alasanPenyesuaian: reasonText,
+        sumberPerubahanSaldo: 'TUTUP_BUKU_REKENING',
+      });
+
+      db.riwayatUbahSaldo.unshift({
+        id: itemId,
+        timestamp: wib.iso,
+        tanggal: wib.tanggal,
+        jam: wib.jam,
+        user: dibuatOleh,
+        kodeRekening: rek.kode,
+        namaRekening: rek.nama,
+        saldoSebelum: saldoSistemSebelum,
+        saldoSesudah: saldoSistemSesudah,
+        selisih: selisihSaldoSistem,
+        saldoAwalSebelum: saldoAwalLama,
+        saldoAwalSesudah: saldoAwalBaru,
+        alasan: reasonText,
+        detail: detailText,
+        sumber: 'TUTUP_BUKU_REKENING',
+      });
+    }
+
+    return {
+      updatedCount: createdItems.length,
+      items: createdItems,
+    };
+  });
+}
+
+export interface RingkasanMutasiRekeningItem {
+  kode: string;
+  nama: string;
+  nomorRekening?: string;
+  atasNama?: string;
+  cutoffResmiRekening?: string;
+  saldoAwal: number;
+  totalMasuk: number;
+  totalKeluar: number;
+  netMutasi: number;
+  saldoHitungMutasi: number;
+  saldoTercatatSistem: number;
+  selisihAudit: number;
+  statusRekonsiliasi: 'KLOP' | 'ADA_SELISIH';
+  jumlahTransaksi: number;
+  isHistoricalPreview: boolean;
+}
+
+export interface RingkasanMutasiSemuaRekeningResponse {
+  periodeMode: AuditPeriodeMode;
+  activeMonthKey?: string;
+  activePeriodeLabel: string;
+  availableMonths: AuditMutasiPeriodeOption[];
+  accounts: RingkasanMutasiRekeningItem[];
+  totals: {
+    totalMasuk: number;
+    totalKeluar: number;
+    netMutasi: number;
+    totalTransaksi: number;
+    totalSaldoSistemSaatIni: number;
+  };
+}
+
+export function getRingkasanMutasiRekeningPerusahaan(
+  opts?: AuditMutasiQueryOptions
+): RingkasanMutasiSemuaRekeningResponse {
+  dbManager.synchronizeVirtualAccounts();
+  const db = dbManager.get();
+
+  const priorityOrder = ['KAS01', 'BRI01', 'BCA01', 'BNI02', 'MAN01', 'BRK01', 'BNI01', 'BSS01'];
+  const eligible = (db.rekening || [])
+    .filter((r) => isRekeningPerusahaanEligibleForTutupBuku(r))
+    .slice()
+    .sort((a, b) => {
+      const ia = priorityOrder.indexOf(a.kode.toUpperCase());
+      const ib = priorityOrder.indexOf(b.kode.toUpperCase());
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
+      return a.nama.localeCompare(b.nama, 'id');
+    });
+
+  const requestedMode: AuditPeriodeMode =
+    opts?.periodeMode === 'SEMUA_HISTORI'
+      ? 'SEMUA_HISTORI'
+      : opts?.periodeMode === 'BULAN' && opts.monthKey && /^\d{4}-\d{2}$/.test(opts.monthKey)
+      ? 'BULAN'
+      : 'CUTOFF_AKTIF';
+
+  const monthMap = new Map<string, AuditMutasiPeriodeOption>();
+  const accounts: RingkasanMutasiRekeningItem[] = [];
+  let totalMasukAll = 0;
+  let totalKeluarAll = 0;
+  let totalTrxAll = 0;
+  let totalSaldoSistemAll = 0;
+
+  for (const r of eligible) {
+    const audit = getMutasiRekeningKas(r.kode, {
+      periodeMode: requestedMode,
+      monthKey: opts?.monthKey,
+    });
+
+    for (const m of audit.availableMonths || []) {
+      const existing = monthMap.get(m.monthKey) || {
+        monthKey: m.monthKey,
+        label: m.label,
+        jumlahTrx: 0,
+        totalMasuk: 0,
+        totalKeluar: 0,
+      };
+      existing.jumlahTrx += m.jumlahTrx;
+      existing.totalMasuk += m.totalMasuk;
+      existing.totalKeluar += m.totalKeluar;
+      monthMap.set(m.monthKey, existing);
+    }
+
+    const netMutasi = Math.round(audit.totalMasuk - audit.totalKeluar);
+    totalMasukAll += audit.totalMasuk;
+    totalKeluarAll += audit.totalKeluar;
+    totalTrxAll += audit.jumlahTransaksi;
+    totalSaldoSistemAll += audit.saldoTercatatSistem;
+
+    accounts.push({
+      kode: audit.kode,
+      nama: audit.nama,
+      nomorRekening: audit.nomorRekening,
+      atasNama: audit.atasNama,
+      cutoffResmiRekening: audit.cutoffResmiRekening,
+      saldoAwal: audit.saldoAwal,
+      totalMasuk: audit.totalMasuk,
+      totalKeluar: audit.totalKeluar,
+      netMutasi,
+      saldoHitungMutasi: audit.saldoHitungMutasi,
+      saldoTercatatSistem: audit.saldoTercatatSistem,
+      selisihAudit: audit.selisihAudit,
+      statusRekonsiliasi: audit.statusRekonsiliasi,
+      jumlahTransaksi: audit.jumlahTransaksi,
+      isHistoricalPreview: Boolean(audit.isHistoricalPreview),
+    });
+  }
+
+  const availableMonths = Array.from(monthMap.values()).sort((a, b) =>
+    b.monthKey.localeCompare(a.monthKey)
+  );
+
+  const activePeriodeLabel =
+    requestedMode === 'BULAN' && opts?.monthKey
+      ? `Bulan ${formatMonthLabel(opts.monthKey)}`
+      : requestedMode === 'SEMUA_HISTORI'
+      ? 'Semua Histori Transaksi'
+      : 'Periode Cut-off Aktif Masing-Masing Rekening';
+
+  return {
+    periodeMode: requestedMode,
+    activeMonthKey: requestedMode === 'BULAN' ? opts?.monthKey : undefined,
+    activePeriodeLabel,
+    availableMonths,
+    accounts,
+    totals: {
+      totalMasuk: totalMasukAll,
+      totalKeluar: totalKeluarAll,
+      netMutasi: totalMasukAll - totalKeluarAll,
+      totalTransaksi: totalTrxAll,
+      totalSaldoSistemSaatIni: totalSaldoSistemAll,
+    },
+  };
+}
+
+

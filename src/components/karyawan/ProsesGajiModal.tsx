@@ -28,6 +28,7 @@ import {
   TransaksiPenggajian,
   TANPA_DIVISI_VALUE,
   isTanpaDivisi,
+  isRekeningBolehMinus,
 } from '../../server/types.ts';
 
 interface ProsesGajiModalProps {
@@ -149,11 +150,12 @@ export const ProsesGajiModal: React.FC<ProsesGajiModalProps> = ({
   const selectedRek = isSinkronMode
     ? undefined
     : rekeningList.find((r) => r.kode === rekeningSumber);
+  const isRekBolehMinus = isRekeningBolehMinus(selectedRek);
   const saldoCukup =
     isSinkronMode || gajiBersih === 0
       ? true
       : selectedRek
-      ? selectedRek.saldoSaatIni >= gajiBersih
+      ? isRekBolehMinus || selectedRek.saldoSaatIni >= gajiBersih
       : false;
 
   const formatRupiah = (val: number) => {
@@ -702,11 +704,19 @@ export const ProsesGajiModal: React.FC<ProsesGajiModalProps> = ({
                 selectedRek && (
                   <span
                     className={`block text-[10px] mt-1 font-mono ${
-                      saldoCukup ? 'text-emerald-400' : 'text-rose-400 font-bold'
+                      !saldoCukup
+                        ? 'text-rose-400 font-bold'
+                        : isRekBolehMinus && selectedRek.saldoSaatIni < gajiBersih
+                        ? 'text-amber-300 font-bold'
+                        : 'text-emerald-400'
                     }`}
                   >
                     Saldo kas: {formatRupiah(selectedRek.saldoSaatIni)}{' '}
-                    {saldoCukup ? '(Mencukupi)' : '(TIDAK MENCUKUPI)'}
+                    {!saldoCukup
+                      ? '(TIDAK MENCUKUPI)'
+                      : isRekBolehMinus && selectedRek.saldoSaatIni < gajiBersih
+                      ? '(Mode Audit: Boleh Minus)'
+                      : '(Mencukupi)'}
                   </span>
                 )
               )}

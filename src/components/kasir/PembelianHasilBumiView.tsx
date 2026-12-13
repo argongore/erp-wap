@@ -32,6 +32,7 @@ import {
   StokHasilBumi,
   TransaksiPembelianHasilBumi,
   isTanpaDivisi,
+  isRekeningBolehMinus,
 } from '../../server/types.ts';
 import { dmyToIsoInput, formatRupiah, getWIBTodayString } from '../../utils/format.ts';
 import { api } from '../../api/client.ts';
@@ -1565,7 +1566,7 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
                   <span className="text-zinc-600 dark:text-slate-300">Saldo Kas Saat Ini:</span>
                   <span className="font-bold font-mono tabular-nums text-emerald-800 dark:text-emerald-300">{formatRupiah(kas01?.saldoSaatIni || 0)}</span>
                 </div>
-                {(kas01?.saldoSaatIni || 0) < totalTagihan && (
+                {!isRekeningBolehMinus(kas01) && (kas01?.saldoSaatIni || 0) < totalTagihan && (
                   <div className="text-[11px] text-rose-600 dark:text-rose-400 font-semibold pt-1 border-t border-zinc-200 dark:border-slate-700/80">
                     ⚠ Saldo KAS01 tidak mencukupi untuk pembayaran tunai ini!
                   </div>
@@ -1655,7 +1656,9 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
                       <span
                         className={`font-bold ${
                           (selectedBankSumberObj?.saldoSaatIni || 0) < splitTransferVal
-                            ? 'text-rose-600 dark:text-rose-400'
+                            ? isRekeningBolehMinus(selectedBankSumberObj)
+                              ? 'text-amber-700 dark:text-amber-300'
+                              : 'text-rose-600 dark:text-rose-400'
                             : 'text-indigo-700 dark:text-indigo-300'
                         }`}
                       >
@@ -1678,12 +1681,19 @@ export const PembelianHasilBumiView: React.FC<Props> = ({
                     ⚠ Isi porsi Cash &gt; Rp 0 dan lebih kecil dari {formatRupiah(totalTagihan)} agar porsi Transfer juga terisi.
                   </div>
                 )}
-                {((kas01?.saldoSaatIni || 0) < splitTunaiVal ||
-                  (selectedBankSumberObj?.saldoSaatIni || 0) < splitTransferVal) && (
+                {((!isRekeningBolehMinus(kas01) && (kas01?.saldoSaatIni || 0) < splitTunaiVal) ||
+                  (!isRekeningBolehMinus(selectedBankSumberObj) &&
+                    (selectedBankSumberObj?.saldoSaatIni || 0) < splitTransferVal)) && (
                   <div className="text-[11px] text-rose-600 dark:text-rose-400 font-semibold">
                     ⚠ Saldo salah satu rekening (KAS01 atau {selectedBankSumberObj?.kode || rekeningSumber}) tidak mencukupi!
                   </div>
                 )}
+                {isRekeningBolehMinus(selectedBankSumberObj) &&
+                  (selectedBankSumberObj?.saldoSaatIni || 0) < splitTransferVal && (
+                    <div className="text-[11px] text-amber-800 dark:text-amber-300 font-semibold">
+                      ℹ Mode Audit ({selectedBankSumberObj?.kode}): Porsi transfer diizinkan minus sementara.
+                    </div>
+                  )}
               </div>
             )}
 

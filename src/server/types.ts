@@ -130,7 +130,31 @@ export interface Rekening {
   keterangan?: string;
   kategori?: KategoriRekening; // PERUSAHAAN, REKENING_TITIP, ANAK_PERUSAHAAN, OPERASIONAL_DIVISI, VIRTUAL_SISTEM
   rekeningIndukPenyimpan?: string; // Rekening perusahaan tempat fisik uang disimpan (untuk OPERASIONAL_DIVISI)
-  ledgerStartDate?: string; // Tanggal patokan awal hitung saldo riil KAS01 (DD/MM/YYYY) agar surplus/minus hari lalu tidak mengotori kas hari berjalan
+  ledgerStartDate?: string; // Tanggal cut-off / patokan awal hitung saldo riil rekening (DD/MM/YYYY) untuk Tutup Buku Rekening Bulanan
+  bolehMinus?: boolean; // Mode Audit sementara: izinkan saldo rekening menjadi minus agar transaksi terus berjalan saat proses rekonsiliasi
+}
+
+/**
+ * Helper terpadu: Apakah rekening diizinkan memiliki saldo minus saat transaksi keluar?
+ * Mengizinkan Anak Perusahaan (misal DP Parabot) serta rekening bertanda `bolehMinus: true` (misal BRI01 Mode Audit),
+ * dan tetap melarang minus pada rekening Titip Karyawan maupun rekening perusahaan lainnya.
+ */
+export function isRekeningBolehMinus(rek?: {
+  kode?: string;
+  bolehMinus?: boolean;
+  isAnakPerusahaan?: boolean;
+  isRekeningTitip?: boolean;
+  kategori?: string;
+}): boolean {
+  if (!rek) return false;
+  const isTitip = Boolean(rek.isRekeningTitip || rek.kategori === 'REKENING_TITIP');
+  if (isTitip) return false;
+  const isAnak = Boolean(
+    rek.isAnakPerusahaan ||
+      rek.kategori === 'ANAK_PERUSAHAAN' ||
+      rek.kode === 'REK-DPPARABO'
+  );
+  return Boolean(rek.bolehMinus || isAnak);
 }
 
 export interface AuditMutasiRekeningTitipItem {
@@ -1348,7 +1372,8 @@ export type SumberPerubahanSaldo =
   | 'UBAH_SALDO'
   | 'EDIT_REKENING'
   | 'RESET_KASIR'
-  | 'CASH_OPNAME';
+  | 'CASH_OPNAME'
+  | 'TUTUP_BUKU_REKENING';
 
 export interface AuditLog {
   id: string;
@@ -1399,7 +1424,32 @@ export interface RiwayatUbahSaldoResponse {
     netSelisih: number;
     kas01Count: number;
     kas01NetSelisih: number;
+    oldestAuditLogTanggal?: string;
+    oldestRiwayatTanggal?: string;
   };
+}
+
+export interface TutupBukuRekeningItem {
+  id: string;
+  periodeKey: string;               // e.g. '2026-12'
+  periodeLabel: string;             // e.g. 'Awal Desember 2026 (Cut-off 01/12/2026)'
+  kodeRekening: string;
+  namaRekening: string;
+  tanggalMulaiLama?: string;        // ledgerStartDate sebelumnya
+  tanggalMulaiBaru: string;         // ledgerStartDate baru (DD/MM/YYYY)
+  saldoAwalLama: number;
+  saldoAwalBaru: number;
+  saldoSistemSebelum: number;
+  saldoHitungMutasiPeriode: number;
+  saldoSistemSesudah: number;
+  selisihSebelum: number;
+  selisihSesudah: number;
+  modePenyesuaian: 'IKUT_HITUNG_MUTASI' | 'PERTAHANKAN_SALDO_SISTEM';
+  catatan?: string;
+  dibuatOleh: string;
+  createdAt: string;
+  tanggalDibuat: string;
+  jamDibuat: string;
 }
 
 export interface Karyawan {

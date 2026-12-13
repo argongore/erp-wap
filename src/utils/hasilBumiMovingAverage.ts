@@ -24,6 +24,7 @@ export function parseTanggalSortKey(tanggal?: string): number {
 }
 
 export interface HbCycleStep {
+  refId?: string;
   dateKey: number;
   tanggal: string;
   type: 'INITIAL' | 'BUY' | 'SELL';
@@ -31,9 +32,11 @@ export interface HbCycleStep {
   beratKg: number;
   hargaPerKg: number;
   totalRp: number;
+  poolKgBefore?: number;
   poolKgAfter: number;
   poolValueAfter: number;
   poolUnitRateAfter: number;
+  exactUnitRate?: number;
   sisaStokKg?: number;
   sisaStokRp?: number;
   sisaUnitRate?: number;
@@ -259,6 +262,7 @@ export function calculateHbMovingAverage(
       }
 
       steps.push({
+        refId: ev.type === 'BUY' ? ev.record.noPembelian : undefined,
         dateKey: ev.dateKey,
         tanggal: ev.tanggal,
         type: ev.type,
@@ -365,6 +369,7 @@ export function calculateHbMovingAverage(
       totalLebihMuatKg = Math.round((totalLebihMuatKg + selisihLebihMuatKg) * 100) / 100;
 
       steps.push({
+        refId: j.noPenjualan,
         dateKey: ev.dateKey,
         tanggal: ev.tanggal,
         type: 'SELL',
@@ -372,9 +377,11 @@ export function calculateHbMovingAverage(
         beratKg: muatKg,
         hargaPerKg: rateAtSale,
         totalRp: muatRp,
+        poolKgBefore: poolBeforeKg,
         poolKgAfter: sisaKg,
         poolValueAfter: sisaRp,
         poolUnitRateAfter: rateAtSale,
+        exactUnitRate: exactRateAtSale,
         sisaStokKg: sisaKg,
         sisaStokRp: sisaRp,
         sisaUnitRate: rateAtSale,

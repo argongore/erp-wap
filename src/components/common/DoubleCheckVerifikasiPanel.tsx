@@ -11,7 +11,12 @@ import {
   TrendingDown,
   Boxes,
 } from 'lucide-react';
-import { Rekening, TANPA_DIVISI_VALUE, isTanpaDivisi } from '../../server/types.ts';
+import {
+  Rekening,
+  TANPA_DIVISI_VALUE,
+  isTanpaDivisi,
+  isRekeningBolehMinus,
+} from '../../server/types.ts';
 import { api } from '../../api/client.ts';
 import { formatRupiah, formatRupiahSingkat } from '../../utils/format.ts';
 import { RekeningColorPicker, getRekeningTheme } from './RekeningColorPicker.tsx';
@@ -707,19 +712,32 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
     ? 0
     : activeDivisiAcc.saldoSaatIni + deltaDivisi;
 
-  const isAnakPerusahaan = Boolean(
-    activeRealAccount?.isAnakPerusahaan ||
-      activeRealAccount?.kategori === 'ANAK_PERUSAHAAN' ||
-      activeRealAccount?.kode === 'REK-DPPARABO'
-  );
+  const isKasBolehMinus = isRekeningBolehMinus(kasAccount);
+  const isBankBolehMinus = isRekeningBolehMinus(selectedBankAccount);
+  const isActiveBolehMinus = isRekeningBolehMinus(activeRealAccount);
 
-  const splitKasTidakCukup = isSplit && direction === 'KELUAR' && kasSaldoAkhir < 0;
+  const splitKasTidakCukup =
+    isSplit && direction === 'KELUAR' && !isKasBolehMinus && kasSaldoAkhir < 0;
   const splitBankTidakCukup =
-    isSplit && direction === 'KELUAR' && !isAnakPerusahaan && bankSaldoAkhir < 0;
+    isSplit && direction === 'KELUAR' && !isBankBolehMinus && bankSaldoAkhir < 0;
 
   const saldoTidakCukup = isSplit
     ? splitKasTidakCukup || splitBankTidakCukup || splitInvalidNominal
-    : !isNonTunai && direction === 'KELUAR' && !isAnakPerusahaan && estimasiSaldoAkhir < 0;
+    : !isNonTunai && direction === 'KELUAR' && !isActiveBolehMinus && estimasiSaldoAkhir < 0;
+
+  const splitAuditMinusNotice =
+    isSplit &&
+    direction === 'KELUAR' &&
+    !splitKasTidakCukup &&
+    !splitBankTidakCukup &&
+    ((isKasBolehMinus && kasSaldoAkhir < 0) || (isBankBolehMinus && bankSaldoAkhir < 0));
+
+  const singleAuditMinusNotice =
+    !isSplit &&
+    !isNonTunai &&
+    direction === 'KELUAR' &&
+    isActiveBolehMinus &&
+    estimasiSaldoAkhir < 0;
 
   const nonTunaiLabel = useMemo(() => {
     if (isBelumPutusHarga) return 'TIT01 — Titip Timbang (Belum Putus Harga · Rp 0 Uang Keluar)';
@@ -1081,6 +1099,21 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
                 </span>
               </div>
             )}
+
+            {splitAuditMinusNotice && (
+              <div
+                className={`p-2 rounded-md border flex items-center gap-1.5 text-[11px] font-semibold ${
+                  isDark
+                    ? 'bg-amber-950/60 border-amber-700 text-amber-200'
+                    : 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200'
+                }`}
+              >
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  Mode Audit ({selectedBankAccount?.kode || selectedTransferKode}): Saldo diizinkan menjadi minus ({formatRupiah(bankSaldoAkhir)}) agar transaksi tetap berjalan.
+                </span>
+              </div>
+            )}
           </div>
         ) : (
           <div className="space-y-2">
@@ -1194,6 +1227,21 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
               >
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                 <span>Saldo rekening fisik tidak mencukupi untuk pengeluaran ini!</span>
+              </div>
+            )}
+
+            {singleAuditMinusNotice && (
+              <div
+                className={`p-2 rounded-md border flex items-center gap-1.5 text-[11px] font-semibold ${
+                  isDark
+                    ? 'bg-amber-950/60 border-amber-700 text-amber-200'
+                    : 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200'
+                }`}
+              >
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  Mode Audit ({activeRealAccount?.kode}): Saldo akan menjadi {formatRupiah(estimasiSaldoAkhir)} (diizinkan minus sementara).
+                </span>
               </div>
             )}
           </div>

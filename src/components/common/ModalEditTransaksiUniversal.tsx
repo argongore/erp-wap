@@ -35,6 +35,7 @@ import {
   resolveKelompokItemPengeluaran,
 } from '../../server/types.ts';
 import { formatRupiah, formatRupiahSingkat } from '../../utils/format.ts';
+import { calculateHbMovingAverage } from '../../utils/hasilBumiMovingAverage.ts';
 
 export interface ModalEditTransaksiUniversalProps {
   isOpen: boolean;
@@ -168,6 +169,8 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
     masterItemPengeluaranList?: MasterItemPengeluaran[];
     inventarisList?: ItemInventaris[];
     divisiList: Array<{ id: string; nama: string; kodeRekening: string }>;
+    pembelianHasilBumiList?: any[];
+    penjualanHasilBumiList?: any[];
   }>({
     rekeningList: [],
     produkList: [],
@@ -178,6 +181,8 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
     masterItemPengeluaranList: [],
     inventarisList: [],
     divisiList: [],
+    pembelianHasilBumiList: [],
+    penjualanHasilBumiList: [],
   });
 
   // Common Form Fields
@@ -232,6 +237,8 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
   const [tonaseAkhirUmInput, setTonaseAkhirUmInput] = useState('');
   const [hargaPerKgUmInput, setHargaPerKgUmInput] = useState('');
   const [tonaseAkhirJhbInput, setTonaseAkhirJhbInput] = useState('');
+  const [modeSisaGudang, setModeSisaGudang] = useState<'NORMAL' | 'SISA_FISIK_AKTUAL' | 'HABIS_MUAT'>('NORMAL');
+  const [sisaFisikAktualStr, setSisaFisikAktualStr] = useState('');
 
   // BRILink Fields
   const [jenisBrilink, setJenisBrilink] = useState<JenisTransaksiBrilink>('TARIK_TUNAI');
@@ -397,11 +404,30 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
             r.rekeningTujuan &&
               r.rekeningTujuan !== 'BON01' &&
               r.rekeningTujuan !== 'KAS01' &&
-              r.rekeningTujuan !== 'MENUNGGU_TRANSFER'
+              r.rekeningTujuan !== 'MENUNGGU_TRANSFER' &&
+              r.rekeningTujuan !== 'MENUNGGU_UANG_MASUK'
               ? r.rekeningTujuan
               : defaultTransferBank
           );
           setNominalInput(String(Number(r.totalNominal) || 0));
+
+          const rawSisaFisik = r.sisaFisikAktualKg;
+          const hasSisaFisikNum =
+            rawSisaFisik !== undefined &&
+            rawSisaFisik !== null &&
+            rawSisaFisik !== '' &&
+            Number.isFinite(Number(rawSisaFisik)) &&
+            Number(rawSisaFisik) >= 0;
+          if (hasSisaFisikNum && Number(rawSisaFisik) > 0) {
+            setModeSisaGudang('SISA_FISIK_AKTUAL');
+            setSisaFisikAktualStr(String(rawSisaFisik));
+          } else if (Boolean(r.isHabisMuatSusut) || (hasSisaFisikNum && Number(rawSisaFisik) === 0)) {
+            setModeSisaGudang('HABIS_MUAT');
+            setSisaFisikAktualStr(hasSisaFisikNum ? '0' : '');
+          } else {
+            setModeSisaGudang('NORMAL');
+            setSisaFisikAktualStr('');
+          }
         } else if (j === 'PEMBELIAN_BARANG') {
           setDivisi(r.divisi || 'CV Wijaya Agro');
           setNoFakturSupplier(r.noFakturSupplier || '');
@@ -669,6 +695,127 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
     [masters.stokHasilBumiList, komoditasKode]
   );
 
+  const jhbStockPreview = useMemo(() => {
+    if (jenis !== 'PENJUALAN_HASIL_BUMI' || !selectedKomoditasObj) return null;
+    const targetId = resolvedId || record?.noPenjualan;
+    const parsedSisaFisikAktual =
+      modeSisaGudang === 'SISA_FISIK_AKTUAL' && sisaFisikAktualStr.trim() !== ''
+        ? Math.max(0, Math.round((Number(sisaFisikAktualStr) || 0) * 100) / 100)
+        : null;
+
+    const rawPurchases = masters.pembelianHasilBumiList || [];
+    const rawSales = masters.penjualanHasilBumiList || [];
+
+    let readySebelumMuatKg = Number(record?.stokGudangSebelum ?? selectedKomoditasObj.stok ?? 0);
+    if (rawSales.length > 0 || rawPurchases.length > 0) {
+      const probeSales = rawSales.map((j: any) =>
+        j.noPenjualan === targetId
+          ? {
+              ...j,
+              komoditasKode: selectedKomoditasObj.kode,
+              komoditasNama: selectedKomoditasObj.nama,
+              tanggal: tanggalDmy.trim() || j.tanggal,
+              beratBersih: computedBeratBersih > 0 ? computedBeratBersih : 0.01,
+              stokGudangSetelah: -1,
+              isHabisMuatSusut: false,
+              sisaFisikAktualKg: undefined,
+              biarkanStokMinus: true,
+            }
+          : j
+      );
+      const probeRes = calculateHbMovingAverage(selectedKomoditasObj, rawPurchases, probeSales);
+      const probeStep = probeRes.steps.find(
+        (s) => s.type === 'SELL' && s.refId === targetId
+      );
+      if (probeStep && probeStep.poolKgBefore !== undefined) {
+        readySebelumMuatKg = Math.round(Number(probeStep.poolKgBefore) * 100) / 100;
+      }
+    }
+
+    const expectedSisaBukuKg = Math.round((readySebelumMuatKg - computedBeratBersih) * 100) / 100;
+    const melebihiStok = computedBeratBersih > readySebelumMuatKg;
+
+    let sisaSetelahMuatKg = expectedSisaBukuKg;
+    let lebihMuatPreviewKg = 0;
+    let susutKurangPreviewKg = 0;
+
+    if (computedBeratBersih > 0) {
+      if (modeSisaGudang === 'SISA_FISIK_AKTUAL' && parsedSisaFisikAktual !== null) {
+        sisaSetelahMuatKg = parsedSisaFisikAktual;
+        const varianceVsBuku = Math.round((parsedSisaFisikAktual - expectedSisaBukuKg) * 100) / 100;
+        if (varianceVsBuku > 0) {
+          lebihMuatPreviewKg = varianceVsBuku;
+        } else if (varianceVsBuku < 0) {
+          susutKurangPreviewKg = Math.abs(varianceVsBuku);
+        }
+      } else if (modeSisaGudang === 'HABIS_MUAT') {
+        sisaSetelahMuatKg = 0;
+        if (computedBeratBersih > readySebelumMuatKg) {
+          lebihMuatPreviewKg = Math.round((computedBeratBersih - readySebelumMuatKg) * 100) / 100;
+        } else if (readySebelumMuatKg > computedBeratBersih) {
+          susutKurangPreviewKg = Math.round((readySebelumMuatKg - computedBeratBersih) * 100) / 100;
+        }
+      } else {
+        sisaSetelahMuatKg = expectedSisaBukuKg;
+        if (computedBeratBersih > readySebelumMuatKg) {
+          lebihMuatPreviewKg = Math.round((computedBeratBersih - readySebelumMuatKg) * 100) / 100;
+        }
+      }
+    }
+
+    let estimasiStokReadyTerkiniKg = Math.max(0, sisaSetelahMuatKg);
+    if (rawSales.length > 0 || rawPurchases.length > 0) {
+      const simulatedSales = rawSales.map((j: any) =>
+        j.noPenjualan === targetId
+          ? {
+              ...j,
+              komoditasKode: selectedKomoditasObj.kode,
+              komoditasNama: selectedKomoditasObj.nama,
+              tanggal: tanggalDmy.trim() || j.tanggal,
+              beratBersih: computedBeratBersih > 0 ? computedBeratBersih : j.beratBersih,
+              stokGudangSetelah: sisaSetelahMuatKg,
+              isHabisMuatSusut:
+                modeSisaGudang === 'HABIS_MUAT' ||
+                (modeSisaGudang === 'SISA_FISIK_AKTUAL' && parsedSisaFisikAktual === 0),
+              sisaFisikAktualKg:
+                modeSisaGudang === 'SISA_FISIK_AKTUAL' && parsedSisaFisikAktual !== null
+                  ? parsedSisaFisikAktual
+                  : undefined,
+              biarkanStokMinus: modeSisaGudang === 'NORMAL' && melebihiStok,
+            }
+          : j
+      );
+      const afterRes = calculateHbMovingAverage(selectedKomoditasObj, rawPurchases, simulatedSales);
+      estimasiStokReadyTerkiniKg = afterRes.stokReadyKg;
+    }
+
+    const selisihSetelahMuatKg =
+      Math.round((estimasiStokReadyTerkiniKg - sisaSetelahMuatKg) * 100) / 100;
+
+    return {
+      readySebelumMuatKg,
+      expectedSisaBukuKg,
+      melebihiStok,
+      parsedSisaFisikAktual,
+      sisaSetelahMuatKg,
+      lebihMuatPreviewKg,
+      susutKurangPreviewKg,
+      estimasiStokReadyTerkiniKg,
+      selisihSetelahMuatKg,
+    };
+  }, [
+    jenis,
+    selectedKomoditasObj,
+    resolvedId,
+    record,
+    masters.pembelianHasilBumiList,
+    masters.penjualanHasilBumiList,
+    tanggalDmy,
+    computedBeratBersih,
+    modeSisaGudang,
+    sisaFisikAktualStr,
+  ]);
+
   const liveNominalBaru = useMemo(() => {
     if (!jenis) return 0;
     if ((jenis === 'PEMBELIAN_HASIL_BUMI' && !isNonPhysicalHasilBumi) || jenis === 'PENJUALAN_HASIL_BUMI') {
@@ -676,6 +823,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
         return 0;
       }
       if (jenis === 'PENJUALAN_HASIL_BUMI') {
+        if (metode === 'BELUM_PUTUS_HARGA') return 0;
         const tAkhirJhb = Math.max(0, Math.round((Number(tonaseAkhirJhbInput) || 0) * 100) / 100);
         const basisKgJhb = tAkhirJhb > 0 ? tAkhirJhb : computedBeratBersih;
         return Math.round(basisKgJhb * (Number(hargaPerKgInput) || 0));
@@ -723,6 +871,7 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
     bonusInput,
     potonganKasbonInput,
     nominalInput,
+    metode,
   ]);
 
   const oldNominal = useMemo(() => {
@@ -945,6 +1094,15 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
           payload.noNotaLalu = noNotaLalu;
         }
       } else if (jenis === 'PENJUALAN_HASIL_BUMI') {
+        if (modeSisaGudang === 'SISA_FISIK_AKTUAL') {
+          const rawStr = sisaFisikAktualStr.trim();
+          const parsedVal = Number(rawStr);
+          if (rawStr === '' || Number.isNaN(parsedVal) || parsedVal < 0) {
+            throw new Error(
+              'Isi Sisa Fisik Aktual di gudang tepat setelah muat (minimal 0 Kg), atau pilih mode Kosongkan Stok / Normal.'
+            );
+          }
+        }
         payload.divisi = divisi;
         payload.komoditasKode = komoditasKode;
         payload.beratKotor = Number(beratKotorInput) || 0;
@@ -962,6 +1120,19 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
         if (metode === 'TRANSFER') {
           payload.rekeningTujuan = rekeningTujuan;
         }
+        const parsedSisaFisik =
+          modeSisaGudang === 'SISA_FISIK_AKTUAL' && sisaFisikAktualStr.trim() !== ''
+            ? Math.max(0, Math.round((Number(sisaFisikAktualStr) || 0) * 100) / 100)
+            : null;
+        payload.modeSisaGudang = modeSisaGudang;
+        payload.isHabisMuatSusut =
+          modeSisaGudang === 'HABIS_MUAT' ||
+          (modeSisaGudang === 'SISA_FISIK_AKTUAL' && parsedSisaFisik === 0);
+        if (modeSisaGudang === 'SISA_FISIK_AKTUAL' && parsedSisaFisik !== null) {
+          payload.sisaFisikAktualKg = parsedSisaFisik;
+        }
+        payload.biarkanStokMinus =
+          modeSisaGudang === 'NORMAL' && Boolean(jhbStockPreview?.melebihiStok);
       } else if (jenis === 'PEMBELIAN_BARANG') {
         payload.divisi = divisi;
         payload.noFakturSupplier = noFakturSupplier;
@@ -2213,10 +2384,177 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                         )}
                       </label>
                       <div className="px-3 py-2 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 rounded-lg font-mono tabular-nums font-bold text-emerald-900 dark:text-emerald-200">
-                        {formatRupiah(liveNominalBaru)}
+                        {jenis === 'PENJUALAN_HASIL_BUMI' && metode === 'BELUM_PUTUS_HARGA'
+                          ? 'Rp 0 (Menunggu Uang Masuk)'
+                          : formatRupiah(liveNominalBaru)}
                       </div>
                     </div>
                   </div>
+
+                  {jenis === 'PENJUALAN_HASIL_BUMI' && jhbStockPreview && (
+                    <div className="rounded-xl border border-zinc-300 dark:border-slate-700 bg-zinc-50/90 dark:bg-slate-800/60 p-3.5 space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold text-zinc-900 dark:text-slate-100">
+                          Kondisi Sisa Stok Gudang Tepat Setelah Muat Tanggal {tanggalDmy || '-'}
+                        </span>
+                        <span className="text-[10px] font-mono font-semibold text-zinc-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-700 px-2 py-0.5 rounded">
+                          Stok Sebelum Muat: {jhbStockPreview.readySebelumMuatKg.toLocaleString('id-ID')} Kg
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setModeSisaGudang('NORMAL')}
+                          className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
+                            modeSisaGudang === 'NORMAL'
+                              ? jhbStockPreview.melebihiStok
+                                ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 ring-1 ring-amber-500'
+                                : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-600 ring-1 ring-emerald-600'
+                              : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
+                          }`}
+                        >
+                          <div className="text-[11px] font-bold text-zinc-900 dark:text-slate-100">
+                            {jhbStockPreview.melebihiStok
+                              ? '1. Biarkan Buku Minus'
+                              : '1. Normal (Sisa Buku)'}
+                          </div>
+                          <div className="text-[10px] text-zinc-600 dark:text-slate-300 mt-0.5 leading-snug">
+                            {jhbStockPreview.melebihiStok
+                              ? `Sisa buku jadi ${jhbStockPreview.expectedSisaBukuKg.toLocaleString('id-ID')} Kg (tanpa dipaksa 0 Kg).`
+                              : `Sisa buku otomatis ${jhbStockPreview.expectedSisaBukuKg.toLocaleString('id-ID')} Kg lanjut ke kloter berikutnya.`}
+                          </div>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setModeSisaGudang('SISA_FISIK_AKTUAL');
+                            if (sisaFisikAktualStr.trim() === '') {
+                              setSisaFisikAktualStr(
+                                String(Math.max(0, jhbStockPreview.expectedSisaBukuKg))
+                              );
+                            }
+                          }}
+                          className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
+                            modeSisaGudang === 'SISA_FISIK_AKTUAL'
+                              ? 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-600 ring-1 ring-indigo-600'
+                              : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
+                          }`}
+                        >
+                          <div className="text-[11px] font-bold text-indigo-950 dark:text-indigo-200">
+                            2. Input Sisa Fisik Gudang
+                          </div>
+                          <div className="text-[10px] text-zinc-600 dark:text-slate-300 mt-0.5 leading-snug">
+                            Tulis stok fisik riil yang masih tersisa (mis. 150 Kg). Selisih surplus / susut terhitung otomatis!
+                          </div>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setModeSisaGudang('HABIS_MUAT')}
+                          className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
+                            modeSisaGudang === 'HABIS_MUAT'
+                              ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-600 ring-1 ring-rose-600'
+                              : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
+                          }`}
+                        >
+                          <div className="text-[11px] font-bold text-rose-950 dark:text-rose-200">
+                            3. Kosongkan Stok (0 Kg)
+                          </div>
+                          <div className="text-[10px] text-zinc-600 dark:text-slate-300 mt-0.5 leading-snug">
+                            Gudang dikuras habis jadi 0 Kg tepat setelah muat ini. Sisa kurang masuk <strong>SUSUT</strong> (atau Lebih Muat jika surplus).
+                          </div>
+                        </button>
+                      </div>
+
+                      {modeSisaGudang === 'SISA_FISIK_AKTUAL' && (
+                        <div className="p-3 rounded-lg bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/70 space-y-2">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                            <div>
+                              <label className="block text-[11px] font-bold text-indigo-950 dark:text-indigo-200 mb-1">
+                                Sisa Fisik Aktual di Gudang Tepat Setelah Muat (Kg)
+                              </label>
+                              <input
+                                type="number"
+                                step="any"
+                                min="0"
+                                placeholder="Contoh: 150 atau 0"
+                                value={sisaFisikAktualStr}
+                                onChange={(e) => setSisaFisikAktualStr(e.target.value)}
+                                className="w-full px-3 py-2 rounded-lg border border-indigo-400 bg-white dark:bg-slate-900 font-mono tabular-nums font-bold text-indigo-950 dark:text-indigo-200 focus:outline-none focus:border-indigo-700"
+                              />
+                            </div>
+                            <div className="text-[11px] space-y-1 font-mono tabular-nums">
+                              {jhbStockPreview.parsedSisaFisikAktual !== null ? (
+                                <>
+                                  {jhbStockPreview.lebihMuatPreviewKg > 0 ? (
+                                    <div className="text-amber-900 dark:text-amber-200 bg-amber-100 dark:bg-amber-900/40 border border-amber-300 dark:border-amber-700/80 px-2.5 py-1.5 rounded font-bold">
+                                      Surplus / Lebih Muat: +{jhbStockPreview.lebihMuatPreviewKg.toLocaleString('id-ID')} Kg
+                                    </div>
+                                  ) : jhbStockPreview.susutKurangPreviewKg > 0 ? (
+                                    <div className="text-rose-900 dark:text-rose-200 bg-rose-100 dark:bg-rose-900/40 border border-rose-300 dark:border-rose-700/80 px-2.5 py-1.5 rounded font-bold">
+                                      Selisih Susut / Kurang Fisik: -{jhbStockPreview.susutKurangPreviewKg.toLocaleString('id-ID')} Kg
+                                    </div>
+                                  ) : (
+                                    <div className="text-emerald-900 dark:text-emerald-200 bg-emerald-100 dark:bg-emerald-900/40 border border-emerald-300 dark:border-emerald-700/80 px-2.5 py-1.5 rounded font-bold">
+                                      Klop dengan Stok Buku (Selisih 0 Kg)
+                                    </div>
+                                  )}
+                                </>
+                              ) : (
+                                <div className="text-indigo-800 dark:text-indigo-300 font-sans">
+                                  Ketik sisa fisik di gudang tepat setelah muat (contoh: <strong>0</strong> atau <strong>150</strong> Kg).
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-700/80 text-[11px] flex flex-wrap items-center justify-between gap-2">
+                        <div className="font-mono tabular-nums text-zinc-700 dark:text-slate-200">
+                          Sebelum: <strong>{jhbStockPreview.readySebelumMuatKg.toLocaleString('id-ID')} Kg</strong>{' '}
+                          · Muat: <strong>-{computedBeratBersih.toLocaleString('id-ID')} Kg</strong>{' '}
+                          · Sisa Tgl Ini:{' '}
+                          <strong
+                            className={
+                              jhbStockPreview.sisaSetelahMuatKg < 0
+                                ? 'text-rose-700 dark:text-rose-300'
+                                : jhbStockPreview.sisaSetelahMuatKg === 0
+                                ? 'text-amber-700 dark:text-amber-300'
+                                : 'text-emerald-700 dark:text-emerald-300'
+                            }
+                          >
+                            {jhbStockPreview.sisaSetelahMuatKg.toLocaleString('id-ID')} Kg
+                          </strong>
+                          {jhbStockPreview.susutKurangPreviewKg > 0 && (
+                            <span className="text-rose-700 dark:text-rose-300 font-semibold">
+                              {' '}
+                              (Susut {jhbStockPreview.susutKurangPreviewKg.toLocaleString('id-ID')} Kg)
+                            </span>
+                          )}
+                          {jhbStockPreview.lebihMuatPreviewKg > 0 && (
+                            <span className="text-amber-700 dark:text-amber-300 font-semibold">
+                              {' '}
+                              (Surplus +{jhbStockPreview.lebihMuatPreviewKg.toLocaleString('id-ID')} Kg)
+                            </span>
+                          )}
+                        </div>
+                        <div className="font-mono tabular-nums text-[11px] font-bold text-sky-800 dark:text-sky-300">
+                          Estimasi Ready Saat Ini:{' '}
+                          {jhbStockPreview.estimasiStokReadyTerkiniKg.toLocaleString('id-ID')} Kg
+                          {jhbStockPreview.selisihSetelahMuatKg !== 0 && (
+                            <span className="font-sans font-normal text-[10px] text-zinc-500 dark:text-slate-400">
+                              {' '}
+                              ({jhbStockPreview.selisihSetelahMuatKg > 0 ? '+' : ''}
+                              {jhbStockPreview.selisihSetelahMuatKg.toLocaleString('id-ID')} Kg mutasi setelahnya)
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 

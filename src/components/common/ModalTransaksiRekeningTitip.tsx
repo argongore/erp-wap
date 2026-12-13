@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowLeftRight, ShieldCheck, AlertCircle, UserCheck } from 'lucide-react';
-import type { Rekening, TransaksiTransferRekening } from '../../server/types.ts';
+import { isRekeningBolehMinus, type Rekening, type TransaksiTransferRekening } from '../../server/types.ts';
 import { formatRupiah, dmyToIsoInput } from '../../utils/format.ts';
 import { api } from '../../api/client.ts';
 import { ReceiptData } from './PrintReceiptModal.tsx';
@@ -97,7 +97,7 @@ export const ModalTransaksiRekeningTitip: React.FC<Props> = ({
       setErrorMsg('Nominal transaksi harus lebih dari Rp 0.');
       return;
     }
-    if (arahMutasi === 'TITIP' && lawanRek.saldoSaatIni < nominal) {
+    if (arahMutasi === 'TITIP' && !isRekeningBolehMinus(lawanRek) && lawanRek.saldoSaatIni < nominal) {
       setErrorMsg(
         `Saldo ${lawanRek.nama} (${lawanRek.kode}) tidak mencukupi. Tersedia: ${formatRupiah(
           lawanRek.saldoSaatIni

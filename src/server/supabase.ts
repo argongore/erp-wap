@@ -12,6 +12,34 @@ const RUNTIME_CACHE_DIR = path.join(os.tmpdir(), 'wijaya_agro_erp_runtime');
 const CONFIG_FILE = path.join(RUNTIME_CACHE_DIR, 'supabase_config.json');
 const LEGACY_CONFIG_FILE = path.resolve(process.cwd(), 'data', 'supabase_config.json');
 const TAGIHAN_CLOUD_ROW_ID = 'TAGIHAN_PIUTANG_MITRA';
+const RIWAYAT_SALDO_CLOUD_ROW_ID = 'RIWAYAT_UBAH_SALDO';
+
+function mergeRiwayatSaldoSnapshots(primaryList?: any[], secondaryList?: any[]): any[] {
+  const byId = new Map<string, any>();
+  const ingest = (list?: any[]) => {
+    if (!Array.isArray(list)) return;
+    for (const item of list) {
+      if (!item || !item.id) continue;
+      const id = String(item.id).trim();
+      if (!id) continue;
+      const prev = byId.get(id);
+      if (!prev) {
+        byId.set(id, item);
+      } else {
+        const prevMs = Date.parse(prev.timestamp || '') || 0;
+        const nextMs = Date.parse(item.timestamp || '') || 0;
+        if (nextMs >= prevMs) {
+          byId.set(id, { ...prev, ...item });
+        }
+      }
+    }
+  };
+  ingest(secondaryList);
+  ingest(primaryList);
+  return Array.from(byId.values()).sort(
+    (a, b) => (Date.parse(b.timestamp || '') || 0) - (Date.parse(a.timestamp || '') || 0)
+  );
+}
 
 function normalizeTagihanId(raw: unknown): string {
   return String(raw || '').trim().toUpperCase();
@@ -725,6 +753,20 @@ class SupabaseSyncEngine {
         );
       }
 
+      // Mirror Riwayat Perubahan Saldo & Tutup Buku Rekening into their isolated Cloud row so
+      // auditLogs truncation (150/500 cap) NEVER deletes historical balance cut-off or adjustment records.
+      const riwayatSaldoItems = Array.isArray(compactData.riwayatUbahSaldo)
+        ? compactData.riwayatUbahSaldo
+        : [];
+      const tutupBukuRekeningItems = Array.isArray(compactData.tutupBukuRekening)
+        ? compactData.tutupBukuRekening
+        : [];
+      if (riwayatSaldoItems.length > 0 || tutupBukuRekeningItems.length > 0) {
+        await this.pushRiwayatUbahSaldoSnapshot(riwayatSaldoItems, tutupBukuRekeningItems).catch((err) =>
+          console.warn('[SupabaseSyncEngine] Isolated Riwayat Ubah Saldo mirror warning:', err?.message || err)
+        );
+      }
+
       this.hasVerifiedCloudState = true;
       if (this.queuedData === null) {
         this.hasUnsyncedLocalChanges = false;
@@ -938,7 +980,55 @@ class SupabaseSyncEngine {
   }
 
   /**
-   * Pull canonical ERP data from Supabase (MAIN_DATABASE + isolated TAGIHAN_PIUTANG_MITRA row)
+   * Persist Riwayat Perubahan Saldo in its own dedicated Cloud Supabase row (`RIWAYAT_UBAH_SALDO`)
+   * so capping `MAIN_DATABASE.auditLogs` (500/150) NEVER truncates balance change audit history.
+   */
+  public async pushRiwayatUbahSaldoSnapshot(
+    items: any[] | undefined,
+    tutupBukuRekening?: any[] | undefined
+  ): Promise<boolean> {
+    if (!this.client) return false;
+    try {
+      const now = getWIBDateTime();
+      const cleanItems = mergeRiwayatSaldoSnapshots(Array.isArray(items) ? items : []);
+      const cleanTutupBukuRek = mergeRiwayatSaldoSnapshots(
+        Array.isArray(tutupBukuRekening)
+          ? tutupBukuRekening.map((t) => ({ ...t, timestamp: t.createdAt || t.timestamp }))
+          : []
+      ).map(({ timestamp: _ts, ...rest }) => rest);
+      const { error } = await this.client
+        .from('wijaya_agro_erp_state')
+        .upsert(
+          {
+            id: RIWAYAT_SALDO_CLOUD_ROW_ID,
+            data: {
+              kind: 'RIWAYAT_UBAH_SALDO',
+              items: cleanItems,
+              tutupBukuRekening: cleanTutupBukuRek,
+              updatedAt: now.iso,
+            },
+            karyawan_count: 0,
+            mitra_count: 0,
+            transaksi_count: cleanItems.length + cleanTutupBukuRek.length,
+            updated_at: now.iso,
+            updated_by: 'KasirWap Audit Saldo',
+          },
+          { onConflict: 'id' }
+        );
+
+      if (error) {
+        console.warn('[SupabaseSyncEngine] Push RIWAYAT_UBAH_SALDO warning:', error.message);
+        return false;
+      }
+      return true;
+    } catch (err: any) {
+      console.warn('[SupabaseSyncEngine] Push RIWAYAT_UBAH_SALDO exception:', err?.message || err);
+      return false;
+    }
+  }
+
+  /**
+   * Pull canonical ERP data from Supabase (MAIN_DATABASE + isolated TAGIHAN_PIUTANG_MITRA + RIWAYAT_UBAH_SALDO rows)
    */
   public async pullFromSupabase(): Promise<{
     success: boolean;
@@ -955,12 +1045,13 @@ class SupabaseSyncEngine {
       const { data: rows, error } = await this.client
         .from('wijaya_agro_erp_state')
         .select('*')
-        .in('id', ['MAIN_DATABASE', TAGIHAN_CLOUD_ROW_ID]);
+        .in('id', ['MAIN_DATABASE', TAGIHAN_CLOUD_ROW_ID, RIWAYAT_SALDO_CLOUD_ROW_ID]);
 
       if (error) throw error;
       const list = Array.isArray(rows) ? rows : [];
       const mainRow = list.find((r: any) => r?.id === 'MAIN_DATABASE');
       const tagihanRow = list.find((r: any) => r?.id === TAGIHAN_CLOUD_ROW_ID);
+      const riwayatSaldoRow = list.find((r: any) => r?.id === RIWAYAT_SALDO_CLOUD_ROW_ID);
 
       if (!mainRow || !mainRow.data) {
         this.hasVerifiedCloudState = true;
@@ -1002,10 +1093,44 @@ class SupabaseSyncEngine {
         }
       }
 
+      // Merge isolated RIWAYAT_UBAH_SALDO row so balance adjustment & monthly cut-off logs are never truncated or lost
+      if (riwayatSaldoRow?.data) {
+        const isolatedRiwayat = Array.isArray(riwayatSaldoRow.data.items)
+          ? riwayatSaldoRow.data.items
+          : [];
+        const mainRiwayat = Array.isArray(mainData.riwayatUbahSaldo)
+          ? mainData.riwayatUbahSaldo
+          : [];
+        const mergedRiwayat = mergeRiwayatSaldoSnapshots(mainRiwayat, isolatedRiwayat);
+        if (mergedRiwayat.length > 0 || Array.isArray(mainData.riwayatUbahSaldo)) {
+          mainData.riwayatUbahSaldo = mergedRiwayat;
+        }
+
+        const isolatedTutupBuku = Array.isArray(riwayatSaldoRow.data.tutupBukuRekening)
+          ? riwayatSaldoRow.data.tutupBukuRekening
+          : [];
+        const mainTutupBuku = Array.isArray(mainData.tutupBukuRekening)
+          ? mainData.tutupBukuRekening
+          : [];
+        const mergedTutupBuku = mergeRiwayatSaldoSnapshots(
+          mainTutupBuku.map((t) => ({ ...t, timestamp: t.createdAt })),
+          isolatedTutupBuku.map((t: any) => ({ ...t, timestamp: t.createdAt }))
+        ).map(({ timestamp: _ts, ...rest }) => rest);
+        if (mergedTutupBuku.length > 0 || Array.isArray(mainData.tutupBukuRekening)) {
+          mainData.tutupBukuRekening = mergedTutupBuku as any;
+        }
+      }
+
       const mainTs = new Date(mainRow.updated_at || 0).getTime() || 0;
       const tagihanTs = new Date(tagihanRow?.updated_at || 0).getTime() || 0;
-      const effectiveUpdatedAt =
-        tagihanTs > mainTs && tagihanRow?.updated_at ? tagihanRow.updated_at : mainRow.updated_at;
+      const riwayatTs = new Date(riwayatSaldoRow?.updated_at || 0).getTime() || 0;
+      let effectiveUpdatedAt = mainRow.updated_at;
+      if (tagihanTs > mainTs && tagihanRow?.updated_at) {
+        effectiveUpdatedAt = tagihanRow.updated_at;
+      }
+      if (riwayatTs > (new Date(effectiveUpdatedAt || 0).getTime() || 0) && riwayatSaldoRow?.updated_at) {
+        effectiveUpdatedAt = riwayatSaldoRow.updated_at;
+      }
 
       this.hasVerifiedCloudState = true;
       const now = getWIBDateTime();
@@ -1178,7 +1303,11 @@ class SupabaseSyncEngine {
       const anyRekeningKategoriChanged = (mergedLocal.rekening || []).some((mr: any) => {
         const cr = (cloud.rekening || []).find((r: any) => r.kode === mr.kode);
         if (!cr) return false;
-        return (cr.kategori ?? null) !== (mr.kategori ?? null) || Boolean(cr.isVirtual) !== Boolean(mr.isVirtual);
+        return (
+          (cr.kategori ?? null) !== (mr.kategori ?? null) ||
+          Boolean(cr.isVirtual) !== Boolean(mr.isVirtual) ||
+          (typeof cr.bolehMinus !== 'boolean' && typeof mr.bolehMinus === 'boolean')
+        );
       });
       const cloudPenjualanDivByNo = new Map(
         (cloud.penjualan || []).map((p: any) => [p?.noPenjualan, p?.divisi])
@@ -1227,6 +1356,26 @@ class SupabaseSyncEngine {
         void this.pushTagihanPiutangSnapshot(
           mergedLocal.tagihanPiutangMitra,
           mergedLocal.deletedTransactionIds
+        ).catch(() => {});
+      }
+
+      const mergedRiwayatCount = Array.isArray(mergedLocal.riwayatUbahSaldo)
+        ? mergedLocal.riwayatUbahSaldo.length
+        : 0;
+      const cloudRiwayatCount = Array.isArray(cloud.riwayatUbahSaldo) ? cloud.riwayatUbahSaldo.length : 0;
+      const mergedTutupRekCount = Array.isArray(mergedLocal.tutupBukuRekening)
+        ? mergedLocal.tutupBukuRekening.length
+        : 0;
+      const cloudTutupRekCount = Array.isArray(cloud.tutupBukuRekening)
+        ? cloud.tutupBukuRekening.length
+        : 0;
+      if (
+        (mergedRiwayatCount > 0 && mergedRiwayatCount > cloudRiwayatCount) ||
+        (mergedTutupRekCount > 0 && mergedTutupRekCount > cloudTutupRekCount)
+      ) {
+        void this.pushRiwayatUbahSaldoSnapshot(
+          mergedLocal.riwayatUbahSaldo,
+          mergedLocal.tutupBukuRekening
         ).catch(() => {});
       }
 
@@ -1286,7 +1435,7 @@ class SupabaseSyncEngine {
         const { data: rows, error } = await this.client
           .from('wijaya_agro_erp_state')
           .select('id, updated_at')
-          .in('id', ['MAIN_DATABASE', TAGIHAN_CLOUD_ROW_ID]);
+          .in('id', ['MAIN_DATABASE', TAGIHAN_CLOUD_ROW_ID, RIWAYAT_SALDO_CLOUD_ROW_ID]);
 
         const remoteTime = Array.isArray(rows)
           ? rows.reduce((max, r: any) => Math.max(max, new Date(r?.updated_at || 0).getTime() || 0), 0)
@@ -1358,7 +1507,7 @@ class SupabaseSyncEngine {
         const { data: rows, error } = await this.client
           .from('wijaya_agro_erp_state')
           .select('id, updated_at')
-          .in('id', ['MAIN_DATABASE', TAGIHAN_CLOUD_ROW_ID]);
+          .in('id', ['MAIN_DATABASE', TAGIHAN_CLOUD_ROW_ID, RIWAYAT_SALDO_CLOUD_ROW_ID]);
 
         const remoteTime = Array.isArray(rows)
           ? rows.reduce((max, r: any) => Math.max(max, new Date(r?.updated_at || 0).getTime() || 0), 0)

@@ -77,6 +77,14 @@ import type {
   AuditMutasiRow,
   AuditKategoriBreakdown,
   AuditMutasiTargetType,
+  AuditPeriodeMode,
+  AuditMutasiPeriodeOption,
+  RingkasanMutasiRekeningItem,
+  RingkasanMutasiSemuaRekeningResponse,
+  TutupBukuRekeningAccountPreview,
+  TutupBukuRekeningPreviewResponse,
+  ApplyTutupBukuRekeningEntry,
+  ApplyTutupBukuRekeningPayload,
 } from '../server/services/mutasiAuditService.ts';
 export type {
   BillboardRekapEksekutifData,
@@ -84,6 +92,14 @@ export type {
   AuditMutasiRow,
   AuditKategoriBreakdown,
   AuditMutasiTargetType,
+  AuditPeriodeMode,
+  AuditMutasiPeriodeOption,
+  RingkasanMutasiRekeningItem,
+  RingkasanMutasiSemuaRekeningResponse,
+  TutupBukuRekeningAccountPreview,
+  TutupBukuRekeningPreviewResponse,
+  ApplyTutupBukuRekeningEntry,
+  ApplyTutupBukuRekeningPayload,
 };
 
 export interface KaryawanWithBon extends Karyawan {
@@ -398,6 +414,31 @@ export const api = {
     const data = await requestJson(`/api/rekening/riwayat-ubah-saldo${qs}`);
     if (!data.success) throw new Error(data.message || 'Gagal memuat riwayat perubahan saldo');
     return data.data;
+  },
+
+  getTutupBukuRekeningPreview: async (
+    tanggalMulai?: string
+  ): Promise<TutupBukuRekeningPreviewResponse> => {
+    const qs = tanggalMulai ? `?tanggalMulai=${encodeURIComponent(tanggalMulai)}` : '';
+    const data = await requestJson(`/api/rekening/tutup-buku-bulanan${qs}`);
+    if (!data.success) throw new Error(data.message || 'Gagal memuat pratinjau tutup buku rekening');
+    return data.data;
+  },
+
+  simpanTutupBukuRekening: async (
+    payload: ApplyTutupBukuRekeningPayload
+  ): Promise<{
+    updatedCount: number;
+    items: import('../server/types.ts').TutupBukuRekeningItem[];
+    message?: string;
+  }> => {
+    const data = await requestJson('/api/rekening/tutup-buku-bulanan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!data.success) throw new Error(data.message || 'Gagal menyimpan tutup buku rekening');
+    return { ...data.data, message: data.message };
   },
 
   getAllRekeningTitipAudit: async (params?: {
@@ -2490,6 +2531,8 @@ export const api = {
       masterItemPengeluaranList?: MasterItemPengeluaran[];
       inventarisList?: ItemInventaris[];
       divisiList: Array<{ id: string; nama: string; kodeRekening: string }>;
+      pembelianHasilBumiList?: any[];
+      penjualanHasilBumiList?: any[];
     };
   }> => {
     const data = await requestJson('/api/transaksi/detail', {
@@ -2526,6 +2569,10 @@ export const api = {
     hargaJualPerKg?: number;
     isBelumPutusHarga?: boolean;
     isTitipNonFisik?: boolean;
+    modeSisaGudang?: 'NORMAL' | 'SISA_FISIK_AKTUAL' | 'HABIS_MUAT';
+    isHabisMuatSusut?: boolean;
+    sisaFisikAktualKg?: number;
+    biarkanStokMinus?: boolean;
     noSuratJalan?: string;
     noNotaLalu?: string;
     noFakturSupplier?: string;
@@ -2863,14 +2910,41 @@ export const api = {
   },
 
   // Audit Mutasi Rekening Kas/Bank & Divisi
-  getAuditMutasiRekening: async (kode: string): Promise<AuditMutasiResponse> => {
-    const data = await requestJson(`/api/audit/mutasi-rekening/${encodeURIComponent(kode)}`);
+  getRingkasanMutasiRekeningPerusahaan: async (params?: {
+    periodeMode?: AuditPeriodeMode;
+    monthKey?: string;
+  }): Promise<RingkasanMutasiSemuaRekeningResponse> => {
+    const qs = new URLSearchParams();
+    if (params?.periodeMode) qs.set('periodeMode', params.periodeMode);
+    if (params?.monthKey) qs.set('monthKey', params.monthKey);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    const data = await requestJson(`/api/audit/mutasi-rekening-ringkasan${suffix}`);
+    if (!data.success) throw new Error(data.message || 'Gagal memuat ringkasan mutasi rekening');
+    return data.data;
+  },
+
+  getAuditMutasiRekening: async (
+    kode: string,
+    params?: { periodeMode?: AuditPeriodeMode; monthKey?: string }
+  ): Promise<AuditMutasiResponse> => {
+    const qs = new URLSearchParams();
+    if (params?.periodeMode) qs.set('periodeMode', params.periodeMode);
+    if (params?.monthKey) qs.set('monthKey', params.monthKey);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    const data = await requestJson(`/api/audit/mutasi-rekening/${encodeURIComponent(kode)}${suffix}`);
     if (!data.success) throw new Error(data.message || 'Gagal memuat mutasi rekening');
     return data.data;
   },
 
-  getAuditMutasiDivisi: async (namaOrKode: string): Promise<AuditMutasiResponse> => {
-    const data = await requestJson(`/api/audit/mutasi-divisi/${encodeURIComponent(namaOrKode)}`);
+  getAuditMutasiDivisi: async (
+    namaOrKode: string,
+    params?: { periodeMode?: AuditPeriodeMode; monthKey?: string }
+  ): Promise<AuditMutasiResponse> => {
+    const qs = new URLSearchParams();
+    if (params?.periodeMode) qs.set('periodeMode', params.periodeMode);
+    if (params?.monthKey) qs.set('monthKey', params.monthKey);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    const data = await requestJson(`/api/audit/mutasi-divisi/${encodeURIComponent(namaOrKode)}${suffix}`);
     if (!data.success) throw new Error(data.message || 'Gagal memuat mutasi divisi');
     return data.data;
   },
