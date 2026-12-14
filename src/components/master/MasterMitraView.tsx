@@ -34,6 +34,7 @@ import {
   Bookmark,
   ArrowLeft,
   X,
+  FileSpreadsheet,
 } from 'lucide-react';
 import {
   CanonicalRoleMitra,
@@ -78,6 +79,12 @@ import {
   CetakListMitraModal,
   InitialCetakMitraPreset,
 } from './CetakListMitraModal.tsx';
+import {
+  computeMitraPrintRow,
+  exportListMitraToExcel,
+  exportListMitraToPdf,
+  ListMitraPrintFilter,
+} from '../../utils/exportListMitraPdf.ts';
 import { RekeningKoranMitraView } from '../laporan/RekeningKoranMitraView.tsx';
 
 interface Props {
@@ -190,6 +197,7 @@ export const MasterMitraView: React.FC<Props> = ({
 
   // Pintasan Download PDF & Cetak Thermal Rekening Koran Langsung
   const [downloadingPdfMitraId, setDownloadingPdfMitraId] = useState<string | null>(null);
+  const [downloadingFilteredPdf, setDownloadingFilteredPdf] = useState(false);
   const [printingThermalMitraId, setPrintingThermalMitraId] = useState<string | null>(null);
   const [thermalReceipt, setThermalReceipt] = useState<ReceiptData | null>(null);
 
@@ -251,15 +259,112 @@ export const MasterMitraView: React.FC<Props> = ({
     } else if (viewModeMaster === 'KHUSUS_NOTA_NGUNCI' || activeFilter === 'NOTA_NGUNCI') {
       setCetakListPreset('NGUNCI_ONLY');
     } else if (activeFilter === 'BON_AKTIF') {
-      setCetakListPreset('PIUTANG_ONLY');
+      setCetakListPreset('BON_AKTIF_NET');
     } else if (activeFilter === 'HUTANG_TITIP') {
-      setCetakListPreset('HUTANG_ONLY');
+      setCetakListPreset('TITIP_PANEN_NET');
     } else if (activeFilter === 'SIAP_KLIRING') {
       setCetakListPreset('KLIRING_ONLY');
     } else {
       setCetakListPreset('ALL_ACTIVE');
     }
     setCetakListModalOpen(true);
+  };
+
+  const buildActiveListFilter = (): ListMitraPrintFilter => {
+    const isRoleFilter =
+      activeFilter !== 'ALL' &&
+      activeFilter !== 'HUTANG_TITIP' &&
+      activeFilter !== 'BON_AKTIF' &&
+      activeFilter !== 'SIAP_KLIRING' &&
+      activeFilter !== 'NOTA_NGUNCI' &&
+      activeFilter !== 'BELUM_DICEK_RK' &&
+      activeFilter !== 'PENDING_RK' &&
+      activeFilter !== 'SUDAH_DICEK_RK';
+
+    return {
+      includePiutang: activeFilter !== 'HUTANG_TITIP' && activeFilter !== 'NOTA_NGUNCI',
+      includeHutang: activeFilter !== 'BON_AKTIF' && activeFilter !== 'NOTA_NGUNCI',
+      includeNgunci: activeFilter === 'ALL' || activeFilter === 'NOTA_NGUNCI' || isRoleFilter,
+      includeLunas:
+        activeFilter === 'ALL' ||
+        isRoleFilter ||
+        activeFilter === 'BELUM_DICEK_RK' ||
+        activeFilter === 'PENDING_RK' ||
+        activeFilter === 'SUDAH_DICEK_RK',
+      onlySiapKliring: activeFilter === 'SIAP_KLIRING',
+      netOnlyMode:
+        activeFilter === 'BON_AKTIF'
+          ? 'BON_AKTIF'
+          : activeFilter === 'HUTANG_TITIP'
+          ? 'HUTANG_TITIP'
+          : undefined,
+      roleFilter: isRoleFilter ? (activeFilter as CanonicalRoleMitra) : 'ALL',
+      searchTerm,
+      sortBy: 'NAMA_ASC',
+    };
+  };
+
+  const getActiveFilterDisplayLabel = (): string => {
+    const baseLabel =
+      activeFilter === 'BON_AKTIF'
+        ? 'Bon Aktif / Beban Kewajiban Piutang Bersih (1. Piutang Aktif > 2. Hutang PT)'
+        : activeFilter === 'HUTANG_TITIP'
+        ? 'Titip Panen / Beban Kewajiban Hutang PT Bersih (2. Hutang PT > 1. Piutang Aktif)'
+        : activeFilter === 'SIAP_KLIRING'
+        ? 'Siap Kliring Silang'
+        : activeFilter === 'NOTA_NGUNCI'
+        ? 'Khusus Nota Ngunci'
+        : activeFilter === 'BELUM_DICEK_RK'
+        ? 'Rekening Koran Belum Diperiksa'
+        : activeFilter === 'PENDING_RK'
+        ? 'Rekening Koran Pending / Perlu Tindak Lanjut'
+        : activeFilter === 'SUDAH_DICEK_RK'
+        ? 'Rekening Koran Sudah Diperiksa'
+        : activeFilter === 'ALL'
+        ? 'Semua Mitra'
+        : `Role: ${getRoleMitraLabel(activeFilter as CanonicalRoleMitra)}`;
+    const q = searchTerm.trim();
+    return q ? `${baseLabel} · Pencarian: "${q}"` : baseLabel;
+  };
+
+  const handleExportFilteredExcel = () => {
+    if (filteredItems.length === 0) {
+      setErrorMsg('Tidak ada mitra pada filter saat ini untuk diunduh ke Excel.');
+      return;
+    }
+    setErrorMsg('');
+    const rows = filteredItems.map(computeMitraPrintRow);
+    const res = exportListMitraToExcel(rows, {
+      filter: buildActiveListFilter(),
+      profilPerusahaan: (fullErpData as any)?.profilPerusahaan || null,
+      customFilterLabel: getActiveFilterDisplayLabel(),
+    });
+    setSuccessMsg(`Berhasil mengunduh Excel (${res.totalRows} mitra): ${res.fileName}`);
+  };
+
+  const handleExportFilteredPdf = async () => {
+    if (filteredItems.length === 0) {
+      setErrorMsg('Tidak ada mitra pada filter saat ini untuk diunduh ke PDF.');
+      return;
+    }
+    setDownloadingFilteredPdf(true);
+    setErrorMsg('');
+    try {
+      const rows = filteredItems.map(computeMitraPrintRow);
+      const res = await exportListMitraToPdf(rows, {
+        filter: buildActiveListFilter(),
+        orientation: 'landscape',
+        includeKontakAlamat: true,
+        includeTandaTangan: true,
+        profilPerusahaan: (fullErpData as any)?.profilPerusahaan || null,
+        customFilterLabel: getActiveFilterDisplayLabel(),
+      });
+      setSuccessMsg(`Berhasil mengunduh PDF (${res.totalRows} mitra): ${res.fileName}`);
+    } catch (err: any) {
+      setErrorMsg(`Gagal mengunduh PDF daftar mitra: ${err?.message || err}`);
+    } finally {
+      setDownloadingFilteredPdf(false);
+    }
   };
 
   const handleDirectDownloadPdf = async (mitraId: string, mitraNama: string) => {
@@ -1520,16 +1625,42 @@ export const MasterMitraView: React.FC<Props> = ({
               </button>
             </div>
 
-            {/* Search Input */}
-            <div className="relative w-full md:w-64">
-              <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-2.5" />
-              <input
-                type="text"
-                placeholder="Cari #urutan, nama, kode, HP..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-sky-600 text-zinc-800 dark:text-slate-100"
-              />
+            {/* Search & Direct Filtered Export Actions */}
+            <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+              <div className="relative w-full sm:w-56 md:w-60">
+                <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-2.5" />
+                <input
+                  type="text"
+                  placeholder="Cari #urutan, nama, kode, HP..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-zinc-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-sky-600 text-zinc-800 dark:text-slate-100"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={handleExportFilteredExcel}
+                disabled={filteredItems.length === 0}
+                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 shadow-2xs transition-colors cursor-pointer disabled:opacity-40 whitespace-nowrap"
+                title="Unduh langsung daftar mitra sesuai filter aktif saat ini ke file Excel (.xlsx) lengkap dengan Beban Kewajiban Piutang & Hutang"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+                <span>Unduh Excel ({filteredItems.length})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportFilteredPdf}
+                disabled={filteredItems.length === 0 || downloadingFilteredPdf}
+                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-sky-700 hover:bg-sky-800 shadow-2xs transition-colors cursor-pointer disabled:opacity-40 whitespace-nowrap"
+                title="Unduh langsung daftar mitra sesuai filter aktif saat ini ke file PDF (.pdf) lengkap dengan Beban Kewajiban Piutang & Hutang"
+              >
+                <FileDown className="w-3.5 h-3.5" />
+                <span>
+                  {downloadingFilteredPdf ? 'Menyiapkan PDF...' : `Unduh PDF (${filteredItems.length})`}
+                </span>
+              </button>
             </div>
           </div>
 

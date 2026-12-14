@@ -4534,8 +4534,10 @@ export class TransactionService {
         ...(sisaFisikAktualVal !== undefined ? { sisaFisikAktualKg: sisaFisikAktualVal } : {}),
         ...(biarkanStokMinus ? { biarkanStokMinus: true } : {}),
         ...(selisihLebihMuatKg > 0 ? { selisihLebihMuatKg } : {}),
-        nominalUangMasukTerkumpul: isBelumPutusHarga ? 0 : totalNominal,
-        statusUangMasuk: isBelumPutusHarga ? 'BELUM_MASUK' : 'LUNAS',
+        nominalUangMasukTerkumpul:
+          isBelumPutusHarga || params.metodePembayaran === 'PIUTANG' ? 0 : totalNominal,
+        statusUangMasuk:
+          isBelumPutusHarga || params.metodePembayaran === 'PIUTANG' ? 'BELUM_MASUK' : 'LUNAS',
         idUangMasukList: [],
         noSuratJalan: params.noSuratJalan?.trim() || '',
         ...(chosenCtr
@@ -11474,10 +11476,13 @@ export class TransactionService {
       }
     }
 
+    const isJhbStillBelumPutus = (j: TransaksiPenjualanHasilBumi): boolean => {
+      if (j.statusPembayaran === 'LUNAS' && j.statusUangMasuk === 'LUNAS') return false;
+      return Boolean(j.isBelumPutusHargaJual || j.metodePembayaran === 'BELUM_PUTUS_HARGA');
+    };
+
     for (const jhb of mitraJhbList) {
-      const isBelumPutusJual = Boolean(
-        jhb.isBelumPutusHargaJual || jhb.metodePembayaran === 'BELUM_PUTUS_HARGA'
-      );
+      const isBelumPutusJual = isJhbStillBelumPutus(jhb);
       const isPiutang = !isBelumPutusJual && jhb.metodePembayaran === 'PIUTANG';
       const isNgunci = isPiutang && (jhb.sisaPiutang || 0) > 0 && isNoteNgunciHelper(jhb.isNotaNgunci);
       const catatanUser = extractUserCatatan(jhb.keterangan);
@@ -11559,16 +11564,28 @@ export class TransactionService {
           canEditTonaseHarga: true,
         });
       } else {
+        const displayNominalJhb =
+          jhb.totalNominal > 0
+            ? jhb.totalNominal
+            : Number(jhb.nominalUangMasukTerkumpul) || 0;
+        const isSettledViaUmJhb =
+          !isPiutang && jhb.metodePembayaran === 'BELUM_PUTUS_HARGA';
         timeline.push({
           id: jhb.noPenjualan,
           tanggal: jhb.tanggal,
           jam: jhb.jam,
           createdAt: jhb.createdAt,
-          jenis: isPiutang ? 'PIUTANG JUAL HASIL BUMI' : `JUAL HASIL BUMI (${jhb.metodePembayaran})`,
+          jenis: isPiutang
+            ? 'PIUTANG JUAL HASIL BUMI'
+            : isSettledViaUmJhb
+            ? 'JUAL HASIL BUMI (PUTUS & LUNAS)'
+            : `JUAL HASIL BUMI (${jhb.metodePembayaran})`,
           keterangan: isPiutang
             ? `Piutang Penjualan Hasil Bumi ${jhb.komoditasNama} (${tonaseInfoStr} @ Rp ${jhb.hargaJualPerKg.toLocaleString('id-ID')})${
                 dpSebelumnya > 0 ? ` · Sudah DP Rp ${dpSebelumnya.toLocaleString('id-ID')}` : ''
               }`
+            : isSettledViaUmJhb
+            ? `Penjualan Hasil Bumi Putus & Lunas via Uang Masuk: ${jhb.komoditasNama} (${tonaseInfoStr} @ Rp ${jhb.hargaJualPerKg.toLocaleString('id-ID')})`
             : `Penjualan Hasil Bumi Lunas (${jhb.metodePembayaran}) via ${jhb.rekeningTujuan}: ${jhb.komoditasNama} (${tonaseInfoStr})`,
           catatanTransaksi: catatanUser,
           qtyDisplay: `${beratTagihJhb.toLocaleString('id-ID')} Kg`,
@@ -11583,7 +11600,7 @@ export class TransactionService {
               qty: beratTagihJhb,
               satuan: 'Kg',
               harga: jhb.hargaJualPerKg,
-              subtotal: jhb.totalNominal,
+              subtotal: displayNominalJhb,
             },
           ],
           debet: isPiutang
@@ -11597,7 +11614,7 @@ export class TransactionService {
           isNotaNgunci: isNgunci,
           catatanNgunci: isNgunci ? jhb.catatanNgunci || mitra.catatanNgunci : undefined,
           sisaPiutangNota: sisaJhb,
-          metodePembayaran: jhb.metodePembayaran,
+          metodePembayaran: isSettledViaUmJhb ? 'UANG_MASUK' : jhb.metodePembayaran,
           rekeningKode: jhb.rekeningTujuan,
           statusTransaksi: isPiutang
             ? sisaJhb <= 0
@@ -11610,7 +11627,7 @@ export class TransactionService {
             : jhb.metodePembayaran === 'SINKRON'
             ? 'SINKRON'
             : 'LUNAS',
-          nominalTransaksi: jhb.totalNominal,
+          nominalTransaksi: displayNominalJhb,
           isPenjualanHb: true,
           komoditasNamaHb: jhb.komoditasNama,
           beratAwalHbKg: jhb.beratBersih,
@@ -12533,8 +12550,7 @@ export class TransactionService {
         const isDpHbUm = Boolean(
           um.isDpPenjualanHb ||
             (linkedJhbUm &&
-              (linkedJhbUm.isBelumPutusHargaJual ||
-                linkedJhbUm.metodePembayaran === 'BELUM_PUTUS_HARGA' ||
+              (isJhbStillBelumPutus(linkedJhbUm) ||
                 linkedJhbUm.metodePembayaran === 'PIUTANG'))
         );
         const hasTonaseAkhirUm = !um.isDpPenjualanHb && Number(um.tonaseAkhirKg) > 0;
@@ -13387,9 +13403,7 @@ export class TransactionService {
         isSaldoBerjalan = true;
       } else if (item.isDpPenjualanHb) {
         const refJhb = item.noPenjualanHbTerkait ? mitraJhbMap.get(item.noPenjualanHbTerkait) : undefined;
-        const refStillBelumPutus = Boolean(
-          refJhb && (refJhb.isBelumPutusHargaJual || refJhb.metodePembayaran === 'BELUM_PUTUS_HARGA')
-        );
+        const refStillBelumPutus = Boolean(refJhb && isJhbStillBelumPutus(refJhb));
         if (refStillBelumPutus) {
           // Nota masih menunggu Tonase Akhir & Harga Deal: tampilkan DP masuk di Saldo Berjalan (terpisah dari Bayar Bon piutang)
           titipBerjalan = Math.max(0, Number(item.kredit) || 0);
@@ -13767,9 +13781,7 @@ export class TransactionService {
       ) / 100;
     const jumlahNotaBelumPutusHarga = openBelumPutusList.length;
 
-    const openJualBelumPutusList = mitraJhbList.filter((j) =>
-      Boolean(j.isBelumPutusHargaJual || j.metodePembayaran === 'BELUM_PUTUS_HARGA')
-    );
+    const openJualBelumPutusList = mitraJhbList.filter((j) => isJhbStillBelumPutus(j));
     const totalJualBelumPutusKg =
       Math.round(
         openJualBelumPutusList.reduce((s, j) => s + (Number(j.beratBersih) || 0), 0) * 100
@@ -21262,10 +21274,33 @@ export class TransactionService {
         const record = (db.penjualanHasilBumi || []).find((j) => j.noPenjualan === cleanId)!;
         const oldKg = Number(record.beratBersih) || 0;
         const oldNominal = Number(record.totalNominal) || 0;
-        const dpTerkumpul = Number(record.nominalUangMasukTerkumpul) || 0;
+        const dpTerkumpulFromUm = (db.uangMasuk || [])
+          .filter(
+            (um) =>
+              um.noPenjualanHasilBumi === record.noPenjualan &&
+              um.metode !== 'PIUTANG' &&
+              um.rekeningTujuan !== 'BON01'
+          )
+          .reduce((s, um) => s + Math.max(0, Number(um.nominal) || 0), 0);
+        const paidFromBayarBon = (db.bayarBon || []).reduce(
+          (s, b) =>
+            s +
+            (b.alokasi || [])
+              .filter((a) => String(a.refId || '').trim() === record.noPenjualan)
+              .reduce((sa, a) => sa + Math.max(0, Number(a.nominalDibayar) || 0), 0),
+          0
+        );
+        const dpTerkumpul =
+          dpTerkumpulFromUm > 0
+            ? dpTerkumpulFromUm
+            : record.metodePembayaran === 'PIUTANG'
+              ? 0
+              : Number(record.nominalUangMasukTerkumpul) || 0;
         const alreadyPaidPiutang =
           record.metodePembayaran === 'PIUTANG'
-            ? Math.max(0, Math.max(0, oldNominal - dpTerkumpul) - (Number(record.sisaPiutang) || 0))
+            ? paidFromBayarBon > 0
+              ? paidFromBayarBon
+              : Math.max(0, Math.max(0, oldNominal - dpTerkumpul) - (Number(record.sisaPiutang) || 0))
             : 0;
 
         const oldKomoditas = db.stokHasilBumi.find(
@@ -22287,22 +22322,48 @@ export class TransactionService {
           if (alok.jenis === 'KASBON_BARANG') {
             const pj = db.penjualan.find((p) => p.noPenjualan === alok.refId);
             if (pj) {
-              pj.sisaPiutang = (Number(pj.sisaPiutang) || 0) + (Number(alok.nominalDibayar) || 0);
+              const maxPjSisa =
+                (Number(pj.totalNominal) || 0) > 0
+                  ? Math.max(0, (Number(pj.totalNominal) || 0) - (Number(pj.dpNominal) || 0))
+                  : Number.MAX_SAFE_INTEGER;
+              pj.sisaPiutang = Math.min(
+                maxPjSisa,
+                (Number(pj.sisaPiutang) || 0) + (Number(alok.nominalDibayar) || 0)
+              );
               pj.statusPembayaran = pj.sisaPiutang > 0 ? 'BELUM_BAYAR' : 'LUNAS';
             }
             const jhb = (db.penjualanHasilBumi || []).find((j) => j.noPenjualan === alok.refId);
             if (jhb) {
-              jhb.sisaPiutang = (Number(jhb.sisaPiutang) || 0) + (Number(alok.nominalDibayar) || 0);
+              const dpUmJhb = (db.uangMasuk || [])
+                .filter(
+                  (um) =>
+                    um.noPenjualanHasilBumi === jhb.noPenjualan &&
+                    um.metode !== 'PIUTANG' &&
+                    um.rekeningTujuan !== 'BON01'
+                )
+                .reduce((s, um) => s + Math.max(0, Number(um.nominal) || 0), 0);
+              const maxJhbSisa =
+                (Number(jhb.totalNominal) || 0) > 0
+                  ? Math.max(0, (Number(jhb.totalNominal) || 0) - dpUmJhb)
+                  : Number.MAX_SAFE_INTEGER;
+              jhb.sisaPiutang = Math.min(
+                maxJhbSisa,
+                (Number(jhb.sisaPiutang) || 0) + (Number(alok.nominalDibayar) || 0)
+              );
               jhb.statusPembayaran = jhb.sisaPiutang > 0 ? 'BELUM_BAYAR' : 'LUNAS';
               if (jhb.sisaPiutang > 0) {
-                jhb.statusUangMasuk =
-                  (Number(jhb.nominalUangMasukTerkumpul) || 0) > 0 ? 'SEBAGIAN' : 'BELUM_MASUK';
+                jhb.statusUangMasuk = dpUmJhb > 0 ? 'SEBAGIAN' : 'BELUM_MASUK';
               }
             }
           } else if (alok.jenis === 'KASBON_UANG') {
             const ku = db.kasbonUang.find((k) => k.idTransaksi === alok.refId);
             if (ku) {
-              ku.sisaKasbon = (Number(ku.sisaKasbon) || 0) + (Number(alok.nominalDibayar) || 0);
+              const maxKuSisa =
+                (Number(ku.nominal) || 0) > 0 ? Number(ku.nominal) : Number.MAX_SAFE_INTEGER;
+              ku.sisaKasbon = Math.min(
+                maxKuSisa,
+                (Number(ku.sisaKasbon) || 0) + (Number(alok.nominalDibayar) || 0)
+              );
               ku.status =
                 ku.sisaKasbon >= ku.nominal
                   ? 'BELUM LUNAS'
@@ -23417,22 +23478,48 @@ export class TransactionService {
           if (alok.jenis === 'KASBON_BARANG') {
             const pj = (db.penjualan || []).find((p) => p.noPenjualan === alok.refId);
             if (pj) {
-              pj.sisaPiutang = (Number(pj.sisaPiutang) || 0) + (Number(alok.nominalDibayar) || 0);
+              const maxPjSisa =
+                (Number(pj.totalNominal) || 0) > 0
+                  ? Math.max(0, (Number(pj.totalNominal) || 0) - (Number(pj.dpNominal) || 0))
+                  : Number.MAX_SAFE_INTEGER;
+              pj.sisaPiutang = Math.min(
+                maxPjSisa,
+                (Number(pj.sisaPiutang) || 0) + (Number(alok.nominalDibayar) || 0)
+              );
               pj.statusPembayaran = pj.sisaPiutang > 0 ? 'BELUM_BAYAR' : 'LUNAS';
             }
             const jhb = (db.penjualanHasilBumi || []).find((j) => j.noPenjualan === alok.refId);
             if (jhb) {
-              jhb.sisaPiutang = (Number(jhb.sisaPiutang) || 0) + (Number(alok.nominalDibayar) || 0);
+              const dpUmJhb = (db.uangMasuk || [])
+                .filter(
+                  (um) =>
+                    um.noPenjualanHasilBumi === jhb.noPenjualan &&
+                    um.metode !== 'PIUTANG' &&
+                    um.rekeningTujuan !== 'BON01'
+                )
+                .reduce((s, um) => s + Math.max(0, Number(um.nominal) || 0), 0);
+              const maxJhbSisa =
+                (Number(jhb.totalNominal) || 0) > 0
+                  ? Math.max(0, (Number(jhb.totalNominal) || 0) - dpUmJhb)
+                  : Number.MAX_SAFE_INTEGER;
+              jhb.sisaPiutang = Math.min(
+                maxJhbSisa,
+                (Number(jhb.sisaPiutang) || 0) + (Number(alok.nominalDibayar) || 0)
+              );
               jhb.statusPembayaran = jhb.sisaPiutang > 0 ? 'BELUM_BAYAR' : 'LUNAS';
               if (jhb.sisaPiutang > 0) {
-                jhb.statusUangMasuk =
-                  (Number(jhb.nominalUangMasukTerkumpul) || 0) > 0 ? 'SEBAGIAN' : 'BELUM_MASUK';
+                jhb.statusUangMasuk = dpUmJhb > 0 ? 'SEBAGIAN' : 'BELUM_MASUK';
               }
             }
           } else if (alok.jenis === 'KASBON_UANG') {
             const ku = (db.kasbonUang || []).find((k) => k.idTransaksi === alok.refId);
             if (ku) {
-              ku.sisaKasbon = (Number(ku.sisaKasbon) || 0) + (Number(alok.nominalDibayar) || 0);
+              const maxKuSisa =
+                (Number(ku.nominal) || 0) > 0 ? Number(ku.nominal) : Number.MAX_SAFE_INTEGER;
+              ku.sisaKasbon = Math.min(
+                maxKuSisa,
+                (Number(ku.sisaKasbon) || 0) + (Number(alok.nominalDibayar) || 0)
+              );
               ku.status =
                 ku.sisaKasbon >= ku.nominal
                   ? 'BELUM LUNAS'
@@ -27505,22 +27592,48 @@ export class TransactionService {
             if (alok.jenis === 'KASBON_BARANG') {
               const pj = (db.penjualan || []).find((p) => p.noPenjualan === alok.refId);
               if (pj) {
-                pj.sisaPiutang = (Number(pj.sisaPiutang) || 0) + (Number(alok.nominalDibayar) || 0);
+                const maxPjSisa =
+                  (Number(pj.totalNominal) || 0) > 0
+                    ? Math.max(0, (Number(pj.totalNominal) || 0) - (Number(pj.dpNominal) || 0))
+                    : Number.MAX_SAFE_INTEGER;
+                pj.sisaPiutang = Math.min(
+                  maxPjSisa,
+                  (Number(pj.sisaPiutang) || 0) + (Number(alok.nominalDibayar) || 0)
+                );
                 pj.statusPembayaran = pj.sisaPiutang > 0 ? 'BELUM_BAYAR' : 'LUNAS';
               }
               const jhb = (db.penjualanHasilBumi || []).find((j) => j.noPenjualan === alok.refId);
               if (jhb) {
-                jhb.sisaPiutang = (Number(jhb.sisaPiutang) || 0) + (Number(alok.nominalDibayar) || 0);
+                const dpUmJhb = (db.uangMasuk || [])
+                  .filter(
+                    (um) =>
+                      um.noPenjualanHasilBumi === jhb.noPenjualan &&
+                      um.metode !== 'PIUTANG' &&
+                      um.rekeningTujuan !== 'BON01'
+                  )
+                  .reduce((s, um) => s + Math.max(0, Number(um.nominal) || 0), 0);
+                const maxJhbSisa =
+                  (Number(jhb.totalNominal) || 0) > 0
+                    ? Math.max(0, (Number(jhb.totalNominal) || 0) - dpUmJhb)
+                    : Number.MAX_SAFE_INTEGER;
+                jhb.sisaPiutang = Math.min(
+                  maxJhbSisa,
+                  (Number(jhb.sisaPiutang) || 0) + (Number(alok.nominalDibayar) || 0)
+                );
                 jhb.statusPembayaran = jhb.sisaPiutang > 0 ? 'BELUM_BAYAR' : 'LUNAS';
                 if (jhb.sisaPiutang > 0) {
-                  jhb.statusUangMasuk =
-                    (Number(jhb.nominalUangMasukTerkumpul) || 0) > 0 ? 'SEBAGIAN' : 'BELUM_MASUK';
+                  jhb.statusUangMasuk = dpUmJhb > 0 ? 'SEBAGIAN' : 'BELUM_MASUK';
                 }
               }
             } else if (alok.jenis === 'KASBON_UANG') {
               const ku = (db.kasbonUang || []).find((k) => k.idTransaksi === alok.refId);
               if (ku) {
-                ku.sisaKasbon = (Number(ku.sisaKasbon) || 0) + (Number(alok.nominalDibayar) || 0);
+                const maxKuSisa =
+                  (Number(ku.nominal) || 0) > 0 ? Number(ku.nominal) : Number.MAX_SAFE_INTEGER;
+                ku.sisaKasbon = Math.min(
+                  maxKuSisa,
+                  (Number(ku.sisaKasbon) || 0) + (Number(alok.nominalDibayar) || 0)
+                );
                 ku.status =
                   ku.sisaKasbon >= ku.nominal
                     ? 'BELUM LUNAS'

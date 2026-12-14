@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Printer,
   FileDown,
+  FileSpreadsheet,
   X,
   Lock,
   HandCoins,
@@ -25,6 +26,7 @@ import { formatRupiah, getWIBTodayString } from '../../utils/format.ts';
 import {
   computeMitraPrintRow,
   describeListMitraFilter,
+  exportListMitraToExcel,
   exportListMitraToPdf,
   filterAndSortMitraForPrint,
   ListMitraPrintFilter,
@@ -33,6 +35,8 @@ import {
 
 export type InitialCetakMitraPreset =
   | 'ALL_ACTIVE'
+  | 'BON_AKTIF_NET'
+  | 'TITIP_PANEN_NET'
   | 'PIUTANG_ONLY'
   | 'HUTANG_ONLY'
   | 'NGUNCI_ONLY'
@@ -55,6 +59,30 @@ function buildFilterFromPreset(
   searchTerm: string = ''
 ): ListMitraPrintFilter {
   switch (preset) {
+    case 'BON_AKTIF_NET':
+      return {
+        includePiutang: true,
+        includeHutang: false,
+        includeNgunci: false,
+        includeLunas: false,
+        onlySiapKliring: false,
+        netOnlyMode: 'BON_AKTIF',
+        roleFilter,
+        searchTerm,
+        sortBy: 'PIUTANG_DESC',
+      };
+    case 'TITIP_PANEN_NET':
+      return {
+        includePiutang: false,
+        includeHutang: true,
+        includeNgunci: false,
+        includeLunas: false,
+        onlySiapKliring: false,
+        netOnlyMode: 'HUTANG_TITIP',
+        roleFilter,
+        searchTerm,
+        sortBy: 'HUTANG_DESC',
+      };
     case 'PIUTANG_ONLY':
       return {
         includePiutang: true,
@@ -62,6 +90,7 @@ function buildFilterFromPreset(
         includeNgunci: false,
         includeLunas: false,
         onlySiapKliring: false,
+        netOnlyMode: undefined,
         roleFilter,
         searchTerm,
         sortBy: 'PIUTANG_DESC',
@@ -73,6 +102,7 @@ function buildFilterFromPreset(
         includeNgunci: false,
         includeLunas: false,
         onlySiapKliring: false,
+        netOnlyMode: undefined,
         roleFilter,
         searchTerm,
         sortBy: 'HUTANG_DESC',
@@ -84,6 +114,7 @@ function buildFilterFromPreset(
         includeNgunci: true,
         includeLunas: false,
         onlySiapKliring: false,
+        netOnlyMode: undefined,
         roleFilter,
         searchTerm,
         sortBy: 'NGUNCI_DESC',
@@ -95,6 +126,7 @@ function buildFilterFromPreset(
         includeNgunci: false,
         includeLunas: false,
         onlySiapKliring: true,
+        netOnlyMode: undefined,
         roleFilter,
         searchTerm,
         sortBy: 'NET_DESC',
@@ -106,6 +138,7 @@ function buildFilterFromPreset(
         includeNgunci: true,
         includeLunas: true,
         onlySiapKliring: false,
+        netOnlyMode: undefined,
         roleFilter,
         searchTerm,
         sortBy: 'NAMA_ASC',
@@ -118,6 +151,7 @@ function buildFilterFromPreset(
         includeNgunci: true,
         includeLunas: false,
         onlySiapKliring: false,
+        netOnlyMode: undefined,
         roleFilter,
         searchTerm,
         sortBy: 'NET_DESC',
@@ -180,6 +214,8 @@ export const CetakListMitraModal: React.FC<Props> = ({
     let ngunci = 0;
     let lunas = 0;
     let siapKliring = 0;
+    let bonAktifNet = 0;
+    let titipPanenNet = 0;
     for (const m of items) {
       const r = computeMitraPrintRow(m);
       if (r.hasPiutang) piutang += 1;
@@ -187,8 +223,19 @@ export const CetakListMitraModal: React.FC<Props> = ({
       if (r.hasNgunci) ngunci += 1;
       if (r.isLunas) lunas += 1;
       if ((m.totalBonMitra || 0) > 0 && r.hutangPt > 0) siapKliring += 1;
+      if (r.sisaPiutangDibebankan > 0) bonAktifNet += 1;
+      if (r.sisaHutangDibebankan > 0) titipPanenNet += 1;
     }
-    return { total: items.length, piutang, hutang, ngunci, lunas, siapKliring };
+    return {
+      total: items.length,
+      piutang,
+      hutang,
+      ngunci,
+      lunas,
+      siapKliring,
+      bonAktifNet,
+      titipPanenNet,
+    };
   }, [items]);
 
   const filteredRows = useMemo(() => filterAndSortMitraForPrint(items, filter), [items, filter]);
@@ -245,6 +292,7 @@ export const CetakListMitraModal: React.FC<Props> = ({
     setFilter((prev) => ({
       ...prev,
       onlySiapKliring: false,
+      netOnlyMode: undefined,
       [key]: !prev[key],
     }));
   };
@@ -277,6 +325,20 @@ export const CetakListMitraModal: React.FC<Props> = ({
       setPrintWarning(`Gagal membuat PDF: ${err.message || err}`);
     } finally {
       setIsGeneratingPdf(false);
+    }
+  };
+
+  const handleDownloadExcel = () => {
+    setPrintWarning('');
+    setPdfFeedback('');
+    try {
+      const res = exportListMitraToExcel(filteredRows, {
+        filter,
+        profilPerusahaan: activeProfil,
+      });
+      setPdfFeedback(`Berhasil mengunduh ${res.fileName} (${res.totalRows} mitra).`);
+    } catch (err: any) {
+      setPrintWarning(`Gagal membuat Excel: ${err.message || err}`);
     }
   };
 
@@ -319,6 +381,9 @@ export const CetakListMitraModal: React.FC<Props> = ({
   };
 
   const isPresetActive = (preset: InitialCetakMitraPreset) => {
+    if (preset === 'BON_AKTIF_NET') return filter.netOnlyMode === 'BON_AKTIF';
+    if (preset === 'TITIP_PANEN_NET') return filter.netOnlyMode === 'HUTANG_TITIP';
+    if (filter.netOnlyMode) return false;
     if (preset === 'KLIRING_ONLY') return Boolean(filter.onlySiapKliring);
     if (filter.onlySiapKliring) return false;
     if (preset === 'ALL_ACTIVE') {
@@ -484,6 +549,17 @@ export const CetakListMitraModal: React.FC<Props> = ({
 
               <button
                 type="button"
+                onClick={handleDownloadExcel}
+                disabled={filteredRows.length === 0}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer disabled:opacity-50"
+                title="Unduh daftar mitra sesuai filter ke Excel (.xlsx) lengkap dengan nominal beban kewajiban bersih"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+                <span>Download Excel (.xlsx)</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={handleDownloadPdf}
                 disabled={isGeneratingPdf}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer disabled:opacity-50"
@@ -512,18 +588,28 @@ export const CetakListMitraModal: React.FC<Props> = ({
               </span>
               {[
                 {
+                  id: 'BON_AKTIF_NET' as const,
+                  label: `Bon Aktif / Beban Piutang (${counts.bonAktifNet})`,
+                  activeClass: 'bg-amber-800 text-white',
+                },
+                {
+                  id: 'TITIP_PANEN_NET' as const,
+                  label: `Titip Panen / Beban Hutang (${counts.titipPanenNet})`,
+                  activeClass: 'bg-purple-800 text-white',
+                },
+                {
                   id: 'ALL_ACTIVE' as const,
                   label: `Hutang + Piutang + Ngunci`,
                   activeClass: 'bg-zinc-900 text-white',
                 },
                 {
                   id: 'PIUTANG_ONLY' as const,
-                  label: `Hanya Piutang (${counts.piutang})`,
+                  label: `Semua Piutang Kotor (${counts.piutang})`,
                   activeClass: 'bg-amber-700 text-white',
                 },
                 {
                   id: 'HUTANG_ONLY' as const,
-                  label: `Hanya Hutang PT (${counts.hutang})`,
+                  label: `Semua Hutang PT (${counts.hutang})`,
                   activeClass: 'bg-purple-700 text-white',
                 },
                 {
@@ -570,7 +656,7 @@ export const CetakListMitraModal: React.FC<Props> = ({
                 >
                   <input
                     type="checkbox"
-                    checked={!filter.onlySiapKliring && filter.includePiutang}
+                    checked={!filter.onlySiapKliring && !filter.netOnlyMode && filter.includePiutang}
                     onChange={() => toggleFlag('includePiutang')}
                     className="accent-amber-700"
                   />
@@ -580,14 +666,14 @@ export const CetakListMitraModal: React.FC<Props> = ({
 
                 <label
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border cursor-pointer font-semibold transition-colors ${
-                    !filter.onlySiapKliring && filter.includeHutang
+                    !filter.onlySiapKliring && !filter.netOnlyMode && filter.includeHutang
                       ? 'bg-purple-50 dark:bg-purple-950/40 border-purple-400 text-purple-900 dark:text-purple-200'
                       : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 text-zinc-600 dark:text-slate-300'
                   }`}
                 >
                   <input
                     type="checkbox"
-                    checked={!filter.onlySiapKliring && filter.includeHutang}
+                    checked={!filter.onlySiapKliring && !filter.netOnlyMode && filter.includeHutang}
                     onChange={() => toggleFlag('includeHutang')}
                     className="accent-purple-700"
                   />
@@ -597,14 +683,14 @@ export const CetakListMitraModal: React.FC<Props> = ({
 
                 <label
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border cursor-pointer font-semibold transition-colors ${
-                    !filter.onlySiapKliring && filter.includeNgunci
+                    !filter.onlySiapKliring && !filter.netOnlyMode && filter.includeNgunci
                       ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-400 text-rose-900 dark:text-rose-200'
                       : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 text-zinc-600 dark:text-slate-300'
                   }`}
                 >
                   <input
                     type="checkbox"
-                    checked={!filter.onlySiapKliring && filter.includeNgunci}
+                    checked={!filter.onlySiapKliring && !filter.netOnlyMode && filter.includeNgunci}
                     onChange={() => toggleFlag('includeNgunci')}
                     className="accent-rose-700"
                   />
@@ -614,14 +700,14 @@ export const CetakListMitraModal: React.FC<Props> = ({
 
                 <label
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border cursor-pointer font-semibold transition-colors ${
-                    !filter.onlySiapKliring && filter.includeLunas
+                    !filter.onlySiapKliring && !filter.netOnlyMode && filter.includeLunas
                       ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-400 text-emerald-900 dark:text-emerald-200'
                       : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 text-zinc-600 dark:text-slate-300'
                   }`}
                 >
                   <input
                     type="checkbox"
-                    checked={!filter.onlySiapKliring && filter.includeLunas}
+                    checked={!filter.onlySiapKliring && !filter.netOnlyMode && filter.includeLunas}
                     onChange={() => toggleFlag('includeLunas')}
                     className="accent-emerald-700"
                   />
@@ -643,6 +729,7 @@ export const CetakListMitraModal: React.FC<Props> = ({
                     onChange={() =>
                       setFilter((prev) => ({
                         ...prev,
+                        netOnlyMode: undefined,
                         onlySiapKliring: !prev.onlySiapKliring,
                       }))
                     }

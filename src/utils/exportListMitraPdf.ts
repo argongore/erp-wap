@@ -1,5 +1,6 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import * as XLSX from 'xlsx';
 import {
   CanonicalRoleMitra,
   DEFAULT_PT_LOGO_URL,
@@ -25,6 +26,7 @@ export interface ListMitraPrintFilter {
   includeNgunci: boolean;
   includeLunas: boolean;
   onlySiapKliring?: boolean;
+  netOnlyMode?: 'BON_AKTIF' | 'HUTANG_TITIP';
   roleFilter: 'ALL' | CanonicalRoleMitra;
   searchTerm: string;
   sortBy: ListMitraSortOption;
@@ -38,6 +40,8 @@ export interface ComputedMitraPrintRow {
   hutangPt: number;
   nominalNgunci: number;
   netRekening: number;
+  sisaPiutangDibebankan: number;
+  sisaHutangDibebankan: number;
   hasPiutang: boolean;
   hasHutang: boolean;
   hasNgunci: boolean;
@@ -60,15 +64,16 @@ export function computeMitraPrintRow(m: RekapMitraItem): ComputedMitraPrintRow {
   const hutangPt = m.totalHutangTitipPanen || 0;
   const isNgunci = Boolean(m.isNotaNgunci || nominalNgunci > 0);
   const netRekening = piutangAktif - hutangPt;
+  const sisaPiutangDibebankan = m.sisaBonBersih ?? Math.max(0, piutangAktif - hutangPt);
+  const sisaHutangDibebankan = m.sisaTitipanBersih ?? Math.max(0, hutangPt - piutangAktif);
 
   const hasPiutang = piutangAktif > 0;
   const hasHutang = hutangPt > 0;
   const hasNgunci = isNgunci;
   const isLunas = piutangAktif === 0 && hutangPt === 0 && !isNgunci;
-  const adaDuaSisi = piutangTotal > 0 && hutangPt > 0;
+  const adaDuaSisi = piutangAktif > 0 && hutangPt > 0;
 
-  const pBanding =
-    piutangAktif > 0 ? piutangAktif : hutangPt > 0 && piutangTotal > 0 ? piutangTotal : 0;
+  const pBanding = piutangAktif;
 
   let statusLabel: ComputedMitraPrintRow['statusLabel'] = 'LUNAS';
   let statusSubInfo = 'Saldo Impas';
@@ -95,6 +100,8 @@ export function computeMitraPrintRow(m: RekapMitraItem): ComputedMitraPrintRow {
     hutangPt,
     nominalNgunci,
     netRekening,
+    sisaPiutangDibebankan,
+    sisaHutangDibebankan,
     hasPiutang,
     hasHutang,
     hasNgunci,
@@ -132,6 +139,13 @@ export function filterAndSortMitraForPrint(
         return (m.totalBonMitra || 0) > 0 && row.hutangPt > 0;
       }
 
+      if (filter.netOnlyMode === 'BON_AKTIF') {
+        return row.sisaPiutangDibebankan > 0;
+      }
+      if (filter.netOnlyMode === 'HUTANG_TITIP') {
+        return row.sisaHutangDibebankan > 0;
+      }
+
       const matchStatus =
         (filter.includePiutang && row.hasPiutang) ||
         (filter.includeHutang && row.hasHutang) ||
@@ -144,9 +158,17 @@ export function filterAndSortMitraForPrint(
   return filtered.sort((a, b) => {
     switch (filter.sortBy) {
       case 'PIUTANG_DESC':
-        return b.piutangAktif - a.piutangAktif || a.item.nama.localeCompare(b.item.nama, 'id');
+        return (
+          b.sisaPiutangDibebankan - a.sisaPiutangDibebankan ||
+          b.piutangAktif - a.piutangAktif ||
+          a.item.nama.localeCompare(b.item.nama, 'id')
+        );
       case 'HUTANG_DESC':
-        return b.hutangPt - a.hutangPt || a.item.nama.localeCompare(b.item.nama, 'id');
+        return (
+          b.sisaHutangDibebankan - a.sisaHutangDibebankan ||
+          b.hutangPt - a.hutangPt ||
+          a.item.nama.localeCompare(b.item.nama, 'id')
+        );
       case 'NGUNCI_DESC':
         return b.nominalNgunci - a.nominalNgunci || a.item.nama.localeCompare(b.item.nama, 'id');
       case 'NET_DESC':
@@ -167,6 +189,10 @@ export function describeListMitraFilter(filter: ListMitraPrintFilter): string {
   const parts: string[] = [];
   if (filter.onlySiapKliring) {
     parts.push('Siap Kliring Silang (Punya Hutang & Piutang)');
+  } else if (filter.netOnlyMode === 'BON_AKTIF') {
+    parts.push('Bon Aktif / Kewajiban Piutang Bersih (1. Piutang Aktif > 2. Hutang PT)');
+  } else if (filter.netOnlyMode === 'HUTANG_TITIP') {
+    parts.push('Titip Panen / Kewajiban Hutang PT Bersih (2. Hutang PT > 1. Piutang Aktif)');
   } else {
     const statusList: string[] = [];
     if (filter.includePiutang) statusList.push('Piutang');
@@ -193,6 +219,7 @@ export interface ExportListMitraPdfOptions {
   includeTandaTangan?: boolean;
   namaPenanggungJawab?: string;
   profilPerusahaan?: ProfilPerusahaan | null;
+  customFilterLabel?: string;
 }
 
 export async function exportListMitraToPdf(
@@ -287,7 +314,7 @@ export async function exportListMitraToPdf(
   doc.line(marginX, 27, pageWidth - marginX, 27);
 
   // Active Filter Line
-  const filterDesc = describeListMitraFilter(options.filter);
+  const filterDesc = options.customFilterLabel || describeListMitraFilter(options.filter);
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(203, 213, 225);
   doc.setLineWidth(0.25);
@@ -378,7 +405,7 @@ export async function exportListMitraToPdf(
         '1. PIUTANG',
         '2. HUTANG PT',
         '3. NGUNCI',
-        'NET (PIU−HUT)',
+        'BEBAN NET (PIU−HUT)',
       ]
     : [
         'NO',
@@ -388,7 +415,7 @@ export async function exportListMitraToPdf(
         '1. PIUTANG',
         '2. HUTANG PT',
         '3. NGUNCI',
-        'NET (PIU−HUT)',
+        'BEBAN NET (PIU−HUT)',
       ];
 
   const bodyRows = rows.map((r, idx) => {
@@ -598,6 +625,10 @@ export async function exportListMitraToPdf(
   const slugTags: string[] = [];
   if (options.filter.onlySiapKliring) {
     slugTags.push('Kliring');
+  } else if (options.filter.netOnlyMode === 'BON_AKTIF') {
+    slugTags.push('Bon_Aktif');
+  } else if (options.filter.netOnlyMode === 'HUTANG_TITIP') {
+    slugTags.push('Titip_Panen');
   } else {
     if (options.filter.includePiutang) slugTags.push('Piutang');
     if (options.filter.includeHutang) slugTags.push('Hutang');
@@ -609,3 +640,139 @@ export async function exportListMitraToPdf(
   doc.save(fileName);
   return { fileName, totalRows: rows.length };
 }
+
+export function exportListMitraToExcel(
+  rows: ComputedMitraPrintRow[],
+  options: {
+    filter: ListMitraPrintFilter;
+    profilPerusahaan?: ProfilPerusahaan | null;
+    customFilterLabel?: string;
+  }
+): { fileName: string; totalRows: number } {
+  const perusahaan =
+    options.profilPerusahaan?.namaPerusahaan?.trim() || 'PT WIJAYA AGRO PERKASA';
+  const tglCetak = getWIBTodayString();
+  const jamCetak = new Date().toLocaleTimeString('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+  const filterDesc = options.customFilterLabel || describeListMitraFilter(options.filter);
+
+  const totalPiutang = rows.reduce((s, r) => s + r.piutangAktif, 0);
+  const totalHutang = rows.reduce((s, r) => s + r.hutangPt, 0);
+  const totalNgunci = rows.reduce((s, r) => s + r.nominalNgunci, 0);
+  const totalBebanPiutang = rows.reduce((s, r) => s + r.sisaPiutangDibebankan, 0);
+  const totalBebanHutang = rows.reduce((s, r) => s + r.sisaHutangDibebankan, 0);
+  const totalNet = totalPiutang - totalHutang;
+
+  const aoa: (string | number)[][] = [
+    [perusahaan.toUpperCase()],
+    [`DAFTAR & REKAP POSISI MITRA (${rows.length} Mitra)`],
+    [`Filter Aktif: ${filterDesc}`],
+    [`Dicetak: ${tglCetak} (${jamCetak} WIB)`],
+    [],
+    [
+      'NO',
+      'KODE MITRA',
+      'NAMA MITRA',
+      'ROLE',
+      'NO. HP',
+      'ALAMAT',
+      'STATUS POSISI',
+      '1. PIUTANG AKTIF (Rp)',
+      '2. HUTANG PT / TITIP (Rp)',
+      '3. NOTA NGUNCI (Rp)',
+      'BEBAN KEWAJIBAN PIUTANG / BON AKTIF (Rp)',
+      'BEBAN KEWAJIBAN HUTANG PT / TITIP (Rp)',
+      'SELISIH AKTIF NET: PIU - HUT (Rp)',
+    ],
+  ];
+
+  rows.forEach((r, idx) => {
+    const m = r.item;
+    aoa.push([
+      idx + 1,
+      m.kode || '-',
+      m.nama || '-',
+      r.roleLabel,
+      m.telepon && m.telepon !== '-' ? m.telepon : '-',
+      m.alamat && m.alamat !== '-' ? m.alamat : '-',
+      r.statusLabel,
+      r.piutangAktif,
+      r.hutangPt,
+      r.nominalNgunci,
+      r.sisaPiutangDibebankan,
+      r.sisaHutangDibebankan,
+      r.netRekening,
+    ]);
+  });
+
+  aoa.push([
+    '',
+    '',
+    `TOTAL (${rows.length} MITRA)`,
+    '',
+    '',
+    '',
+    '',
+    totalPiutang,
+    totalHutang,
+    totalNgunci,
+    totalBebanPiutang,
+    totalBebanHutang,
+    totalNet,
+  ]);
+
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [
+    { wch: 6 },
+    { wch: 14 },
+    { wch: 30 },
+    { wch: 22 },
+    { wch: 16 },
+    { wch: 30 },
+    { wch: 14 },
+    { wch: 20 },
+    { wch: 22 },
+    { wch: 18 },
+    { wch: 28 },
+    { wch: 28 },
+    { wch: 24 },
+  ];
+
+  // Format currency columns (cols 7..12, 0-indexed)
+  const firstDataRow = 7; // 1-based Excel row index
+  const lastRow = 6 + rows.length + 1;
+  for (let rIdx = firstDataRow; rIdx <= lastRow; rIdx++) {
+    for (let cIdx = 7; cIdx <= 12; cIdx++) {
+      const addr = XLSX.utils.encode_cell({ r: rIdx - 1, c: cIdx });
+      const cell = ws[addr];
+      if (cell && typeof cell.v === 'number') {
+        cell.z = '#,##0';
+      }
+    }
+  }
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Daftar Mitra');
+
+  const slugTags: string[] = [];
+  if (options.filter.onlySiapKliring) {
+    slugTags.push('Kliring');
+  } else if (options.filter.netOnlyMode === 'BON_AKTIF') {
+    slugTags.push('Bon_Aktif');
+  } else if (options.filter.netOnlyMode === 'HUTANG_TITIP') {
+    slugTags.push('Titip_Panen');
+  } else {
+    if (options.filter.includePiutang) slugTags.push('Piutang');
+    if (options.filter.includeHutang) slugTags.push('Hutang');
+    if (options.filter.includeNgunci) slugTags.push('Ngunci');
+    if (options.filter.includeLunas) slugTags.push('Lunas');
+  }
+  const isoDate = new Date().toISOString().slice(0, 10);
+  const fileName = `List_Mitra_${slugTags.join('_') || 'Filter'}_${isoDate}.xlsx`;
+  XLSX.writeFile(wb, fileName);
+  return { fileName, totalRows: rows.length };
+}
+
