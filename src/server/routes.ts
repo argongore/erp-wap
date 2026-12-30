@@ -1191,6 +1191,9 @@ apiRouter.get('/mitra', (_req, res) => {
         }
       }
     }
+    if (syncKaryawanTambangToMitra(db)) {
+      modified = true;
+    }
     if (modified) {
       dbManager.save();
     }
@@ -1328,6 +1331,154 @@ apiRouter.post('/mitra/rekening-koran-check/reset', (req, res) => {
     };
     dbManager.save();
     res.json({ success: true, data: db.rekeningKoranCheck });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ==========================================
+// REKENING KORAN MARKUP NOTA PROYEK (DUA PENCATATAN: ASLI VS MARKUP)
+// Harga asli tetap masuk piutang mitra; harga markup hanya untuk tagihan ke buyer proyek.
+// ==========================================
+const ensureRekeningKoranMarkupMap = () => {
+  const db = dbManager.get();
+  if (!db.rekeningKoranMarkupMap || typeof db.rekeningKoranMarkupMap !== 'object') {
+    db.rekeningKoranMarkupMap = {};
+  }
+  return db.rekeningKoranMarkupMap;
+};
+
+apiRouter.get('/rekening-koran-markup/:idMitra', (req, res) => {
+  try {
+    const cleanMitra = String(req.params.idMitra || '').trim();
+    if (!cleanMitra) {
+      return res.status(400).json({ success: false, message: 'idMitra wajib diisi' });
+    }
+    const map = ensureRekeningKoranMarkupMap();
+    const list = Object.values(map)
+      .filter((entry) => entry && entry.idMitra === cleanMitra)
+      .sort((a, b) => (Date.parse(b.updatedAt || '') || 0) - (Date.parse(a.updatedAt || '') || 0));
+    res.json({ success: true, data: list });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.post('/rekening-koran-markup', (req, res) => {
+  try {
+    const body = req.body || {};
+    const idMitra = String(body.idMitra || '').trim();
+    const idTransaksi = String(body.idTransaksi || '').trim();
+    if (!idMitra || !idTransaksi) {
+      return res.status(400).json({ success: false, message: 'idMitra dan idTransaksi wajib diisi' });
+    }
+
+    const db = dbManager.get();
+    const mitra = (db.mitra || []).find((m) => m.id === idMitra);
+    const namaMitra = String(body.namaMitra || mitra?.nama || idMitra).trim();
+    const tanggal = String(body.tanggal || '').trim();
+    const jam = typeof body.jam === 'string' ? body.jam.trim() : undefined;
+    const noNota = typeof body.noNota === 'string' && body.noNota.trim() ? body.noNota.trim() : undefined;
+    const jenis = typeof body.jenis === 'string' && body.jenis.trim() ? body.jenis.trim() : undefined;
+    const namaProyek = typeof body.namaProyek === 'string' && body.namaProyek.trim() ? body.namaProyek.trim() : undefined;
+    const buyerProyek = typeof body.buyerProyek === 'string' && body.buyerProyek.trim() ? body.buyerProyek.trim() : undefined;
+    const uraian = String(body.uraian || '-').trim();
+    const catatan = typeof body.catatan === 'string' && body.catatan.trim() ? body.catatan.trim() : undefined;
+
+    const nominalAsliRaw = Number(body.nominalAsli);
+    if (!Number.isFinite(nominalAsliRaw) || nominalAsliRaw < 0) {
+      return res.status(400).json({ success: false, message: 'Nominal asli tidak valid' });
+    }
+    const nominalAsli = Math.round(nominalAsliRaw);
+
+    let normalizedItems: Array<{
+      nama: string;
+      qty: number;
+      satuan: string;
+      hargaAsli: number;
+      hargaMarkup: number;
+      subtotalAsli: number;
+      subtotalMarkup: number;
+    }> | undefined;
+
+    if (Array.isArray(body.items) && body.items.length > 0) {
+      normalizedItems = body.items.map((raw: any) => {
+        const qty = Number(raw?.qty);
+        const safeQty = Number.isFinite(qty) && qty >= 0 ? qty : 0;
+        const hargaAsli = Math.max(0, Math.round(Number(raw?.hargaAsli) || 0));
+        const hargaMarkup = Math.max(0, Math.round(Number(raw?.hargaMarkup) || 0));
+        const subtotalAsliRaw = Number(raw?.subtotalAsli);
+        const subtotalAsli =
+          Number.isFinite(subtotalAsliRaw) && subtotalAsliRaw >= 0
+            ? Math.round(subtotalAsliRaw)
+            : Math.round(safeQty * hargaAsli);
+        const subtotalMarkup = Math.round(safeQty * hargaMarkup);
+        return {
+          nama: String(raw?.nama || '-').trim(),
+          qty: safeQty,
+          satuan: String(raw?.satuan || 'PCS').trim(),
+          hargaAsli,
+          hargaMarkup,
+          subtotalAsli,
+          subtotalMarkup,
+        };
+      });
+    }
+
+    const bodyNominalMarkup = Number(body.nominalMarkup);
+    const itemsMarkupTotal = normalizedItems
+      ? normalizedItems.reduce((sum, it) => sum + it.subtotalMarkup, 0)
+      : 0;
+    const nominalMarkup = Number.isFinite(bodyNominalMarkup) && bodyNominalMarkup >= 0
+      ? Math.round(bodyNominalMarkup)
+      : itemsMarkupTotal;
+
+    const selisihMarkup = nominalMarkup - nominalAsli;
+    const key = `${idMitra}__${idTransaksi}`;
+    const now = getWIBDateTime();
+
+    const map = ensureRekeningKoranMarkupMap();
+    const entry = {
+      key,
+      idTransaksi,
+      idMitra,
+      namaMitra,
+      tanggal: tanggal || now.tanggal,
+      jam,
+      noNota,
+      jenis,
+      namaProyek,
+      buyerProyek,
+      uraian,
+      nominalAsli,
+      nominalMarkup,
+      selisihMarkup,
+      items: normalizedItems,
+      catatan,
+      updatedAt: now.iso,
+    };
+    map[key] = entry;
+    dbManager.save();
+    res.json({ success: true, data: entry });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.delete('/rekening-koran-markup/:idMitra/:idTransaksi', (req, res) => {
+  try {
+    const idMitra = String(req.params.idMitra || '').trim();
+    const idTransaksi = String(req.params.idTransaksi || '').trim();
+    if (!idMitra || !idTransaksi) {
+      return res.status(400).json({ success: false, message: 'idMitra dan idTransaksi wajib diisi' });
+    }
+    const key = `${idMitra}__${idTransaksi}`;
+    const map = ensureRekeningKoranMarkupMap();
+    if (map[key]) {
+      delete map[key];
+      dbManager.save();
+    }
+    res.json({ success: true, deletedKey: key });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -1967,9 +2118,17 @@ apiRouter.post('/produk/bulk-kategori', async (req, res) => {
   }
 });
 
-apiRouter.get('/produk', (_req, res) => {
+apiRouter.get('/produk', async (_req, res) => {
   try {
     const db = dbManager.get();
+    if (needsTambangPulauKemuningProduk(db) || needsStokHasilBumiProduk(db)) {
+      const synced = await dbManager.executeTransaction((txDb) => {
+        ensureTambangPulauKemuningProduk(txDb);
+        ensureStokHasilBumiProduk(txDb);
+        return txDb.produk;
+      });
+      return res.json({ success: true, data: synced });
+    }
     res.json({ success: true, data: db.produk });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
@@ -2238,9 +2397,16 @@ const handleDeleteProduk = async (req: any, res: any) => {
 apiRouter.delete('/produk/:kode', handleDeleteProduk);
 apiRouter.post('/produk/delete', handleDeleteProduk);
 
-apiRouter.get('/stok', (_req, res) => {
+apiRouter.get('/stok', async (_req, res) => {
   try {
-    const db = dbManager.get();
+    let db = dbManager.get();
+    if (needsTambangPulauKemuningProduk(db) || needsStokHasilBumiProduk(db)) {
+      await dbManager.executeTransaction((txDb) => {
+        ensureTambangPulauKemuningProduk(txDb);
+        ensureStokHasilBumiProduk(txDb);
+      });
+      db = dbManager.get();
+    }
     const prodMap = new Map((db.produk || []).map((p) => [p.kode, p]));
     const enriched = (db.stokBarang || []).map((s) => {
       const p = prodMap.get(s.kode);
@@ -2750,6 +2916,1963 @@ apiRouter.delete('/transaksi/nota-silang/:noNotaSilang', async (req, res) => {
   try {
     const result = await TransactionService.deleteNotaSilang(req.params.noNotaSilang);
     res.json(result);
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+// Konfigurasi Daftar Anggota Mitra Proyek Bersama Tambang Pulau Kemuning
+apiRouter.get('/nota-silang/tambang-config', (_req, res) => {
+  try {
+    const db = dbManager.get();
+    const cfg = db.tambangProyekConfig;
+    res.json({
+      success: true,
+      data: {
+        idMitraTambang: cfg?.idMitraTambang || 'MTR-274657',
+        namaProyek: cfg?.namaProyek || 'Proyek Bersama Tambang Pulau Kemuning',
+        anggotaMitraIds: Array.isArray(cfg?.anggotaMitraIds) ? cfg.anggotaMitraIds : [],
+        updatedAt: cfg?.updatedAt || '',
+      },
+    });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.put('/nota-silang/tambang-config', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const saved = await dbManager.executeTransaction((db) => {
+      const idMitraTambang =
+        String(body.idMitraTambang || db.tambangProyekConfig?.idMitraTambang || 'MTR-274657').trim() ||
+        'MTR-274657';
+      const namaProyek =
+        String(
+          body.namaProyek ||
+            db.tambangProyekConfig?.namaProyek ||
+            'Proyek Bersama Tambang Pulau Kemuning'
+        ).trim() || 'Proyek Bersama Tambang Pulau Kemuning';
+      const rawIds = Array.isArray(body.anggotaMitraIds) ? body.anggotaMitraIds : [];
+      const validSet = new Set(db.mitra.map((m) => m.id));
+      const anggotaMitraIds = Array.from(
+        new Set(
+          rawIds
+            .map((x: unknown) => String(x || '').trim())
+            .filter((id: string) => Boolean(id) && id !== idMitraTambang && validSet.has(id))
+        )
+      ) as string[];
+      const updatedAt = new Date().toISOString();
+      db.tambangProyekConfig = {
+        idMitraTambang,
+        namaProyek,
+        anggotaMitraIds,
+        updatedAt,
+      };
+      return db.tambangProyekConfig;
+    });
+    res.json({ success: true, data: saved });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+// =========================================================================
+// AUTO-SYNC 4 MASTER PRODUK MATERIAL PULAU KEMUNING (STOK PENJUALAN)
+// =========================================================================
+const TAMBANG_PKM_MATERIAL_PRODUCTS = [
+  {
+    jenis: 'KORAL' as const,
+    kode: 'PRD-PKM-KORAL',
+    nama: 'KORAL PULAU KEMUNING',
+    satuan: 'RIT L300',
+    kategori: 'MATERIAL',
+  },
+  {
+    jenis: 'PASIR' as const,
+    kode: 'PRD-PKM-PASIR',
+    nama: 'PASIR PULAU KEMUNING',
+    satuan: 'RIT L300',
+    kategori: 'MATERIAL',
+  },
+  {
+    jenis: 'SPLIT' as const,
+    kode: 'PRD-PKM-SPLIT',
+    nama: 'SPLIT PULAU KEMUNING',
+    satuan: 'RIT L300',
+    kategori: 'MATERIAL',
+  },
+  {
+    jenis: 'BATU' as const,
+    kode: 'PRD-PKM-BATU',
+    nama: 'BATU PULAU KEMUNING',
+    satuan: 'RIT L300',
+    kategori: 'MATERIAL',
+  },
+];
+
+function findTambangPkmProduct(
+  list: Array<{ kode?: string; nama?: string }>,
+  def: (typeof TAMBANG_PKM_MATERIAL_PRODUCTS)[number]
+) {
+  return list.find(
+    (p) =>
+      String(p.kode || '').trim().toUpperCase() === def.kode ||
+      String(p.nama || '').trim().toUpperCase() === def.nama
+  );
+}
+
+function isOldKubikUnit(satuan?: string): boolean {
+  const s = String(satuan || '').trim().toUpperCase();
+  return !s || s === 'METER KUBIK' || s === 'M3' || s === 'M³';
+}
+
+function needsTambangPulauKemuningProduk(db: ReturnType<typeof dbManager.get>): boolean {
+  const prods = Array.isArray(db.produk) ? db.produk : [];
+  const stoks = Array.isArray(db.stokBarang) ? db.stokBarang : [];
+  const needsProdOrStok = TAMBANG_PKM_MATERIAL_PRODUCTS.some((def) => {
+    const prod = findTambangPkmProduct(prods, def) as any;
+    if (!prod) return true;
+    if (isOldKubikUnit(prod.satuan)) return true;
+    const kode = String(prod.kode || def.kode).trim().toUpperCase();
+    const st = stoks.find((s) => String(s.kode || '').trim().toUpperCase() === kode);
+    if (!st) return true;
+    if (isOldKubikUnit(st.satuan)) return true;
+    return false;
+  });
+  if (needsProdOrStok) return true;
+  return (Array.isArray(db.gajiHarianTambang) ? db.gajiHarianTambang : []).some(
+    (g) => g.kodeProdukMaterial && /^PRD-PKM-/i.test(g.kodeProdukMaterial) && isOldKubikUnit(g.satuanMaterial)
+  );
+}
+
+function ensureTambangPulauKemuningProduk(db: ReturnType<typeof dbManager.get>): boolean {
+  if (!Array.isArray(db.produk)) db.produk = [];
+  if (!Array.isArray(db.stokBarang)) db.stokBarang = [];
+  const { iso } = getWIBDateTime();
+  let changed = false;
+
+  for (const def of TAMBANG_PKM_MATERIAL_PRODUCTS) {
+    let prod = findTambangPkmProduct(db.produk, def) as any;
+    if (!prod) {
+      prod = {
+        kode: def.kode,
+        kategori: def.kategori,
+        nama: def.nama,
+        satuan: def.satuan,
+        hargaBeli: 0,
+        hargaJual: 0,
+        hargaKhususRekanan: 0,
+        status: 'AKTIF',
+        tanpaStok: false,
+      };
+      db.produk.push(prod);
+      changed = true;
+    } else if (isOldKubikUnit(prod.satuan)) {
+      prod.satuan = def.satuan;
+      changed = true;
+    }
+
+    const cleanKode = String(prod.kode || def.kode).trim().toUpperCase();
+    const existingStok = db.stokBarang.find(
+      (s) => String(s.kode || '').trim().toUpperCase() === cleanKode
+    );
+    if (!existingStok) {
+      db.stokBarang.push({
+        kode: prod.kode,
+        namaProduk: prod.nama,
+        satuan: prod.satuan || def.satuan,
+        kategori: prod.kategori || def.kategori,
+        stok: 0,
+        stokAwal: 0,
+        minimum: 0,
+        tanpaStok: false,
+        updateTerakhir: iso,
+      } as any);
+      changed = true;
+    } else if (isOldKubikUnit(existingStok.satuan)) {
+      existingStok.satuan = def.satuan;
+      existingStok.updateTerakhir = iso;
+      changed = true;
+    }
+  }
+
+  // Perbarui catatan gaji harian tambang lama yang masih menyimpan label METER KUBIK
+  if (Array.isArray(db.gajiHarianTambang)) {
+    for (const g of db.gajiHarianTambang) {
+      if (g.kodeProdukMaterial && /^PRD-PKM-/i.test(g.kodeProdukMaterial) && isOldKubikUnit(g.satuanMaterial)) {
+        g.satuanMaterial = 'RIT L300';
+        changed = true;
+      }
+    }
+  }
+  return changed;
+}
+
+// =========================================================================
+// AUTO-SYNC STOK HASIL BUMI -> MASTER PRODUK (PENJUALAN ECERAN / NON-BUYER)
+// =========================================================================
+function isSellableStokHasilBumi(hb: any): boolean {
+  if (!hb) return false;
+  if (hb.isBelumPutusHarga) return false;
+  const kode = String(hb.kode || '').trim().toUpperCase();
+  const nama = String(hb.nama || '').trim().toUpperCase();
+  if (!kode || !nama) return false;
+  if (
+    kode === 'PINJAMAN_DANA' ||
+    kode === 'TITIP_DANA' ||
+    kode === 'NOTA_SILANG' ||
+    kode === 'HB-08' && nama.includes('TITIP')
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function getStokHbProdukKode(hbKode: string): string {
+  return `PRD-HB-${String(hbKode || '').replace(/[^A-Z0-9]/gi, '').toUpperCase()}`;
+}
+
+function needsStokHasilBumiProduk(db: ReturnType<typeof dbManager.get>): boolean {
+  const hbList = (Array.isArray(db.stokHasilBumi) ? db.stokHasilBumi : []).filter(isSellableStokHasilBumi);
+  if (hbList.length === 0) return false;
+  const prods = Array.isArray(db.produk) ? db.produk : [];
+  const stoks = Array.isArray(db.stokBarang) ? db.stokBarang : [];
+  return hbList.some((hb) => {
+    const hbKode = String(hb.kode || '').trim().toUpperCase();
+    const expectedKode = getStokHbProdukKode(hbKode);
+    const existing = prods.find(
+      (p: any) =>
+        String(p.kode || '').trim().toUpperCase() === expectedKode ||
+        (String(p.kategori || '').trim().toUpperCase() === 'HASIL BUMI' &&
+          String(p.sumberStokHasilBumiKode || '').trim().toUpperCase() === hbKode)
+    ) as any;
+    if (!existing) return true;
+    const stokRow = stoks.find(
+      (s: any) => String(s.kode || '').trim().toUpperCase() === String(existing.kode || expectedKode).trim().toUpperCase()
+    );
+    if (!stokRow) return true;
+    if (!existing.tanpaStok || String(existing.sumberStokHasilBumiKode || '').toUpperCase() !== hbKode) return true;
+    return false;
+  });
+}
+
+function ensureStokHasilBumiProduk(db: ReturnType<typeof dbManager.get>): boolean {
+  const hbList = (Array.isArray(db.stokHasilBumi) ? db.stokHasilBumi : []).filter(isSellableStokHasilBumi);
+  if (hbList.length === 0) return false;
+  if (!Array.isArray(db.produk)) db.produk = [];
+  if (!Array.isArray(db.stokBarang)) db.stokBarang = [];
+  const { iso } = getWIBDateTime();
+  let changed = false;
+
+  for (const hb of hbList) {
+    const hbKode = String(hb.kode || '').trim().toUpperCase();
+    const expectedKode = getStokHbProdukKode(hbKode);
+    const modalStandar = Math.max(0, Math.round(Number(hb.hargaBeliStandar) || 0));
+
+    let prod = db.produk.find(
+      (p: any) =>
+        String(p.kode || '').trim().toUpperCase() === expectedKode ||
+        (String(p.kategori || '').trim().toUpperCase() === 'HASIL BUMI' &&
+          String(p.sumberStokHasilBumiKode || '').trim().toUpperCase() === hbKode)
+    ) as any;
+
+    if (!prod) {
+      prod = {
+        kode: expectedKode,
+        kategori: 'HASIL BUMI',
+        nama: String(hb.nama || hbKode).trim(),
+        satuan: 'Kg',
+        hargaBeli: modalStandar,
+        hargaJual: 0,
+        hargaKhususRekanan: 0,
+        status: 'AKTIF',
+        tanpaStok: true,
+        sumberStokHasilBumiKode: hbKode,
+      };
+      db.produk.push(prod);
+      changed = true;
+    } else {
+      if (!prod.tanpaStok) {
+        prod.tanpaStok = true;
+        changed = true;
+      }
+      if (String(prod.sumberStokHasilBumiKode || '').trim().toUpperCase() !== hbKode) {
+        prod.sumberStokHasilBumiKode = hbKode;
+        changed = true;
+      }
+    }
+
+    const cleanKode = String(prod.kode || expectedKode).trim().toUpperCase();
+    const existingStok = db.stokBarang.find(
+      (s: any) => String(s.kode || '').trim().toUpperCase() === cleanKode
+    ) as any;
+    if (!existingStok) {
+      db.stokBarang.push({
+        kode: prod.kode,
+        namaProduk: prod.nama,
+        satuan: prod.satuan || 'Kg',
+        kategori: prod.kategori || 'HASIL BUMI',
+        stok: 0,
+        stokAwal: 0,
+        minimum: 0,
+        tanpaStok: true,
+        sumberStokHasilBumiKode: hbKode,
+        updateTerakhir: iso,
+      } as any);
+      changed = true;
+    } else if (!existingStok.tanpaStok) {
+      existingStok.tanpaStok = true;
+      existingStok.sumberStokHasilBumiKode = hbKode;
+      existingStok.updateTerakhir = iso;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+// =========================================================================
+// KARYAWAN & GAJI HARIAN KHUSUS TAMBANG (Gaji terpisah dari PT; Kasbon & RK gabung di Mitra)
+// =========================================================================
+function syncKaryawanTambangToMitra(db: ReturnType<typeof dbManager.get>): boolean {
+  if (!Array.isArray(db.karyawanTambang) || db.karyawanTambang.length === 0) return false;
+  if (!Array.isArray(db.mitra)) db.mitra = [];
+  let changed = false;
+
+  const existingCodes = new Set(db.mitra.map((m) => String(m.kode || '').toUpperCase()));
+  let nextSeq = 1;
+  const allocKode = (): string => {
+    while (existingCodes.has(`KTMB${String(nextSeq).padStart(2, '0')}`)) {
+      nextSeq += 1;
+    }
+    const kode = `KTMB${String(nextSeq).padStart(2, '0')}`;
+    existingCodes.add(kode);
+    nextSeq += 1;
+    return kode;
+  };
+
+  for (const kt of db.karyawanTambang) {
+    if (!kt || !kt.id) continue;
+    const expectedMitraId = kt.idMitraLink || `MTR-${kt.id}`;
+    let mtr = db.mitra.find((m) => m.id === expectedMitraId);
+    const catatanText = `Karyawan Khusus Tambang: ${kt.jabatan || 'Pekerja Tambang'} (Gaji harian terpisah di menu Proyek Tambang)`;
+
+    if (!mtr) {
+      const kode = kt.kodeMitraLink && !existingCodes.has(kt.kodeMitraLink.toUpperCase())
+        ? kt.kodeMitraLink
+        : allocKode();
+      existingCodes.add(kode.toUpperCase());
+      mtr = {
+        id: expectedMitraId,
+        kode,
+        nama: kt.nama,
+        role: 'KARYAWAN',
+        telepon: kt.noHp || '-',
+        alamat: kt.alamat || '-',
+        status: kt.status || 'AKTIF',
+        isKaryawan: true,
+        catatan: catatanText,
+      };
+      db.mitra.push(mtr);
+      kt.idMitraLink = mtr.id;
+      kt.kodeMitraLink = mtr.kode;
+      changed = true;
+    } else {
+      if (kt.idMitraLink !== mtr.id) {
+        kt.idMitraLink = mtr.id;
+        changed = true;
+      }
+      if (kt.kodeMitraLink !== mtr.kode) {
+        kt.kodeMitraLink = mtr.kode;
+        changed = true;
+      }
+      if (mtr.nama !== kt.nama) {
+        mtr.nama = kt.nama;
+        changed = true;
+      }
+      if (mtr.role !== 'KARYAWAN' || !mtr.isKaryawan) {
+        mtr.role = 'KARYAWAN';
+        mtr.isKaryawan = true;
+        changed = true;
+      }
+      const nextTel = kt.noHp || '-';
+      if (mtr.telepon !== nextTel) {
+        mtr.telepon = nextTel;
+        changed = true;
+      }
+      const nextAlamat = kt.alamat || '-';
+      if (mtr.alamat !== nextAlamat) {
+        mtr.alamat = nextAlamat;
+        changed = true;
+      }
+      if (mtr.status !== (kt.status || 'AKTIF')) {
+        mtr.status = kt.status || 'AKTIF';
+        changed = true;
+      }
+      if (!mtr.catatan || !mtr.catatan.includes('Karyawan Khusus Tambang')) {
+        mtr.catatan = catatanText;
+        changed = true;
+      }
+    }
+  }
+  return changed;
+}
+
+apiRouter.get('/tambang/karyawan', async (_req, res) => {
+  try {
+    const db = dbManager.get();
+    const list = Array.isArray(db.karyawanTambang) ? db.karyawanTambang : [];
+    const needsSync = list.some(
+      (kt) => !kt.idMitraLink || !db.mitra.some((m) => m.id === kt.idMitraLink)
+    );
+    if (needsSync) {
+      const synced = await dbManager.executeTransaction((txDb) => {
+        syncKaryawanTambangToMitra(txDb);
+        return Array.isArray(txDb.karyawanTambang) ? txDb.karyawanTambang : [];
+      });
+      return res.json({ success: true, data: synced });
+    }
+    res.json({ success: true, data: list });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.post('/tambang/karyawan', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const nama = String(body.nama || '').trim();
+    if (!nama) {
+      return res.status(400).json({ success: false, message: 'Nama karyawan tambang wajib diisi' });
+    }
+    const saved = await dbManager.executeTransaction((db) => {
+      if (!Array.isArray(db.karyawanTambang)) db.karyawanTambang = [];
+      const nowIso = new Date().toISOString();
+      const tipeGaji: 'RIT' | 'HARIAN' = body.tipeGaji === 'HARIAN' ? 'HARIAN' : 'RIT';
+      const defaultJabatan = tipeGaji === 'HARIAN' ? 'Kuli Tambang' : 'Sopir L300';
+      const item: any = {
+        id: `KTMB-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
+        nama: nama.toUpperCase(),
+        jabatan: String(body.jabatan || defaultJabatan).trim() || defaultJabatan,
+        tipeGaji,
+        upahHarianDefault: Math.max(0, Math.round(Number(body.upahHarianDefault) || 0)),
+        noHp: String(body.noHp || '').trim() || undefined,
+        alamat: String(body.alamat || '').trim() || undefined,
+        status: (body.status === 'NONAKTIF' ? 'NONAKTIF' : 'AKTIF') as 'AKTIF' | 'NONAKTIF',
+        keterangan: String(body.keterangan || '').trim() || undefined,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      db.karyawanTambang.unshift(item);
+      // Otomatis buatkan akun Mitra (role KARYAWAN, tanpa masuk payroll PT) agar muncul di Kasbon & Nota Lalu + RK Mitra
+      syncKaryawanTambangToMitra(db);
+      return item;
+    });
+    res.json({ success: true, data: saved });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.put('/tambang/karyawan/:id', async (req, res) => {
+  try {
+    const id = String(req.params.id || '').trim();
+    const body = req.body || {};
+    const saved = await dbManager.executeTransaction((db) => {
+      if (!Array.isArray(db.karyawanTambang)) db.karyawanTambang = [];
+      const idx = db.karyawanTambang.findIndex((k) => k.id === id);
+      if (idx === -1) throw new Error('Data karyawan tambang tidak ditemukan');
+      const cur = db.karyawanTambang[idx];
+      const nextNama =
+        body.nama !== undefined ? String(body.nama || '').trim().toUpperCase() : cur.nama;
+      if (!nextNama) throw new Error('Nama karyawan tambang wajib diisi');
+      const nextTipeGaji: 'RIT' | 'HARIAN' =
+        body.tipeGaji === 'HARIAN'
+          ? 'HARIAN'
+          : body.tipeGaji === 'RIT'
+          ? 'RIT'
+          : cur.tipeGaji === 'HARIAN'
+          ? 'HARIAN'
+          : 'RIT';
+      const updated = {
+        ...cur,
+        nama: nextNama,
+        jabatan:
+          body.jabatan !== undefined
+            ? String(body.jabatan || '').trim() || (nextTipeGaji === 'HARIAN' ? 'Kuli Tambang' : 'Sopir L300')
+            : cur.jabatan,
+        tipeGaji: nextTipeGaji,
+        upahHarianDefault:
+          body.upahHarianDefault !== undefined
+            ? Math.max(0, Math.round(Number(body.upahHarianDefault) || 0))
+            : cur.upahHarianDefault,
+        noHp: body.noHp !== undefined ? String(body.noHp || '').trim() || undefined : cur.noHp,
+        alamat:
+          body.alamat !== undefined ? String(body.alamat || '').trim() || undefined : cur.alamat,
+        status: (
+          body.status === 'NONAKTIF'
+            ? 'NONAKTIF'
+            : body.status === 'AKTIF'
+            ? 'AKTIF'
+            : cur.status
+        ) as 'AKTIF' | 'NONAKTIF',
+        keterangan:
+          body.keterangan !== undefined
+            ? String(body.keterangan || '').trim() || undefined
+            : cur.keterangan,
+        updatedAt: new Date().toISOString(),
+      };
+      db.karyawanTambang[idx] = updated;
+      // Sync perubahan nama/alamat/noHp/status ke akun Mitra & Rekening Koran utama
+      syncKaryawanTambangToMitra(db);
+      // Keep display name in sync on wage records & mutasi rekening koran for this worker
+      if (Array.isArray(db.gajiHarianTambang) && nextNama !== cur.nama) {
+        for (const gh of db.gajiHarianTambang) {
+          if (gh.idKaryawanTambang === id) {
+            gh.namaKaryawanTambang = nextNama;
+            gh.updatedAt = updated.updatedAt;
+          }
+        }
+      }
+      if (Array.isArray(db.mutasiKaryawanTambang) && nextNama !== cur.nama) {
+        for (const m of db.mutasiKaryawanTambang) {
+          if (m.idKaryawanTambang === id) {
+            m.namaKaryawanTambang = nextNama;
+            m.updatedAt = updated.updatedAt;
+          }
+        }
+      }
+      return updated;
+    });
+    res.json({ success: true, data: saved });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.delete('/tambang/karyawan/:id', async (req, res) => {
+  try {
+    const id = String(req.params.id || '').trim();
+    await dbManager.executeTransaction((db) => {
+      if (!Array.isArray(db.karyawanTambang)) db.karyawanTambang = [];
+      const idx = db.karyawanTambang.findIndex((k) => k.id === id);
+      if (idx === -1) throw new Error('Data karyawan tambang tidak ditemukan');
+      const cur = db.karyawanTambang[idx];
+      const hasWages = (db.gajiHarianTambang || []).some((g) => g.idKaryawanTambang === id);
+      const hasMutasi = (db.mutasiKaryawanTambang || []).some((m) => m.idKaryawanTambang === id);
+      if (hasWages || hasMutasi) {
+        throw new Error(
+          'Karyawan ini masih memiliki riwayat gaji harian atau kasbon. Nonaktifkan saja atau hapus riwayatnya terlebih dahulu.'
+        );
+      }
+      const linkedMitraId = cur.idMitraLink || `MTR-${id}`;
+      const hasMitraTx =
+        (db.kasbonUang || []).some((x) => x.idMitra === linkedMitraId) ||
+        (db.bayarBon || []).some((x) => x.idMitra === linkedMitraId) ||
+        (db.penjualan || []).some((x) => x.idMitra === linkedMitraId) ||
+        (db.pembelianHasilBumi || []).some((x) => x.idMitra === linkedMitraId);
+      if (hasMitraTx) {
+        throw new Error(
+          'Akun Rekening Koran / Kasbon karyawan ini sudah memiliki transaksi di menu Kasbon & Nota Lalu. Nonaktifkan saja agar riwayat tetap aman.'
+        );
+      }
+      db.karyawanTambang.splice(idx, 1);
+      // Hapus juga akun mitra terkait yang belum pernah dipakai transaksi
+      db.mitra = db.mitra.filter((m) => m.id !== linkedMitraId);
+      if (!Array.isArray(db.deletedTransactionIds)) db.deletedTransactionIds = [];
+      if (!db.deletedTransactionIds.includes(id)) db.deletedTransactionIds.push(id);
+    });
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.get('/tambang/gaji-harian', (_req, res) => {
+  try {
+    const db = dbManager.get();
+    const list = Array.isArray(db.gajiHarianTambang) ? db.gajiHarianTambang : [];
+    res.json({ success: true, data: list });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+const getTambangProyekMitraInfo = (db: any): { idMitra: string; namaMitra: string } => {
+  const targetId =
+    String(db.tambangProyekConfig?.idMitraTambang || 'MTR-274657').trim() || 'MTR-274657';
+  const found = (db.mitra || []).find(
+    (m: any) =>
+      m.id === targetId ||
+      String(m.nama || '').trim().toUpperCase() === 'TAMBANG PULAU KEMUNING'
+  );
+  return {
+    idMitra: found?.id || targetId,
+    namaMitra: found?.nama || 'TAMBANG PULAU KEMUNING',
+  };
+};
+
+const formatGajiTambangSummaryLine = (entries: any[]): string => {
+  const sorted = [...entries].sort((a, b) =>
+    String(a.tanggal || '').localeCompare(String(b.tanggal || ''))
+  );
+  const first = sorted[0] || {};
+  const workerName = String(first.namaKaryawanTambang || 'Karyawan Tambang');
+  const isHarian = first.tipeGaji === 'HARIAN';
+  const totalUnit = sorted.reduce(
+    (s, x) =>
+      s +
+      (x.tipeGaji === 'HARIAN'
+        ? Number(x.jumlahHari) > 0
+          ? Number(x.jumlahHari)
+          : 1
+        : Number(x.jumlahRit) || Number(x.qtyMaterial) || 1),
+    0
+  );
+  const unitLabel = isHarian ? 'hari' : 'rit';
+  const dates = Array.from(new Set(sorted.map((x) => String(x.tanggal || '').trim()).filter(Boolean))).join(', ');
+  const tarifSet = new Set(sorted.map((x) => Math.max(0, Number(x.tarifHarian) || 0)));
+  const tarifTxt =
+    tarifSet.size === 1
+      ? ` × Rp ${Array.from(tarifSet)[0].toLocaleString('id-ID')}`
+      : '';
+  return `Pembayaran Gaji ${isHarian ? 'Kuli Tambang' : 'Karyawan Tambang'}: ${workerName} (${dates} — ${totalUnit} ${unitLabel}${tarifTxt})`;
+};
+
+const createKasbonTambangForPaidEntries = (
+  db: any,
+  opts: {
+    entries: any[];
+    rekObj: any;
+    tanggalBayar: string;
+    jam: string;
+    idPrefix?: string;
+    customId?: string;
+  }
+) => {
+  if (!Array.isArray(db.kasbonUang)) db.kasbonUang = [];
+  const validEntries = opts.entries.filter((e) => (Number(e.totalUpah) || 0) > 0);
+  if (validEntries.length === 0) return [];
+  const { idMitra, namaMitra } = getTambangProyekMitraInfo(db);
+  const byWorker = new Map<string, any[]>();
+  for (const e of validEntries) {
+    const arr = byWorker.get(e.idKaryawanTambang) || [];
+    arr.push(e);
+    byWorker.set(e.idKaryawanTambang, arr);
+  }
+  const createdIds: string[] = [];
+  for (const [, workerEntries] of byWorker.entries()) {
+    const totalNom = workerEntries.reduce((s, e) => s + (Number(e.totalUpah) || 0), 0);
+    if (totalNom <= 0) continue;
+    const isCash =
+      opts.rekObj.kode.toUpperCase() === 'KAS01' || opts.rekObj.kode.toUpperCase() === 'BRK01';
+    const newId =
+      opts.customId && byWorker.size === 1
+        ? opts.customId
+        : `${opts.idPrefix || 'KBU-GHT'}-${Date.now().toString().slice(-6)}-${Math.random()
+            .toString(36)
+            .slice(2, 6)
+            .toUpperCase()}`;
+    const existing = db.kasbonUang.find((k: any) => k.idTransaksi === newId);
+    if (!existing) {
+      db.kasbonUang.unshift({
+        idTransaksi: newId,
+        tanggal: opts.tanggalBayar,
+        jam: opts.jam,
+        idMitra,
+        namaMitra,
+        jenisTransaksi: 'KASBON UANG',
+        metode: isCash ? 'TUNAI' : 'TRANSFER',
+        rekeningSumber: opts.rekObj.kode,
+        nominal: totalNom,
+        sisaKasbon: totalNom,
+        keterangan: formatGajiTambangSummaryLine(workerEntries),
+        status: 'BELUM LUNAS',
+      });
+    }
+    for (const e of workerEntries) {
+      e.refKasbonTambangId = newId;
+    }
+    createdIds.push(newId);
+  }
+  return createdIds;
+};
+
+const revertKasbonTambangForWage = (db: any, gh: any) => {
+  const refId = String(gh.refKasbonTambangId || '').trim();
+  if (!refId || !Array.isArray(db.kasbonUang)) return false;
+  const idx = db.kasbonUang.findIndex((k: any) => k.idTransaksi === refId);
+  if (idx === -1) return false;
+  const kb = db.kasbonUang[idx];
+  const amt = Math.max(0, Number(gh.totalUpah) || 0);
+  const remainingLinked = (db.gajiHarianTambang || []).filter(
+    (x: any) => x.id !== gh.id && x.refKasbonTambangId === refId && x.statusBayar === 'SUDAH_DIBAYAR'
+  );
+  if (remainingLinked.length === 0 || (Number(kb.nominal) || 0) - amt <= 0) {
+    db.kasbonUang.splice(idx, 1);
+    if (!Array.isArray(db.deletedTransactionIds)) db.deletedTransactionIds = [];
+    if (!db.deletedTransactionIds.includes(refId)) db.deletedTransactionIds.push(refId);
+  } else {
+    kb.nominal = Math.max(0, Math.round((Number(kb.nominal) || 0) - amt));
+    kb.sisaKasbon = Math.max(0, Math.round((Number(kb.sisaKasbon) || 0) - amt));
+    if (kb.sisaKasbon === 0) kb.status = 'LUNAS';
+    kb.keterangan = formatGajiTambangSummaryLine(remainingLinked);
+  }
+  return true;
+};
+
+export const runSyncPaidGajiTambangToKasbonAndPiutang = async () => {
+  const curDb = dbManager.get();
+  const hasPending = (Array.isArray(curDb.gajiHarianTambang) ? curDb.gajiHarianTambang : []).some(
+    (g) =>
+      g.statusBayar === 'SUDAH_DIBAYAR' &&
+      g.dibayarDariKasPt &&
+      g.rekeningPembayaran &&
+      g.rekeningPembayaran !== 'MANUAL_TAMBANG' &&
+      !g.refKasbonTambangId &&
+      (Number(g.totalUpah) || 0) > 0
+  );
+  if (!hasPending) return { syncedCount: 0, synced: [] as Array<any> };
+
+  return await dbManager.executeTransaction((db) => {
+    if (!Array.isArray(db.gajiHarianTambang)) db.gajiHarianTambang = [];
+    if (!Array.isArray(db.kasbonUang)) db.kasbonUang = [];
+    const deletedSet = new Set(Array.isArray(db.deletedTransactionIds) ? db.deletedTransactionIds : []);
+    const { tanggal: todayDmy, iso: nowIso, jam } = getWIBDateTime();
+
+    const pendingBackfill = db.gajiHarianTambang.filter(
+      (g) =>
+        g.statusBayar === 'SUDAH_DIBAYAR' &&
+        g.dibayarDariKasPt &&
+        g.rekeningPembayaran &&
+        g.rekeningPembayaran !== 'MANUAL_TAMBANG' &&
+        !g.refKasbonTambangId &&
+        (Number(g.totalUpah) || 0) > 0
+    );
+
+    const groups = new Map<string, any[]>();
+    for (const g of pendingBackfill) {
+      const tglBayar = String(g.tanggalBayar || g.tanggal || todayDmy).trim() || todayDmy;
+      const rekKode = String(g.rekeningPembayaran || 'KAS01').trim().toUpperCase();
+      const key = `${g.idKaryawanTambang}__${tglBayar}__${rekKode}`;
+      const arr = groups.get(key) || [];
+      arr.push(g);
+      groups.set(key, arr);
+    }
+
+    const synced: Array<{ idKasbon: string; nama: string; tanggalBayar: string; rekening: string; nominal: number; count: number }> = [];
+    for (const [, entries] of groups.entries()) {
+      const first = entries[0];
+      const tglBayar = String(first.tanggalBayar || first.tanggal || todayDmy).trim() || todayDmy;
+      const rekKode = String(first.rekeningPembayaran || 'KAS01').trim().toUpperCase();
+      const rekObj = db.rekening.find((r) => r.kode.toUpperCase() === rekKode);
+      if (!rekObj) continue;
+
+      const shortDate = tglBayar.replace(/\//g, '');
+      const shortWorker = String(first.idKaryawanTambang || '').slice(-4).toUpperCase();
+      const customId = `KBU-GHT-${shortDate}-${shortWorker}`;
+      if (deletedSet.has(customId)) continue;
+
+      const wibJam =
+        first.updatedAt && String(first.updatedAt).includes('T')
+          ? new Date(first.updatedAt)
+              .toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour12: false })
+              .replace(/\./g, ':')
+          : jam;
+
+      const createdIds = createKasbonTambangForPaidEntries(db, {
+        entries,
+        rekObj,
+        tanggalBayar: tglBayar,
+        jam: wibJam,
+        customId,
+      });
+      const totalNom = entries.reduce((s, e) => s + (Number(e.totalUpah) || 0), 0);
+      if (createdIds.length > 0) {
+        synced.push({
+          idKasbon: createdIds[0],
+          nama: first.namaKaryawanTambang,
+          tanggalBayar: tglBayar,
+          rekening: rekObj.kode,
+          nominal: totalNom,
+          count: entries.length,
+        });
+        db.auditLogs.unshift({
+          id: `LOG-SYNC-GHT-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          timestamp: nowIso,
+          tanggal: todayDmy,
+          jam,
+          user: 'KasirWap',
+          jenisTransaksi: 'CREATE',
+          idTransaksi: createdIds[0],
+          rekeningTerkait: rekObj.kode,
+          detail: `Sinkron pembayaran gaji tambang ke Arus Kas & Piutang TAMBANG PULAU KEMUNING: ${first.namaKaryawanTambang} (tgl bayar ${tglBayar}, ${entries.length} catatan) sebesar Rp ${totalNom.toLocaleString('id-ID')} via ${rekObj.nama}`,
+          nominal: totalNom,
+        });
+      }
+    }
+    return { syncedCount: synced.length, synced };
+  });
+};
+
+apiRouter.post('/tambang/sync-gaji-ke-kas-dan-piutang', async (_req, res) => {
+  try {
+    const result = await runSyncPaidGajiTambangToKasbonAndPiutang();
+    res.json({ success: true, data: result });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.post('/tambang/gaji-harian', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const saved = await dbManager.executeTransaction((db) => {
+      if (!Array.isArray(db.karyawanTambang)) db.karyawanTambang = [];
+      if (!Array.isArray(db.gajiHarianTambang)) db.gajiHarianTambang = [];
+
+      const idKaryawan = String(body.idKaryawanTambang || '').trim();
+      const worker = db.karyawanTambang.find((k) => k.id === idKaryawan);
+      if (!worker) throw new Error('Pilih karyawan khusus tambang terlebih dahulu');
+
+      const { tanggal: todayDmy, iso: nowIso, jam } = getWIBDateTime();
+      const tanggal = String(body.tanggal || todayDmy).trim() || todayDmy;
+
+      const normDateKey = (tgl?: string): string => {
+        const s = String(tgl || '').trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+          const [y, m, d] = s.split('-');
+          return `${d}/${m}/${y}`;
+        }
+        const parts = s.split('/');
+        if (parts.length === 3) {
+          return `${parts[0].padStart(2, '0')}/${parts[1].padStart(2, '0')}/${parts[2]}`;
+        }
+        return s;
+      };
+
+      const targetDateKey = normDateKey(tanggal);
+      const effectiveTipeGaji: 'RIT' | 'HARIAN' =
+        worker.tipeGaji === 'HARIAN' || body.tipeGaji === 'HARIAN' ? 'HARIAN' : 'RIT';
+      const isHarianMode = effectiveTipeGaji === 'HARIAN';
+
+      const sameDateEntries = db.gajiHarianTambang.filter(
+        (g) => g.idKaryawanTambang === worker.id && normDateKey(g.tanggal) === targetDateKey
+      );
+
+      let isExtraDiffMaterialSameDay = false;
+      let jumlahHari = 1;
+      let jumlahRit: number | undefined;
+
+      const tarifHarian = Math.max(0, Math.round(Number(body.tarifHarian) || 0));
+      const bonusLembur = Math.max(0, Math.round(Number(body.bonusLembur) || 0));
+      const potongan = Math.max(0, Math.round(Number(body.potongan) || 0));
+      let totalUpah = 0;
+
+      if (isHarianMode) {
+        if (sameDateEntries.length > 0) {
+          throw new Error(
+            `Gaji harian ${worker.nama} pada tanggal ${targetDateKey} sudah tercatat. Karyawan harian hanya 1x input per hari.`
+          );
+        }
+        const rawHariInput =
+          body.jumlahHari !== undefined && body.jumlahHari !== '' && body.jumlahHari !== null
+            ? Number(body.jumlahHari)
+            : 1;
+        jumlahHari =
+          Number.isFinite(rawHariInput) && rawHariInput > 0
+            ? Math.round(rawHariInput * 100) / 100
+            : 0;
+        if (jumlahHari <= 0) {
+          throw new Error('Jumlah Hari kerja harus lebih dari 0');
+        }
+        jumlahRit = undefined;
+        totalUpah = Math.max(0, Math.round(jumlahHari * tarifHarian) + bonusLembur - potongan);
+        if (totalUpah <= 0) {
+          throw new Error('Total upah harian (Jumlah Hari × Upah per Hari) harus lebih dari Rp 0');
+        }
+      } else {
+        const rawJenisMatEarly = String(body.jenisMaterial || '').trim().toUpperCase();
+        const validMatEarly = TAMBANG_PKM_MATERIAL_PRODUCTS.find((m) => m.jenis === rawJenisMatEarly);
+        const matKey = validMatEarly ? validMatEarly.jenis : '';
+
+        const isDuplicateMaterial = sameDateEntries.some(
+          (g) => String(g.jenisMaterial || '').trim().toUpperCase() === matKey
+        );
+        if (isDuplicateMaterial) {
+          const matLabel = matKey ? `material ${matKey}` : 'tanpa material';
+          throw new Error(
+            `Gaji harian ${worker.nama} pada tanggal ${targetDateKey} untuk ${matLabel} sudah tercatat. Satu hari hanya 1x input kecuali beda material.`
+          );
+        }
+
+        isExtraDiffMaterialSameDay = sameDateEntries.length > 0;
+        jumlahHari = isExtraDiffMaterialSameDay ? 0 : 1;
+
+        const rawRitInput =
+          body.jumlahRit !== undefined && body.jumlahRit !== '' && body.jumlahRit !== null
+            ? Number(body.jumlahRit)
+            : body.qtyMaterial !== undefined && body.qtyMaterial !== '' && body.qtyMaterial !== null
+            ? Number(body.qtyMaterial)
+            : 1;
+        const parsedRit =
+          Number.isFinite(rawRitInput) && rawRitInput > 0
+            ? Math.round(rawRitInput * 10000) / 10000
+            : 0;
+        if (parsedRit <= 0) {
+          throw new Error('Jumlah Rit (L300) harus lebih dari 0');
+        }
+        jumlahRit = parsedRit;
+
+        const subtotalRit = Math.round(parsedRit * tarifHarian);
+        totalUpah = Math.max(0, subtotalRit + bonusLembur - potongan);
+
+        if (!isExtraDiffMaterialSameDay && totalUpah <= 0) {
+          throw new Error('Total upah (Jumlah Rit × Tarif per Rit) harus lebih dari Rp 0');
+        }
+      }
+
+      const isZeroExtra = !isHarianMode && isExtraDiffMaterialSameDay && totalUpah === 0;
+      const isSudahBayar = isZeroExtra || body.statusBayar === 'SUDAH_DIBAYAR';
+      let dibayarDariKasPt = false;
+      let rekeningPembayaran: string | undefined;
+      let namaRekeningPembayaran: string | undefined;
+      let tanggalBayar: string | undefined;
+
+      if (isZeroExtra) {
+        tanggalBayar = targetDateKey;
+        rekeningPembayaran = 'TERMASUK_HARI_SAMA';
+        namaRekeningPembayaran = 'Termasuk Gaji Hari yang Sama';
+      } else if (isSudahBayar) {
+        tanggalBayar = String(body.tanggalBayar || tanggal).trim() || tanggal;
+        const rekKode = String(body.rekeningPembayaran || 'MANUAL_TAMBANG').trim();
+        if (rekKode && rekKode !== 'MANUAL_TAMBANG' && Boolean(body.dibayarDariKasPt)) {
+          const rek = db.rekening.find((r) => r.kode.toUpperCase() === rekKode.toUpperCase());
+          if (!rek) throw new Error(`Rekening "${rekKode}" tidak ditemukan`);
+          if (rek.isVirtual || rek.kode === 'BON01' || rek.kode === 'TIT01') {
+            throw new Error(`Pilih rekening Kas/Bank riil perusahaan untuk pembayaran`);
+          }
+          if (rek.status !== 'AKTIF') throw new Error(`Rekening "${rek.nama}" berstatus NONAKTIF`);
+          rek.saldoSaatIni -= totalUpah;
+          dibayarDariKasPt = true;
+          rekeningPembayaran = rek.kode;
+          namaRekeningPembayaran = rek.nama;
+        } else {
+          rekeningPembayaran = 'MANUAL_TAMBANG';
+          namaRekeningPembayaran = 'Buku Kas Tambang (Terpisah dari Kas PT)';
+        }
+      }
+
+      // Auto-sync 4 Master Produk Material Pulau Kemuning
+      ensureTambangPulauKemuningProduk(db);
+
+      const rawTujuan = String(body.tujuanAntar || '').trim().toUpperCase();
+      const rawJenisMat = String(body.jenisMaterial || '').trim().toUpperCase();
+      const matDef = TAMBANG_PKM_MATERIAL_PRODUCTS.find((m) => m.jenis === rawJenisMat);
+
+      let tujuanAntar: 'WIJAYA_KARYA' | 'TEMPAT_LAIN' | undefined;
+      let namaTujuanLain: string | undefined;
+      let jenisMaterial: 'KORAL' | 'PASIR' | 'SPLIT' | 'BATU' | undefined;
+      let kodeProdukMaterial: string | undefined;
+      let namaProdukMaterial: string | undefined;
+      let qtyMaterial: number | undefined;
+      let satuanMaterial: string | undefined;
+      let stokDitambahkan = false;
+
+      if (!isHarianMode && matDef) {
+        jenisMaterial = matDef.jenis;
+        tujuanAntar = rawTujuan === 'TEMPAT_LAIN' ? 'TEMPAT_LAIN' : 'WIJAYA_KARYA';
+        const prodMat = findTambangPkmProduct(db.produk, matDef) as any;
+        const cleanKodeMat = String(prodMat?.kode || matDef.kode).trim().toUpperCase();
+        kodeProdukMaterial = prodMat?.kode || matDef.kode;
+        namaProdukMaterial = prodMat?.nama || matDef.nama;
+        satuanMaterial = prodMat?.satuan || matDef.satuan;
+
+        if (tujuanAntar === 'WIJAYA_KARYA') {
+          const rawQty =
+            body.qtyMaterial !== undefined && body.qtyMaterial !== '' && body.qtyMaterial !== null
+              ? Number(body.qtyMaterial)
+              : jumlahRit || 0;
+          if (!Number.isFinite(rawQty) || rawQty <= 0) {
+            throw new Error(
+              `Masukkan jumlah "${namaProdukMaterial}" (> 0 RIT L300) untuk ditambahkan ke stok Wijaya Karya`
+            );
+          }
+          qtyMaterial = Math.round(rawQty * 10000) / 10000;
+          let stokItem = db.stokBarang.find(
+            (s) => String(s.kode || '').trim().toUpperCase() === cleanKodeMat
+          );
+          if (!stokItem) {
+            const newStokItem = {
+              kode: kodeProdukMaterial,
+              namaProduk: namaProdukMaterial,
+              satuan: satuanMaterial,
+              kategori: 'MATERIAL',
+              stok: 0,
+              stokAwal: 0,
+              minimum: 0,
+              tanpaStok: false,
+              updateTerakhir: nowIso,
+            } as any;
+            db.stokBarang.push(newStokItem);
+            stokItem = newStokItem;
+          }
+          const targetStok = stokItem!;
+          const stokSebelum = Math.round((Number(targetStok.stok) || 0) * 10000) / 10000;
+          const stokSetelah = Math.round((stokSebelum + qtyMaterial) * 10000) / 10000;
+          targetStok.stok = stokSetelah;
+          targetStok.updateTerakhir = nowIso;
+          stokDitambahkan = true;
+
+          db.auditLogs.unshift({
+            id: `LOG-STOK-GHT-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            timestamp: nowIso,
+            tanggal: todayDmy,
+            jam,
+            user: 'KasirWap',
+            jenisTransaksi: 'UPDATE',
+            idTransaksi: `ADJ-${cleanKodeMat}`,
+            detail: `Masuk stok dari Gaji Tambang (${worker.nama}, tgl ${tanggal} — Tujuan Wijaya Karya) ${namaProdukMaterial}: ${stokSebelum} -> ${stokSetelah} (+${qtyMaterial})`,
+            nominal: 0,
+          });
+        } else {
+          // Diantar ke tempat lain: jangan tambah stok Wijaya Karya!
+          namaTujuanLain = String(body.namaTujuanLain || '').trim() || undefined;
+          qtyMaterial = undefined;
+          stokDitambahkan = false;
+        }
+      }
+
+      const entry = {
+        id: `GHT-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
+        idKaryawanTambang: worker.id,
+        namaKaryawanTambang: worker.nama,
+        tanggal,
+        tipeGaji: effectiveTipeGaji,
+        jumlahHari,
+        jumlahRit,
+        tarifHarian,
+        bonusLembur,
+        potongan,
+        totalUpah,
+        statusBayar: (isSudahBayar ? 'SUDAH_DIBAYAR' : 'BELUM_DIBAYAR') as
+          | 'BELUM_DIBAYAR'
+          | 'SUDAH_DIBAYAR',
+        tanggalBayar,
+        dibayarDariKasPt,
+        rekeningPembayaran,
+        namaRekeningPembayaran,
+        keterangan: String(body.keterangan || '').trim() || undefined,
+        tujuanAntar,
+        namaTujuanLain,
+        jenisMaterial,
+        kodeProdukMaterial,
+        namaProdukMaterial,
+        qtyMaterial,
+        satuanMaterial,
+        stokDitambahkan,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      db.gajiHarianTambang.unshift(entry);
+
+      // Opsional: catat potongan gaji sebagai pelunasan/cicilan kasbon di Rekening Koran Karyawan Tambang
+      if (potongan > 0 && Boolean(body.catatPotonganKeRekeningKoran)) {
+        if (!Array.isArray(db.mutasiKaryawanTambang)) db.mutasiKaryawanTambang = [];
+        db.mutasiKaryawanTambang.unshift({
+          id: `MKT-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
+          idKaryawanTambang: worker.id,
+          namaKaryawanTambang: worker.nama,
+          tanggal,
+          jenis: 'POTONG_GAJI',
+          nominal: potongan,
+          terkaitKasPt: false,
+          rekeningKode: 'POTONG_GAJI',
+          namaRekening: 'Potong Gaji Harian Tambang',
+          refGajiHarianId: entry.id,
+          keterangan: `Potong kasbon dari gaji harian ${tanggal} (${jumlahHari} hari)${entry.keterangan ? ` · ${entry.keterangan}` : ''}`,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        });
+      }
+
+      if (dibayarDariKasPt && rekeningPembayaran) {
+        const rekPaid = db.rekening.find(
+          (r) => r.kode.toUpperCase() === rekeningPembayaran!.toUpperCase()
+        );
+        if (rekPaid) {
+          createKasbonTambangForPaidEntries(db, {
+            entries: [entry],
+            rekObj: rekPaid,
+            tanggalBayar: tanggalBayar || tanggal,
+            jam,
+          });
+        }
+        const qtyLogLabel = isHarianMode ? `${jumlahHari} hari` : `${jumlahRit} rit`;
+        db.auditLogs.unshift({
+          id: `LOG-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          timestamp: nowIso,
+          tanggal: todayDmy,
+          jam,
+          user: 'KasirWap',
+          jenisTransaksi: 'CREATE',
+          idTransaksi: entry.id,
+          rekeningTerkait: rekeningPembayaran,
+          detail: `Bayar Gaji ${isHarianMode ? 'Kuli Tambang' : 'Tambang'}: ${worker.nama} (${qtyLogLabel} × Rp ${tarifHarian.toLocaleString('id-ID')}, tgl ${tanggal}) sebesar Rp ${totalUpah.toLocaleString('id-ID')} dari ${namaRekeningPembayaran} (Piutang TAMBANG PULAU KEMUNING)`,
+          nominal: totalUpah,
+        });
+      }
+
+      return entry;
+    });
+    res.json({ success: true, data: saved });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.post('/tambang/gaji-harian/bayar', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const ids: string[] = Array.isArray(body.ids)
+      ? body.ids.map((x: unknown) => String(x || '').trim()).filter(Boolean)
+      : [];
+    if (ids.length === 0) {
+      return res.status(400).json({ success: false, message: 'Pilih minimal 1 catatan gaji harian' });
+    }
+    const result = await dbManager.executeTransaction((db) => {
+      if (!Array.isArray(db.gajiHarianTambang)) db.gajiHarianTambang = [];
+      const { tanggal: todayDmy, iso: nowIso, jam } = getWIBDateTime();
+      const tanggalBayar = String(body.tanggalBayar || todayDmy).trim() || todayDmy;
+      const useKasPt = Boolean(body.dibayarDariKasPt);
+      const rekKode = String(body.rekeningPembayaran || 'MANUAL_TAMBANG').trim();
+
+      let rekObj: any = null;
+      if (useKasPt && rekKode && rekKode !== 'MANUAL_TAMBANG') {
+        rekObj = db.rekening.find((r) => r.kode.toUpperCase() === rekKode.toUpperCase());
+        if (!rekObj) throw new Error(`Rekening "${rekKode}" tidak ditemukan`);
+        if (rekObj.isVirtual || rekObj.kode === 'BON01' || rekObj.kode === 'TIT01') {
+          throw new Error(`Pilih rekening Kas/Bank riil perusahaan untuk pembayaran`);
+        }
+        if (rekObj.status !== 'AKTIF') {
+          throw new Error(`Rekening "${rekObj.nama}" berstatus NONAKTIF`);
+        }
+      }
+
+      let countPaid = 0;
+      let totalPaid = 0;
+      const paidEntries: any[] = [];
+      const idSet = new Set(ids);
+      for (const gh of db.gajiHarianTambang) {
+        if (!idSet.has(gh.id) || gh.statusBayar === 'SUDAH_DIBAYAR') continue;
+        gh.statusBayar = 'SUDAH_DIBAYAR';
+        gh.tanggalBayar = tanggalBayar;
+        gh.dibayarDariKasPt = Boolean(rekObj);
+        gh.rekeningPembayaran = rekObj ? rekObj.kode : 'MANUAL_TAMBANG';
+        gh.namaRekeningPembayaran = rekObj
+          ? rekObj.nama
+          : 'Buku Kas Tambang (Terpisah dari Kas PT)';
+        gh.updatedAt = nowIso;
+        countPaid += 1;
+        totalPaid += Number(gh.totalUpah) || 0;
+        paidEntries.push(gh);
+      }
+
+      if (countPaid === 0) {
+        throw new Error('Tidak ada catatan gaji harian belum dibayar yang dipilih');
+      }
+
+      if (rekObj && totalPaid > 0) {
+        rekObj.saldoSaatIni -= totalPaid;
+        const kasbonIds = createKasbonTambangForPaidEntries(db, {
+          entries: paidEntries,
+          rekObj,
+          tanggalBayar,
+          jam,
+        });
+        db.auditLogs.unshift({
+          id: `LOG-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          timestamp: nowIso,
+          tanggal: todayDmy,
+          jam,
+          user: 'KasirWap',
+          jenisTransaksi: 'UPDATE',
+          idTransaksi: kasbonIds[0] || `BAYAR-GHT-${Date.now()}`,
+          rekeningTerkait: rekObj.kode,
+          detail: `Pembayaran ${countPaid} gaji harian karyawan tambang sebesar Rp ${totalPaid.toLocaleString('id-ID')} dari ${rekObj.nama} (Piutang TAMBANG PULAU KEMUNING, tgl bayar ${tanggalBayar})`,
+          nominal: totalPaid,
+        });
+      }
+
+      return { countPaid, totalPaid };
+    });
+    res.json({ success: true, data: result });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.post('/tambang/gaji-harian/:id/batal-bayar', async (req, res) => {
+  try {
+    const id = String(req.params.id || '').trim();
+    const updated = await dbManager.executeTransaction((db) => {
+      if (!Array.isArray(db.gajiHarianTambang)) db.gajiHarianTambang = [];
+      const gh = db.gajiHarianTambang.find((x) => x.id === id);
+      if (!gh) throw new Error('Catatan gaji harian tambang tidak ditemukan');
+      if (gh.statusBayar !== 'SUDAH_DIBAYAR') {
+        throw new Error('Catatan ini belum dibayar');
+      }
+      const { tanggal: todayDmy, iso: nowIso, jam } = getWIBDateTime();
+      if (gh.dibayarDariKasPt && gh.rekeningPembayaran) {
+        revertKasbonTambangForWage(db, gh);
+        const rek = db.rekening.find(
+          (r) => r.kode.toUpperCase() === gh.rekeningPembayaran!.toUpperCase()
+        );
+        if (rek) {
+          rek.saldoSaatIni += Number(gh.totalUpah) || 0;
+          db.auditLogs.unshift({
+            id: `LOG-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            timestamp: nowIso,
+            tanggal: todayDmy,
+            jam,
+            user: 'KasirWap',
+            jenisTransaksi: 'UPDATE',
+            idTransaksi: gh.id,
+            rekeningTerkait: rek.kode,
+            detail: `Batal bayar gaji harian tambang ${gh.namaKaryawanTambang} (${gh.tanggal}) — refund Rp ${(Number(gh.totalUpah) || 0).toLocaleString('id-ID')} ke ${rek.nama}`,
+            nominal: Number(gh.totalUpah) || 0,
+          });
+        }
+      }
+      gh.statusBayar = 'BELUM_DIBAYAR';
+      gh.tanggalBayar = undefined;
+      gh.dibayarDariKasPt = false;
+      gh.rekeningPembayaran = undefined;
+      gh.namaRekeningPembayaran = undefined;
+      gh.refKasbonTambangId = undefined;
+      gh.updatedAt = nowIso;
+      return gh;
+    });
+    res.json({ success: true, data: updated });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+const deleteGajiHarianTambangRecord = async (rawId: string) => {
+  const id = String(rawId || '').trim();
+  if (!id) throw new Error('ID catatan gaji harian tambang tidak valid');
+  return await dbManager.executeTransaction((db) => {
+    if (!Array.isArray(db.gajiHarianTambang)) db.gajiHarianTambang = [];
+    const idx = db.gajiHarianTambang.findIndex((x) => x.id === id);
+    if (idx === -1) throw new Error('Catatan gaji harian tambang tidak ditemukan');
+    const gh = db.gajiHarianTambang[idx];
+    const { tanggal: todayDmy, iso: nowIso, jam } = getWIBDateTime();
+    let refundedRekName = '';
+    let refundedRekKode = '';
+    if (gh.statusBayar === 'SUDAH_DIBAYAR' && gh.dibayarDariKasPt && gh.rekeningPembayaran) {
+      revertKasbonTambangForWage(db, gh);
+      const rek = db.rekening.find(
+        (r) => r.kode.toUpperCase() === gh.rekeningPembayaran!.toUpperCase()
+      );
+      if (rek) {
+        rek.saldoSaatIni += Number(gh.totalUpah) || 0;
+        refundedRekName = rek.nama;
+        refundedRekKode = rek.kode;
+      }
+    }
+    // Kembalikan stok Master Produk Pulau Kemuning jika catatan gaji ini sebelumnya menambah stok Wijaya Karya
+    let revertedStokInfo = '';
+    if (gh.stokDitambahkan && gh.kodeProdukMaterial && (Number(gh.qtyMaterial) || 0) > 0) {
+      const cleanKodeMat = String(gh.kodeProdukMaterial).trim().toUpperCase();
+      const stokItem = (db.stokBarang || []).find(
+        (s) => String(s.kode || '').trim().toUpperCase() === cleanKodeMat
+      );
+      if (stokItem) {
+        const qtyRevert = Math.round((Number(gh.qtyMaterial) || 0) * 10000) / 10000;
+        const stokSebelum = Math.round((Number(stokItem.stok) || 0) * 10000) / 10000;
+        const stokSetelah = Math.round((stokSebelum - qtyRevert) * 10000) / 10000;
+        stokItem.stok = stokSetelah;
+        stokItem.updateTerakhir = nowIso;
+        revertedStokInfo = ` & stok ${gh.namaProdukMaterial || cleanKodeMat} ${stokSebelum} -> ${stokSetelah} (-${qtyRevert} ${gh.satuanMaterial || 'RIT L300'})`;
+        db.auditLogs.unshift({
+          id: `LOG-STOK-DEL-GHT-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          timestamp: nowIso,
+          tanggal: todayDmy,
+          jam,
+          user: 'KasirWap',
+          jenisTransaksi: 'VOID',
+          idTransaksi: `ADJ-${cleanKodeMat}`,
+          detail: `Batal/Hapus stok dari Gaji Tambang (${gh.namaKaryawanTambang}, tgl ${gh.tanggal}) ${gh.namaProdukMaterial || cleanKodeMat}: ${stokSebelum} -> ${stokSetelah} (-${qtyRevert})`,
+          nominal: 0,
+        });
+      }
+    }
+    // Selalu catat log VOID penghapusan catatan gaji harian tambang (baik lunas Kas PT, manual tambang, maupun belum dibayar)
+    db.auditLogs.unshift({
+      id: `LOG-DEL-GHT-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      timestamp: nowIso,
+      tanggal: todayDmy,
+      jam,
+      user: 'KasirWap',
+      jenisTransaksi: 'VOID',
+      idTransaksi: gh.id,
+      ...(refundedRekKode ? { rekeningTerkait: refundedRekKode } : {}),
+      detail: `Hapus gaji harian tambang ${gh.namaKaryawanTambang} (tgl ${gh.tanggal}, Rp ${(Number(gh.totalUpah) || 0).toLocaleString('id-ID')})${
+        refundedRekName
+          ? ` — refund Rp ${(Number(gh.totalUpah) || 0).toLocaleString('id-ID')} ke ${refundedRekName}`
+          : gh.statusBayar === 'BELUM_DIBAYAR'
+          ? ' — status belum dibayar'
+          : ' — buku tambang'
+      }${revertedStokInfo}`,
+      nominal: Number(gh.totalUpah) || 0,
+    });
+    db.gajiHarianTambang.splice(idx, 1);
+    if (!Array.isArray(db.deletedTransactionIds)) db.deletedTransactionIds = [];
+    if (!db.deletedTransactionIds.includes(id)) db.deletedTransactionIds.push(id);
+    // Hapus juga mutasi POTONG_GAJI yang tertaut ke catatan gaji harian ini
+    if (Array.isArray(db.mutasiKaryawanTambang)) {
+      const linked = db.mutasiKaryawanTambang.filter((m) => m.refGajiHarianId === id);
+      if (linked.length > 0) {
+        for (const lm of linked) {
+          if (!db.deletedTransactionIds.includes(lm.id)) db.deletedTransactionIds.push(lm.id);
+        }
+        db.mutasiKaryawanTambang = db.mutasiKaryawanTambang.filter((m) => m.refGajiHarianId !== id);
+      }
+    }
+    return {
+      deletedId: id,
+      namaKaryawanTambang: gh.namaKaryawanTambang,
+      tanggal: gh.tanggal,
+      totalUpah: Number(gh.totalUpah) || 0,
+      stokReverted: Boolean(revertedStokInfo),
+    };
+  });
+};
+
+apiRouter.delete('/tambang/gaji-harian/:id', async (req, res) => {
+  try {
+    const result = await deleteGajiHarianTambangRecord(String(req.params.id || ''));
+    res.json({ success: true, data: result });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.post('/tambang/gaji-harian/:id/delete', async (req, res) => {
+  try {
+    const result = await deleteGajiHarianTambangRecord(String(req.params.id || ''));
+    res.json({ success: true, data: result });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.post('/tambang/gaji-harian/delete', async (req, res) => {
+  try {
+    const result = await deleteGajiHarianTambangRecord(String(req.body?.id || ''));
+    res.json({ success: true, data: result });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+const updateGajiHarianTambangRecord = async (rawId: string, body: any) => {
+  const id = String(rawId || '').trim();
+  if (!id) throw new Error('ID catatan gaji harian tambang tidak valid');
+
+  return await dbManager.executeTransaction((db) => {
+    if (!Array.isArray(db.karyawanTambang)) db.karyawanTambang = [];
+    if (!Array.isArray(db.gajiHarianTambang)) db.gajiHarianTambang = [];
+
+    const gh = db.gajiHarianTambang.find((x) => x.id === id);
+    if (!gh) throw new Error('Catatan gaji harian tambang tidak ditemukan');
+
+    const worker = db.karyawanTambang.find((k) => k.id === gh.idKaryawanTambang);
+    const { tanggal: todayDmy, iso: nowIso, jam } = getWIBDateTime();
+
+    const normDateKey = (tgl?: string): string => {
+      const s = String(tgl || '').trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+        const [y, m, d] = s.split('-');
+        return `${d}/${m}/${y}`;
+      }
+      const parts = s.split('/');
+      if (parts.length === 3) {
+        return `${parts[0].padStart(2, '0')}/${parts[1].padStart(2, '0')}/${parts[2]}`;
+      }
+      return s;
+    };
+
+    const oldTanggal = gh.tanggal;
+    const oldTotalUpah = Math.max(0, Math.round(Number(gh.totalUpah) || 0));
+    const oldStatusBayar = gh.statusBayar;
+    const oldDibayarDariKasPt = Boolean(gh.dibayarDariKasPt);
+    const oldRekKode = String(gh.rekeningPembayaran || '').trim();
+    const oldTanggalBayar = gh.tanggalBayar;
+    const oldRefKasbonId = String(gh.refKasbonTambangId || '').trim();
+    const oldQtyLabel =
+      gh.tipeGaji === 'HARIAN'
+        ? `${Number(gh.jumlahHari) || 0} hari`
+        : `${Number(gh.jumlahRit) || Number(gh.qtyMaterial) || 0} rit`;
+
+    const newTanggalRaw = String(body.tanggal !== undefined ? body.tanggal : gh.tanggal).trim();
+    const newTanggal = normDateKey(newTanggalRaw || gh.tanggal);
+    const targetDateKey = newTanggal;
+
+    const effectiveTipeGaji: 'RIT' | 'HARIAN' =
+      gh.tipeGaji === 'HARIAN' || (!gh.tipeGaji && worker?.tipeGaji === 'HARIAN')
+        ? 'HARIAN'
+        : 'RIT';
+    const isHarianMode = effectiveTipeGaji === 'HARIAN';
+
+    const otherSameDateEntries = db.gajiHarianTambang.filter(
+      (g) =>
+        g.id !== gh.id &&
+        g.idKaryawanTambang === gh.idKaryawanTambang &&
+        normDateKey(g.tanggal) === targetDateKey
+    );
+
+    const tarifHarian =
+      body.tarifHarian !== undefined
+        ? Math.max(0, Math.round(Number(body.tarifHarian) || 0))
+        : Math.max(0, Math.round(Number(gh.tarifHarian) || 0));
+    const bonusLembur =
+      body.bonusLembur !== undefined
+        ? Math.max(0, Math.round(Number(body.bonusLembur) || 0))
+        : Math.max(0, Math.round(Number(gh.bonusLembur) || 0));
+    const potongan =
+      body.potongan !== undefined
+        ? Math.max(0, Math.round(Number(body.potongan) || 0))
+        : Math.max(0, Math.round(Number(gh.potongan) || 0));
+
+    let jumlahHari = gh.jumlahHari;
+    let jumlahRit: number | undefined = gh.jumlahRit;
+    let totalUpah = 0;
+    let isExtraDiffMaterialSameDay = false;
+
+    const rawJenisMatEarly =
+      body.jenisMaterial !== undefined
+        ? String(body.jenisMaterial || '').trim().toUpperCase()
+        : String(gh.jenisMaterial || '').trim().toUpperCase();
+    const validMatEarly = TAMBANG_PKM_MATERIAL_PRODUCTS.find((m) => m.jenis === rawJenisMatEarly);
+    const matKey = validMatEarly ? validMatEarly.jenis : '';
+
+    if (isHarianMode) {
+      if (otherSameDateEntries.length > 0) {
+        throw new Error(
+          `Gaji harian ${gh.namaKaryawanTambang} pada tanggal ${targetDateKey} sudah tercatat di baris lain. Karyawan harian hanya 1x input per hari.`
+        );
+      }
+      const rawHariInput =
+        body.jumlahHari !== undefined && body.jumlahHari !== '' && body.jumlahHari !== null
+          ? Number(body.jumlahHari)
+          : Number(gh.jumlahHari) || 1;
+      jumlahHari =
+        Number.isFinite(rawHariInput) && rawHariInput > 0
+          ? Math.round(rawHariInput * 100) / 100
+          : 0;
+      if (jumlahHari <= 0) {
+        throw new Error('Jumlah Hari kerja harus lebih dari 0');
+      }
+      jumlahRit = undefined;
+      totalUpah = Math.max(0, Math.round(jumlahHari * tarifHarian) + bonusLembur - potongan);
+      if (totalUpah <= 0) {
+        throw new Error('Total upah harian (Jumlah Hari × Upah per Hari) harus lebih dari Rp 0');
+      }
+    } else {
+      const isDuplicateMaterial = otherSameDateEntries.some(
+        (g) => String(g.jenisMaterial || '').trim().toUpperCase() === matKey
+      );
+      if (isDuplicateMaterial) {
+        const matLabel = matKey ? `material ${matKey}` : 'tanpa material';
+        throw new Error(
+          `Gaji harian ${gh.namaKaryawanTambang} pada tanggal ${targetDateKey} untuk ${matLabel} sudah tercatat di baris lain.`
+        );
+      }
+
+      isExtraDiffMaterialSameDay = otherSameDateEntries.length > 0;
+      jumlahHari = isExtraDiffMaterialSameDay ? 0 : 1;
+
+      const fallbackRit =
+        gh.jumlahRit !== undefined && gh.jumlahRit > 0
+          ? gh.jumlahRit
+          : gh.qtyMaterial !== undefined && gh.qtyMaterial > 0
+          ? gh.qtyMaterial
+          : 1;
+      const rawRitInput =
+        body.jumlahRit !== undefined && body.jumlahRit !== '' && body.jumlahRit !== null
+          ? Number(body.jumlahRit)
+          : fallbackRit;
+      const parsedRit =
+        Number.isFinite(rawRitInput) && rawRitInput > 0
+          ? Math.round(rawRitInput * 10000) / 10000
+          : 0;
+      if (parsedRit <= 0) {
+        throw new Error('Jumlah Rit (L300) harus lebih dari 0');
+      }
+      jumlahRit = parsedRit;
+      totalUpah = Math.max(0, Math.round(parsedRit * tarifHarian) + bonusLembur - potongan);
+      if (!isExtraDiffMaterialSameDay && totalUpah <= 0) {
+        throw new Error('Total upah (Jumlah Rit × Tarif per Rit) harus lebih dari Rp 0');
+      }
+    }
+
+    // 1. Update payment/Kas PT/Piutang TAMBANG PULAU KEMUNING if entry is already SUDAH_DIBAYAR
+    const isZeroExtra = !isHarianMode && isExtraDiffMaterialSameDay && totalUpah === 0;
+    const isOldTermasukHariSama = oldRekKode === 'TERMASUK_HARI_SAMA';
+    if (oldStatusBayar === 'SUDAH_DIBAYAR' && !isOldTermasukHariSama) {
+      const targetTanggalBayar =
+        body.tanggalBayar !== undefined && String(body.tanggalBayar || '').trim()
+          ? normDateKey(String(body.tanggalBayar))
+          : oldTanggalBayar || newTanggal;
+      const targetUseKasPt =
+        body.dibayarDariKasPt !== undefined
+          ? Boolean(body.dibayarDariKasPt)
+          : oldDibayarDariKasPt;
+      const targetRekKode =
+        body.rekeningPembayaran !== undefined && String(body.rekeningPembayaran || '').trim()
+          ? String(body.rekeningPembayaran).trim()
+          : oldRekKode || 'MANUAL_TAMBANG';
+
+      const newRekObj =
+        !isZeroExtra && targetUseKasPt && targetRekKode !== 'MANUAL_TAMBANG'
+          ? db.rekening.find((r) => r.kode.toUpperCase() === targetRekKode.toUpperCase())
+          : null;
+
+      if (!isZeroExtra && targetUseKasPt && targetRekKode !== 'MANUAL_TAMBANG') {
+        if (!newRekObj) throw new Error(`Rekening "${targetRekKode}" tidak ditemukan`);
+        if (newRekObj.isVirtual || newRekObj.kode === 'BON01' || newRekObj.kode === 'TIT01') {
+          throw new Error('Pilih rekening Kas/Bank riil perusahaan untuk pembayaran');
+        }
+        if (newRekObj.status !== 'AKTIF') {
+          throw new Error(`Rekening "${newRekObj.nama}" berstatus NONAKTIF`);
+        }
+      }
+
+      // Check if old kasbon is shared with other entries on the same rekening & tanggalBayar
+      const oldSharedKasbon =
+        oldRefKasbonId && Array.isArray(db.kasbonUang)
+          ? db.kasbonUang.find((k: any) => k.idTransaksi === oldRefKasbonId)
+          : undefined;
+      const otherLinkedToOldKasbon = oldRefKasbonId
+        ? db.gajiHarianTambang.filter(
+            (x) =>
+              x.id !== gh.id &&
+              x.refKasbonTambangId === oldRefKasbonId &&
+              x.statusBayar === 'SUDAH_DIBAYAR'
+          )
+        : [];
+      const canUpdateSharedKasbonInPlace = Boolean(
+        oldSharedKasbon &&
+          otherLinkedToOldKasbon.length > 0 &&
+          newRekObj &&
+          oldDibayarDariKasPt &&
+          newRekObj.kode.toUpperCase() === oldRekKode.toUpperCase() &&
+          targetTanggalBayar === (oldTanggalBayar || oldTanggal)
+      );
+
+      // Revert old rekening balance first
+      if (oldDibayarDariKasPt && oldRekKode) {
+        const oldRek = db.rekening.find((r) => r.kode.toUpperCase() === oldRekKode.toUpperCase());
+        if (oldRek) {
+          oldRek.saldoSaatIni += oldTotalUpah;
+        }
+        if (!canUpdateSharedKasbonInPlace) {
+          revertKasbonTambangForWage(db, gh);
+        }
+      }
+
+      // Apply updated core fields before refreshing kasbon summary text
+      gh.tanggal = newTanggal;
+      gh.tipeGaji = effectiveTipeGaji;
+      gh.jumlahHari = jumlahHari;
+      gh.jumlahRit = jumlahRit;
+      gh.tarifHarian = tarifHarian;
+      gh.bonusLembur = bonusLembur;
+      gh.potongan = potongan;
+      gh.totalUpah = totalUpah;
+
+      if (isZeroExtra) {
+        gh.statusBayar = 'SUDAH_DIBAYAR';
+        gh.tanggalBayar = targetDateKey;
+        gh.dibayarDariKasPt = false;
+        gh.rekeningPembayaran = 'TERMASUK_HARI_SAMA';
+        gh.namaRekeningPembayaran = 'Termasuk Gaji Hari yang Sama';
+        gh.refKasbonTambangId = undefined;
+      } else if (newRekObj) {
+        newRekObj.saldoSaatIni -= totalUpah;
+        gh.tanggalBayar = targetTanggalBayar;
+        gh.dibayarDariKasPt = true;
+        gh.rekeningPembayaran = newRekObj.kode;
+        gh.namaRekeningPembayaran = newRekObj.nama;
+        if (canUpdateSharedKasbonInPlace && oldSharedKasbon) {
+          const delta = totalUpah - oldTotalUpah;
+          oldSharedKasbon.nominal = Math.max(0, Math.round((Number(oldSharedKasbon.nominal) || 0) + delta));
+          oldSharedKasbon.sisaKasbon = Math.max(0, Math.round((Number(oldSharedKasbon.sisaKasbon) || 0) + delta));
+          oldSharedKasbon.status = oldSharedKasbon.sisaKasbon > 0 ? 'BELUM LUNAS' : 'LUNAS';
+          oldSharedKasbon.keterangan = formatGajiTambangSummaryLine([gh, ...otherLinkedToOldKasbon]);
+          gh.refKasbonTambangId = oldRefKasbonId;
+        } else {
+          gh.refKasbonTambangId = undefined;
+          createKasbonTambangForPaidEntries(db, {
+            entries: [gh],
+            rekObj: newRekObj,
+            tanggalBayar: targetTanggalBayar,
+            jam,
+          });
+        }
+      } else {
+        gh.tanggalBayar = targetTanggalBayar;
+        gh.dibayarDariKasPt = false;
+        gh.rekeningPembayaran = 'MANUAL_TAMBANG';
+        gh.namaRekeningPembayaran = 'Buku Kas Tambang (Terpisah dari Kas PT)';
+        gh.refKasbonTambangId = undefined;
+      }
+    } else {
+      gh.tanggal = newTanggal;
+      gh.tipeGaji = effectiveTipeGaji;
+      gh.jumlahHari = jumlahHari;
+      gh.jumlahRit = jumlahRit;
+      gh.tarifHarian = tarifHarian;
+      gh.bonusLembur = bonusLembur;
+      gh.potongan = potongan;
+      gh.totalUpah = totalUpah;
+      if (isZeroExtra) {
+        gh.statusBayar = 'SUDAH_DIBAYAR';
+        gh.tanggalBayar = targetDateKey;
+        gh.dibayarDariKasPt = false;
+        gh.rekeningPembayaran = 'TERMASUK_HARI_SAMA';
+        gh.namaRekeningPembayaran = 'Termasuk Gaji Hari yang Sama';
+        gh.refKasbonTambangId = undefined;
+      } else if (isOldTermasukHariSama && totalUpah > 0) {
+        gh.statusBayar = 'BELUM_DIBAYAR';
+        gh.tanggalBayar = undefined;
+        gh.dibayarDariKasPt = false;
+        gh.rekeningPembayaran = undefined;
+        gh.namaRekeningPembayaran = undefined;
+        gh.refKasbonTambangId = undefined;
+      }
+    }
+
+    // 2. Sync material stock Pulau Kemuning (revert old if added, apply new if WIJAYA_KARYA)
+    const oldStokKode = gh.stokDitambahkan ? String(gh.kodeProdukMaterial || '').trim().toUpperCase() : '';
+    const oldStokQty = gh.stokDitambahkan ? Math.round((Number(gh.qtyMaterial) || 0) * 10000) / 10000 : 0;
+
+    if (oldStokKode && oldStokQty > 0) {
+      const oldStokItem = (db.stokBarang || []).find(
+        (s) => String(s.kode || '').trim().toUpperCase() === oldStokKode
+      );
+      if (oldStokItem) {
+        oldStokItem.stok = Math.round(((Number(oldStokItem.stok) || 0) - oldStokQty) * 10000) / 10000;
+        oldStokItem.updateTerakhir = nowIso;
+      }
+    }
+
+    let stokAuditNote = '';
+    if (!isHarianMode && validMatEarly) {
+      ensureTambangPulauKemuningProduk(db);
+      const rawTujuan =
+        body.tujuanAntar !== undefined
+          ? String(body.tujuanAntar || '').trim().toUpperCase()
+          : String(gh.tujuanAntar || 'WIJAYA_KARYA').trim().toUpperCase();
+      const tujuanAntar: 'WIJAYA_KARYA' | 'TEMPAT_LAIN' =
+        rawTujuan === 'TEMPAT_LAIN' ? 'TEMPAT_LAIN' : 'WIJAYA_KARYA';
+      const prodMat = findTambangPkmProduct(db.produk, validMatEarly) as any;
+      const cleanKodeMat = String(prodMat?.kode || validMatEarly.kode).trim().toUpperCase();
+      gh.jenisMaterial = validMatEarly.jenis;
+      gh.tujuanAntar = tujuanAntar;
+      gh.kodeProdukMaterial = prodMat?.kode || validMatEarly.kode;
+      gh.namaProdukMaterial = prodMat?.nama || validMatEarly.nama;
+      gh.satuanMaterial = prodMat?.satuan || validMatEarly.satuan;
+
+      if (tujuanAntar === 'WIJAYA_KARYA') {
+        const rawQty =
+          body.qtyMaterial !== undefined && body.qtyMaterial !== '' && body.qtyMaterial !== null
+            ? Number(body.qtyMaterial)
+            : jumlahRit || 0;
+        if (!Number.isFinite(rawQty) || rawQty <= 0) {
+          throw new Error(
+            `Masukkan jumlah "${gh.namaProdukMaterial}" (> 0 RIT L300) untuk stok Wijaya Karya`
+          );
+        }
+        const newQtyMat = Math.round(rawQty * 10000) / 10000;
+        let stokItem = (db.stokBarang || []).find(
+          (s) => String(s.kode || '').trim().toUpperCase() === cleanKodeMat
+        );
+        if (!stokItem) {
+          const newStokItem = {
+            kode: gh.kodeProdukMaterial,
+            namaProduk: gh.namaProdukMaterial,
+            satuan: gh.satuanMaterial,
+            kategori: 'MATERIAL',
+            stok: 0,
+            stokAwal: 0,
+            minimum: 0,
+            tanpaStok: false,
+            updateTerakhir: nowIso,
+          } as any;
+          db.stokBarang.push(newStokItem);
+          stokItem = newStokItem;
+        }
+        const targetStok = stokItem!;
+        targetStok.stok = Math.round(((Number(targetStok.stok) || 0) + newQtyMat) * 10000) / 10000;
+        targetStok.updateTerakhir = nowIso;
+        gh.qtyMaterial = newQtyMat;
+        gh.namaTujuanLain = undefined;
+        gh.stokDitambahkan = true;
+
+        if (cleanKodeMat !== oldStokKode || newQtyMat !== oldStokQty) {
+          stokAuditNote = ` · Stok ${gh.namaProdukMaterial}: +${oldStokQty} → +${newQtyMat}`;
+          db.auditLogs.unshift({
+            id: `LOG-STOK-EDT-GHT-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            timestamp: nowIso,
+            tanggal: todayDmy,
+            jam,
+            user: 'KasirWap',
+            jenisTransaksi: 'UPDATE',
+            idTransaksi: `ADJ-${cleanKodeMat}`,
+            detail: `Edit stok dari Gaji Tambang (${gh.namaKaryawanTambang}, tgl ${gh.tanggal}) ${gh.namaProdukMaterial}: penyesuaian ${oldStokKode === cleanKodeMat ? `${oldStokQty} → ${newQtyMat}` : `masuk +${newQtyMat}`} (stok kini ${targetStok.stok})`,
+            nominal: 0,
+          });
+        }
+      } else {
+        gh.namaTujuanLain =
+          body.namaTujuanLain !== undefined
+            ? String(body.namaTujuanLain || '').trim() || undefined
+            : gh.namaTujuanLain;
+        gh.qtyMaterial = undefined;
+        gh.stokDitambahkan = false;
+        if (oldStokKode && oldStokQty > 0) {
+          stokAuditNote = ` · Stok ${oldStokKode} dikembalikan (−${oldStokQty})`;
+        }
+      }
+    } else {
+      gh.tujuanAntar = undefined;
+      gh.namaTujuanLain = undefined;
+      gh.jenisMaterial = undefined;
+      gh.kodeProdukMaterial = undefined;
+      gh.namaProdukMaterial = undefined;
+      gh.qtyMaterial = undefined;
+      gh.satuanMaterial = undefined;
+      gh.stokDitambahkan = false;
+      if (oldStokKode && oldStokQty > 0) {
+        stokAuditNote = ` · Stok ${oldStokKode} dikembalikan (−${oldStokQty})`;
+      }
+    }
+
+    if (body.keterangan !== undefined) {
+      gh.keterangan = String(body.keterangan || '').trim() || undefined;
+    }
+    gh.updatedAt = nowIso;
+
+    // 3. Sync linked POTONG_GAJI mutasi if present
+    if (Array.isArray(db.mutasiKaryawanTambang)) {
+      const linkedIdx = db.mutasiKaryawanTambang.findIndex((m) => m.refGajiHarianId === gh.id);
+      if (linkedIdx !== -1) {
+        if (potongan > 0) {
+          const lm = db.mutasiKaryawanTambang[linkedIdx];
+          lm.nominal = potongan;
+          lm.tanggal = newTanggal;
+          lm.keterangan = `Potong kasbon dari gaji harian ${newTanggal} (${isHarianMode ? `${jumlahHari} hari` : `${jumlahRit} rit`})${gh.keterangan ? ` · ${gh.keterangan}` : ''}`;
+          lm.updatedAt = nowIso;
+        } else {
+          const removed = db.mutasiKaryawanTambang.splice(linkedIdx, 1)[0];
+          if (!Array.isArray(db.deletedTransactionIds)) db.deletedTransactionIds = [];
+          if (removed && !db.deletedTransactionIds.includes(removed.id)) {
+            db.deletedTransactionIds.push(removed.id);
+          }
+        }
+      }
+    }
+
+    const newQtyLabel = isHarianMode ? `${jumlahHari} hari` : `${jumlahRit} rit`;
+    db.auditLogs.unshift({
+      id: `LOG-EDT-GHT-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      timestamp: nowIso,
+      tanggal: todayDmy,
+      jam,
+      user: 'KasirWap',
+      jenisTransaksi: 'UPDATE',
+      idTransaksi: gh.id,
+      ...(gh.dibayarDariKasPt && gh.rekeningPembayaran
+        ? { rekeningTerkait: gh.rekeningPembayaran }
+        : oldDibayarDariKasPt && oldRekKode
+        ? { rekeningTerkait: oldRekKode }
+        : {}),
+      detail: `Edit Gaji ${isHarianMode ? 'Kuli Tambang' : 'Tambang'} ${gh.namaKaryawanTambang}: tgl ${oldTanggal} → ${gh.tanggal}, ${oldQtyLabel} → ${newQtyLabel}, Rp ${oldTotalUpah.toLocaleString('id-ID')} → Rp ${totalUpah.toLocaleString('id-ID')}${stokAuditNote}`,
+      nominal: totalUpah,
+    });
+
+    return gh;
+  });
+};
+
+apiRouter.put('/tambang/gaji-harian/:id', async (req, res) => {
+  try {
+    const updated = await updateGajiHarianTambangRecord(String(req.params.id || ''), req.body || {});
+    res.json({ success: true, data: updated });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.post('/tambang/gaji-harian/:id/update', async (req, res) => {
+  try {
+    const updated = await updateGajiHarianTambangRecord(String(req.params.id || ''), req.body || {});
+    res.json({ success: true, data: updated });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+// Mutasi Rekening Koran Karyawan Tambang (Kasbon / Piutang / Bayar / Potong Gaji)
+apiRouter.get('/tambang/mutasi', (_req, res) => {
+  try {
+    const db = dbManager.get();
+    const list = Array.isArray(db.mutasiKaryawanTambang) ? db.mutasiKaryawanTambang : [];
+    res.json({ success: true, data: list });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.post('/tambang/mutasi', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const saved = await dbManager.executeTransaction((db) => {
+      if (!Array.isArray(db.karyawanTambang)) db.karyawanTambang = [];
+      if (!Array.isArray(db.mutasiKaryawanTambang)) db.mutasiKaryawanTambang = [];
+
+      const idKaryawan = String(body.idKaryawanTambang || '').trim();
+      const worker = db.karyawanTambang.find((k) => k.id === idKaryawan);
+      if (!worker) throw new Error('Pilih karyawan tambang terlebih dahulu');
+
+      const jenis =
+        body.jenis === 'BAYAR_KASBON'
+          ? 'BAYAR_KASBON'
+          : body.jenis === 'POTONG_GAJI'
+          ? 'POTONG_GAJI'
+          : 'KASBON';
+      const nominal = Math.max(0, Math.round(Number(body.nominal) || 0));
+      if (nominal <= 0) throw new Error('Nominal harus lebih dari Rp 0');
+
+      const { tanggal: todayDmy, iso: nowIso, jam } = getWIBDateTime();
+      const tanggal = String(body.tanggal || todayDmy).trim() || todayDmy;
+
+      let terkaitKasPt = false;
+      let rekeningKode: string | undefined;
+      let namaRekening: string | undefined;
+
+      if (jenis === 'POTONG_GAJI') {
+        rekeningKode = 'POTONG_GAJI';
+        namaRekening = 'Potong Gaji (Non-Kas)';
+      } else {
+        const useKasPt = Boolean(body.terkaitKasPt);
+        const kode = String(body.rekeningKode || 'MANUAL_TAMBANG').trim();
+        if (useKasPt && kode && kode !== 'MANUAL_TAMBANG') {
+          const rek = db.rekening.find((r) => r.kode.toUpperCase() === kode.toUpperCase());
+          if (!rek) throw new Error(`Rekening "${kode}" tidak ditemukan`);
+          if (rek.isVirtual || rek.kode === 'BON01' || rek.kode === 'TIT01') {
+            throw new Error('Pilih rekening Kas/Bank riil perusahaan');
+          }
+          if (rek.status !== 'AKTIF') throw new Error(`Rekening "${rek.nama}" berstatus NONAKTIF`);
+          if (jenis === 'KASBON') {
+            rek.saldoSaatIni -= nominal;
+          } else {
+            rek.saldoSaatIni += nominal;
+          }
+          terkaitKasPt = true;
+          rekeningKode = rek.kode;
+          namaRekening = rek.nama;
+        } else {
+          rekeningKode = 'MANUAL_TAMBANG';
+          namaRekening = 'Buku Kas Tambang (Terpisah dari Kas PT)';
+        }
+      }
+
+      const item = {
+        id: `MKT-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
+        idKaryawanTambang: worker.id,
+        namaKaryawanTambang: worker.nama,
+        tanggal,
+        jenis: jenis as 'KASBON' | 'BAYAR_KASBON' | 'POTONG_GAJI',
+        nominal,
+        terkaitKasPt,
+        rekeningKode,
+        namaRekening,
+        keterangan: String(body.keterangan || '').trim() || undefined,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      db.mutasiKaryawanTambang.unshift(item);
+
+      if (terkaitKasPt && rekeningKode) {
+        db.auditLogs.unshift({
+          id: `LOG-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          timestamp: nowIso,
+          tanggal: todayDmy,
+          jam,
+          user: 'KasirWap',
+          jenisTransaksi: jenis === 'KASBON' ? 'CREATE' : 'PAYMENT',
+          idTransaksi: item.id,
+          rekeningTerkait: rekeningKode,
+          detail:
+            jenis === 'KASBON'
+              ? `Kasbon Karyawan Tambang: ${worker.nama} (${tanggal}) sebesar Rp ${nominal.toLocaleString('id-ID')} keluar dari ${namaRekening}`
+              : `Bayar Kasbon Karyawan Tambang: ${worker.nama} (${tanggal}) sebesar Rp ${nominal.toLocaleString('id-ID')} masuk ke ${namaRekening}`,
+          nominal,
+        });
+      }
+
+      return item;
+    });
+    res.json({ success: true, data: saved });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+apiRouter.delete('/tambang/mutasi/:id', async (req, res) => {
+  try {
+    const id = String(req.params.id || '').trim();
+    await dbManager.executeTransaction((db) => {
+      if (!Array.isArray(db.mutasiKaryawanTambang)) db.mutasiKaryawanTambang = [];
+      const idx = db.mutasiKaryawanTambang.findIndex((m) => m.id === id);
+      if (idx === -1) throw new Error('Mutasi rekening koran karyawan tambang tidak ditemukan');
+      const m = db.mutasiKaryawanTambang[idx];
+      const { tanggal: todayDmy, iso: nowIso, jam } = getWIBDateTime();
+
+      if (m.terkaitKasPt && m.rekeningKode) {
+        const rek = db.rekening.find(
+          (r) => r.kode.toUpperCase() === m.rekeningKode!.toUpperCase()
+        );
+        if (rek) {
+          if (m.jenis === 'KASBON') {
+            rek.saldoSaatIni += Number(m.nominal) || 0;
+          } else if (m.jenis === 'BAYAR_KASBON') {
+            rek.saldoSaatIni -= Number(m.nominal) || 0;
+          }
+          db.auditLogs.unshift({
+            id: `LOG-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            timestamp: nowIso,
+            tanggal: todayDmy,
+            jam,
+            user: 'KasirWap',
+            jenisTransaksi: 'VOID',
+            idTransaksi: m.id,
+            rekeningTerkait: rek.kode,
+            detail: `Hapus ${m.jenis === 'KASBON' ? 'kasbon' : 'bayar kasbon'} karyawan tambang ${m.namaKaryawanTambang} (${m.tanggal}) — balik saldo Rp ${(Number(m.nominal) || 0).toLocaleString('id-ID')} pada ${rek.nama}`,
+            nominal: Number(m.nominal) || 0,
+          });
+        }
+      }
+
+      db.mutasiKaryawanTambang.splice(idx, 1);
+      if (!Array.isArray(db.deletedTransactionIds)) db.deletedTransactionIds = [];
+      if (!db.deletedTransactionIds.includes(id)) db.deletedTransactionIds.push(id);
+    });
+    res.json({ success: true });
   } catch (err: any) {
     res.status(400).json({ success: false, message: err.message });
   }

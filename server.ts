@@ -34,7 +34,7 @@ async function startServer() {
   let supabaseEngineRef: { isConfigured: () => boolean } | null = null;
 
   const backendReadyPromise = (async () => {
-    const [{ apiRouter }, { dbManager }, { supabaseSyncEngine }] = await Promise.all([
+    const [{ apiRouter, runSyncPaidGajiTambangToKasbonAndPiutang }, { dbManager }, { supabaseSyncEngine }] = await Promise.all([
       import('./src/server/routes.ts'),
       import('./src/server/db.ts'),
       import('./src/server/supabase.ts'),
@@ -45,8 +45,18 @@ async function startServer() {
 
     supabaseSyncEngine
       .initOnServerStart(dbManager)
-      .then(() => {
+      .then(async () => {
         supabaseConfiguredFlag = supabaseSyncEngine.isConfigured();
+        try {
+          const syncRes = await runSyncPaidGajiTambangToKasbonAndPiutang();
+          if (syncRes.syncedCount > 0) {
+            console.log(
+              `[TambangSync] ${syncRes.syncedCount} pembayaran gaji tambang disinkronkan ke Arus Kas & Piutang TAMBANG PULAU KEMUNING.`
+            );
+          }
+        } catch (syncErr) {
+          console.warn('[TambangSync] Gagal sinkronisasi otomatis gaji tambang:', syncErr);
+        }
       })
       .catch((err) => {
         console.warn('[SupabaseSyncEngine] Error during initOnServerStart:', err);

@@ -261,7 +261,7 @@ export const SewaTruckMitraView: React.FC<Props> = ({
     setHargaSatuan(nextHarga);
     const q = Number(nextQty);
     const h = Number(nextHarga);
-    if (q > 0 && h > 0) {
+    if (q > 0 && nextHarga.trim() !== '' && !Number.isNaN(h) && h >= 0) {
       setNominal(String(Math.round(q * h)));
     }
   };
@@ -276,9 +276,10 @@ export const SewaTruckMitraView: React.FC<Props> = ({
       return;
     }
 
-    const absNominal = Math.abs(Number(nominal));
-    if (!absNominal || absNominal <= 0) {
-      setErrorMsg('Total nominal sewa harus lebih dari Rp 0.');
+    const rawNominal = nominal.trim();
+    const absNominal = Math.abs(Number(rawNominal));
+    if (rawNominal === '' || Number.isNaN(absNominal) || Number(rawNominal) < 0) {
+      setErrorMsg('Total nominal sewa tidak valid (isi angka >= Rp 0).');
       return;
     }
 
@@ -310,7 +311,10 @@ export const SewaTruckMitraView: React.FC<Props> = ({
 
     const qtyNum = Number(qty) > 0 ? Number(qty) : undefined;
     const satClean = satuan.trim().toUpperCase() || 'RIT';
-    const hargaNum = Number(hargaSatuan) > 0 ? Number(hargaSatuan) : undefined;
+    const hargaNum =
+      hargaSatuan.trim() !== '' && !Number.isNaN(Number(hargaSatuan)) && Number(hargaSatuan) >= 0
+        ? Number(hargaSatuan)
+        : undefined;
     const keteranganFinal =
       keterangan.trim() ||
       `${cleanKat} dari Mitra ${selectedMitraObj.nama}${qtyNum ? ` (${qtyNum} ${satClean})` : ''}`;
@@ -812,7 +816,7 @@ export const SewaTruckMitraView: React.FC<Props> = ({
                 <input
                   type="number"
                   required
-                  min="1"
+                  min="0"
                   value={nominal}
                   onChange={(e) => setNominal(e.target.value)}
                   placeholder="0"
@@ -850,7 +854,13 @@ export const SewaTruckMitraView: React.FC<Props> = ({
             <div className="md:col-span-3">
               <button
                 type="submit"
-                disabled={submitting || !selectedMitraObj || Number(nominal) <= 0}
+                disabled={
+                  submitting ||
+                  !selectedMitraObj ||
+                  nominal.trim() === '' ||
+                  Number.isNaN(Number(nominal)) ||
+                  Number(nominal) < 0
+                }
                 className={`w-full py-2.5 px-4 disabled:opacity-50 text-white font-bold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer ${
                   metode === 'HUTANG_MITRA'
                     ? 'bg-indigo-600 hover:bg-indigo-700'

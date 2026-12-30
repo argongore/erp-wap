@@ -99,7 +99,7 @@ export const ACTIVE_TAB_LABELS: Record<ActiveTab, string> = {
   'kasir-kasbon-uang': 'Kasbon Uang & Nota Lalu',
   'kasir-nota-silang': 'Pembukuan Nota Silang (DP Parabot)',
   'kasir-bayar-bon': 'Pelunasan Bon Mitra',
-  'tagihan-piutang-mitra': 'Tagihan Piutang Mitra (Senin)',
+  'tagihan-piutang-mitra': 'Tagihan Piutang Mitra (Mingguan & Musiman)',
   'kasir-pengeluaran': 'Inventaris & Pengeluaran',
   'kasir-sewa-truck-mitra': 'Sewa Truck / Jasa Mitra',
   'kasir-transfer': 'Transfer Antar Rekening',

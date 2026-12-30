@@ -18,14 +18,17 @@ import {
   Landmark,
   User,
   HardHat,
+  Mountain,
 } from 'lucide-react';
 import {
   Mitra,
   ModeNotaSilang,
   NotaSilangItemInput,
   NotaSilangRecordSummary,
+  Produk,
   Rekening,
 } from '../../server/types.ts';
+import { PanelNotaSilangTambang } from './PanelNotaSilangTambang.tsx';
 import { api } from '../../api/client.ts';
 import { formatRupiah, getWIBTodayString } from '../../utils/format.ts';
 import { ReceiptData } from '../common/PrintReceiptModal.tsx';
@@ -36,6 +39,7 @@ import { SearchableMitraSelect } from '../common/SearchableMitraSelect.tsx';
 interface Props {
   mitraList: Mitra[];
   rekeningList: Rekening[];
+  produkList?: Produk[];
   onSuccess: (receipt: ReceiptData) => void;
   onRefresh: () => void;
   onOpenRekeningKoranMitra?: (idMitra: string) => void;
@@ -49,6 +53,7 @@ interface CartSilangRow extends NotaSilangItemInput {
 export const NotaSilangView: React.FC<Props> = ({
   mitraList,
   rekeningList,
+  produkList = [],
   onSuccess,
   onRefresh,
   onOpenRekeningKoranMitra,
@@ -152,10 +157,11 @@ export const NotaSilangView: React.FC<Props> = ({
   const [hargaInput, setHargaInput] = useState<string>('');
   const [cart, setCart] = useState<CartSilangRow[]>([]);
 
+  const [showTambangPanel, setShowTambangPanel] = useState<boolean>(false);
   const [historyList, setHistoryList] = useState<NotaSilangRecordSummary[]>([]);
   const [loadingHistory, setLoadingHistory] = useState<boolean>(false);
   const [searchHistory, setSearchHistory] = useState<string>('');
-  const [filterModeHistory, setFilterModeHistory] = useState<'ALL' | ModeNotaSilang>('ALL');
+  const [filterModeHistory, setFilterModeHistory] = useState<'ALL' | ModeNotaSilang | 'TAMBANG'>('ALL');
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [successMsg, setSuccessMsg] = useState<string>('');
@@ -675,7 +681,13 @@ export const NotaSilangView: React.FC<Props> = ({
     const q = searchHistory.trim().toLowerCase();
     return historyList.filter((h) => {
       const rowMode = resolveHistoryRowMode(h);
-      if (filterModeHistory !== 'ALL' && rowMode !== filterModeHistory) return false;
+      if (filterModeHistory === 'TAMBANG') {
+        if (!/TAMBANG\s+PULAU\s+KEMUNING/i.test(h.namaAnakPerusahaan || '') && h.idMitraAnakPerusahaan !== 'MTR-274657') {
+          return false;
+        }
+      } else if (filterModeHistory !== 'ALL' && rowMode !== filterModeHistory) {
+        return false;
+      }
       if (!q) return true;
       return (
         h.noNotaSilang.toLowerCase().includes(q) ||
@@ -708,6 +720,18 @@ export const NotaSilangView: React.FC<Props> = ({
             </p>
           </div>
         </div>
+        <button
+          type="button"
+          onClick={() => setShowTambangPanel((prev) => !prev)}
+          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs border-2 transition-all shrink-0 cursor-pointer ${
+            showTambangPanel
+              ? 'bg-amber-700 text-white border-amber-800 shadow-sm'
+              : 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700 hover:bg-amber-100'
+          }`}
+        >
+          <Mountain className="w-4 h-4 shrink-0" />
+          <span>{showTambangPanel ? 'Kembali ke Nota Silang Umum' : '5. Proyek Tambang Kemuning'}</span>
+        </button>
       </div>
 
       {errorMsg && (
@@ -724,6 +748,17 @@ export const NotaSilangView: React.FC<Props> = ({
         </div>
       )}
 
+      {showTambangPanel ? (
+        <PanelNotaSilangTambang
+          mitraList={mitraList}
+          rekeningList={rekeningList}
+          produkList={produkList}
+          onSuccess={onSuccess}
+          onRefresh={onRefresh}
+          onHistoryChanged={loadHistory}
+          onOpenRekeningKoranMitra={onOpenRekeningKoranMitra}
+        />
+      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Pilih Jenis Nota Silang, Pihak Terkait & Input Keranjang */}
         <div className="lg:col-span-7 space-y-4">
@@ -1536,6 +1571,7 @@ export const NotaSilangView: React.FC<Props> = ({
           </div>
         </div>
       </div>
+      )}
 
       {/* History Table Nota Silang */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-zinc-200 dark:border-slate-700/80 overflow-hidden">
@@ -1608,6 +1644,17 @@ export const NotaSilangView: React.FC<Props> = ({
                 }`}
               >
                 Sesama Mitra
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilterModeHistory('TAMBANG')}
+                className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${
+                  filterModeHistory === 'TAMBANG'
+                    ? 'bg-amber-700 text-white'
+                    : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
+                }`}
+              >
+                Tambang
               </button>
             </div>
 

@@ -14,7 +14,7 @@ export interface ExportTagihanPiutangOptions {
   filterLabel?: string;
   customTitle?: string;
   customBadgeText?: string;
-  badgeTone?: 'amber' | 'teal';
+  badgeTone?: 'amber' | 'teal' | 'violet';
   filePrefix?: string;
 }
 
@@ -118,7 +118,7 @@ export async function exportTagihanPiutangMitraToPdf(
   doc.setFontSize(11);
   doc.setTextColor(15, 23, 42);
   doc.text(
-    options?.customTitle || 'REKAP TAGIHAN PIUTANG MITRA (JADWAL SENIN)',
+    options?.customTitle || 'REKAP TAGIHAN PIUTANG MITRA',
     pageW - marginX,
     14,
     { align: 'right' }
@@ -217,9 +217,14 @@ export async function exportTagihanPiutangMitraToPdf(
         )}`
       : 'Belum ada pembayaran';
 
+    const klasLabel = it.klasifikasi === 'MUSIMAN' ? 'MUSIMAN' : 'MINGGUAN';
     const catatanParts: string[] = [];
     if (it.nominalTargetMingguan > 0) {
-      catatanParts.push(`Target: ${formatRupiah(it.nominalTargetMingguan)}`);
+      catatanParts.push(
+        `${it.klasifikasi === 'MUSIMAN' ? 'Target Musiman' : 'Target/Minggu'}: ${formatRupiah(
+          it.nominalTargetMingguan
+        )}`
+      );
     }
     if (it.catatan) catatanParts.push(it.catatan);
 
@@ -246,11 +251,14 @@ export async function exportTagihanPiutangMitraToPdf(
           ? `BELUM LUNAS\n${ditagihkanDetail}`
           : 'BELUM LUNAS';
 
+    const jadwalText =
+      it.hariTagihan && it.hariTagihan !== klasLabel ? `${klasLabel}\n(${it.hariTagihan})` : klasLabel;
+
     return [
       String(idx + 1),
       `${it.namaMitra}\n(${it.kodeMitra})`,
       `${it.telepon !== '-' ? it.telepon : '-'}\n${it.alamat !== '-' ? it.alamat : '-'}`,
-      it.hariTagihan,
+      jadwalText,
       piutangCell,
       statusLabelPdf,
       it.sudahBayarMingguIni ? formatRupiah(it.totalBayarMingguIni) : '-',
@@ -266,7 +274,7 @@ export async function exportTagihanPiutangMitraToPdf(
         'NO',
         'NAMA MITRA',
         'KONTAK & ALAMAT',
-        'JADWAL',
+        'KLASIFIKASI',
         'PIUTANG PERLU DITAGIH',
         'STATUS',
         'BAYAR MINGGU INI',
@@ -491,8 +499,11 @@ export async function exportTagihanPiutangMitraToImage(
   }
 
   const laidOutRows: LaidOutRow[] = items.map((it, idx) => {
+    const klasLabel = it.klasifikasi === 'MUSIMAN' ? 'MUSIMAN' : 'MINGGUAN';
     const mitraTitleLines = wrapCanvasLines(mctx, it.namaMitra, cols[1].width - 24, `700 14px ${SANS}`);
-    const contactBits: string[] = [`${it.kodeMitra} · ${it.hariTagihan}`];
+    const jadwalBit =
+      it.hariTagihan && it.hariTagihan !== klasLabel ? `${klasLabel} (${it.hariTagihan})` : klasLabel;
+    const contactBits: string[] = [`${it.kodeMitra} · ${jadwalBit}`];
     if (it.telepon && it.telepon !== '-') contactBits.push(it.telepon);
     if (it.alamat && it.alamat !== '-') contactBits.push(it.alamat);
     const mitraSubLines = wrapCanvasLines(mctx, contactBits.join(' · '), cols[1].width - 24, `500 11.5px ${SANS}`);
@@ -552,7 +563,11 @@ export async function exportTagihanPiutangMitraToImage(
 
     const catBits: string[] = [];
     if (it.nominalTargetMingguan > 0) {
-      catBits.push(`Target/Senin: ${formatRupiah(it.nominalTargetMingguan)}`);
+      catBits.push(
+        `${it.klasifikasi === 'MUSIMAN' ? 'Target Musiman' : 'Target/Minggu'}: ${formatRupiah(
+          it.nominalTargetMingguan
+        )}`
+      );
     }
     if (it.catatan) catBits.push(it.catatan);
     const catatanLines =
@@ -651,8 +666,25 @@ export async function exportTagihanPiutangMitraToImage(
   ctx.fillText(options.customTitle || 'REKAP TAGIHAN PIUTANG MITRA', rightX, y + 20);
 
   // Badge
-  const badgeText = options.customBadgeText || 'JADWAL RUTIN SETIAP SENIN';
-  const isTealBadge = options.badgeTone === 'teal';
+  const badgeText = options.customBadgeText || 'TAGIHAN MINGGUAN & MUSIMAN';
+  const badgeBg =
+    options.badgeTone === 'teal'
+      ? '#CCFBF1'
+      : options.badgeTone === 'violet'
+      ? '#EDE9FE'
+      : '#FEF3C7';
+  const badgeStroke =
+    options.badgeTone === 'teal'
+      ? '#14B8A6'
+      : options.badgeTone === 'violet'
+      ? '#8B5CF6'
+      : '#F59E0B';
+  const badgeTextColor =
+    options.badgeTone === 'teal'
+      ? '#115E59'
+      : options.badgeTone === 'violet'
+      ? '#5B21B6'
+      : '#92400E';
   ctx.font = `700 11.5px ${SANS}`;
   const badgeW = ctx.measureText(badgeText).width + 20;
   drawRoundedBox(
@@ -662,11 +694,11 @@ export async function exportTagihanPiutangMitraToImage(
     badgeW,
     24,
     6,
-    isTealBadge ? '#CCFBF1' : '#FEF3C7',
-    isTealBadge ? '#14B8A6' : '#F59E0B',
+    badgeBg,
+    badgeStroke,
     1
   );
-  ctx.fillStyle = isTealBadge ? '#115E59' : '#92400E';
+  ctx.fillStyle = badgeTextColor;
   ctx.textAlign = 'center';
   ctx.fillText(badgeText, rightX - badgeW / 2, y + 54);
 

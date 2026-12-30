@@ -25,10 +25,14 @@ import {
   MapPin,
   Wallet,
   Info,
+  Sprout,
+  Repeat,
+  ArrowLeftRight,
 } from 'lucide-react';
 import { api } from '../../api/client.ts';
 import {
   getRoleMitraLabel,
+  KlasifikasiTagihanPiutang,
   ProfilPerusahaan,
   RekapMitraItem,
   TagihanPiutangMitraLiveRow,
@@ -52,6 +56,7 @@ interface TagihanPiutangMitraViewProps {
 }
 
 const HARI_OPTIONS = ['SENIN', 'SELASA', 'RABU', 'KAMIS', 'JUMAT', 'SABTU', 'MINGGU'] as const;
+const MUSIMAN_JADWAL_OPTIONS = ['MUSIMAN', 'SAAT PANEN', 'AKHIR MUSIM', 'FLEKSIBEL'] as const;
 
 function parseBulkNameLines(rawText: string): string[] {
   const lines = rawText
@@ -98,6 +103,7 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
   } | null>(null);
 
   // Filters
+  const [klasifikasiFilter, setKlasifikasiFilter] = useState<'SEMUA' | KlasifikasiTagihanPiutang>('SEMUA');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<
     'SEMUA' | 'BELUM_LUNAS' | 'LUNAS' | 'BAYAR_MINGGU_INI' | 'SUDAH_DITAGIHKAN' | 'BELUM_DITAGIHKAN'
@@ -109,6 +115,7 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
   const [pickSearch, setPickSearch] = useState<string>('');
   const [pickOnlyPiutang, setPickOnlyPiutang] = useState<boolean>(true);
   const [selectedMitraIds, setSelectedMitraIds] = useState<string[]>([]);
+  const [addKlasifikasi, setAddKlasifikasi] = useState<KlasifikasiTagihanPiutang>('MINGGUAN');
   const [addHariTagihan, setAddHariTagihan] = useState<string>('SENIN');
   const [addDefaultCatatan, setAddDefaultCatatan] = useState<string>('');
   const [pasteText, setPasteText] = useState<string>('');
@@ -117,10 +124,12 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
 
   // Edit Modal
   const [editingRow, setEditingRow] = useState<TagihanPiutangMitraLiveRow | null>(null);
+  const [editKlasifikasi, setEditKlasifikasi] = useState<KlasifikasiTagihanPiutang>('MINGGUAN');
   const [editHari, setEditHari] = useState<string>('SENIN');
   const [editCatatan, setEditCatatan] = useState<string>('');
   const [editTargetMingguan, setEditTargetMingguan] = useState<string>('');
   const [submittingEdit, setSubmittingEdit] = useState<boolean>(false);
+  const [switchingKlasifikasiId, setSwitchingKlasifikasiId] = useState<string | null>(null);
 
   // Confirm Remove Modal
   const [confirmRemove, setConfirmRemove] = useState<{
@@ -207,9 +216,72 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
     return new Set(items.map((it) => it.idMitra));
   }, [items]);
 
+  const klasifikasiStats = useMemo(() => {
+    let countMingguan = 0;
+    let countMusiman = 0;
+    let saldoMingguan = 0;
+    let saldoMusiman = 0;
+    for (const it of items) {
+      const k = it.klasifikasi === 'MUSIMAN' ? 'MUSIMAN' : 'MINGGUAN';
+      if (k === 'MUSIMAN') {
+        countMusiman += 1;
+        saldoMusiman += it.saldoPiutangSaatIni || 0;
+      } else {
+        countMingguan += 1;
+        saldoMingguan += it.saldoPiutangSaatIni || 0;
+      }
+    }
+    return {
+      countSemua: items.length,
+      countMingguan,
+      countMusiman,
+      saldoSemua: saldoMingguan + saldoMusiman,
+      saldoMingguan,
+      saldoMusiman,
+    };
+  }, [items]);
+
+  const klasifikasiScopedItems = useMemo(() => {
+    if (klasifikasiFilter === 'SEMUA') return items;
+    return items.filter((it) => (it.klasifikasi || 'MINGGUAN') === klasifikasiFilter);
+  }, [items, klasifikasiFilter]);
+
+  const scopeMetrics = useMemo(() => {
+    let jumlahBelumLunas = 0;
+    let jumlahLunas = 0;
+    let jumlahSudahBayarMingguIni = 0;
+    let jumlahSudahDitagihkanMingguIni = 0;
+    let totalSaldoPiutangTersisa = 0;
+    let totalBayarMingguIni = 0;
+    for (const r of klasifikasiScopedItems) {
+      if (r.statusTagihan === 'LUNAS') {
+        jumlahLunas += 1;
+      } else {
+        jumlahBelumLunas += 1;
+        totalSaldoPiutangTersisa += r.saldoPiutangSaatIni || 0;
+      }
+      if (r.sudahBayarMingguIni) {
+        jumlahSudahBayarMingguIni += 1;
+        totalBayarMingguIni += r.totalBayarMingguIni || 0;
+      }
+      if (r.sudahDitagihkanMingguIni) {
+        jumlahSudahDitagihkanMingguIni += 1;
+      }
+    }
+    return {
+      totalMitraTerdaftar: klasifikasiScopedItems.length,
+      jumlahBelumLunas,
+      jumlahLunas,
+      jumlahSudahBayarMingguIni,
+      jumlahSudahDitagihkanMingguIni,
+      totalSaldoPiutangTersisa,
+      totalBayarMingguIni,
+    };
+  }, [klasifikasiScopedItems]);
+
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return items.filter((item) => {
+    return klasifikasiScopedItems.filter((item) => {
       if (statusFilter === 'BELUM_LUNAS' && item.statusTagihan !== 'BELUM_LUNAS') return false;
       if (statusFilter === 'LUNAS' && item.statusTagihan !== 'LUNAS') return false;
       if (statusFilter === 'BAYAR_MINGGU_INI' && !item.sudahBayarMingguIni) return false;
@@ -222,10 +294,11 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
         item.telepon.toLowerCase().includes(q) ||
         item.alamat.toLowerCase().includes(q) ||
         item.catatan.toLowerCase().includes(q) ||
-        item.hariTagihan.toLowerCase().includes(q)
+        item.hariTagihan.toLowerCase().includes(q) ||
+        (item.klasifikasi || 'MINGGUAN').toLowerCase().includes(q)
       );
     });
-  }, [items, searchQuery, statusFilter]);
+  }, [klasifikasiScopedItems, searchQuery, statusFilter]);
 
   const filteredSummaryTotals = useMemo(() => {
     let piutang = 0;
@@ -238,8 +311,8 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
   }, [filteredItems]);
 
   const sudahDitagihkanItems = useMemo(
-    () => items.filter((r) => r.sudahDitagihkanMingguIni),
-    [items]
+    () => klasifikasiScopedItems.filter((r) => r.sudahDitagihkanMingguIni),
+    [klasifikasiScopedItems]
   );
 
   // Candidates for Pick Modal
@@ -294,19 +367,34 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
   };
 
   const handleOpenAddModal = (mode: 'PICK' | 'PASTE' = 'PICK') => {
+    const initialKlas: KlasifikasiTagihanPiutang =
+      klasifikasiFilter === 'MUSIMAN' ? 'MUSIMAN' : 'MINGGUAN';
     setAddMode(mode);
     setSelectedMitraIds([]);
     setPickSearch('');
     setPasteText('');
-    setAddHariTagihan('SENIN');
+    setAddKlasifikasi(initialKlas);
+    setAddHariTagihan(initialKlas === 'MUSIMAN' ? 'MUSIMAN' : 'SENIN');
     setAddDefaultCatatan('');
     setCreateMissingMitra(false);
     setShowAddModal(true);
   };
 
+  const handleSelectAddKlasifikasi = (nextKlas: KlasifikasiTagihanPiutang) => {
+    setAddKlasifikasi(nextKlas);
+    if (nextKlas === 'MUSIMAN') {
+      if ((HARI_OPTIONS as readonly string[]).includes(addHariTagihan)) {
+        setAddHariTagihan('MUSIMAN');
+      }
+    } else if ((MUSIMAN_JADWAL_OPTIONS as readonly string[]).includes(addHariTagihan)) {
+      setAddHariTagihan('SENIN');
+    }
+  };
+
   const handleSubmitAdd = async () => {
     setSubmittingAdd(true);
     setFeedbackBanner(null);
+    const klasLabel = addKlasifikasi === 'MUSIMAN' ? 'Tagihan Musiman' : 'Tagihan Mingguan';
     try {
       if (addMode === 'PICK') {
         if (selectedMitraIds.length === 0) {
@@ -315,8 +403,10 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
           return;
         }
         const res = await api.addTagihanPiutangMitra({
+          klasifikasi: addKlasifikasi,
           items: selectedMitraIds.map((idMitra) => ({
             idMitra,
+            klasifikasi: addKlasifikasi,
             hariTagihan: addHariTagihan,
             catatan: addDefaultCatatan.trim() || undefined,
           })),
@@ -324,7 +414,7 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
         setSummary(res.summary);
         setShowAddModal(false);
         const parts: string[] = [];
-        if (res.added.length > 0) parts.push(`${res.added.length} mitra berhasil ditambahkan ke Daftar Tagihan ${addHariTagihan}.`);
+        if (res.added.length > 0) parts.push(`${res.added.length} mitra berhasil ditambahkan ke ${klasLabel} (${addHariTagihan}).`);
         if (res.alreadyExists.length > 0) parts.push(`${res.alreadyExists.length} mitra sudah ada di daftar.`);
         setFeedbackBanner({ type: 'success', text: parts.join(' ') || 'Daftar tagihan diperbarui.' });
       } else {
@@ -335,8 +425,10 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
           return;
         }
         const res = await api.addTagihanPiutangMitra({
+          klasifikasi: addKlasifikasi,
           items: names.map((namaMitra) => ({
             namaMitra,
+            klasifikasi: addKlasifikasi,
             hariTagihan: addHariTagihan,
             catatan: addDefaultCatatan.trim() || undefined,
           })),
@@ -350,7 +442,7 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
         }
         setShowAddModal(false);
         const msgs: string[] = [];
-        if (res.added.length > 0) msgs.push(`${res.added.length} mitra ditambahkan`);
+        if (res.added.length > 0) msgs.push(`${res.added.length} mitra ditambahkan ke ${klasLabel}`);
         if (res.createdMitraCount > 0) msgs.push(`${res.createdMitraCount} mitra baru dibuat otomatis`);
         if (res.alreadyExists.length > 0) msgs.push(`${res.alreadyExists.length} sudah terdaftar`);
         if (res.notFound.length > 0) msgs.push(`Tidak ditemukan di Master Mitra: ${res.notFound.join(', ')}`);
@@ -367,10 +459,23 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
   };
 
   const handleOpenEdit = (row: TagihanPiutangMitraLiveRow) => {
+    const rowKlas = row.klasifikasi || 'MINGGUAN';
     setEditingRow(row);
-    setEditHari(row.hariTagihan || 'SENIN');
+    setEditKlasifikasi(rowKlas);
+    setEditHari(row.hariTagihan || (rowKlas === 'MUSIMAN' ? 'MUSIMAN' : 'SENIN'));
     setEditCatatan(row.catatan || '');
     setEditTargetMingguan(row.nominalTargetMingguan > 0 ? String(row.nominalTargetMingguan) : '');
+  };
+
+  const handleSelectEditKlasifikasi = (nextKlas: KlasifikasiTagihanPiutang) => {
+    setEditKlasifikasi(nextKlas);
+    if (nextKlas === 'MUSIMAN') {
+      if ((HARI_OPTIONS as readonly string[]).includes(editHari)) {
+        setEditHari('MUSIMAN');
+      }
+    } else if ((MUSIMAN_JADWAL_OPTIONS as readonly string[]).includes(editHari)) {
+      setEditHari('SENIN');
+    }
   };
 
   const handleSubmitEdit = async () => {
@@ -379,17 +484,45 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
     try {
       const cleanTarget = Number(editTargetMingguan.replace(/[^0-9]/g, '')) || 0;
       const updated = await api.updateTagihanPiutangMitra(editingRow.id, {
+        klasifikasi: editKlasifikasi,
         hariTagihan: editHari,
         catatan: editCatatan.trim(),
         nominalTargetMingguan: cleanTarget,
       });
       setSummary(updated);
       setEditingRow(null);
-      setFeedbackBanner({ type: 'success', text: `Catatan tagihan ${editingRow.namaMitra} berhasil diperbarui.` });
+      setFeedbackBanner({
+        type: 'success',
+        text: `Data & klasifikasi (${editKlasifikasi === 'MUSIMAN' ? 'Musiman' : 'Mingguan'}) untuk ${editingRow.namaMitra} berhasil diperbarui.`,
+      });
     } catch (err: any) {
       setFeedbackBanner({ type: 'error', text: err?.message || 'Gagal memperbarui catatan tagihan.' });
     } finally {
       setSubmittingEdit(false);
+    }
+  };
+
+  const handleQuickSwitchKlasifikasi = async (row: TagihanPiutangMitraLiveRow) => {
+    if (switchingKlasifikasiId) return;
+    const currentKlas: KlasifikasiTagihanPiutang = row.klasifikasi === 'MUSIMAN' ? 'MUSIMAN' : 'MINGGUAN';
+    const nextKlas: KlasifikasiTagihanPiutang = currentKlas === 'MUSIMAN' ? 'MINGGUAN' : 'MUSIMAN';
+    setSwitchingKlasifikasiId(row.id);
+    try {
+      const updated = await api.updateTagihanPiutangMitra(row.id, {
+        klasifikasi: nextKlas,
+      });
+      setSummary(updated);
+      setFeedbackBanner({
+        type: 'success',
+        text: `${row.namaMitra} dipindahkan ke klasifikasi Tagihan ${nextKlas === 'MUSIMAN' ? 'Musiman' : 'Mingguan'}.`,
+      });
+    } catch (err: any) {
+      setFeedbackBanner({
+        type: 'error',
+        text: err?.message || `Gagal memindahkan klasifikasi ${row.namaMitra}.`,
+      });
+    } finally {
+      setSwitchingKlasifikasiId(null);
     }
   };
 
@@ -414,13 +547,20 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
     }
   };
 
+  const klasifikasiTitleText =
+    klasifikasiFilter === 'MINGGUAN'
+      ? 'TAGIHAN MINGGUAN'
+      : klasifikasiFilter === 'MUSIMAN'
+      ? 'TAGIHAN MUSIMAN'
+      : 'SEMUA KLASIFIKASI (MINGGUAN & MUSIMAN)';
+
   const handleCopyWhatsApp = () => {
     const companyName = profilPerusahaan?.namaPerusahaan || 'PT. WIJAYA AGRO PERKASA';
     const belumLunasList = filteredItems.filter((i) => i.statusTagihan === 'BELUM_LUNAS');
     const lunasList = filteredItems.filter((i) => i.statusTagihan === 'LUNAS');
 
     const lines: string[] = [
-      `*DAFTAR TAGIHAN PIUTANG MITRA (SENIN)*`,
+      `*DAFTAR TAGIHAN PIUTANG MITRA (${klasifikasiTitleText})*`,
       `${companyName}`,
       `Tanggal: ${getWIBTodayString()}`,
       `Periode: ${summary?.periodeMingguIniLabel || '-'}`,
@@ -430,13 +570,17 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
     if (belumLunasList.length > 0) {
       lines.push(`*BELUM LUNAS (${belumLunasList.length} Mitra)*`);
       belumLunasList.forEach((it, idx) => {
+        const klasTag =
+          klasifikasiFilter === 'SEMUA'
+            ? ` [${it.klasifikasi === 'MUSIMAN' ? 'Musiman' : 'Mingguan'}]`
+            : '';
         const titipCutInfo =
           it.saldoTitipan > 0 && it.saldoPiutangKotor > it.saldoPiutangSaatIni
             ? ` (Kotor ${formatRupiah(it.saldoPiutangKotor)} - Titip ${formatRupiah(it.saldoTitipan)})`
             : '';
         const cicilInfo = it.sudahBayarMingguIni ? ` [Bayar minggu ini: ${formatRupiah(it.totalBayarMingguIni)}]` : '';
         const noteInfo = it.catatan ? ` (${it.catatan})` : '';
-        lines.push(`${idx + 1}. ${it.namaMitra} — Tagih: *${formatRupiah(it.saldoPiutangSaatIni)}*${titipCutInfo}${cicilInfo}${noteInfo}`);
+        lines.push(`${idx + 1}. ${it.namaMitra}${klasTag} — Tagih: *${formatRupiah(it.saldoPiutangSaatIni)}*${titipCutInfo}${cicilInfo}${noteInfo}`);
       });
       lines.push('');
     }
@@ -444,8 +588,12 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
     if (lunasList.length > 0) {
       lines.push(`*SUDAH LUNAS — SALDO Rp 0 (${lunasList.length} Mitra)*`);
       lunasList.forEach((it, idx) => {
+        const klasTag =
+          klasifikasiFilter === 'SEMUA'
+            ? ` [${it.klasifikasi === 'MUSIMAN' ? 'Musiman' : 'Mingguan'}]`
+            : '';
         const lastInfo = it.pembayaranTerakhir ? ` (Bayar terakhir ${it.pembayaranTerakhir.tanggal})` : '';
-        lines.push(`${idx + 1}. ${it.namaMitra} — *Rp 0 (LUNAS)*${lastInfo}`);
+        lines.push(`${idx + 1}. ${it.namaMitra}${klasTag} — *Rp 0 (LUNAS)*${lastInfo}`);
       });
       lines.push('');
     }
@@ -463,15 +611,21 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
   };
 
   const getActiveFilterLabel = (): string => {
+    const klasPart =
+      klasifikasiFilter === 'MINGGUAN'
+        ? 'Klasifikasi: Mingguan'
+        : klasifikasiFilter === 'MUSIMAN'
+        ? 'Klasifikasi: Musiman'
+        : 'Klasifikasi: Mingguan & Musiman';
     const map: Record<typeof statusFilter, string> = {
-      SEMUA: 'Semua Mitra Terdaftar',
-      BELUM_LUNAS: 'Filter: Belum Lunas',
-      LUNAS: 'Filter: Sudah Lunas (Rp 0)',
-      BAYAR_MINGGU_INI: 'Filter: Sudah Bayar Minggu Ini',
-      SUDAH_DITAGIHKAN: 'Filter: Sudah Ditagihkan Minggu Ini',
-      BELUM_DITAGIHKAN: 'Filter: Belum Ditagihkan Minggu Ini',
+      SEMUA: 'Semua Status',
+      BELUM_LUNAS: 'Belum Lunas',
+      LUNAS: 'Sudah Lunas (Rp 0)',
+      BAYAR_MINGGU_INI: 'Sudah Bayar Minggu Ini',
+      SUDAH_DITAGIHKAN: 'Sudah Ditagihkan Minggu Ini',
+      BELUM_DITAGIHKAN: 'Belum Ditagihkan Minggu Ini',
     };
-    const base = map[statusFilter] || 'Semua Mitra Terdaftar';
+    const base = `${klasPart} · ${map[statusFilter] || 'Semua Status'}`;
     return searchQuery.trim() ? `${base} · Cari: "${searchQuery.trim()}"` : base;
   };
 
@@ -561,20 +715,37 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
     }
     try {
       const isDitagihkanScope = scope === 'SUDAH_DITAGIHKAN';
+      const klasTitleSuffix =
+        klasifikasiFilter === 'MINGGUAN'
+          ? ' (MINGGUAN)'
+          : klasifikasiFilter === 'MUSIMAN'
+          ? ' (MUSIMAN)'
+          : '';
+      const klasFilePrefix =
+        klasifikasiFilter === 'MINGGUAN'
+          ? 'Mingguan'
+          : klasifikasiFilter === 'MUSIMAN'
+          ? 'Musiman'
+          : 'Mingguan_Musiman';
       const opts = {
         profilPerusahaan,
         periodeLabel: summary?.periodeMingguIniLabel || '-',
         filterLabel: isDitagihkanScope
-          ? `Khusus Mitra Sudah Ditagihkan dari Sistem (${targetList.length} Mitra)`
+          ? `${klasifikasiTitleText} · Khusus Mitra Sudah Ditagihkan (${targetList.length} Mitra)`
           : getActiveFilterLabel(),
         ...(isDitagihkanScope
           ? {
-              customTitle: 'REKAP TAGIHAN PIUTANG MITRA — SUDAH DITAGIHKAN',
+              customTitle: `REKAP TAGIHAN PIUTANG${klasTitleSuffix} — SUDAH DITAGIHKAN`,
               customBadgeText: 'SUDAH DITAGIHKAN DARI SISTEM',
               badgeTone: 'teal' as const,
-              filePrefix: 'Rekap_Tagihan_Sudah_Ditagihkan',
+              filePrefix: `Rekap_Tagihan_${klasFilePrefix}_Sudah_Ditagihkan`,
             }
-          : {}),
+          : {
+              customTitle: `REKAP TAGIHAN PIUTANG MITRA${klasTitleSuffix}`,
+              customBadgeText: klasifikasiTitleText,
+              badgeTone: (klasifikasiFilter === 'MUSIMAN' ? 'violet' : 'amber') as 'amber' | 'violet',
+              filePrefix: `Rekap_Tagihan_Piutang_${klasFilePrefix}`,
+            }),
       };
       if (format === 'pdf') {
         const res = await exportTagihanPiutangMitraToPdf(targetList, opts);
@@ -622,7 +793,7 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
       0
     );
     const lines: string[] = [
-      `*REKAP TAGIHAN PIUTANG — SUDAH DITAGIHKAN DARI SISTEM*`,
+      `*REKAP TAGIHAN PIUTANG (${klasifikasiTitleText}) — SUDAH DITAGIHKAN*`,
       `${companyName}`,
       `Tanggal: ${getWIBTodayString()}`,
       `Periode: ${summary?.periodeMingguIniLabel || '-'}`,
@@ -653,8 +824,8 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
   };
 
   const lunasIds = useMemo(
-    () => items.filter((r) => r.statusTagihan === 'LUNAS').map((r) => r.id),
-    [items]
+    () => klasifikasiScopedItems.filter((r) => r.statusTagihan === 'LUNAS').map((r) => r.id),
+    [klasifikasiScopedItems]
   );
 
   return (
@@ -669,16 +840,22 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-                  Tagihan Piutang Mitra (Jadwal Setiap Senin)
+                  Tagihan Piutang Mitra
                 </h1>
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70">
-                  RUTIN SENIN
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70">
+                  <Repeat className="w-3 h-3" />
+                  MINGGUAN
+                </span>
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-violet-100 dark:bg-violet-950/60 text-violet-800 dark:text-violet-300 border border-violet-200 dark:border-violet-800/70">
+                  <Sprout className="w-3 h-3" />
+                  MUSIMAN
                 </span>
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed max-w-3xl">
-                Pantau daftar mitra yang ditagih rutin setiap hari Senin secara real-time. Mitra yang sudah membayar lunas{' '}
-                <strong className="text-slate-800 dark:text-slate-200">tidak akan dikeluarkan otomatis</strong> — saldonya langsung berubah menjadi{' '}
-                <strong className="text-emerald-700 dark:text-emerald-400">Rp 0 (LUNAS)</strong> hingga admin mengeluarkannya secara manual.
+                Pantau daftar tagihan piutang mitra dalam dua klasifikasi:{' '}
+                <strong className="text-amber-700 dark:text-amber-300">Tagihan Mingguan</strong> (rutin setiap minggu/Senin) dan{' '}
+                <strong className="text-violet-700 dark:text-violet-300">Tagihan Musiman</strong> (tagihan panen/musim). Mitra yang lunas{' '}
+                <strong className="text-slate-800 dark:text-slate-200">tidak keluar otomatis</strong> hingga dikeluarkan admin.
               </p>
               {summary && (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-[11px] font-medium text-slate-500 dark:text-slate-400">
@@ -968,20 +1145,120 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
         )}
       </div>
 
+      {/* Switcher Klasifikasi: Semua vs Mingguan vs Musiman */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        {[
+          {
+            id: 'SEMUA' as const,
+            title: 'Semua Klasifikasi',
+            subtitle: 'Gabungan Tagihan Mingguan & Musiman',
+            count: klasifikasiStats.countSemua,
+            saldo: klasifikasiStats.saldoSemua,
+            icon: Users,
+            activeClass:
+              'bg-slate-900 dark:bg-slate-800 border-slate-900 dark:border-emerald-500 text-white shadow-sm',
+            idleClass:
+              'bg-white dark:bg-slate-900 border-slate-200/90 dark:border-slate-700/80 text-slate-800 dark:text-slate-100 hover:border-slate-300 dark:hover:border-slate-600',
+            badgeActive: 'bg-white/15 text-white',
+            badgeIdle: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300',
+          },
+          {
+            id: 'MINGGUAN' as const,
+            title: 'Tagihan Mingguan',
+            subtitle: 'Penagihan rutin mingguan (default)',
+            count: klasifikasiStats.countMingguan,
+            saldo: klasifikasiStats.saldoMingguan,
+            icon: Repeat,
+            activeClass:
+              'bg-amber-600 dark:bg-amber-600 border-amber-700 text-white shadow-sm',
+            idleClass:
+              'bg-white dark:bg-slate-900 border-amber-200/80 dark:border-amber-800/60 text-slate-800 dark:text-slate-100 hover:border-amber-400',
+            badgeActive: 'bg-white/20 text-white',
+            badgeIdle: 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300',
+          },
+          {
+            id: 'MUSIMAN' as const,
+            title: 'Tagihan Musiman',
+            subtitle: 'Penagihan tempo musim / panen',
+            count: klasifikasiStats.countMusiman,
+            saldo: klasifikasiStats.saldoMusiman,
+            icon: Sprout,
+            activeClass:
+              'bg-violet-600 dark:bg-violet-600 border-violet-700 text-white shadow-sm',
+            idleClass:
+              'bg-white dark:bg-slate-900 border-violet-200/80 dark:border-violet-800/60 text-slate-800 dark:text-slate-100 hover:border-violet-400',
+            badgeActive: 'bg-white/20 text-white',
+            badgeIdle: 'bg-violet-100 dark:bg-violet-950/70 text-violet-800 dark:text-violet-300',
+          },
+        ].map((card) => {
+          const active = klasifikasiFilter === card.id;
+          const IconComp = card.icon;
+          return (
+            <button
+              key={card.id}
+              type="button"
+              onClick={() => setKlasifikasiFilter(card.id)}
+              className={`rounded-2xl border p-4 text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                active ? card.activeClass : card.idleClass
+              }`}
+            >
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <IconComp className="w-4 h-4 shrink-0" />
+                  <span className="text-xs sm:text-sm font-bold tracking-tight">{card.title}</span>
+                </div>
+                <div
+                  className={`text-[11px] mt-0.5 truncate ${
+                    active ? 'text-white/80' : 'text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  {card.subtitle}
+                </div>
+              </div>
+              <div className="text-right shrink-0">
+                <span
+                  className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold ${
+                    active ? card.badgeActive : card.badgeIdle
+                  }`}
+                >
+                  {card.count} Mitra
+                </span>
+                <div
+                  className={`font-mono text-xs sm:text-sm font-extrabold mt-1 tabular-nums ${
+                    active ? 'text-white' : 'text-rose-700 dark:text-rose-400'
+                  }`}
+                >
+                  {formatRupiah(card.saldo)}
+                </div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
       {/* 4 KPI Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
         <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 rounded-2xl p-4 shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              Total Daftar Tagihan
+              {klasifikasiFilter === 'MINGGUAN'
+                ? 'Daftar Tagihan Mingguan'
+                : klasifikasiFilter === 'MUSIMAN'
+                ? 'Daftar Tagihan Musiman'
+                : 'Total Daftar Tagihan'}
             </span>
             <Users className="w-4 h-4 text-slate-400" />
           </div>
           <div className="mt-2 font-mono text-2xl font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
-            {summary?.totalMitraTerdaftar ?? 0} <span className="text-xs font-sans font-semibold text-slate-500">Mitra</span>
+            {scopeMetrics.totalMitraTerdaftar}{' '}
+            <span className="text-xs font-sans font-semibold text-slate-500">Mitra</span>
           </div>
           <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-            Terpantau rutin setiap hari Senin
+            {klasifikasiFilter === 'SEMUA'
+              ? `${klasifikasiStats.countMingguan} Mingguan · ${klasifikasiStats.countMusiman} Musiman`
+              : klasifikasiFilter === 'MINGGUAN'
+              ? 'Klasifikasi penagihan rutin mingguan'
+              : 'Klasifikasi penagihan musiman / panen'}
           </div>
         </div>
 
@@ -993,10 +1270,10 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
             <AlertCircle className="w-4 h-4 text-rose-500" />
           </div>
           <div className="mt-2 font-mono text-xl sm:text-2xl font-extrabold text-rose-700 dark:text-rose-400 tabular-nums">
-            {formatRupiah(summary?.totalSaldoPiutangTersisa ?? 0)}
+            {formatRupiah(scopeMetrics.totalSaldoPiutangTersisa)}
           </div>
           <div className="mt-1 text-[11px] text-rose-600/90 dark:text-rose-300/80 font-medium">
-            {summary?.jumlahBelumLunas ?? 0} mitra masih memiliki saldo piutang
+            {scopeMetrics.jumlahBelumLunas} mitra masih memiliki saldo piutang
           </div>
         </div>
 
@@ -1008,7 +1285,8 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
             <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           </div>
           <div className="mt-2 font-mono text-2xl font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">
-            {summary?.jumlahLunas ?? 0} <span className="text-xs font-sans font-semibold text-emerald-600/80">Mitra</span>
+            {scopeMetrics.jumlahLunas}{' '}
+            <span className="text-xs font-sans font-semibold text-emerald-600/80">Mitra</span>
           </div>
           <div className="mt-1 text-[11px] text-emerald-700/80 dark:text-emerald-300/80">
             Tetap di daftar sampai dikeluarkan admin
@@ -1023,10 +1301,10 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
             <Wallet className="w-4 h-4 text-sky-600 dark:text-sky-400" />
           </div>
           <div className="mt-2 font-mono text-xl sm:text-2xl font-extrabold text-sky-700 dark:text-sky-400 tabular-nums">
-            {formatRupiah(summary?.totalBayarMingguIni ?? 0)}
+            {formatRupiah(scopeMetrics.totalBayarMingguIni)}
           </div>
           <div className="mt-1 text-[11px] text-sky-700/80 dark:text-sky-300/80">
-            Dari {summary?.jumlahSudahBayarMingguIni ?? 0} mitra (Senin – Minggu)
+            Dari {scopeMetrics.jumlahSudahBayarMingguIni} mitra (Senin – Minggu)
           </div>
         </div>
       </div>
@@ -1036,17 +1314,20 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
         <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
             {[
-              { id: 'SEMUA' as const, label: `Semua (${items.length})` },
-              { id: 'BELUM_LUNAS' as const, label: `Belum Lunas (${summary?.jumlahBelumLunas ?? 0})` },
-              { id: 'LUNAS' as const, label: `Lunas · Rp 0 (${summary?.jumlahLunas ?? 0})` },
-              { id: 'BAYAR_MINGGU_INI' as const, label: `Bayar Minggu Ini (${summary?.jumlahSudahBayarMingguIni ?? 0})` },
+              { id: 'SEMUA' as const, label: `Semua (${klasifikasiScopedItems.length})` },
+              { id: 'BELUM_LUNAS' as const, label: `Belum Lunas (${scopeMetrics.jumlahBelumLunas})` },
+              { id: 'LUNAS' as const, label: `Lunas · Rp 0 (${scopeMetrics.jumlahLunas})` },
+              { id: 'BAYAR_MINGGU_INI' as const, label: `Bayar Minggu Ini (${scopeMetrics.jumlahSudahBayarMingguIni})` },
               {
                 id: 'SUDAH_DITAGIHKAN' as const,
-                label: `✓ Sudah Ditagihkan (${summary?.jumlahSudahDitagihkanMingguIni ?? 0})`,
+                label: `✓ Sudah Ditagihkan (${scopeMetrics.jumlahSudahDitagihkanMingguIni})`,
               },
               {
                 id: 'BELUM_DITAGIHKAN' as const,
-                label: `Belum Ditagihkan (${Math.max(0, items.length - (summary?.jumlahSudahDitagihkanMingguIni ?? 0))})`,
+                label: `Belum Ditagihkan (${Math.max(
+                  0,
+                  klasifikasiScopedItems.length - scopeMetrics.jumlahSudahDitagihkanMingguIni
+                )})`,
               },
             ].map((tab) => {
               const active = statusFilter === tab.id;
@@ -1121,17 +1402,27 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
           <div className="p-12 text-center text-xs text-slate-500 dark:text-slate-400">
             Memuat daftar tagihan piutang mitra...
           </div>
-        ) : items.length === 0 ? (
+        ) : klasifikasiScopedItems.length === 0 ? (
           <div className="p-10 sm:p-14 text-center space-y-4">
             <div className="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto">
-              <CalendarClock className="w-7 h-7" />
+              {klasifikasiFilter === 'MUSIMAN' ? (
+                <Sprout className="w-7 h-7 text-violet-500" />
+              ) : (
+                <CalendarClock className="w-7 h-7" />
+              )}
             </div>
             <div className="space-y-1 max-w-md mx-auto">
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                Belum Ada Mitra di Daftar Tagihan Senin
+                {klasifikasiFilter === 'MUSIMAN'
+                  ? 'Belum Ada Mitra di Klasifikasi Tagihan Musiman'
+                  : klasifikasiFilter === 'MINGGUAN'
+                  ? 'Belum Ada Mitra di Klasifikasi Tagihan Mingguan'
+                  : 'Belum Ada Mitra di Daftar Tagihan Piutang'}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                Tambahkan mitra yang rutin ditagih setiap hari Senin — bisa pilih langsung dari Master Mitra atau tempel banyak nama sekaligus.
+                {klasifikasiFilter === 'MUSIMAN'
+                  ? 'Tambahkan mitra baru dengan klasifikasi Tagihan Musiman atau pindahkan mitra yang sudah ada melalui tombol pindah klasifikasi.'
+                  : 'Tambahkan mitra yang akan dipantau penagihannya — pilih langsung dari Master Mitra atau tempel banyak nama sekaligus.'}
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
@@ -1141,7 +1432,13 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
                 className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                <span>Pilih dari Master Mitra</span>
+                <span>
+                  {klasifikasiFilter === 'MUSIMAN'
+                    ? 'Tambah ke Tagihan Musiman'
+                    : klasifikasiFilter === 'MINGGUAN'
+                    ? 'Tambah ke Tagihan Mingguan'
+                    : 'Pilih dari Master Mitra'}
+                </span>
               </button>
               <button
                 type="button"
@@ -1163,7 +1460,7 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
               <thead>
                 <tr className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700/80 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   <th className="py-3 px-3.5 w-11 text-center">No</th>
-                  <th className="py-3 px-3.5 min-w-[210px]">Mitra &amp; Jadwal</th>
+                  <th className="py-3 px-3.5 min-w-[235px]">Mitra, Klasifikasi &amp; Jadwal</th>
                   <th className="py-3 px-3.5 text-right min-w-[175px]">Piutang Perlu Ditagih</th>
                   <th className="py-3 px-3.5 min-w-[190px]">Status &amp; Checklist Tagih</th>
                   <th className="py-3 px-3.5 min-w-[165px]">Pembayaran Terakhir</th>
@@ -1199,9 +1496,32 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
                               <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                                 {row.kodeMitra}
                               </span>
-                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100/90 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">
-                                {row.hariTagihan}
+                              <span
+                                className={`inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                                  row.klasifikasi === 'MUSIMAN'
+                                    ? 'bg-violet-100 dark:bg-violet-950/60 text-violet-800 dark:text-violet-300'
+                                    : 'bg-amber-100/90 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
+                                }`}
+                              >
+                                {row.klasifikasi === 'MUSIMAN' ? (
+                                  <>
+                                    <Sprout className="w-2.5 h-2.5" />
+                                    <span>MUSIMAN</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Repeat className="w-2.5 h-2.5" />
+                                    <span>MINGGUAN · {row.hariTagihan}</span>
+                                  </>
+                                )}
                               </span>
+                              {row.klasifikasi === 'MUSIMAN' &&
+                                row.hariTagihan &&
+                                row.hariTagihan !== 'MUSIMAN' && (
+                                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                                    {row.hariTagihan}
+                                  </span>
+                                )}
                             </div>
                             <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
                               <span>{getRoleMitraLabel(row.roleMitra)}</span>
@@ -1351,7 +1671,8 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
                         <div className="space-y-1">
                           {row.nominalTargetMingguan > 0 && (
                             <div className="text-[10px] font-mono font-semibold text-sky-700 dark:text-sky-300">
-                              Target/Senin: {formatRupiah(row.nominalTargetMingguan)}
+                              {row.klasifikasi === 'MUSIMAN' ? 'Target Musiman' : 'Target/Minggu'}:{' '}
+                              {formatRupiah(row.nominalTargetMingguan)}
                             </div>
                           )}
                           <div className="text-[11px] text-slate-700 dark:text-slate-300 leading-snug">
@@ -1451,9 +1772,31 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
                           </button>
                           <button
                             type="button"
+                            onClick={() => void handleQuickSwitchKlasifikasi(row)}
+                            disabled={switchingKlasifikasiId === row.id}
+                            className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer disabled:opacity-50 ${
+                              row.klasifikasi === 'MUSIMAN'
+                                ? 'bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/70'
+                                : 'bg-violet-50 dark:bg-violet-950/40 hover:bg-violet-100 dark:hover:bg-violet-900/50 text-violet-700 dark:text-violet-300 border-violet-200 dark:border-violet-800/70'
+                            }`}
+                            title={
+                              row.klasifikasi === 'MUSIMAN'
+                                ? 'Pindahkan ke klasifikasi Tagihan Mingguan'
+                                : 'Pindahkan ke klasifikasi Tagihan Musiman'
+                            }
+                          >
+                            {switchingKlasifikasiId === row.id ? (
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                            ) : (
+                              <ArrowLeftRight className="w-3 h-3" />
+                            )}
+                            <span>{row.klasifikasi === 'MUSIMAN' ? 'Ke Mingguan' : 'Ke Musiman'}</span>
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => handleOpenEdit(row)}
                             className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
-                            title="Edit catatan atau jadwal hari tagihan"
+                            title="Edit klasifikasi, catatan, atau jadwal tagihan"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
@@ -1563,22 +1906,67 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
             </div>
 
             <div className="p-5 overflow-y-auto space-y-4 flex-1">
+              {/* Klasifikasi Tagihan Selector */}
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1.5">
+                  Klasifikasi Tagihan Piutang
+                </label>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => handleSelectAddKlasifikasi('MINGGUAN')}
+                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                      addKlasifikasi === 'MINGGUAN'
+                        ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-500 text-amber-900 dark:text-amber-200 ring-1 ring-amber-500/40'
+                        : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 text-xs font-bold">
+                      <Repeat className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                      <span>Tagihan Mingguan</span>
+                    </div>
+                    <div className="text-[10px] opacity-75 mt-0.5">Jadwal rutin mingguan (Senin)</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectAddKlasifikasi('MUSIMAN')}
+                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                      addKlasifikasi === 'MUSIMAN'
+                        ? 'bg-violet-50 dark:bg-violet-950/60 border-violet-500 text-violet-900 dark:text-violet-200 ring-1 ring-violet-500/40'
+                        : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 text-xs font-bold">
+                      <Sprout className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400" />
+                      <span>Tagihan Musiman</span>
+                    </div>
+                    <div className="text-[10px] opacity-75 mt-0.5">Tempo musim panen / akhir musim</div>
+                  </button>
+                </div>
+              </div>
+
               {/* Shared Schedule & Default Note */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
-                    Jadwal Hari Tagihan
+                    {addKlasifikasi === 'MUSIMAN' ? 'Waktu Penagihan Musiman' : 'Jadwal Hari Tagihan'}
                   </label>
                   <select
                     value={addHariTagihan}
                     onChange={(e) => setAddHariTagihan(e.target.value)}
                     className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
                   >
-                    {HARI_OPTIONS.map((h) => (
-                      <option key={h} value={h}>
-                        Setiap Hari {h}
-                      </option>
-                    ))}
+                    {addKlasifikasi === 'MUSIMAN'
+                      ? MUSIMAN_JADWAL_OPTIONS.map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))
+                      : HARI_OPTIONS.map((h) => (
+                          <option key={h} value={h}>
+                            Setiap Hari {h}
+                          </option>
+                        ))}
                   </select>
                 </div>
                 <div className="sm:col-span-2">
@@ -1589,7 +1977,11 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
                     type="text"
                     value={addDefaultCatatan}
                     onChange={(e) => setAddDefaultCatatan(e.target.value)}
-                    placeholder="Contoh: Tagihan rutin Senin pagi / wilayah selatan"
+                    placeholder={
+                      addKlasifikasi === 'MUSIMAN'
+                        ? 'Contoh: Tagih saat panen kopi / musim kemarau'
+                        : 'Contoh: Tagihan rutin Senin pagi / wilayah selatan'
+                    }
                     className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
                   />
                 </div>
@@ -1798,24 +2190,63 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
 
             <div className="p-5 space-y-3.5 text-xs">
               <div>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1.5">
+                  Klasifikasi Tagihan
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleSelectEditKlasifikasi('MINGGUAN')}
+                    className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                      editKlasifikasi === 'MINGGUAN'
+                        ? 'bg-amber-100 dark:bg-amber-950/70 border-amber-500 text-amber-900 dark:text-amber-200'
+                        : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    <Repeat className="w-3.5 h-3.5" />
+                    <span>Mingguan</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectEditKlasifikasi('MUSIMAN')}
+                    className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                      editKlasifikasi === 'MUSIMAN'
+                        ? 'bg-violet-100 dark:bg-violet-950/70 border-violet-500 text-violet-900 dark:text-violet-200'
+                        : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    <Sprout className="w-3.5 h-3.5" />
+                    <span>Musiman</span>
+                  </button>
+                </div>
+              </div>
+              <div>
                 <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
-                  Jadwal Hari Tagihan
+                  {editKlasifikasi === 'MUSIMAN' ? 'Waktu Penagihan Musiman' : 'Jadwal Hari Tagihan'}
                 </label>
                 <select
                   value={editHari}
                   onChange={(e) => setEditHari(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100"
                 >
-                  {HARI_OPTIONS.map((h) => (
-                    <option key={h} value={h}>
-                      Setiap Hari {h}
-                    </option>
-                  ))}
+                  {editKlasifikasi === 'MUSIMAN'
+                    ? MUSIMAN_JADWAL_OPTIONS.map((opt) => (
+                        <option key={opt} value={opt}>
+                          {opt}
+                        </option>
+                      ))
+                    : HARI_OPTIONS.map((h) => (
+                        <option key={h} value={h}>
+                          Setiap Hari {h}
+                        </option>
+                      ))}
                 </select>
               </div>
               <div>
                 <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
-                  Target Cicilan per Minggu (Rp — Opsional)
+                  {editKlasifikasi === 'MUSIMAN'
+                    ? 'Target Pembayaran Musiman (Rp — Opsional)'
+                    : 'Target Cicilan per Minggu (Rp — Opsional)'}
                 </label>
                 <input
                   type="text"
@@ -1834,7 +2265,11 @@ export const TagihanPiutangMitraView: React.FC<TagihanPiutangMitraViewProps> = (
                   rows={3}
                   value={editCatatan}
                   onChange={(e) => setEditCatatan(e.target.value)}
-                  placeholder="Misal: Janji transfer Senin siang / titip tagihan via supir"
+                  placeholder={
+                    editKlasifikasi === 'MUSIMAN'
+                      ? 'Misal: Lunas saat panen raya bulan depan / potong hasil bumi'
+                      : 'Misal: Janji transfer Senin siang / titip tagihan via supir'
+                  }
                   className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100"
                 />
               </div>

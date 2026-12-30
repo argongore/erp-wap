@@ -60,7 +60,7 @@ export const SearchableMitraSelect: React.FC<SearchableMitraSelectProps> = ({
     return orderedMitras.filter((m) => {
       const roleText = getRoleLabel ? getRoleLabel(m) : m.role || '';
       const idxText = getIndexLabel ? `#${getIndexLabel(m) ?? ''}` : '';
-      const haystack = `${idxText} ${m.nama || ''} ${m.kode || ''} ${m.role || ''} ${roleText} ${m.telepon || ''} ${m.alamat || ''}`.toLowerCase();
+      const haystack = `${idxText} ${m.id || ''} ${m.nama || ''} ${m.kode || ''} ${m.role || ''} ${roleText} ${m.telepon || ''} ${m.alamat || ''}`.toLowerCase();
       return haystack.includes(q);
     });
   }, [orderedMitras, query, getRoleLabel, getIndexLabel]);

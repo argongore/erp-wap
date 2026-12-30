@@ -81,9 +81,34 @@ export function getSuratJalanDetails(inv: {
       hargaPerKgBuyer: Number(inv.hargaPerKgBuyer) || Number(inv.hargaPerKgMitra) || 0,
       subtotalMitra: Number(inv.totalPenjualanMitra) || 0,
       subtotalBuyer: Number(inv.totalPenjualanBuyer) || Number(inv.totalPenjualanMitra) || 0,
-      keterangan: susutKg > 0 ? `Susut ${susutKg} Kg` : '',
+      keterangan: formatSuratJalanSusutKeterangan({
+        tonaseAwalKg,
+        tonaseAkhirKg,
+        susutKg,
+      }),
     },
   ];
+}
+
+/**
+ * Menghitung & memformat keterangan seragam untuk kolom KET pada Invoice Surat Jalan
+ * (hanya menampilkan hasil hitung susut/selisih berat, tanpa nomor nota atau teks acak).
+ */
+export function formatSuratJalanSusutKeterangan(d: {
+  tonaseAwalKg?: number;
+  tonaseAkhirKg?: number;
+  susutKg?: number;
+}): string {
+  const awal = Number(d.tonaseAwalKg) || 0;
+  const akhir = Number(d.tonaseAkhirKg) || 0;
+  const susutRaw =
+    awal > 0 && akhir > 0
+      ? Math.round((awal - akhir) * 100) / 100
+      : Math.round((Number(d.susutKg) || 0) * 100) / 100;
+  if (susutRaw < 0) {
+    return `Lebih ${formatQtyKg(Math.abs(susutRaw))} Kg`;
+  }
+  return `Susut ${formatQtyKg(susutRaw)} Kg`;
 }
 
 function escapeHtml(raw?: string): string {
@@ -144,9 +169,7 @@ export function printInvoiceSuratJalan(record: PrintableInvoiceSuratJalan): void
 
   const detailRowsHtml = details
     .map((d, idx) => {
-      const ket =
-        (d.keterangan || '').trim() ||
-        (d.susutKg ? `Susut ${d.susutKg} Kg` : '');
+      const ket = formatSuratJalanSusutKeterangan(d);
       return `
         <tr>
           <td class="center">${idx + 1}</td>
@@ -489,7 +512,7 @@ export function downloadInvoiceSuratJalanPdf(record: PrintableInvoiceSuratJalan)
 
   // 3. Main Table Rows
   const bodyRows: any[] = details.map((d, idx) => {
-    const ket = (d.keterangan || '').trim() || (d.susutKg ? `Susut ${d.susutKg} Kg` : '');
+    const ket = formatSuratJalanSusutKeterangan(d);
     return [
       String(idx + 1),
       d.deskripsi || 'KOPI',

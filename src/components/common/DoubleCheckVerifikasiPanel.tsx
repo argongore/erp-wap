@@ -747,7 +747,7 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
     if (metode === 'PEMAKAIAN_PENGELUARAN') {
       return 'PEMAKAIAN KE PENGELUARAN — Potong Stok & Otomatis Catat Pengeluaran (Rp 0 Kas)';
     }
-    if (metode === 'INTERNAL_PT' || nominal === 0) {
+    if (metode === 'INTERNAL_PT') {
       return 'INTERNAL_PT — Pemakaian Operasional PT (Rp 0 Uang Masuk)';
     }
     if (metode === 'KASBON' || metode === 'PIUTANG') {
@@ -759,8 +759,11 @@ export const DoubleCheckVerifikasiPanel: React.FC<DoubleCheckVerifikasiPanelProp
     if (metode === 'HUTANG') {
       return 'TIT01 — Hutang Usaha Pemasok / Tempo (Rp 0 Uang Riil Keluar)';
     }
+    if (nominal === 0) {
+      return `${metode} — Transaksi Tarif Rp 0 (Rp 0 Uang ${direction === 'MASUK' ? 'Masuk' : 'Keluar'})`;
+    }
     return 'Pencatatan Non-Tunai (Rp 0 Uang Riil)';
-  }, [isBelumPutusHarga, metode, nominal]);
+  }, [isBelumPutusHarga, metode, nominal, direction]);
 
   const ringkasanRekeningText = isNonTunai
     ? metode === 'SINKRON'

@@ -67,9 +67,16 @@ function mergeTagihanLists(
       if (!item || !item.id) continue;
       const normId = normalizeTagihanId(item.id);
       if (!normId || deletedIdSet.has(normId)) continue;
+      const normalizedItem = {
+        ...item,
+        klasifikasi:
+          String(item.klasifikasi || '').trim().toUpperCase() === 'MUSIMAN'
+            ? 'MUSIMAN'
+            : 'MINGGUAN',
+      };
       const existing = byId.get(normId);
-      if (!existing || getTagihanItemTimestamp(item) >= getTagihanItemTimestamp(existing)) {
-        byId.set(normId, item);
+      if (!existing || getTagihanItemTimestamp(normalizedItem) >= getTagihanItemTimestamp(existing)) {
+        byId.set(normId, normalizedItem);
       }
     }
   };

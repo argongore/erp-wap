@@ -28,6 +28,7 @@ import {
   Rekening,
   ItemInventaris,
   Karyawan,
+  Mitra,
   KategoriInventaris,
   MasterItemPengeluaran,
   DAFTAR_24_ITEM_PENGELUARAN,
@@ -47,6 +48,7 @@ import {
 import { api } from '../../api/client.ts';
 import { FotoNotaPreviewModal } from '../common/FotoNotaPreviewModal.tsx';
 import { ImageUploadZone } from '../common/ImageUploadZone.tsx';
+import { SearchableMitraSelect } from '../common/SearchableMitraSelect.tsx';
 import { ModalEditTransaksiUniversal } from '../common/ModalEditTransaksiUniversal.tsx';
 import {
   KATEGORI_INVENTARIS_LABELS,
@@ -167,6 +169,7 @@ export const PengeluaranView: React.FC<Props> = ({
 }) => {
   const [list, setList] = useState<TransaksiPengeluaran[]>([]);
   const [localInventaris, setLocalInventaris] = useState<ItemInventaris[]>([]);
+  const [mitraList, setMitraList] = useState<Mitra[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [submittingKelompok, setSubmittingKelompok] = useState<
     KelompokItemPengeluaran | null
@@ -293,6 +296,7 @@ export const PengeluaranView: React.FC<Props> = ({
   const [invNominal, setInvNominal] = useState<string>('');
   const [invKeterangan, setInvKeterangan] = useState<string>('');
   const [invRekeningSumber, setInvRekeningSumber] = useState<string>('KAS01');
+  const [invMitraId, setInvMitraId] = useState<string>('');
   const [invSelectedUnitId, setInvSelectedUnitId] = useState<string>('');
   const [invPenerimaManual, setInvPenerimaManual] = useState<string>('');
   const [invTanggal, setInvTanggal] = useState<string>(() => dmyToIsoInput(getWIBTodayString()));
@@ -310,6 +314,7 @@ export const PengeluaranView: React.FC<Props> = ({
   const [biasaNominal, setBiasaNominal] = useState<string>('');
   const [biasaKeterangan, setBiasaKeterangan] = useState<string>('');
   const [biasaRekeningSumber, setBiasaRekeningSumber] = useState<string>('KAS01');
+  const [biasaMitraId, setBiasaMitraId] = useState<string>('');
   const [biasaPenerima, setBiasaPenerima] = useState<string>('');
   const [biasaTanggal, setBiasaTanggal] = useState<string>(() => dmyToIsoInput(getWIBTodayString()));
   const [biasaFotoKuitansi, setBiasaFotoKuitansi] = useState<string>('');
@@ -385,11 +390,12 @@ export const PengeluaranView: React.FC<Props> = ({
   const loadData = async (silent = false) => {
     if (!silent && list.length === 0) setLoading(true);
     try {
-      const [data, divList, masterList, freshInv] = await Promise.all([
+      const [data, divList, masterList, freshInv, freshMitra] = await Promise.all([
         api.getPengeluaran(),
         api.getDivisi().catch(() => []),
         api.getMasterItemPengeluaran().catch(() => null),
         api.getInventaris().catch(() => null),
+        api.getMitra().catch(() => null),
       ]);
       setList(data || []);
       if (Array.isArray(masterList)) {
@@ -398,6 +404,9 @@ export const PengeluaranView: React.FC<Props> = ({
       }
       if (Array.isArray(freshInv)) {
         setLocalInventaris(freshInv);
+      }
+      if (Array.isArray(freshMitra)) {
+        setMitraList(freshMitra);
       }
       if (Array.isArray(divList) && divList.length > 0) {
         const customNames = divList
@@ -726,7 +735,23 @@ export const PengeluaranView: React.FC<Props> = ({
         Number(invQty) > 0 ? ` (${invQty} ${invSatuan || 'PCS'})` : ''
       }`;
 
-    const isNonKas = invRekeningSumber === 'SINKRON';
+    const isHutangMitra = invRekeningSumber === 'HUTANG_MITRA';
+    const isNonKas = invRekeningSumber === 'SINKRON' || isHutangMitra;
+    const invMitraObj = isHutangMitra
+      ? mitraList.find((m) => m.id === invMitraId)
+      : undefined;
+
+    if (isHutangMitra) {
+      if (invArahMutasi === 'KURANG') {
+        setErrorMsg('Bon Toko / Bengkel Mitra hanya berlaku untuk pencatatan tambah (+) biaya.');
+        return;
+      }
+      if (!invMitraObj) {
+        setErrorMsg('Pilih Nama Mitra pemilik toko / bengkel terlebih dahulu.');
+        return;
+      }
+    }
+
     const selectedRek = isNonKas
       ? undefined
       : rekeningList.find((r) => r.kode === invRekeningSumber);
@@ -769,7 +794,10 @@ export const PengeluaranView: React.FC<Props> = ({
         arahMutasi: invArahMutasi,
         isNonKas,
         rekeningSumber: invRekeningSumber,
-        penerima: unitLabel || undefined,
+        penerima: isHutangMitra ? invMitraObj?.nama : unitLabel || undefined,
+        idMitra: isHutangMitra ? invMitraObj?.id : undefined,
+        namaMitra: isHutangMitra ? invMitraObj?.nama : undefined,
+        isBonTokoMitra: isHutangMitra ? true : undefined,
         idInventaris: invSelectedUnitId || undefined,
         tanggal: invTanggal,
         fotoKuitansi: invFotoKuitansi || undefined,
@@ -786,10 +814,13 @@ export const PengeluaranView: React.FC<Props> = ({
       setInvKeterangan('');
       setInvPenerimaManual('');
       setInvFotoKuitansi('');
+      if (isHutangMitra) setInvMitraId('');
       await loadData(true);
       onRefresh();
       setSuccessMsg(
-        invArahMutasi === 'KURANG'
+        isHutangMitra && invMitraObj
+          ? `Bon Bengkel / Toko Mitra "${invKategori}" sebesar ${formatRupiah(nominal)} berhasil dicatat di Pengeluaran Inventaris & masuk Rekening Koran ${invMitraObj.nama}!`
+          : invArahMutasi === 'KURANG'
           ? `Koreksi Pengeluaran Inventaris (Hijau) "${invKategori}" sebesar −${formatRupiah(nominal)} berhasil tersimpan ke Cloud Supabase!`
           : `Pengeluaran Inventaris (Hijau) "${invKategori}" sebesar +${formatRupiah(nominal)} berhasil tersimpan ke Cloud Supabase!`
       );
@@ -817,7 +848,23 @@ export const PengeluaranView: React.FC<Props> = ({
         Number(biasaQty) > 0 ? ` (${biasaQty} ${biasaSatuan || 'PCS'})` : ''
       }`;
 
-    const isNonKas = biasaRekeningSumber === 'SINKRON';
+    const isHutangMitra = biasaRekeningSumber === 'HUTANG_MITRA';
+    const isNonKas = biasaRekeningSumber === 'SINKRON' || isHutangMitra;
+    const biasaMitraObj = isHutangMitra
+      ? mitraList.find((m) => m.id === biasaMitraId)
+      : undefined;
+
+    if (isHutangMitra) {
+      if (biasaArahMutasi === 'KURANG') {
+        setErrorMsg('Bon Toko / Bengkel Mitra hanya berlaku untuk pencatatan tambah (+) pengeluaran.');
+        return;
+      }
+      if (!biasaMitraObj) {
+        setErrorMsg('Pilih Nama Mitra pemilik toko / bengkel terlebih dahulu.');
+        return;
+      }
+    }
+
     const selectedRek = isNonKas
       ? undefined
       : rekeningList.find((r) => r.kode === biasaRekeningSumber);
@@ -852,7 +899,10 @@ export const PengeluaranView: React.FC<Props> = ({
         arahMutasi: biasaArahMutasi,
         isNonKas,
         rekeningSumber: biasaRekeningSumber,
-        penerima: biasaPenerima.trim() || undefined,
+        penerima: isHutangMitra ? biasaMitraObj?.nama : biasaPenerima.trim() || undefined,
+        idMitra: isHutangMitra ? biasaMitraObj?.id : undefined,
+        namaMitra: isHutangMitra ? biasaMitraObj?.nama : undefined,
+        isBonTokoMitra: isHutangMitra ? true : undefined,
         tanggal: biasaTanggal,
         fotoKuitansi: biasaFotoKuitansi || undefined,
       });
@@ -868,10 +918,13 @@ export const PengeluaranView: React.FC<Props> = ({
       setBiasaKeterangan('');
       setBiasaPenerima('');
       setBiasaFotoKuitansi('');
+      if (isHutangMitra) setBiasaMitraId('');
       await loadData(true);
       onRefresh();
       setSuccessMsg(
-        biasaArahMutasi === 'KURANG'
+        isHutangMitra && biasaMitraObj
+          ? `Bon Toko / Bengkel Mitra "${biasaKategori}" sebesar ${formatRupiah(nominal)} berhasil dicatat di Pengeluaran & masuk Rekening Koran ${biasaMitraObj.nama}!`
+          : biasaArahMutasi === 'KURANG'
           ? `Koreksi Pengeluaran Biasa (Oranye) "${biasaKategori}" sebesar −${formatRupiah(nominal)} berhasil tersimpan ke Cloud Supabase!`
           : `Pengeluaran Biasa (Oranye) "${biasaKategori}" sebesar +${formatRupiah(nominal)} berhasil tersimpan ke Cloud Supabase!`
       );
@@ -1707,7 +1760,10 @@ export const PengeluaranView: React.FC<Props> = ({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setInvArahMutasi('KURANG')}
+                    onClick={() => {
+                      setInvArahMutasi('KURANG');
+                      if (invRekeningSumber === 'HUTANG_MITRA') setInvRekeningSumber('KAS01');
+                    }}
                     className={`py-1.5 px-2.5 rounded-lg border text-xs font-bold transition-colors cursor-pointer ${
                       invArahMutasi === 'KURANG'
                         ? 'bg-zinc-800 text-white border-zinc-900'
@@ -1800,6 +1856,17 @@ export const PengeluaranView: React.FC<Props> = ({
                     onChange={setInvRekeningSumber}
                     accounts={activeCashAccounts}
                     extraOptions={[
+                      ...(invArahMutasi === 'TAMBAH'
+                        ? [
+                            {
+                              value: 'HUTANG_MITRA',
+                              code: 'BON',
+                              label: 'Bon Toko / Bengkel Mitra',
+                              subtitle: 'Belum dibayar · masuk Rekening Koran Mitra',
+                              quickLabel: 'BON MITRA',
+                            },
+                          ]
+                        : []),
                       {
                         value: 'SINKRON',
                         code: 'SINKRON',
@@ -1823,6 +1890,25 @@ export const PengeluaranView: React.FC<Props> = ({
                   />
                 </div>
               </div>
+
+              {invRekeningSumber === 'HUTANG_MITRA' && (
+                <div className="p-3 rounded-lg bg-indigo-50/80 dark:bg-indigo-950/35 border border-indigo-200 dark:border-indigo-800 space-y-2">
+                  <label className="block text-xs font-bold text-indigo-950 dark:text-indigo-200">
+                    Pilih Mitra Pemilik Toko / Bengkel <span className="text-rose-500">*</span>
+                  </label>
+                  <SearchableMitraSelect
+                    mitras={mitraList}
+                    value={invMitraId}
+                    onChange={setInvMitraId}
+                    placeholder="Cari nama mitra (mis. Mamak Kurniadi)..."
+                    searchPlaceholder="Ketik nama mitra atau kode..."
+                    accent="indigo"
+                  />
+                  <p className="text-[11px] text-indigo-800/90 dark:text-indigo-300/90 leading-snug">
+                    Kas/bank tidak dipotong sekarang. Biaya tetap tercatat di unit <b>{invKategori || 'inventaris'}</b> dan otomatis masuk sebagai tagihan/hak mitra di Rekening Koran.
+                  </p>
+                </div>
+              )}
 
               <div>
                 <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
@@ -2042,7 +2128,10 @@ export const PengeluaranView: React.FC<Props> = ({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setBiasaArahMutasi('KURANG')}
+                    onClick={() => {
+                      setBiasaArahMutasi('KURANG');
+                      if (biasaRekeningSumber === 'HUTANG_MITRA') setBiasaRekeningSumber('KAS01');
+                    }}
                     className={`py-1.5 px-2.5 rounded-lg border text-xs font-bold transition-colors cursor-pointer ${
                       biasaArahMutasi === 'KURANG'
                         ? 'bg-zinc-800 text-white border-zinc-900'
@@ -2138,6 +2227,17 @@ export const PengeluaranView: React.FC<Props> = ({
                     onChange={setBiasaRekeningSumber}
                     accounts={activeCashAccounts}
                     extraOptions={[
+                      ...(biasaArahMutasi === 'TAMBAH'
+                        ? [
+                            {
+                              value: 'HUTANG_MITRA',
+                              code: 'BON',
+                              label: 'Bon Toko / Bengkel Mitra',
+                              subtitle: 'Belum dibayar · masuk Rekening Koran Mitra',
+                              quickLabel: 'BON MITRA',
+                            },
+                          ]
+                        : []),
                       {
                         value: 'SINKRON',
                         code: 'SINKRON',
@@ -2161,6 +2261,25 @@ export const PengeluaranView: React.FC<Props> = ({
                   />
                 </div>
               </div>
+
+              {biasaRekeningSumber === 'HUTANG_MITRA' && (
+                <div className="p-3 rounded-lg bg-indigo-50/80 dark:bg-indigo-950/35 border border-indigo-200 dark:border-indigo-800 space-y-2">
+                  <label className="block text-xs font-bold text-indigo-950 dark:text-indigo-200">
+                    Pilih Mitra Pemilik Toko / Bengkel <span className="text-rose-500">*</span>
+                  </label>
+                  <SearchableMitraSelect
+                    mitras={mitraList}
+                    value={biasaMitraId}
+                    onChange={setBiasaMitraId}
+                    placeholder="Cari nama mitra..."
+                    searchPlaceholder="Ketik nama mitra atau kode..."
+                    accent="indigo"
+                  />
+                  <p className="text-[11px] text-indigo-800/90 dark:text-indigo-300/90 leading-snug">
+                    Kas/bank tidak dipotong sekarang. Biaya tercatat di pengeluaran dan otomatis masuk sebagai tagihan/hak mitra di Rekening Koran.
+                  </p>
+                </div>
+              )}
 
               <div>
                 <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
@@ -2452,14 +2571,18 @@ export const PengeluaranView: React.FC<Props> = ({
                       <td className="py-2.5 px-3 whitespace-nowrap font-mono text-zinc-700 dark:text-slate-200">
                         <div>
                           {item.rekeningSumber === 'HUTANG_MITRA'
-                            ? 'KASBON PT KE MITRA'
+                            ? item.isBonTokoMitra
+                              ? 'BON TOKO / BENGKEL MITRA'
+                              : 'KASBON PT KE MITRA'
                             : item.rekeningSumber === 'POTONG_LANGSUNG'
                             ? 'POTONG LANGSUNG'
                             : item.rekeningSumber}
                         </div>
                         {item.rekeningSumber === 'HUTANG_MITRA' ? (
                           <div className="text-[10px] font-sans font-semibold text-indigo-600 dark:text-indigo-400">
-                            Hutang PT · Rekening Koran (TIT01)
+                            {item.isBonTokoMitra
+                              ? 'Belum Dibayar · Rekening Koran (TIT01)'
+                              : 'Hutang PT · Rekening Koran (TIT01)'}
                           </div>
                         ) : item.rekeningSumber === 'POTONG_LANGSUNG' ? (
                           <div className="text-[10px] font-sans text-amber-600 dark:text-amber-400">

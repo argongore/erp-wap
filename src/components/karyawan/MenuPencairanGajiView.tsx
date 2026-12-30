@@ -32,6 +32,11 @@ import {
   getAnakPerusahaanKaryawanOptions,
 } from '../../server/types.ts';
 import { formatRupiah } from '../../utils/format.ts';
+import {
+  comparePenggajianSlipsDesc,
+  sortPenggajianSlipsAsc,
+  sortPenggajianSlipsDesc,
+} from '../../utils/sortPenggajianSlips.ts';
 import { KaryawanAvatar } from './ModalProfilKaryawan.tsx';
 import { ModalKembalikanTitipGaji } from './ModalKembalikanTitipGaji.tsx';
 import {
@@ -267,13 +272,7 @@ export const MenuPencairanGajiView: React.FC<MenuPencairanGajiViewProps> = ({
         }
         return true;
       })
-      .sort((a, b) => {
-        const toMs = (s: TransaksiPenggajian) => {
-          const p = String(s.tanggal || '').split('/');
-          return p.length >= 3 ? new Date(Number(p[2]), Number(p[1]) - 1, Number(p[0])).getTime() : 0;
-        };
-        return toMs(b) - toMs(a) || String(b.id || '').localeCompare(String(a.id || ''));
-      });
+      .sort(comparePenggajianSlipsDesc);
   }, [penggajianHistory, filterBulan, filterDivisi, searchQuery]);
 
   const totalBonusInPeriod = useMemo(
@@ -329,20 +328,7 @@ export const MenuPencairanGajiView: React.FC<MenuPencairanGajiViewProps> = ({
           (sum, b) => sum + Math.max(0, Number(b.bonus) || Number(b.totalGajiKotor) || 0),
           0
         );
-        const toDayMs = (g: TransaksiPenggajian) => {
-          const p = String(g.tanggal || '').split('/');
-          const d = p.length >= 3 ? Number(p[0]) : 1;
-          const m = p.length >= 3 ? Number(p[1]) : 1;
-          const y = p.length >= 3 ? Number(p[2]) : 2026;
-          return new Date(y, m - 1, d).getTime();
-        };
-        const slipsPeriode = [...rawSlips].sort((a, b) => {
-          const dd = toDayMs(b) - toDayMs(a);
-          if (dd !== 0) return dd;
-          const idDiff = String(b.id || '').localeCompare(String(a.id || ''));
-          if (idDiff !== 0) return idDiff;
-          return String(b.jam || '').localeCompare(String(a.jam || ''));
-        });
+        const slipsPeriode = sortPenggajianSlipsDesc(rawSlips);
         const sudahCair = slipsPeriode.length > 0;
         const upahBelumCair = Math.max(0, Number(k.totalUpahBelumDibayar) || 0);
         const sisaGajiTermin = Math.max(0, Number(k.totalSisaGajiTermin) || 0);
@@ -570,20 +556,9 @@ export const MenuPencairanGajiView: React.FC<MenuPencairanGajiViewProps> = ({
 
   const buildAllPeriodsPayload = (r: BarisPencairanKaryawan): RekapPenggajianKaryawanPayload => {
     const k = r.karyawan;
-    const toDayMs = (g: TransaksiPenggajian) => {
-      const p = String(g.tanggal || '').split('/');
-      return p.length >= 3
-        ? new Date(Number(p[2]), Number(p[1]) - 1, Number(p[0])).getTime()
-        : 0;
-    };
-    const allEmpSlipsAsc = penggajianHistory
-      .filter((g) => !isBonusSlip(g) && g.idKaryawan === k.id)
-      .sort(
-        (a, b) =>
-          toDayMs(a) - toDayMs(b) ||
-          String(a.id || '').localeCompare(String(b.id || '')) ||
-          String(a.jam || '').localeCompare(String(b.jam || ''))
-      );
+    const allEmpSlipsAsc = sortPenggajianSlipsAsc(
+      penggajianHistory.filter((g) => !isBonusSlip(g) && g.idKaryawan === k.id)
+    );
     let gajiKotorCair = 0;
     let bonDipotong = 0;
     let cash = 0;

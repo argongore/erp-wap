@@ -1,7 +1,99 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
-import type { RekapCtrContract, RekapCtrPartaiRow } from '../server/types.ts';
+import {
+  KONTRAK_TOLERANSI_MAKS_KG,
+  type RekapCtrContract,
+  type RekapCtrPartaiRow,
+} from '../server/types.ts';
+
+export interface CtrQuotaMetrics {
+  targetKg: number;
+  toleransiLebihKg: number;
+  batasMaksKg: number;
+  usedSendiriKg: number;
+  usedMitraKg: number;
+  usedTotalKg: number;
+  sisaTargetKg: number | null;
+  sisaBatasMaksKg: number | null;
+  kelebihanKg: number;
+  dalamToleransi: boolean;
+  melebihiToleransi: boolean;
+}
+
+export function isStokSendiriCtrRow(row: RekapCtrPartaiRow): boolean {
+  const nama = String(row.namaSuplayer || '').trim().toUpperCase();
+  return Boolean(
+    row.isStokHbPt ||
+      row.sourceType === 'PENJUALAN_HB' ||
+      row.idMitra === 'STOK_HB_PT' ||
+      /stok\s*hb/i.test(nama) ||
+      nama === 'GUDANG WIJAYA AGRO' ||
+      nama === 'GWA' ||
+      nama === 'PT WIJAYA AGRO PERKASA' ||
+      nama === 'PT WAP' ||
+      nama.includes('GUDANG WIJAYA AGRO')
+  );
+}
+
+export function getCtrToleransiKg(
+  contract?: Pick<RekapCtrContract, 'toleransiLebihKg'> | null
+): number {
+  const raw = contract?.toleransiLebihKg;
+  if (raw === undefined || raw === null || !Number.isFinite(Number(raw))) {
+    return KONTRAK_TOLERANSI_MAKS_KG;
+  }
+  return Math.max(0, Math.min(KONTRAK_TOLERANSI_MAKS_KG, Number(raw)));
+}
+
+export function getCtrQuotaMetrics(
+  contract: RekapCtrContract,
+  shouldExcludeRow?: (row: RekapCtrPartaiRow) => boolean
+): CtrQuotaMetrics {
+  const targetKg = Math.max(0, Number(contract.qtyCtr) || 0);
+  const toleransiLebihKg = getCtrToleransiKg(contract);
+  const batasMaksKg = targetKg > 0 ? Math.round((targetKg + toleransiLebihKg) * 10) / 10 : 0;
+
+  let usedSendiriKg = 0;
+  let usedMitraKg = 0;
+  for (const row of contract.rows || []) {
+    if (shouldExcludeRow && shouldExcludeRow(row)) continue;
+    const qty = Number(row.qtyAkhir) || 0;
+    if (qty <= 0) continue;
+    if (isStokSendiriCtrRow(row)) {
+      usedSendiriKg += qty;
+    } else {
+      usedMitraKg += qty;
+    }
+  }
+
+  usedSendiriKg = Math.round(usedSendiriKg * 10) / 10;
+  usedMitraKg = Math.round(usedMitraKg * 10) / 10;
+  const usedTotalKg = Math.round((usedSendiriKg + usedMitraKg) * 10) / 10;
+
+  const sisaTargetKg = targetKg > 0 ? Math.round((targetKg - usedTotalKg) * 10) / 10 : null;
+  const sisaBatasMaksKg = targetKg > 0 ? Math.round((batasMaksKg - usedTotalKg) * 10) / 10 : null;
+  const kelebihanKg =
+    targetKg > 0 && usedTotalKg > targetKg
+      ? Math.round((usedTotalKg - targetKg) * 10) / 10
+      : 0;
+  const melebihiToleransi = targetKg > 0 && usedTotalKg > batasMaksKg;
+  const dalamToleransi = targetKg > 0 && usedTotalKg > targetKg && !melebihiToleransi;
+
+  return {
+    targetKg,
+    toleransiLebihKg,
+    batasMaksKg,
+    usedSendiriKg,
+    usedMitraKg,
+    usedTotalKg,
+    sisaTargetKg,
+    sisaBatasMaksKg,
+    kelebihanKg,
+    dalamToleransi,
+    melebihiToleransi,
+  };
+}
 
 export interface ComputedCtrRowMetrics {
   susut: number | null;
@@ -25,7 +117,15 @@ export interface ComputedCtrContractSummary {
   contract: RekapCtrContract;
   rowsWithMetrics: Array<{ row: RekapCtrPartaiRow; metrics: ComputedCtrRowMetrics }>;
   totalQtyAkhir: number;
+  usedSendiriKg: number;
+  usedMitraKg: number;
+  toleransiLebihKg: number;
+  batasMaksKg: number;
   sisaCtr: number;
+  sisaBatasMaksKg: number | null;
+  kelebihanKg: number;
+  dalamToleransi: boolean;
+  melebihiToleransi: boolean;
   totalDanaMasuk: number;
   totalDanaDiTf: number;
   totalSelisihDana: number;
@@ -50,8 +150,23 @@ export function computeCtrRowMetrics(row: RekapCtrPartaiRow): ComputedCtrRowMetr
       ? Math.round((qtyAwal - qtyAkhir) * 10) / 10
       : null;
 
-  const hargaLdcExact = basisWap * (rendemen / 100);
-  const hargaSuplayerExact = basisSuplayer * (rendemen / 100);
+  const hasManualLdc =
+    row.hargaBuyerManual !== undefined &&
+    row.hargaBuyerManual !== null &&
+    Number.isFinite(Number(row.hargaBuyerManual)) &&
+    Number(row.hargaBuyerManual) > 0;
+  const hasManualSuplayer =
+    row.hargaSuplayerManual !== undefined &&
+    row.hargaSuplayerManual !== null &&
+    Number.isFinite(Number(row.hargaSuplayerManual)) &&
+    Number(row.hargaSuplayerManual) > 0;
+
+  const hargaLdcExact = hasManualLdc
+    ? Number(row.hargaBuyerManual)
+    : basisWap * (rendemen / 100);
+  const hargaSuplayerExact = hasManualSuplayer
+    ? Number(row.hargaSuplayerManual)
+    : basisSuplayer * (rendemen / 100);
   const hargaLdcRounded = Math.round(hargaLdcExact);
   const hargaSuplayerRounded = Math.round(hargaSuplayerExact);
 
@@ -135,13 +250,22 @@ export function computeCtrDatasetWithTotals(
     runningCumulativeRaw += roundedTotalLr;
 
     const qtyCtr = Number(contract.qtyCtr) || 0;
+    const quota = getCtrQuotaMetrics(contract);
     const sisaCtr = qtyCtr > 0 ? Math.round((qtyCtr - totalQtyAkhir) * 10) / 10 : 0;
 
     return {
       contract,
       rowsWithMetrics,
       totalQtyAkhir: Math.round(totalQtyAkhir * 10) / 10,
+      usedSendiriKg: quota.usedSendiriKg,
+      usedMitraKg: quota.usedMitraKg,
+      toleransiLebihKg: quota.toleransiLebihKg,
+      batasMaksKg: quota.batasMaksKg,
       sisaCtr,
+      sisaBatasMaksKg: quota.sisaBatasMaksKg,
+      kelebihanKg: quota.kelebihanKg,
+      dalamToleransi: quota.dalamToleransi,
+      melebihiToleransi: quota.melebihiToleransi,
       totalDanaMasuk: Math.round(totalDanaMasukRaw),
       totalDanaDiTf: Math.round(totalDanaDiTfRaw * 100) / 100,
       totalSelisihDana: Math.round(totalSelisihDanaRaw),

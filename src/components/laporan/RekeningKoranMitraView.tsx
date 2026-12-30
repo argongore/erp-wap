@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { RekeningColorPicker } from '../common/RekeningColorPicker.tsx';
+import { ModalBayarGajiTambang } from '../common/ModalBayarGajiTambang.tsx';
+import { ModalEditGajiTambang } from '../common/ModalEditGajiTambang.tsx';
 import {
   Printer,
   AlertCircle,
@@ -49,6 +51,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   Maximize2,
+  Tag,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -72,6 +75,7 @@ import {
   Rekening,
   RekeningKoranCheckState,
   RekeningKoranHistoryItem,
+  RekeningKoranMarkupEntry,
   RekeningKoranMitraSummary,
   RekeningTitipAuditSummary,
   RoleMitra,
@@ -125,6 +129,9 @@ import {
   CheckFilterScope,
 } from './RekeningKoranCheckToolbar.tsx';
 import { sortMitraAlphabetically } from '../../utils/mitraSort.ts';
+import { ModalMarkupNotaProyek } from './ModalMarkupNotaProyek.tsx';
+import { PanelNotaProyekMarkup } from './PanelNotaProyekMarkup.tsx';
+import { ModalBayarTitipanCepat } from './ModalBayarTitipanCepat.tsx';
 
 // Generated authentic visual preview mockup
 import rekeningKoranMockupImg from '../../assets/images/rekening_koran_preview_1790406863342.jpg';
@@ -291,7 +298,21 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
   const [shareModalOpen, setShareModalOpen] = useState<boolean>(false);
   const [quickCopied, setQuickCopied] = useState<boolean>(false);
   const [viewMode, setViewMode] = useState<'TABEL' | 'LEMBAR_CETAK'>('TABEL');
-  const [ledgerTab, setLedgerTab] = useState<'SALDO_BERJALAN' | 'HISTORY_SELESAI'>('SALDO_BERJALAN');
+  const [ledgerTab, setLedgerTab] = useState<'SALDO_BERJALAN' | 'HISTORY_SELESAI' | 'NOTA_PROYEK'>('SALDO_BERJALAN');
+  const [markupList, setMarkupList] = useState<RekeningKoranMarkupEntry[]>([]);
+  const [markupModalTarget, setMarkupModalTarget] = useState<{
+    row: RekeningKoranHistoryItem | null;
+    existing: RekeningKoranMarkupEntry | null;
+  } | null>(null);
+  const [titipPayRow, setTitipPayRow] = useState<RekeningKoranHistoryItem | null>(null);
+  const [deleteGajiTambangTarget, setDeleteGajiTambangTarget] = useState<RekeningKoranHistoryItem | null>(null);
+  const [deletingGajiTambang, setDeletingGajiTambang] = useState<boolean>(false);
+  const [deleteGajiTambangError, setDeleteGajiTambangError] = useState<string>('');
+  const [bayarGajiTambangModal, setBayarGajiTambangModal] = useState<{
+    workerId?: string;
+    wageIds?: string[];
+  } | null>(null);
+  const [editGajiTambangIds, setEditGajiTambangIds] = useState<string[] | null>(null);
   const [historyFilterType, setHistoryFilterType] = useState<
     'SEMUA' | 'MASIH_HUTANG' | 'LUNAS_SELESAI' | 'KLIRING_SINKRON' | 'TUNAI_TRANSFER' | 'NOTA_LALU'
   >('SEMUA');
@@ -964,6 +985,10 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
     try {
       const data = await api.getRekeningKoranMitra(id);
       setStatement(data);
+      api
+        .getRekeningKoranMarkup(id)
+        .then((list) => setMarkupList(list))
+        .catch(() => {});
     } catch (err: any) {
       if (!silent) setErrorMsg(err.message || 'Gagal memuat rekening koran mitra');
     } finally {
@@ -1128,6 +1153,12 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
   }, [allMitraHistoryList, historyFilterType, historySearch]);
 
   const rawTabRows = ledgerTab === 'SALDO_BERJALAN' ? historyBerjalanList : historySelesaiList;
+
+  const markupByTxId = useMemo(() => {
+    const m = new Map<string, RekeningKoranMarkupEntry>();
+    for (const e of markupList) m.set(e.idTransaksi, e);
+    return m;
+  }, [markupList]);
 
   const getViewRowPiutang = (row: RekeningKoranHistoryItem) =>
     ledgerTab === 'SALDO_BERJALAN'
@@ -2554,7 +2585,20 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                   </p>
                 </div>
 
-                {onNavigateToBayarGaji && (
+                {statement.isKaryawanTambang ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setBayarGajiTambangModal({
+                        workerId: statement.idKaryawanTambangTerkait,
+                      })
+                    }
+                    className="px-4 py-2 text-xs font-bold text-white bg-amber-700 hover:bg-amber-800 rounded-lg shadow-xs transition-colors cursor-pointer shrink-0 self-start sm:self-center inline-flex items-center gap-1.5"
+                  >
+                    <Wallet className="w-3.5 h-3.5" />
+                    <span>Bayar Gaji Tambang</span>
+                  </button>
+                ) : onNavigateToBayarGaji ? (
                   <button
                     type="button"
                     onClick={() => onNavigateToBayarGaji(statement.idKaryawanTerkait)}
@@ -2562,7 +2606,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                   >
                     Bayar Gaji Karyawan →
                   </button>
-                )}
+                ) : null}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
@@ -3535,12 +3579,40 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                     {allMitraHistoryList.length}
                   </span>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => setLedgerTab('NOTA_PROYEK')}
+                  className={`px-3.5 py-2 rounded-lg font-bold transition-all cursor-pointer flex items-center gap-2 ${
+                    ledgerTab === 'NOTA_PROYEK'
+                      ? 'bg-amber-500 text-slate-950 shadow-xs'
+                      : 'text-zinc-600 dark:text-slate-300 hover:text-zinc-900 dark:hover:text-slate-100'
+                  }`}
+                >
+                  <Tag className="w-3.5 h-3.5 shrink-0" />
+                  <span>Nota Proyek (Markup)</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded font-mono text-[10px] ${
+                      ledgerTab === 'NOTA_PROYEK'
+                        ? 'bg-slate-950 text-amber-300 font-extrabold'
+                        : markupList.length > 0
+                        ? 'bg-amber-200 dark:bg-amber-900/70 text-amber-950 dark:text-amber-100 font-bold'
+                        : 'bg-zinc-200 dark:bg-slate-700/80 text-zinc-700 dark:text-slate-200'
+                    }`}
+                  >
+                    {markupList.length}
+                  </span>
+                </button>
               </div>
 
               <div className="text-[11px] text-zinc-500 dark:text-slate-400">
                 {ledgerTab === 'SALDO_BERJALAN' ? (
                   <span>
                     Menampilkan <strong>hanya saldo piutang &amp; titipan/upah yang sedang berjalan</strong>. Transaksi yang sudah lunas/cair tersimpan di History.
+                  </span>
+                ) : ledgerTab === 'NOTA_PROYEK' ? (
+                  <span>
+                    Dual pencatatan khusus nota proyek: <strong>Harga Asli</strong> tetap di piutang mitra, <strong>Harga Markup</strong> untuk ditagihkan ke buyer proyek.
                   </span>
                 ) : (
                   <span>
@@ -3729,7 +3801,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
             )}
 
             {/* CHECKLIST PEMBATAS & FILTER BULAN PADA PENCATATAN REKENING KORAN */}
-            {availableViewMonths.length > 0 && (
+            {ledgerTab !== 'NOTA_PROYEK' && availableViewMonths.length > 0 && (
               <div className="pt-2 border-t border-zinc-100 dark:border-slate-800">
                 <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-lg px-3 py-2.5 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
@@ -3808,8 +3880,27 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
             )}
           </div>
 
+          {/* VIEW MODE: NOTA PROYEK MARKUP (DUAL ASLI VS MARKUP) */}
+          {ledgerTab === 'NOTA_PROYEK' && (
+            <PanelNotaProyekMarkup
+              idMitra={statement.idMitra}
+              namaMitra={statement.namaMitra}
+              kodeMitra={statement.kodeMitra}
+              profilPerusahaan={activeProfil}
+              markupList={markupList}
+              allCandidateRows={allMitraHistoryList}
+              onOpenMarkupEditor={(row, existing) =>
+                setMarkupModalTarget({ row, existing: existing || null })
+              }
+              onDeleteMarkup={async (idTransaksi) => {
+                await api.deleteRekeningKoranMarkup(statement.idMitra, idTransaksi);
+                setMarkupList((prev) => prev.filter((e) => e.idTransaksi !== idTransaksi));
+              }}
+            />
+          )}
+
           {/* VIEW MODE 1: MODERN CORPORATE INVOICE TABLE VIEW */}
-          {viewMode === 'TABEL' && (
+          {ledgerTab !== 'NOTA_PROYEK' && viewMode === 'TABEL' && (
             <div className="bg-white dark:bg-slate-900 rounded-xl border border-zinc-300 dark:border-slate-700 shadow-2xs overflow-hidden">
               {/* Corporate Mini-Header Banner */}
               <div className="p-4 sm:p-5 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -4190,7 +4281,9 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                         </span>
                                       ) : row.kategoriMutasiHak === 'UPAH_TERCATAT' ? (
                                         <span className="px-1.5 py-0.5 rounded border border-amber-300 dark:border-amber-700/80 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 font-bold text-[9px] uppercase">
-                                          Gaji Belum Cair
+                                          {row.isGajiBulanBerjalanKosong
+                                            ? 'Belum Diinput'
+                                            : 'Gaji Belum Cair'}
                                         </span>
                                       ) : !isKliringRow && !isSinkronRow ? (
                                         <span className="px-1.5 py-0.5 rounded border border-emerald-300 dark:border-emerald-700/80 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 font-bold text-[9px] uppercase">
@@ -4659,6 +4752,23 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                     : 'Sudah Lunas'}
                                 </div>
                               )}
+                              {(() => {
+                                const mk = markupByTxId.get(row.id);
+                                if (!mk) return null;
+                                return (
+                                  <button
+                                    type="button"
+                                    onClick={() => setMarkupModalTarget({ row, existing: mk })}
+                                    className="mt-1 inline-flex flex-col items-end text-[9px] leading-tight px-1.5 py-0.5 rounded bg-amber-100/90 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700/80 text-amber-950 dark:text-amber-200 hover:bg-amber-200 cursor-pointer"
+                                    title={`Nota proyek di-markup (klik untuk ubah / cetak nota buyer). Harga asli tetap masuk piutang.`}
+                                  >
+                                    <span className="font-bold">Markup: {formatRupiah(mk.nominalMarkup)}</span>
+                                    <span className="text-[8.5px] text-emerald-800 dark:text-emerald-300 font-semibold">
+                                      ({mk.selisihMarkup >= 0 ? '+' : ''}{formatRupiah(mk.selisihMarkup)})
+                                    </span>
+                                  </button>
+                                );
+                              })()}
                             </td>
 
                             {/* TITIP / HAK */}
@@ -4832,9 +4942,74 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                         </button>
                                       </>
                                     )}
+                                    {row.kategoriMutasiHak === 'TITIP_MASUK' &&
+                                      !isBelumPutusRow &&
+                                      (row.sisaTitipNota ?? row.titipBerjalan ?? 0) > 0 &&
+                                      (statement.totalTitipPanenMurni ?? statement.totalTitip ?? 0) > 0 && (
+                                        <button
+                                          type="button"
+                                          disabled={partnerActionBusy}
+                                          onClick={() => setTitipPayRow(row)}
+                                          className="inline-flex items-center space-x-1 px-2.5 py-1 text-[10px] font-bold rounded border text-purple-900 dark:text-purple-200 bg-purple-50 dark:bg-purple-950/50 hover:bg-purple-800 hover:text-white border-purple-300 dark:border-purple-700/80 transition-colors cursor-pointer"
+                                          title={`Bayar / cairkan sebagian atau penuh titipan hasil bumi ini (Sisa: ${formatRupiah(row.sisaTitipNota ?? row.titipBerjalan ?? 0)})`}
+                                        >
+                                          <Wallet className="w-3 h-3" />
+                                          <span>Bayar</span>
+                                        </button>
+                                      )}
                                     {row.kategoriMutasiHak === 'UPAH_TERCATAT' ||
                                     row.kategoriMutasiHak === 'UPAH_SUDAH_CAIR' ? (
-                                      onNavigateToBayarGaji ? (
+                                      row.isGajiTambang ? (
+                                        row.refGajiTambangIds && row.refGajiTambangIds.length > 0 ? (
+                                          <div className="inline-flex items-center gap-1">
+                                            {row.kategoriMutasiHak === 'UPAH_TERCATAT' && (
+                                              <button
+                                                type="button"
+                                                onClick={() =>
+                                                  setBayarGajiTambangModal({
+                                                    workerId: statement?.idKaryawanTambangTerkait,
+                                                    wageIds: row.refGajiTambangIds,
+                                                  })
+                                                }
+                                                className="inline-flex items-center space-x-1 px-2.5 py-1 text-[10px] font-bold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-700 hover:text-white rounded border border-emerald-300 dark:border-emerald-700/80 transition-colors cursor-pointer"
+                                                title="Bayar catatan gaji tambang ini"
+                                              >
+                                                <Wallet className="w-3 h-3" />
+                                                <span>Bayar</span>
+                                              </button>
+                                            )}
+                                            <button
+                                              type="button"
+                                              disabled={deletingGajiTambang}
+                                              onClick={() =>
+                                                setEditGajiTambangIds(row.refGajiTambangIds || [])
+                                              }
+                                              className="inline-flex items-center space-x-1 px-2.5 py-1 text-[10px] font-bold text-sky-800 dark:text-sky-200 bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-700 hover:text-white rounded border border-sky-300 dark:border-sky-700/80 transition-colors cursor-pointer disabled:opacity-50"
+                                              title="Edit catatan gaji tambang ini"
+                                            >
+                                              <Pencil className="w-3 h-3" />
+                                              <span>Edit</span>
+                                            </button>
+                                            <button
+                                              type="button"
+                                              disabled={deletingGajiTambang}
+                                              onClick={() => {
+                                                setDeleteGajiTambangError('');
+                                                setDeleteGajiTambangTarget(row);
+                                              }}
+                                              className="inline-flex items-center space-x-1 px-2.5 py-1 text-[10px] font-bold text-rose-800 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-600 hover:text-white rounded border border-rose-300 dark:border-rose-700/80 transition-colors cursor-pointer disabled:opacity-50"
+                                              title="Hapus catatan gaji harian tambang ini"
+                                            >
+                                              <Trash2 className="w-3 h-3" />
+                                              <span>Hapus</span>
+                                            </button>
+                                          </div>
+                                        ) : (
+                                          <span className="text-[10px] text-zinc-500 dark:text-slate-400 font-medium">
+                                            Via Proyek Tambang
+                                          </span>
+                                        )
+                                      ) : onNavigateToBayarGaji ? (
                                         <button
                                           type="button"
                                           onClick={() =>
@@ -4853,6 +5028,27 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
                                       )
                                     ) : (
                                       <>
+                                        {((Number(row.debet) || 0) > 0 || (Number(row.nominalTransaksi) || 0) > 0) &&
+                                          !row.isRekapKasbonBulanan && (
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                setMarkupModalTarget({
+                                                  row,
+                                                  existing: markupByTxId.get(row.id) || null,
+                                                })
+                                              }
+                                              className={`inline-flex items-center space-x-1 px-2 py-1 text-[10px] font-bold rounded border transition-colors cursor-pointer ${
+                                                markupByTxId.has(row.id)
+                                                  ? 'text-slate-950 bg-amber-400 hover:bg-amber-500 border-amber-500'
+                                                  : 'text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-400 hover:text-slate-950 border-amber-300 dark:border-amber-700/80'
+                                              }`}
+                                              title="Tandai nota proyek & catat harga markup terpisah untuk buyer (piutang asli tidak berubah)"
+                                            >
+                                              <Tag className="w-3 h-3" />
+                                              <span>{markupByTxId.has(row.id) ? 'Edit Markup' : 'Markup'}</span>
+                                            </button>
+                                          )}
                                         <button
                                           type="button"
                                           onClick={() =>
@@ -5018,7 +5214,7 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
           )}
 
           {/* VIEW MODE 2: MODERN CORPORATE INVOICE A4 PRINT SHEET (MIRIP NOTA PERUSAHAAN) */}
-          {viewMode === 'LEMBAR_CETAK' && (
+          {ledgerTab !== 'NOTA_PROYEK' && viewMode === 'LEMBAR_CETAK' && (
             <div className="space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between bg-slate-900 text-white rounded-xl px-4 py-3 text-xs gap-3">
                 <div className="flex items-center space-x-2">
@@ -5883,6 +6079,49 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
           onRefreshParent?.();
         }}
       />
+
+      {/* Modal Markup Nota Proyek (Dual Pencatatan: Harga Asli vs Harga Markup) */}
+      {statement && (
+        <ModalMarkupNotaProyek
+          open={Boolean(markupModalTarget)}
+          onClose={() => setMarkupModalTarget(null)}
+          idMitra={statement.idMitra}
+          namaMitra={statement.namaMitra}
+          kodeMitra={statement.kodeMitra}
+          profilPerusahaan={activeProfil}
+          row={markupModalTarget?.row || null}
+          existing={markupModalTarget?.existing || null}
+          onSaved={(saved) => {
+            setMarkupList((prev) => {
+              const filtered = prev.filter((e) => e.idTransaksi !== saved.idTransaksi);
+              return [saved, ...filtered];
+            });
+          }}
+          onDeleted={(idTransaksi) => {
+            setMarkupList((prev) => prev.filter((e) => e.idTransaksi !== idTransaksi));
+          }}
+        />
+      )}
+
+      {/* Modal Bayar / Cairkan Titipan Hasil Bumi Langsung dari Rekening Koran */}
+      {statement && (
+        <ModalBayarTitipanCepat
+          open={Boolean(titipPayRow)}
+          onClose={() => setTitipPayRow(null)}
+          statement={statement}
+          row={titipPayRow}
+          rekeningList={rekeningList}
+          onSuccess={(msg, receipt) => {
+            setEditSuccessMsg(msg);
+            setTimeout(() => setEditSuccessMsg(''), 7000);
+            if (currentMitraId) void loadStatementData(currentMitraId, true);
+            onRefreshParent?.();
+            if (receipt && onSuccessReceipt) {
+              onSuccessReceipt(receipt);
+            }
+          }}
+        />
+      )}
 
       {/* Modal Konfirmasi Kosongkan Saldo Mitra */}
       {confirmResetOpen && statement && (
@@ -6997,6 +7236,126 @@ export const RekeningKoranMitraView: React.FC<Props> = ({
         receipt={thermalReceipt}
         onClose={() => setThermalReceipt(null)}
         profilPerusahaan={activeProfil}
+      />
+
+      {deleteGajiTambangTarget && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-rose-200 dark:border-rose-800/80 w-full max-w-md p-5 space-y-4 text-xs">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h3 className="font-black text-sm text-rose-700 dark:text-rose-400">
+                  Hapus Gaji Harian Tambang?
+                </h3>
+                <p className="text-[11px] text-zinc-600 dark:text-slate-300 mt-0.5">
+                  Catatan gaji akan dihapus dari buku Tambang &amp; Rekening Koran, stok material (jika menambah stok Wijaya Karya) akan dikembalikan otomatis, dan dicatat di Log Aktivitas (VOID).
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={deletingGajiTambang}
+                onClick={() => {
+                  setDeleteGajiTambangTarget(null);
+                  setDeleteGajiTambangError('');
+                }}
+                className="p-1 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-slate-800 rounded cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="rounded-xl bg-zinc-50 dark:bg-slate-800/70 border border-zinc-200 dark:border-slate-700 p-3 space-y-1.5 text-[11px]">
+              <div className="flex justify-between gap-2">
+                <span className="text-zinc-500 dark:text-slate-400">Tanggal</span>
+                <span className="font-mono font-bold text-zinc-900 dark:text-slate-100">
+                  {deleteGajiTambangTarget.tanggal}
+                </span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-zinc-500 dark:text-slate-400">Nominal</span>
+                <span className="font-mono font-black text-rose-700 dark:text-rose-400">
+                  {formatRupiah(Number(deleteGajiTambangTarget.nominalMutasiHak) || 0)}
+                </span>
+              </div>
+              {deleteGajiTambangTarget.catatanTransaksi && (
+                <div className="pt-1.5 mt-1.5 border-t border-zinc-200 dark:border-slate-700 text-zinc-700 dark:text-slate-300">
+                  {deleteGajiTambangTarget.catatanTransaksi}
+                </div>
+              )}
+            </div>
+            {deleteGajiTambangError && (
+              <div className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-[11px] flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{deleteGajiTambangError}</span>
+              </div>
+            )}
+            <div className="flex justify-end gap-2 pt-2 border-t border-zinc-100 dark:border-slate-800">
+              <button
+                type="button"
+                disabled={deletingGajiTambang}
+                onClick={() => {
+                  setDeleteGajiTambangTarget(null);
+                  setDeleteGajiTambangError('');
+                }}
+                className="px-3.5 py-2 rounded-lg text-zinc-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 font-semibold cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={deletingGajiTambang}
+                onClick={async () => {
+                  const ids = deleteGajiTambangTarget.refGajiTambangIds || [];
+                  if (ids.length === 0) return;
+                  setDeletingGajiTambang(true);
+                  setDeleteGajiTambangError('');
+                  try {
+                    for (const gid of ids) {
+                      await api.deleteGajiHarianTambang(gid);
+                    }
+                    setDeleteGajiTambangTarget(null);
+                    if (statement?.idMitra) {
+                      await loadStatementData(statement.idMitra);
+                    }
+                    onRefreshParent?.();
+                  } catch (err: any) {
+                    setDeleteGajiTambangError(err?.message || 'Gagal menghapus catatan gaji tambang.');
+                  } finally {
+                    setDeletingGajiTambang(false);
+                  }
+                }}
+                className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-bold cursor-pointer inline-flex items-center gap-1.5"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>{deletingGajiTambang ? 'Menghapus...' : 'Ya, Hapus'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <ModalBayarGajiTambang
+        isOpen={Boolean(bayarGajiTambangModal)}
+        onClose={() => setBayarGajiTambangModal(null)}
+        rekeningList={rekeningList}
+        initialWorkerId={bayarGajiTambangModal?.workerId}
+        initialWageIds={bayarGajiTambangModal?.wageIds}
+        onSuccess={async () => {
+          if (statement?.idMitra) {
+            await loadStatementData(statement.idMitra);
+          }
+          onRefreshParent?.();
+        }}
+      />
+      <ModalEditGajiTambang
+        isOpen={Boolean(editGajiTambangIds && editGajiTambangIds.length > 0)}
+        onClose={() => setEditGajiTambangIds(null)}
+        rekeningList={rekeningList}
+        initialWageIds={editGajiTambangIds || undefined}
+        onSuccess={async () => {
+          if (statement?.idMitra) {
+            await loadStatementData(statement.idMitra);
+          }
+          onRefreshParent?.();
+        }}
       />
     </div>
   );

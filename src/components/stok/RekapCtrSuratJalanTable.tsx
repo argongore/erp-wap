@@ -10,11 +10,14 @@ import {
   AlertCircle,
   X,
   PackagePlus,
+  FileText,
 } from 'lucide-react';
 import { api } from '../../api/client.ts';
 import {
   InvoiceSuratJalanRecord,
+  KONTRAK_TOLERANSI_MAKS_KG,
   Mitra,
+  NAMA_SUPLAYER_STOK_SENDIRI,
   RekapCtrContract,
   RekapCtrPartaiRow,
   TransaksiPenjualanHasilBumi,
@@ -23,11 +26,14 @@ import {
   computeCtrDatasetWithTotals,
   exportRekapCtrExcel,
   exportRekapCtrPdf,
+  getCtrQuotaMetrics,
+  isStokSendiriCtrRow,
 } from '../../utils/rekapCtrHelper.ts';
 
 interface RekapCtrSuratJalanTableProps {
   mitraList?: Mitra[];
   onDataSynced?: () => void;
+  onCreateInvoiceForCtr?: (ctrId: string) => void;
 }
 
 function parseDecimal(raw: string): number | null {
@@ -130,8 +136,16 @@ const SpreadsheetNumberCell: React.FC<SpreadsheetCellProps> = ({
 };
 
 export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = ({
+  mitraList = [],
   onDataSynced,
+  onCreateInvoiceForCtr,
 }) => {
+  const gwaMitraId = useMemo(
+    () =>
+      mitraList.find((m) => /gudang\s*wijaya\s*agro/i.test(String(m.nama || '').trim()))?.id ||
+      'STOK_HB_PT',
+    [mitraList]
+  );
   const [contracts, setContracts] = useState<RekapCtrContract[]>([]);
   const [suratJalanList, setSuratJalanList] = useState<InvoiceSuratJalanRecord[]>([]);
   const [penjualanHbList, setPenjualanHbList] = useState<TransaksiPenjualanHasilBumi[]>([]);
@@ -151,6 +165,7 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
   const [newCtrTgl, setNewCtrTgl] = useState('');
   const [newCtrGudang, setNewCtrGudang] = useState('SKA');
   const [newCtrQty, setNewCtrQty] = useState('');
+  const [newCtrToleransi, setNewCtrToleransi] = useState(String(KONTRAK_TOLERANSI_MAKS_KG));
 
   // Modal import transaksi ke CTR tertentu
   const [importTargetCtrId, setImportTargetCtrId] = useState<string | null>(null);
@@ -199,8 +214,10 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
       const saved = await api.saveRekapCtr(nextContracts);
       setContracts(saved);
       setIsDirty(false);
+      onDataSynced?.();
+      window.dispatchEvent(new CustomEvent('erp:data-updated'));
       if (notify) {
-        setStatusMessage({ type: 'ok', text: 'Perubahan Rekap CTR tersimpan.' });
+        setStatusMessage({ type: 'ok', text: 'Perubahan Rekap CTR tersimpan & invoice terkait disinkronkan.' });
       }
     } catch (err: any) {
       setStatusMessage({ type: 'err', text: err?.message || 'Gagal menyimpan Rekap CTR' });
@@ -271,7 +288,10 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
   const updateContractField = (
     ctrId: string,
     patch: Partial<
-      Pick<RekapCtrContract, 'noUrut' | 'noKontrak' | 'tglCtr' | 'gudang' | 'qtyCtr' | 'statusKontrak'>
+      Pick<
+        RekapCtrContract,
+        'noUrut' | 'noKontrak' | 'tglCtr' | 'gudang' | 'qtyCtr' | 'toleransiLebihKg' | 'statusKontrak'
+      >
     >
   ) => {
     const next = contracts.map((c) => (c.id === ctrId ? { ...c, ...patch } : c));
@@ -292,7 +312,7 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
           if (r.id !== rowId) return r;
           const updated = { ...r, ...patch };
           if (patch.namaSuplayer !== undefined) {
-            const isStok = /stok\s*hb/i.test(patch.namaSuplayer);
+            const isStok = /stok\s*hb|gudang\s*wijaya\s*agro|\bgwa\b/i.test(patch.namaSuplayer);
             updated.isStokHbPt = isStok;
             if (isStok) {
               updated.pajakNominal = 0;
@@ -334,6 +354,11 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
     const maxNo = contracts.reduce((m, c) => Math.max(m, c.noUrut), 27);
     const parsedNo = Number(newCtrNo) || maxNo + 1;
     const qty = parseDecimal(newCtrQty) || 0;
+    const rawTol = parseDecimal(newCtrToleransi);
+    const toleransiLebihKg =
+      rawTol === null
+        ? KONTRAK_TOLERANSI_MAKS_KG
+        : Math.max(0, Math.min(KONTRAK_TOLERANSI_MAKS_KG, rawTol));
     const gudangUpper = (newCtrGudang || 'SKA').trim().toUpperCase();
     const noKontrakClean = newCtrNoKontrak.trim().toUpperCase();
     const newCtr: RekapCtrContract = {
@@ -343,6 +368,7 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
       tglCtr: newCtrTgl.trim() || '-',
       gudang: gudangUpper,
       qtyCtr: qty,
+      toleransiLebihKg,
       statusKontrak: 'AKTIF',
       rows: [
         {
@@ -369,15 +395,28 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
     setNewCtrNoKontrak('');
     setNewCtrTgl('');
     setNewCtrQty('');
+    setNewCtrToleransi(String(KONTRAK_TOLERANSI_MAKS_KG));
     setStatusMessage({
       type: 'ok',
-      text: `Kontrak CTR #${parsedNo}${noKontrakClean ? ` (${noKontrakClean})` : ''} · ${gudangUpper} berhasil dibuat dan langsung siap dipilih saat input Invoice Surat Jalan.`,
+      text: `Kontrak CTR #${parsedNo}${noKontrakClean ? ` (${noKontrakClean})` : ''} · ${gudangUpper} berhasil dibuat (bisa diisi Penjualan Sendiri & Mitra, toleransi lebih maks. +${fmtIdNumber(toleransiLebihKg, 0)} Kg).`,
     });
   };
 
   const handleImportPenjualanHb = (jhb: TransaksiPenjualanHasilBumi) => {
     if (!importTargetCtrId) return;
+    const targetCtr = contracts.find((c) => c.id === importTargetCtrId);
     const qtyAkhir = Number(jhb.tonaseAkhir || jhb.beratBersih) || 0;
+    if (targetCtr && Number(targetCtr.qtyCtr) > 0) {
+      const quota = getCtrQuotaMetrics(targetCtr);
+      const projected = Math.round((quota.usedTotalKg + qtyAkhir) * 10) / 10;
+      if (projected > quota.batasMaksKg) {
+        setStatusMessage({
+          type: 'err',
+          text: `Ditolak: Tonase melebihi batas toleransi maks. +${fmtIdNumber(quota.toleransiLebihKg, 0)} Kg (${fmtIdNumber(quota.batasMaksKg, 0)} Kg). Total menjadi ${fmtIdNumber(projected, 1)} Kg.`,
+        });
+        return;
+      }
+    }
     const qtyAwal = Number(jhb.beratBersih) || qtyAkhir;
     const hargaPerKg =
       Number(jhb.hargaJualPerKg) ||
@@ -393,8 +432,8 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
       id: `CTR-HB-${jhb.noPenjualan}-${Date.now()}`,
       basisWap: hargaPerKg,
       basisSuplayer: hargaPerKg,
-      namaSuplayer: 'STOK HB (PT WAP)',
-      idMitra: 'STOK_HB_PT',
+      namaSuplayer: NAMA_SUPLAYER_STOK_SENDIRI,
+      idMitra: gwaMitraId,
       qtySuplayer: qtyAkhir,
       tglMasuk: jhb.tanggal,
       truck: plat,
@@ -424,7 +463,22 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
 
   const handleImportSuratJalan = (sj: InvoiceSuratJalanRecord) => {
     if (!importTargetCtrId) return;
+    const targetCtr = contracts.find((c) => c.id === importTargetCtrId);
     const details = Array.isArray(sj.detailItems) && sj.detailItems.length > 0 ? sj.detailItems : null;
+    const addedKg = details
+      ? details.reduce((s, d) => s + (Number(d.tonaseAkhirKg) || 0), 0)
+      : Number(sj.tonaseAkhirKg) || 0;
+    if (targetCtr && Number(targetCtr.qtyCtr) > 0) {
+      const quota = getCtrQuotaMetrics(targetCtr);
+      const projected = Math.round((quota.usedTotalKg + addedKg) * 10) / 10;
+      if (projected > quota.batasMaksKg) {
+        setStatusMessage({
+          type: 'err',
+          text: `Ditolak: Tonase melebihi batas toleransi maks. +${fmtIdNumber(quota.toleransiLebihKg, 0)} Kg (${fmtIdNumber(quota.batasMaksKg, 0)} Kg). Total menjadi ${fmtIdNumber(projected, 1)} Kg.`,
+        });
+        return;
+      }
+    }
     const isStokHb = sj.sumberBarang === 'STOK_HB_PT';
     const rowStatus: 'PENDING' | 'LUNAS' = isStokHb
       ? 'LUNAS'
@@ -437,8 +491,8 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
           id: `CTR-SJ-${sj.id}-${idx + 1}-${Date.now()}`,
           basisWap: d.basisBuyer || d.basisMitra || 0,
           basisSuplayer: d.basisMitra || d.basisBuyer || 0,
-          namaSuplayer: isStokHb ? 'STOK HB (PT WAP)' : sj.namaMitra.toUpperCase(),
-          idMitra: sj.idMitra,
+          namaSuplayer: isStokHb ? NAMA_SUPLAYER_STOK_SENDIRI : sj.namaMitra.toUpperCase(),
+          idMitra: isStokHb ? gwaMitraId : sj.idMitra,
           qtySuplayer: d.tonaseAkhirKg,
           tglMasuk: sj.tanggal,
           truck: (d.platTruk || sj.platTruk || '').replace(/\s+/g, '').toUpperCase(),
@@ -465,8 +519,8 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
             id: `CTR-SJ-${sj.id}-${Date.now()}`,
             basisWap: sj.basisBuyer || sj.basisMitra || 0,
             basisSuplayer: sj.basisMitra || sj.basisBuyer || 0,
-            namaSuplayer: isStokHb ? 'STOK HB (PT WAP)' : sj.namaMitra.toUpperCase(),
-            idMitra: sj.idMitra,
+            namaSuplayer: isStokHb ? NAMA_SUPLAYER_STOK_SENDIRI : sj.namaMitra.toUpperCase(),
+            idMitra: isStokHb ? gwaMitraId : sj.idMitra,
             qtySuplayer: sj.tonaseAkhirKg,
             tglMasuk: sj.tanggal,
             truck: (sj.platTruk || '').replace(/\s+/g, '').toUpperCase(),
@@ -576,6 +630,7 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
               setNewCtrTgl('');
               setNewCtrGudang('SKA');
               setNewCtrQty('');
+              setNewCtrToleransi(String(KONTRAK_TOLERANSI_MAKS_KG));
               setShowAddCtrModal(true);
             }}
             className="px-3 py-1.5 rounded-xl bg-sky-800 hover:bg-sky-900 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs"
@@ -776,7 +831,7 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                           const isFirst = idx === 0;
                           const tglYellow = Boolean(row.highlightTglYellow && !row.tglMasuk);
                           const qtyAwalYellow = Boolean(row.highlightQtyAwalYellow);
-                          const isStokPt = Boolean(row.isStokHbPt || /stok\s*hb/i.test(row.namaSuplayer));
+                          const isStokPt = isStokSendiriCtrRow(row);
 
                           return (
                             <tr
@@ -997,20 +1052,59 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                               </td>
 
                               {/* SISA CTR */}
-                              <td className="border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-right font-mono tabular-nums text-slate-700 dark:text-slate-200">
+                              <td
+                                className={`border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-right font-mono tabular-nums ${
+                                  isFirst && item.melebihiToleransi
+                                    ? 'text-rose-700 dark:text-rose-300 font-bold bg-rose-50/70 dark:bg-rose-950/40'
+                                    : isFirst && item.dalamToleransi
+                                    ? 'text-amber-700 dark:text-amber-300 font-semibold'
+                                    : 'text-slate-700 dark:text-slate-200'
+                                }`}
+                                title={
+                                  isFirst && contract.qtyCtr > 0
+                                    ? `Maks. +${fmtIdNumber(item.toleransiLebihKg, 0)} Kg (${fmtIdNumber(item.batasMaksKg, 0)} Kg)`
+                                    : undefined
+                                }
+                              >
                                 {isFirst && contract.qtyCtr > 0 && item.sisaCtr !== 0
-                                  ? fmtIdNumber(item.sisaCtr, 1)
+                                  ? item.sisaCtr < 0
+                                    ? `+${fmtIdNumber(item.kelebihanKg, 1)}${item.melebihiToleransi ? ' !' : ' (Tol)'}`
+                                    : fmtIdNumber(item.sisaCtr, 1)
                                   : ''}
                               </td>
 
                               {/* HARGA LDC */}
-                              <td className="border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-right font-mono tabular-nums">
+                              <td
+                                className={`border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-right font-mono tabular-nums ${
+                                  row.hargaBuyerManual && row.hargaBuyerManual > 0
+                                    ? 'bg-amber-50/70 dark:bg-amber-950/30 font-bold text-amber-900 dark:text-amber-200'
+                                    : ''
+                                }`}
+                                title={
+                                  row.hargaBuyerManual && row.hargaBuyerManual > 0
+                                    ? `Harga manual invoice buyer (Basis ${fmtRp(row.basisWap)} × Rendemen ${fmtIdNumber(row.rendemen, 2)}% tetap = ${fmtRp(Math.round(row.basisWap * (row.rendemen / 100)))})`
+                                    : undefined
+                                }
+                              >
                                 {fmtRp(metrics.hargaLdcRounded)}
+                                {row.hargaBuyerManual && row.hargaBuyerManual > 0 ? '*' : ''}
                               </td>
 
                               {/* HARGA SUPLAYER */}
-                              <td className="border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-right font-mono tabular-nums">
+                              <td
+                                className={`border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-right font-mono tabular-nums ${
+                                  row.hargaSuplayerManual && row.hargaSuplayerManual > 0
+                                    ? 'bg-amber-50/70 dark:bg-amber-950/30 font-bold text-amber-900 dark:text-amber-200'
+                                    : ''
+                                }`}
+                                title={
+                                  row.hargaSuplayerManual && row.hargaSuplayerManual > 0
+                                    ? `Harga manual mitra (Basis ${fmtRp(row.basisSuplayer)} × Rendemen ${fmtIdNumber(row.rendemen, 2)}% tetap = ${fmtRp(Math.round(row.basisSuplayer * (row.rendemen / 100)))})`
+                                    : undefined
+                                }
+                              >
                                 {fmtRp(metrics.hargaSuplayerRounded)}
+                                {row.hargaSuplayerManual && row.hargaSuplayerManual > 0 ? '*' : ''}
                               </td>
 
                               {/* DANA MASUK */}
@@ -1024,7 +1118,15 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                               </td>
 
                               {/* SELISIH DANA */}
-                              <td className="border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-right font-mono tabular-nums">
+                              <td
+                                className={`border border-slate-300 dark:border-slate-700 px-1.5 py-0.5 text-right font-mono tabular-nums ${
+                                  metrics.selisihDanaRounded > 0
+                                    ? 'text-emerald-700 dark:text-emerald-300 font-semibold'
+                                    : metrics.selisihDanaRounded < 0
+                                    ? 'text-rose-700 dark:text-rose-300 font-semibold'
+                                    : ''
+                                }`}
+                              >
                                 {fmtRp(metrics.selisihDanaRounded)}
                               </td>
 
@@ -1185,6 +1287,17 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                                   <Plus className="w-3 h-3" />
                                   <span>Baris</span>
                                 </button>
+                                {onCreateInvoiceForCtr && contract.statusKontrak !== 'SELESAI' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onCreateInvoiceForCtr(contract.id)}
+                                    className="px-1.5 py-0.5 rounded bg-sky-500/90 hover:bg-sky-400 text-white font-bold flex items-center gap-1 cursor-pointer"
+                                    title="Buat Invoice Mitra langsung dari kontrak ini (Buyer otomatis)"
+                                  >
+                                    <FileText className="w-3 h-3" />
+                                    <span>Buat Invoice</span>
+                                  </button>
+                                )}
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -1216,27 +1329,54 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                                 <span>
                                   Terkirim: {fmtIdNumber(item.totalQtyAkhir, 1)}
                                   {contract.qtyCtr > 0 ? ` / ${fmtIdNumber(contract.qtyCtr, 1)} Kg` : ' Kg'}
+                                  {(item.usedSendiriKg > 0 || item.usedMitraKg > 0) && (
+                                    <span className="text-blue-200/90 font-normal">
+                                      {' '}(Sendiri {fmtIdNumber(item.usedSendiriKg, 0)} · Mitra {fmtIdNumber(item.usedMitraKg, 0)})
+                                    </span>
+                                  )}
                                 </span>
                                 {contract.qtyCtr > 0 && (
                                   <span
                                     className={
-                                      item.sisaCtr < 0
+                                      item.melebihiToleransi
+                                        ? 'text-rose-200 font-extrabold'
+                                        : item.dalamToleransi
                                         ? 'text-amber-200 font-extrabold'
                                         : item.sisaCtr === 0
                                         ? 'text-emerald-200 font-extrabold'
                                         : 'text-white font-extrabold'
                                     }
+                                    title={`Batas maksimal termasuk toleransi: ${fmtIdNumber(item.batasMaksKg, 0)} Kg (+${fmtIdNumber(item.toleransiLebihKg, 0)} Kg)`}
                                   >
-                                    Sisa: {fmtIdNumber(item.sisaCtr, 1)} Kg
+                                    {item.melebihiToleransi
+                                      ? `Lewat Tol. (+${fmtIdNumber(item.kelebihanKg, 1)} Kg)`
+                                      : item.dalamToleransi
+                                      ? `Tol. +${fmtIdNumber(item.kelebihanKg, 1)}/${fmtIdNumber(item.toleransiLebihKg, 0)} Kg`
+                                      : `Sisa: ${fmtIdNumber(item.sisaCtr, 1)} Kg (Maks ${fmtIdNumber(item.batasMaksKg, 0)})`}
                                   </span>
                                 )}
                                 <span>Dana Msk: {fmtRp(item.totalDanaMasuk)}</span>
+                                <span
+                                  className={`font-bold ${
+                                    item.totalSelisihDana > 0
+                                      ? 'text-emerald-200'
+                                      : item.totalSelisihDana < 0
+                                      ? 'text-rose-200'
+                                      : 'text-blue-100'
+                                  }`}
+                                  title="Keuntungan dari selisih basis / harga buyer vs mitra (sudah dijumlahkan ke TOT L/R)"
+                                >
+                                  Untung Basis: {fmtRp(item.totalSelisihDana)}
+                                </span>
                                 <span>Pajak: {fmtRp(item.totalPajak)}</span>
                                 <span>Komisi: {fmtRp(item.totalKomisi)}</span>
                               </div>
                             </div>
                           </td>
-                          <td className="border border-blue-700 px-1.5 py-1 text-right font-mono">
+                          <td
+                            className="border border-blue-700 px-1.5 py-1 text-right font-mono"
+                            title={`TOT L/R = Untung Basis (${fmtRp(item.totalSelisihDana)}) + Pajak (${fmtRp(item.totalPajak)}) + Komisi (${fmtRp(item.totalKomisi)})`}
+                          >
                             {fmtRp(item.totalLr)}
                           </td>
                           <td className="border border-blue-700 px-1.5 py-1 text-right font-mono">
@@ -1323,8 +1463,54 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                   placeholder="mis. 35000 (untuk 35 Ton) atau 55200 (untuk 55,2 Ton)"
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-mono"
                 />
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
-                  Kontrak yang dibuat di sini langsung muncul di pilihan <strong>Nomor Kontrak CTR</strong> saat input Invoice Surat Jalan beserta pantauan sisa tonasenya.
+              </div>
+              <div className="col-span-2">
+                <div className="flex items-center justify-between mb-1">
+                  <label className="font-semibold text-slate-700 dark:text-slate-200">
+                    Toleransi Lebih Maksimal (Kg) — Maks. 1 Ton
+                  </label>
+                  <span className="text-[10px] font-mono font-bold text-amber-700 dark:text-amber-300">
+                    Maks. +{fmtIdNumber(KONTRAK_TOLERANSI_MAKS_KG, 0)} Kg
+                  </span>
+                </div>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={newCtrToleransi}
+                  onChange={(e) => {
+                    const clean = e.target.value.replace(/[^0-9.,]/g, '');
+                    const parsed = parseDecimal(clean);
+                    if (parsed !== null && parsed > KONTRAK_TOLERANSI_MAKS_KG) {
+                      setNewCtrToleransi(String(KONTRAK_TOLERANSI_MAKS_KG));
+                    } else {
+                      setNewCtrToleransi(clean);
+                    }
+                  }}
+                  placeholder="1000"
+                  className="w-full px-3 py-2 rounded-xl border border-amber-300 dark:border-amber-700/80 bg-amber-50/40 dark:bg-amber-950/30 font-mono font-semibold"
+                />
+                {(parseDecimal(newCtrQty) || 0) > 0 && (
+                  <div className="mt-1.5 px-2.5 py-1.5 rounded-lg bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70 text-[11px] font-mono text-sky-900 dark:text-sky-200">
+                    Batas Maksimal Muat:{' '}
+                    <strong>
+                      {fmtIdNumber(
+                        (parseDecimal(newCtrQty) || 0) +
+                          Math.min(
+                            KONTRAK_TOLERANSI_MAKS_KG,
+                            Math.max(0, parseDecimal(newCtrToleransi) ?? KONTRAK_TOLERANSI_MAKS_KG)
+                          ),
+                        0
+                      )}{' '}
+                      Kg
+                    </strong>{' '}
+                    (Target + Toleransi)
+                  </div>
+                )}
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                  Kontrak ini bersifat <strong>gabungan</strong> — tonasenya bisa diisi oleh{' '}
+                  <strong>Penjualan Sendiri (Stok HB PT)</strong> maupun{' '}
+                  <strong>Surat Jalan Mitra</strong> dengan toleransi lebih maksimal{' '}
+                  <strong>1 Ton (1.000 Kg)</strong>.
                 </p>
               </div>
             </div>
@@ -1364,6 +1550,45 @@ export const RekapCtrSuratJalanTable: React.FC<RekapCtrSuratJalanTableProps> = (
                 <X className="w-4 h-4" />
               </button>
             </div>
+
+            {(() => {
+              const targetCtr = contracts.find((c) => c.id === importTargetCtrId);
+              if (!targetCtr) return null;
+              const q = getCtrQuotaMetrics(targetCtr);
+              return (
+                <div className="px-5 py-2.5 bg-sky-50/70 dark:bg-sky-950/30 border-b border-sky-200 dark:border-sky-800/60 text-[11px] flex flex-wrap items-center justify-between gap-2 tabular-nums">
+                  <span className="font-bold text-sky-950 dark:text-sky-200">
+                    CTR #{targetCtr.noUrut}
+                    {targetCtr.noKontrak ? ` · ${targetCtr.noKontrak}` : ''} (Gabungan: Sendiri &amp; Mitra)
+                  </span>
+                  <div className="flex flex-wrap items-center gap-3 font-mono text-slate-700 dark:text-slate-200">
+                    <span>
+                      Terkirim: <strong>{fmtIdNumber(q.usedTotalKg, 1)} Kg</strong>{' '}
+                      <span className="text-slate-500 dark:text-slate-400">
+                        (Sendiri {fmtIdNumber(q.usedSendiriKg, 0)} · Mitra {fmtIdNumber(q.usedMitraKg, 0)})
+                      </span>
+                    </span>
+                    {q.targetKg > 0 && (
+                      <span>
+                        Maks (+{fmtIdNumber(q.toleransiLebihKg, 0)} Kg):{' '}
+                        <strong>{fmtIdNumber(q.batasMaksKg, 0)} Kg</strong>
+                      </span>
+                    )}
+                    {q.sisaBatasMaksKg !== null && (
+                      <span
+                        className={
+                          q.sisaBatasMaksKg < 0
+                            ? 'text-rose-700 dark:text-rose-300 font-bold'
+                            : 'text-emerald-700 dark:text-emerald-300 font-bold'
+                        }
+                      >
+                        Sisa Ruang: {fmtIdNumber(q.sisaBatasMaksKg, 1)} Kg
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
 
             <div className="px-5 pt-3 flex gap-2 border-b border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900">
               <button

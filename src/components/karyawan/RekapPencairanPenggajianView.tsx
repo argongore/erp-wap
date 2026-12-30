@@ -31,6 +31,10 @@ import {
   getAnakPerusahaanKaryawanOptions,
 } from '../../server/types.ts';
 import { formatRupiah } from '../../utils/format.ts';
+import {
+  comparePenggajianSlipsDesc,
+  sortPenggajianSlipsDesc,
+} from '../../utils/sortPenggajianSlips.ts';
 import { PrintReceiptModal, ReceiptData } from '../common/PrintReceiptModal.tsx';
 import { buildThermalReceiptFromSlipGaji } from '../../utils/thermalPayrollReceipt.ts';
 import { DownloadHistoryGajiButton } from './DownloadHistoryGajiButton.tsx';
@@ -110,18 +114,7 @@ function resolvePeriodGroupKey(g: TransaksiPenggajian): { key: string; label: st
 }
 
 function getSlipSortOrder(a: TransaksiPenggajian, b: TransaksiPenggajian): number {
-  const toDayMs = (g: TransaksiPenggajian) => {
-    const p = String(g.tanggal || '').split('/');
-    const d = p.length >= 3 ? Number(p[0]) : 1;
-    const m = p.length >= 3 ? Number(p[1]) : 1;
-    const y = p.length >= 3 ? Number(p[2]) : 2026;
-    return new Date(y, m - 1, d).getTime();
-  };
-  const dayDiff = toDayMs(b) - toDayMs(a);
-  if (dayDiff !== 0) return dayDiff;
-  const idDiff = String(b.id || '').localeCompare(String(a.id || ''));
-  if (idDiff !== 0) return idDiff;
-  return String(b.jam || '').localeCompare(String(a.jam || ''));
+  return comparePenggajianSlipsDesc(a, b);
 }
 
 export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianViewProps> = ({
@@ -348,7 +341,7 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
 
     const result: MergedEmployeePeriodRow[] = [];
     for (const [groupKey, entry] of map.entries()) {
-      const sortedDesc = [...entry.slips].sort(getSlipSortOrder);
+      const sortedDesc = sortPenggajianSlipsDesc(entry.slips);
       const latestSlip = sortedDesc[0];
       let gajiKotor = 0;
       let potongBon = 0;
@@ -715,7 +708,7 @@ export const RekapPencairanPenggajianView: React.FC<RekapPencairanPenggajianView
     }
     const rows: MergedEmployeePeriodRow[] = [];
     for (const [groupKey, entry] of map.entries()) {
-      const sortedDesc = [...entry.slips].sort(getSlipSortOrder);
+      const sortedDesc = sortPenggajianSlipsDesc(entry.slips);
       const sortedAsc = [...sortedDesc].reverse();
       const latestSlip = sortedDesc[0];
       let gajiKotor = 0;

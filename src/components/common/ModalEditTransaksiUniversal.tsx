@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../api/client.ts';
 import { RekeningColorPicker, RekeningExtraOption } from './RekeningColorPicker.tsx';
+import { SearchableMitraSelect } from './SearchableMitraSelect.tsx';
 import {
   DAFTAR_24_ITEM_PENGELUARAN,
   ItemInventaris,
@@ -31,6 +32,7 @@ import {
   Rekening,
   StokBarang,
   StokHasilBumi,
+  getRoleMitraLabel,
   isProdukTanpaStok,
   resolveKelompokItemPengeluaran,
 } from '../../server/types.ts';
@@ -618,16 +620,29 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
     [masters.mitraList]
   );
 
+  const editableMitras = useMemo(() => {
+    const map = new Map<string, Mitra>();
+    activeMitras.forEach((m) => map.set(m.id, m));
+    const currentIds = [idMitra, idMitraAnakPerusahaan, record?.idMitra, record?.idMitraAnakPerusahaan];
+    currentIds.forEach((cid) => {
+      if (cid && !map.has(cid)) {
+        const found = masters.mitraList.find((m) => m.id === cid);
+        if (found) map.set(found.id, found);
+      }
+    });
+    return Array.from(map.values());
+  }, [activeMitras, masters.mitraList, idMitra, idMitraAnakPerusahaan, record]);
+
   const anakPerusahaanOptions = useMemo(() => {
-    const anak = activeMitras.filter(
+    const anak = editableMitras.filter(
       (m) =>
         m.id === 'MTR-DPPARABOT' ||
         Boolean(m.isAnakPerusahaan) ||
         m.role === 'ANAK_PERUSAHAAN' ||
         m.nama.toLowerCase().includes('parabot')
     );
-    return anak.length > 0 ? anak : activeMitras;
-  }, [activeMitras]);
+    return anak.length > 0 ? anak : editableMitras;
+  }, [editableMitras]);
 
   const activeKaryawans = useMemo(
     () => (masters.karyawanList || []).filter((k) => k.status === 'AKTIF'),
@@ -1531,23 +1546,33 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                     </div>
 
                     {modePihak === 'MITRA' ? (
-                      <div className="space-y-1.5">
-                        <select
-                          value={idMitra}
-                          onChange={(e) => {
-                            setIdMitra(e.target.value);
-                            const found = activeMitras.find((m) => m.id === e.target.value);
-                            if (found) setNamaMitraManual(found.nama);
-                          }}
-                          className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-semibold text-xs bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                        >
-                          {activeMitras.map((m) => (
-                            <option key={m.id} value={m.id}>
-                              {m.nama} ({m.role})
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                      <SearchableMitraSelect
+                        mitras={editableMitras}
+                        value={idMitra}
+                        onChange={(nextId) => {
+                          setIdMitra(nextId);
+                          const found = editableMitras.find((m) => m.id === nextId);
+                          if (found) setNamaMitraManual(found.nama);
+                        }}
+                        placeholder="Pilih mitra..."
+                        searchPlaceholder="Cari nama mitra, kode, ID, role, atau no HP..."
+                        accent="emerald"
+                        getRoleLabel={(m) =>
+                          getRoleMitraLabel(m.role, {
+                            isAnakPerusahaan: m.isAnakPerusahaan,
+                            isKaryawan: m.isKaryawan || Boolean(m.idKaryawanTerkait),
+                          })
+                        }
+                        getStatusBadge={(m) =>
+                          m.status !== 'AKTIF'
+                            ? {
+                                label: 'NONAKTIF',
+                                className:
+                                  'bg-zinc-100 dark:bg-slate-800 text-zinc-600 dark:text-slate-300 border-zinc-300 dark:border-slate-700',
+                              }
+                            : null
+                        }
+                      />
                     ) : (
                       <input
                         type="text"
@@ -1565,21 +1590,33 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                     <label className="block font-semibold text-zinc-700 dark:text-slate-200 mb-1">
                       Nama Mitra Terkait (Dapat Diubah)
                     </label>
-                    <select
+                    <SearchableMitraSelect
+                      mitras={editableMitras}
                       value={idMitra}
-                      onChange={(e) => {
-                        setIdMitra(e.target.value);
-                        const found = activeMitras.find((m) => m.id === e.target.value);
+                      onChange={(nextId) => {
+                        setIdMitra(nextId);
+                        const found = editableMitras.find((m) => m.id === nextId);
                         if (found) setNamaMitraManual(found.nama);
                       }}
-                      className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg font-semibold text-xs bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                    >
-                      {activeMitras.map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.nama} ({m.id})
-                        </option>
-                      ))}
-                    </select>
+                      placeholder="Pilih mitra terkait..."
+                      searchPlaceholder="Cari nama mitra, kode, ID, role, atau no HP..."
+                      accent="emerald"
+                      getRoleLabel={(m) =>
+                        getRoleMitraLabel(m.role, {
+                          isAnakPerusahaan: m.isAnakPerusahaan,
+                          isKaryawan: m.isKaryawan || Boolean(m.idKaryawanTerkait),
+                        })
+                      }
+                      getStatusBadge={(m) =>
+                        m.status !== 'AKTIF'
+                          ? {
+                              label: 'NONAKTIF',
+                              className:
+                                'bg-zinc-100 dark:bg-slate-800 text-zinc-600 dark:text-slate-300 border-zinc-300 dark:border-slate-700',
+                            }
+                          : null
+                      }
+                    />
                   </div>
                 )}
 
@@ -1759,17 +1796,20 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                           className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
                         />
                       ) : (
-                        <select
+                        <SearchableMitraSelect
+                          mitras={editableMitras}
                           value={idMitra}
-                          onChange={(e) => setIdMitra(e.target.value)}
-                          className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
-                        >
-                          {activeMitras.map((m) => (
-                            <option key={m.id} value={m.id}>
-                              {m.nama}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={(nextId) => setIdMitra(nextId)}
+                          placeholder="Pilih mitra..."
+                          searchPlaceholder="Cari nama mitra, kode, ID, atau no HP..."
+                          accent="emerald"
+                          getRoleLabel={(m) =>
+                            getRoleMitraLabel(m.role, {
+                              isAnakPerusahaan: m.isAnakPerusahaan,
+                              isKaryawan: m.isKaryawan || Boolean(m.idKaryawanTerkait),
+                            })
+                          }
+                        />
                       )}
                     </div>
 
@@ -1781,20 +1821,24 @@ export const ModalEditTransaksiUniversal: React.FC<ModalEditTransaksiUniversalPr
                           ? 'Mitra Penyedia (+Jml Uang/Titip)'
                           : 'Anak Perusahaan (+Jml Uang / Hutang PT)'}
                       </label>
-                      <select
+                      <SearchableMitraSelect
+                        mitras={
+                          modeNotaSilang === 'SESAMA_MITRA'
+                            ? editableMitras.filter((m) => m.id !== idMitra)
+                            : anakPerusahaanOptions
+                        }
                         value={idMitraAnakPerusahaan}
-                        onChange={(e) => setIdMitraAnakPerusahaan(e.target.value)}
-                        className="w-full px-3 py-2 border border-zinc-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 font-semibold"
-                      >
-                        {(modeNotaSilang === 'SESAMA_MITRA'
-                          ? activeMitras.filter((m) => m.id !== idMitra)
-                          : anakPerusahaanOptions
-                        ).map((m) => (
-                          <option key={m.id} value={m.id}>
-                            {m.nama}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={(nextId) => setIdMitraAnakPerusahaan(nextId)}
+                        placeholder="Pilih pihak penyedia..."
+                        searchPlaceholder="Cari nama mitra, kode, ID, atau no HP..."
+                        accent="indigo"
+                        getRoleLabel={(m) =>
+                          getRoleMitraLabel(m.role, {
+                            isAnakPerusahaan: m.isAnakPerusahaan,
+                            isKaryawan: m.isKaryawan || Boolean(m.idKaryawanTerkait),
+                          })
+                        }
+                      />
                     </div>
 
                     <div>

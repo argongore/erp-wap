@@ -15,11 +15,13 @@ import {
   Scale,
 } from 'lucide-react';
 import {
+  InvoiceSuratJalanRecord,
   Mitra,
   Rekening,
   TransaksiBrilink,
   TransaksiPenjualanHasilBumi,
   TransaksiUangMasuk,
+  isInternalMilikSendiriSuratJalan,
 } from '../../server/types.ts';
 import { api } from '../../api/client.ts';
 import {
@@ -107,20 +109,85 @@ export const UangMasukView: React.FC<Props> = ({
     [mitraList]
   );
 
-  // Daftar Nota Muat / Jual HB yang relevan untuk Uang Masuk
+  const [suratJalanList, setSuratJalanList] = useState<InvoiceSuratJalanRecord[]>([]);
+  const [selectedSjId, setSelectedSjId] = useState<string>('');
+  const [sjTanggal, setSjTanggal] = useState<string>(getTodayIsoDate());
+  const [sjRekeningKode, setSjRekeningKode] = useState<string>(bankAccounts[0]?.kode || 'BNI01');
+  const [sjNominalDisplay, setSjNominalDisplay] = useState<string>('');
+  const [sjCatatan, setSjCatatan] = useState<string>('');
+  const [sjSubmitting, setSjSubmitting] = useState<boolean>(false);
+
+  const loadSuratJalanData = () => {
+    api
+      .getInvoiceSuratJalan()
+      .then((list) => setSuratJalanList(Array.isArray(list) ? list : []))
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    loadSuratJalanData();
+    const handler = () => loadSuratJalanData();
+    window.addEventListener('erp:data-updated', handler);
+    return () => window.removeEventListener('erp:data-updated', handler);
+  }, []);
+
+  // Daftar Invoice Kontrak / Surat Jalan yang uang buyernya belum dikonfirmasi masuk
+  const pendingSuratJalan = useMemo(
+    () =>
+      suratJalanList.filter(
+        (inv) =>
+          inv.statusUangBuyer !== 'DITERIMA' &&
+          (inv.statusUangBuyer === 'BELUM_DITERIMA' || inv.statusPembayaranMitra === 'PENDING')
+      ),
+    [suratJalanList]
+  );
+
+  const pendingSjJhbSet = useMemo(
+    () =>
+      new Set(
+        pendingSuratJalan
+          .map((inv) => inv.noPenjualanHasilBumi)
+          .filter((no): no is string => Boolean(no))
+      ),
+    [pendingSuratJalan]
+  );
+
+  const selectedSj = useMemo(
+    () => pendingSuratJalan.find((inv) => inv.id === selectedSjId) || pendingSuratJalan[0] || null,
+    [pendingSuratJalan, selectedSjId]
+  );
+
+  useEffect(() => {
+    if (selectedSj) {
+      if (selectedSjId !== selectedSj.id) setSelectedSjId(selectedSj.id);
+      const tagihan = Math.round(
+        Number(selectedSj.totalPenjualanBuyer || selectedSj.totalPenjualanMitra) || 0
+      );
+      setSjNominalDisplay(tagihan > 0 ? tagihan.toLocaleString('id-ID') : '');
+      const defaultRek =
+        selectedSj.rekeningPtKode && bankAccounts.some((b) => b.kode === selectedSj.rekeningPtKode)
+          ? selectedSj.rekeningPtKode
+          : bankAccounts[0]?.kode || 'BNI01';
+      setSjRekeningKode(defaultRek);
+      setSjCatatan('');
+    }
+  }, [selectedSj?.id]);
+
+  // Daftar Nota Muat / Jual HB yang relevan untuk Uang Masuk (kecualikan yang sudah terhubung ke Kontrak / SJ agar tidak dobel)
   const pendingHbSales = useMemo(
     () =>
       penjualanHasilBumiList.filter(
         (j) =>
+          !pendingSjJhbSet.has(j.noPenjualan) &&
           (j.isBelumPutusHargaJual ||
             j.metodePembayaran === 'BELUM_PUTUS_HARGA' ||
             j.statusPembayaran === 'MENUNGGU_UANG_MASUK') &&
           j.statusUangMasuk !== 'LUNAS'
       ),
-    [penjualanHasilBumiList]
+    [penjualanHasilBumiList, pendingSjJhbSet]
   );
 
-  const [jenisSumber, setJenisSumber] = useState<'PENJUALAN_HASIL_BUMI' | 'UMUM'>(
+  const [jenisSumber, setJenisSumber] = useState<'PENJUALAN_HASIL_BUMI' | 'KONTRAK_SJ' | 'UMUM'>(
     'PENJUALAN_HASIL_BUMI'
   );
   const [modeProsesHb, setModeProsesHb] = useState<'DP' | 'PUTUS_HARGA'>('PUTUS_HARGA');
@@ -154,7 +221,9 @@ export const UangMasukView: React.FC<Props> = ({
 
   // History filter & void state
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [filterSumber, setFilterSumber] = useState<'ALL' | 'PENJUALAN_HASIL_BUMI' | 'UMUM' | 'BRILINK'>('ALL');
+  const [filterSumber, setFilterSumber] = useState<
+    'ALL' | 'PENJUALAN_HASIL_BUMI' | 'KONTRAK_SJ' | 'UMUM' | 'BRILINK'
+  >('ALL');
   const [confirmVoidId, setConfirmVoidId] = useState<string | null>(null);
   const [voidLoading, setVoidLoading] = useState<boolean>(false);
 
@@ -162,13 +231,24 @@ export const UangMasukView: React.FC<Props> = ({
     if (showAllHbOptions) return penjualanHasilBumiList;
     if (pendingHbSales.length > 0) return pendingHbSales;
     return penjualanHasilBumiList.filter(
-      (j) => j.isBelumPutusHargaJual || j.metodePembayaran === 'BELUM_PUTUS_HARGA'
+      (j) =>
+        !pendingSjJhbSet.has(j.noPenjualan) &&
+        (j.isBelumPutusHargaJual || j.metodePembayaran === 'BELUM_PUTUS_HARGA')
     );
-  }, [showAllHbOptions, pendingHbSales, penjualanHasilBumiList]);
+  }, [showAllHbOptions, pendingHbSales, penjualanHasilBumiList, pendingSjJhbSet]);
 
-  // Preselect initial nota HB when navigated from Stok Hasil Bumi
+  // Preselect initial nota HB (atau arahkan ke tab Kontrak / SJ jika sudah terhubung ke kontrak)
   useEffect(() => {
     if (initialNoPenjualanHb) {
+      const linkedSj = pendingSuratJalan.find(
+        (inv) => inv.noPenjualanHasilBumi === initialNoPenjualanHb
+      );
+      if (linkedSj) {
+        setJenisSumber('KONTRAK_SJ');
+        setSelectedSjId(linkedSj.id);
+        onClearInitialNoPenjualanHb?.();
+        return;
+      }
       const found = penjualanHasilBumiList.find((j) => j.noPenjualan === initialNoPenjualanHb);
       if (found) {
         setJenisSumber('PENJUALAN_HASIL_BUMI');
@@ -179,7 +259,13 @@ export const UangMasukView: React.FC<Props> = ({
       }
       onClearInitialNoPenjualanHb?.();
     }
-  }, [initialNoPenjualanHb, penjualanHasilBumiList, pendingHbSales, onClearInitialNoPenjualanHb]);
+  }, [
+    initialNoPenjualanHb,
+    penjualanHasilBumiList,
+    pendingHbSales,
+    pendingSuratJalan,
+    onClearInitialNoPenjualanHb,
+  ]);
 
   // Pastikan noPenjualanHb selalu sinkron dengan daftar opsi yang sedang tampil di dropdown
   useEffect(() => {
@@ -450,10 +536,12 @@ export const UangMasukView: React.FC<Props> = ({
     const q = searchQuery.trim().toLowerCase();
     return combinedUangMasukList.filter((item) => {
       const isHb = Boolean(item.noPenjualanHasilBumi);
+      const isKontrakSj = item.kategori === 'SETTLEMENT_BUYER_SJ';
       const isBri = Boolean(item.isBrilinkAdmin);
       if (filterSumber === 'PENJUALAN_HASIL_BUMI' && !isHb) return false;
+      if (filterSumber === 'KONTRAK_SJ' && !isKontrakSj) return false;
       if (filterSumber === 'BRILINK' && !isBri) return false;
-      if (filterSumber === 'UMUM' && (isHb || isBri)) return false;
+      if (filterSumber === 'UMUM' && (isHb || isBri || isKontrakSj)) return false;
       if (!q) return true;
       const pengirimLabel = item.namaPengirim || item.pengirim || '';
       return (
@@ -625,6 +713,47 @@ export const UangMasukView: React.FC<Props> = ({
       ],
       catatan: rec.keterangan,
     };
+  };
+
+  const handleKonfirmasiKontrakSj = async () => {
+    if (!selectedSj) {
+      setErrorMsg('Pilih invoice kontrak / surat jalan terlebih dahulu.');
+      return;
+    }
+    const nominalAktual = parseRupiahInput(sjNominalDisplay);
+    if (nominalAktual <= 0) {
+      setErrorMsg('Nominal uang masuk buyer harus lebih dari Rp 0. Lengkapi dulu basis/harga di Kontrak CTR atau Edit Invoice jika masih Rp 0.');
+      return;
+    }
+    setSjSubmitting(true);
+    setErrorMsg('');
+    setSuccessBanner('');
+    try {
+      const updated = await api.terimaUangBuyerSuratJalan({
+        idInvoice: selectedSj.id,
+        rekeningTujuan: sjRekeningKode || bankAccounts[0]?.kode || 'BNI01',
+        tanggal: sjTanggal,
+        nominalMasuk: nominalAktual,
+        catatan: sjCatatan.trim() || undefined,
+      });
+      const isOwn = isInternalMilikSendiriSuratJalan(updated);
+      setSuccessBanner(
+        `Konfirmasi uang masuk buyer untuk ${updated.noInvoice} (${updated.namaMitra}) sebesar ${formatRupiah(nominalAktual)} berhasil dicatat ke ${updated.rekeningTerimaBuyerKode || sjRekeningKode}. ${
+          isOwn
+            ? 'Status Kontrak CTR & Penjualan Hasil Bumi otomatis LUNAS.'
+            : 'Invoice kini Siap Bayar ke Mitra.'
+        }`
+      );
+      setSjCatatan('');
+      setSelectedSjId('');
+      loadSuratJalanData();
+      window.dispatchEvent(new CustomEvent('erp:data-updated'));
+      onRefresh();
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Gagal mengonfirmasi uang masuk buyer kontrak.');
+    } finally {
+      setSjSubmitting(false);
+    }
   };
 
   const handleFinalSubmit = async () => {
@@ -840,7 +969,33 @@ export const UangMasukView: React.FC<Props> = ({
           <label className="block text-[11px] font-bold text-zinc-800 dark:text-slate-100 uppercase tracking-wider">
             1. Pilih Sumber Penerimaan Uang Masuk
           </label>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setJenisSumber('KONTRAK_SJ');
+                setStepVerifikasi(false);
+                setErrorMsg('');
+              }}
+              className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                jenisSumber === 'KONTRAK_SJ'
+                  ? 'bg-sky-50/80 dark:bg-sky-950/40 border-sky-600 ring-1 ring-sky-600'
+                  : 'bg-white dark:bg-slate-900 border-zinc-200 dark:border-slate-700/80 hover:bg-zinc-50 dark:hover:bg-slate-800/80'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-zinc-900 dark:text-slate-100 text-xs">
+                  Konfirmasi Uang Masuk Kontrak / SJ
+                </span>
+                <span className="font-mono text-[10px] font-bold text-sky-800 dark:text-sky-300">
+                  {pendingSuratJalan.length} MENUNGGU
+                </span>
+              </div>
+              <p className="text-[11px] text-zinc-600 dark:text-slate-300 mt-1">
+                Terima dana buyer untuk penjualan sistem kontrak (GUDANG WIJAYA AGRO &amp; titip mitra) agar selaras dengan Rekap CTR.
+              </p>
+            </button>
+
             <button
               type="button"
               onClick={() => {
@@ -855,14 +1010,14 @@ export const UangMasukView: React.FC<Props> = ({
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-bold text-zinc-900 dark:text-slate-100 text-xs">
-                  Pencairan Penjualan Hasil Bumi (Nota Muat / Jual)
+                  Pencairan Penjualan Hasil Bumi (Non-CTR)
                 </span>
                 <span className="font-mono text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
                   {pendingHbSales.length} MENUNGGU
                 </span>
               </div>
               <p className="text-[11px] text-zinc-600 dark:text-slate-300 mt-1">
-                Untuk hasil bumi yang sudah dimuat keluar gudang memakai harga rata-rata beli dan uang penjualannya baru cair sekarang.
+                Untuk nota muat hasil bumi di luar kontrak surat jalan yang pembayarannya baru cair sekarang.
               </p>
             </button>
 
@@ -893,6 +1048,197 @@ export const UangMasukView: React.FC<Props> = ({
             </button>
           </div>
         </div>
+
+        {/* Panel Khusus Konfirmasi Uang Masuk Kontrak / Surat Jalan */}
+        {jenisSumber === 'KONTRAK_SJ' && (
+          <div className="p-4 rounded-xl bg-sky-50/50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800/70 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 className="text-xs font-bold text-sky-950 dark:text-sky-100">
+                  Tagihan Kontrak / Invoice Surat Jalan Menunggu Uang Masuk Buyer ({pendingSuratJalan.length})
+                </h3>
+                <p className="text-[11px] text-sky-800 dark:text-sky-300">
+                  Konfirmasi di sini akan otomatis mengupdate saldo rekening bank, status Invoice Surat Jalan, Rekap CTR, dan Penjualan Hasil Bumi (tanpa mengubah HPP rata-rata).
+                </p>
+              </div>
+            </div>
+
+            {pendingSuratJalan.length === 0 ? (
+              <div className="p-4 rounded-lg bg-white dark:bg-slate-900 border border-sky-200/70 dark:border-sky-800/50 text-zinc-600 dark:text-slate-300">
+                Semua invoice kontrak / surat jalan saat ini sudah terkonfirmasi uang masuk buyer.
+              </div>
+            ) : (
+              <>
+                <div className="overflow-x-auto rounded-lg border border-sky-200 dark:border-sky-800/70 bg-white dark:bg-slate-900">
+                  <table className="w-full text-xs text-left border-collapse">
+                    <thead className="bg-sky-50 dark:bg-slate-800/80 text-sky-950 dark:text-slate-200 text-[10px] uppercase font-bold border-b border-sky-200 dark:border-slate-700/80">
+                      <tr>
+                        <th className="py-2.5 px-3 w-8"></th>
+                        <th className="py-2.5 px-3">No Invoice</th>
+                        <th className="py-2.5 px-3">Kontrak CTR</th>
+                        <th className="py-2.5 px-3">Pemilik / Mitra</th>
+                        <th className="py-2.5 px-3">Komoditas</th>
+                        <th className="py-2.5 px-3 text-right">Tonase Akhir</th>
+                        <th className="py-2.5 px-3 text-right">Tagihan Buyer</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-100 dark:divide-slate-800">
+                      {pendingSuratJalan.map((inv) => {
+                        const isSelected = selectedSj?.id === inv.id;
+                        const isOwn = isInternalMilikSendiriSuratJalan(inv);
+                        const tagihan = Math.round(
+                          Number(inv.totalPenjualanBuyer || inv.totalPenjualanMitra) || 0
+                        );
+                        return (
+                          <tr
+                            key={inv.id}
+                            onClick={() => setSelectedSjId(inv.id)}
+                            className={`cursor-pointer transition-colors ${
+                              isSelected
+                                ? 'bg-sky-50/90 dark:bg-sky-950/50'
+                                : 'hover:bg-zinc-50 dark:hover:bg-slate-800/60'
+                            }`}
+                          >
+                            <td className="py-2.5 px-3">
+                              <input
+                                type="radio"
+                                checked={isSelected}
+                                onChange={() => setSelectedSjId(inv.id)}
+                                className="accent-sky-700 cursor-pointer"
+                              />
+                            </td>
+                            <td className="py-2.5 px-3 font-mono font-bold text-sky-900 dark:text-sky-200 whitespace-nowrap">
+                              {inv.noInvoice}
+                              <div className="text-[10px] font-normal text-zinc-500 dark:text-slate-400">
+                                {inv.tanggal}
+                              </div>
+                            </td>
+                            <td className="py-2.5 px-3 whitespace-nowrap">
+                              {inv.rekapCtrNoUrut ? (
+                                <span className="font-semibold text-indigo-800 dark:text-indigo-300">
+                                  CTR #{inv.rekapCtrNoUrut} · {inv.rekapCtrNoKontrak || inv.kategoriKode}
+                                </span>
+                              ) : (
+                                <span className="text-zinc-500 dark:text-slate-400">{inv.kategoriKode}</span>
+                              )}
+                            </td>
+                            <td className="py-2.5 px-3">
+                              <div className="font-bold text-zinc-900 dark:text-slate-100">
+                                {inv.namaMitra}
+                              </div>
+                              <div
+                                className={`text-[10px] font-semibold ${
+                                  isOwn
+                                    ? 'text-emerald-700 dark:text-emerald-300'
+                                    : 'text-amber-700 dark:text-amber-300'
+                                }`}
+                              >
+                                {isOwn ? 'Milik Sendiri (Tanpa Bayar Mitra)' : 'Titip Jual Mitra'}
+                              </div>
+                            </td>
+                            <td className="py-2.5 px-3 text-zinc-700 dark:text-slate-200">
+                              {inv.komoditasNama}
+                              {inv.platTruk && (
+                                <div className="text-[10px] font-mono text-zinc-500 dark:text-slate-400">
+                                  {inv.platTruk}
+                                </div>
+                              )}
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold">
+                              {formatKgSpreadsheet(inv.tonaseAkhirKg)} Kg
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-sky-900 dark:text-sky-200">
+                              {tagihan > 0 ? (
+                                formatRupiah(tagihan)
+                              ) : (
+                                <span className="text-amber-700 dark:text-amber-300 text-[10px]">
+                                  Menunggu Basis
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {selectedSj && (
+                  <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-800/70 space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-bold text-zinc-700 dark:text-slate-200 mb-1">
+                          Tanggal Dana Masuk
+                        </label>
+                        <input
+                          type="date"
+                          value={sjTanggal}
+                          onChange={(e) => setSjTanggal(e.target.value)}
+                          className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-zinc-700 dark:text-slate-200 mb-1">
+                          Nominal Uang Masuk Buyer (Rp)
+                        </label>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          value={sjNominalDisplay}
+                          onChange={(e) => {
+                            const raw = parseRupiahInput(e.target.value);
+                            setSjNominalDisplay(raw > 0 ? raw.toLocaleString('id-ID') : '');
+                          }}
+                          placeholder="0"
+                          className="w-full px-3 py-2 rounded-lg border border-sky-300 dark:border-sky-700/80 bg-white dark:bg-slate-900 text-xs font-mono font-bold text-right"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-zinc-700 dark:text-slate-200 mb-1">
+                          Catatan Transfer (Opsional)
+                        </label>
+                        <input
+                          type="text"
+                          value={sjCatatan}
+                          onChange={(e) => setSjCatatan(e.target.value)}
+                          placeholder="Misal: Pelunasan dari buyer ASI"
+                          className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold text-zinc-700 dark:text-slate-200 mb-1">
+                        Rekening Bank Penerima
+                      </label>
+                      <RekeningColorPicker
+                        accounts={bankAccounts}
+                        value={sjRekeningKode}
+                        onChange={setSjRekeningKode}
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-end pt-2 border-t border-zinc-100 dark:border-slate-800">
+                      <button
+                        type="button"
+                        disabled={sjSubmitting || parseRupiahInput(sjNominalDisplay) <= 0}
+                        onClick={() => void handleKonfirmasiKontrakSj()}
+                        className="px-5 py-2.5 rounded-lg bg-sky-700 hover:bg-sky-800 disabled:bg-zinc-300 dark:disabled:bg-slate-700 text-white font-semibold flex items-center space-x-2 cursor-pointer transition-colors"
+                      >
+                        <CheckCircle2 className="w-4 h-4" />
+                        <span>
+                          {sjSubmitting
+                            ? 'Mengonfirmasi...'
+                            : `Konfirmasi Uang Masuk (${selectedSj.noInvoice})`}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
 
         {/* Panel Khusus Pencairan Nota Muat Hasil Bumi */}
         {jenisSumber === 'PENJUALAN_HASIL_BUMI' && (
@@ -1414,7 +1760,9 @@ export const UangMasukView: React.FC<Props> = ({
           </div>
         )}
 
-        {/* Detail Nominal & Tanggal */}
+        {/* Detail Nominal & Tanggal (Khusus Non-Kontrak SJ) */}
+        {jenisSumber !== 'KONTRAK_SJ' && (
+        <>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <div className="flex items-center justify-between mb-1">
@@ -1769,6 +2117,8 @@ export const UangMasukView: React.FC<Props> = ({
             </button>
           )}
         </div>
+        </>
+        )}
       </form>
 
       {/* Tabel Riwayat Uang Masuk */}
@@ -1788,6 +2138,7 @@ export const UangMasukView: React.FC<Props> = ({
               {(
                 [
                   { id: 'ALL', label: 'Semua' },
+                  { id: 'KONTRAK_SJ', label: 'Kontrak / SJ' },
                   { id: 'PENJUALAN_HASIL_BUMI', label: 'Hasil Bumi' },
                   { id: 'BRILINK', label: 'Admin BRILink' },
                   { id: 'UMUM', label: 'Umum' },

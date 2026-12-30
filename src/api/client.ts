@@ -518,6 +518,50 @@ export const api = {
     return data.data;
   },
 
+  getRekeningKoranMarkup: async (
+    idMitra: string
+  ): Promise<import('../server/types.ts').RekeningKoranMarkupEntry[]> => {
+    const data = await requestJson(`/api/rekening-koran-markup/${encodeURIComponent(idMitra)}`);
+    if (!data.success) throw new Error(data.message || 'Gagal memuat catatan markup nota proyek');
+    return Array.isArray(data.data) ? data.data : [];
+  },
+
+  saveRekeningKoranMarkup: async (payload: {
+    idMitra: string;
+    idTransaksi: string;
+    namaMitra?: string;
+    tanggal: string;
+    jam?: string;
+    noNota?: string;
+    jenis?: string;
+    namaProyek?: string;
+    buyerProyek?: string;
+    uraian: string;
+    nominalAsli: number;
+    nominalMarkup: number;
+    items?: import('../server/types.ts').RekeningKoranMarkupItem[];
+    catatan?: string;
+  }): Promise<import('../server/types.ts').RekeningKoranMarkupEntry> => {
+    const data = await requestJson('/api/rekening-koran-markup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!data.success) throw new Error(data.message || 'Gagal menyimpan markup nota proyek');
+    return data.data;
+  },
+
+  deleteRekeningKoranMarkup: async (
+    idMitra: string,
+    idTransaksi: string
+  ): Promise<void> => {
+    const data = await requestJson(
+      `/api/rekening-koran-markup/${encodeURIComponent(idMitra)}/${encodeURIComponent(idTransaksi)}`,
+      { method: 'DELETE' }
+    );
+    if (!data.success) throw new Error(data.message || 'Gagal menghapus tanda markup nota proyek');
+  },
+
   createMitra: async (payload: Partial<Mitra>): Promise<Mitra> => {
     const data = await requestJson('/api/mitra', {
       method: 'POST',
@@ -1169,6 +1213,8 @@ export const api = {
     rekapCtrId?: string;
     rekapCtrNoUrut?: number;
     rekapCtrNoKontrak?: string;
+    basisCtr?: number;
+    rendemenCtr?: number;
     tanggal?: string;
     keterangan?: string;
     allowOverStockMuat?: boolean;
@@ -1336,6 +1382,221 @@ export const api = {
       method: 'DELETE',
     });
     if (!data.success) throw new Error(data.message || 'Gagal membatalkan Nota Silang');
+  },
+
+  getTambangProyekConfig: async (): Promise<{
+    idMitraTambang: string;
+    namaProyek: string;
+    anggotaMitraIds: string[];
+    updatedAt: string;
+  }> => {
+    const data = await requestJson('/api/nota-silang/tambang-config');
+    if (!data.success) throw new Error(data.message || 'Gagal memuat konfigurasi Proyek Tambang');
+    return data.data;
+  },
+
+  saveTambangProyekConfig: async (payload: {
+    idMitraTambang?: string;
+    namaProyek?: string;
+    anggotaMitraIds: string[];
+  }): Promise<{
+    idMitraTambang: string;
+    namaProyek: string;
+    anggotaMitraIds: string[];
+    updatedAt: string;
+  }> => {
+    const data = await requestJson('/api/nota-silang/tambang-config', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!data.success) throw new Error(data.message || 'Gagal menyimpan anggota Proyek Tambang');
+    return data.data;
+  },
+
+  // Karyawan & Gaji Harian Khusus Tambang (terpisah dari Karyawan & Payroll PT)
+  getKaryawanTambangList: async (): Promise<import('../server/types.ts').KaryawanTambang[]> => {
+    const data = await requestJson('/api/tambang/karyawan');
+    if (!data.success) throw new Error(data.message || 'Gagal memuat karyawan tambang');
+    return data.data;
+  },
+
+  createKaryawanTambang: async (payload: {
+    nama: string;
+    jabatan?: string;
+    tipeGaji?: 'RIT' | 'HARIAN';
+    upahHarianDefault: number;
+    noHp?: string;
+    alamat?: string;
+    keterangan?: string;
+  }): Promise<import('../server/types.ts').KaryawanTambang> => {
+    const data = await requestJson('/api/tambang/karyawan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!data.success) throw new Error(data.message || 'Gagal menambah karyawan tambang');
+    return data.data;
+  },
+
+  updateKaryawanTambang: async (
+    id: string,
+    payload: Partial<{
+      nama: string;
+      jabatan: string;
+      tipeGaji: 'RIT' | 'HARIAN';
+      upahHarianDefault: number;
+      noHp: string;
+      alamat: string;
+      status: 'AKTIF' | 'NONAKTIF';
+      keterangan: string;
+    }>
+  ): Promise<import('../server/types.ts').KaryawanTambang> => {
+    const data = await requestJson(`/api/tambang/karyawan/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!data.success) throw new Error(data.message || 'Gagal memperbarui karyawan tambang');
+    return data.data;
+  },
+
+  deleteKaryawanTambang: async (id: string): Promise<void> => {
+    const data = await requestJson(`/api/tambang/karyawan/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+    if (!data.success) throw new Error(data.message || 'Gagal menghapus karyawan tambang');
+  },
+
+  getGajiHarianTambangList: async (): Promise<import('../server/types.ts').GajiHarianTambang[]> => {
+    const data = await requestJson('/api/tambang/gaji-harian');
+    if (!data.success) throw new Error(data.message || 'Gagal memuat gaji harian tambang');
+    return data.data;
+  },
+
+  createGajiHarianTambang: async (payload: {
+    idKaryawanTambang: string;
+    tanggal: string;
+    tipeGaji?: 'RIT' | 'HARIAN';
+    jumlahHari: number;
+    jumlahRit?: number;
+    tarifHarian: number;
+    bonusLembur?: number;
+    potongan?: number;
+    statusBayar?: 'BELUM_DIBAYAR' | 'SUDAH_DIBAYAR';
+    tanggalBayar?: string;
+    dibayarDariKasPt?: boolean;
+    rekeningPembayaran?: string;
+    catatPotonganKeRekeningKoran?: boolean;
+    keterangan?: string;
+    tujuanAntar?: 'WIJAYA_KARYA' | 'TEMPAT_LAIN';
+    namaTujuanLain?: string;
+    jenisMaterial?: 'KORAL' | 'PASIR' | 'SPLIT' | 'BATU';
+    qtyMaterial?: number;
+  }): Promise<import('../server/types.ts').GajiHarianTambang> => {
+    const data = await requestJson('/api/tambang/gaji-harian', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!data.success) throw new Error(data.message || 'Gagal menyimpan gaji harian tambang');
+    return data.data;
+  },
+
+  bayarGajiHarianTambang: async (payload: {
+    ids: string[];
+    tanggalBayar?: string;
+    dibayarDariKasPt?: boolean;
+    rekeningPembayaran?: string;
+  }): Promise<{ countPaid: number; totalPaid: number }> => {
+    const data = await requestJson('/api/tambang/gaji-harian/bayar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!data.success) throw new Error(data.message || 'Gagal membayar gaji harian tambang');
+    return data.data;
+  },
+
+  batalBayarGajiHarianTambang: async (
+    id: string
+  ): Promise<import('../server/types.ts').GajiHarianTambang> => {
+    const data = await requestJson(`/api/tambang/gaji-harian/${encodeURIComponent(id)}/batal-bayar`, {
+      method: 'POST',
+    });
+    if (!data.success) throw new Error(data.message || 'Gagal membatalkan pembayaran gaji harian');
+    return data.data;
+  },
+
+  deleteGajiHarianTambang: async (id: string): Promise<void> => {
+    const data = await requestJson('/api/tambang/gaji-harian/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id }),
+    });
+    if (!data.success) throw new Error(data.message || 'Gagal menghapus catatan gaji harian tambang');
+  },
+
+  updateGajiHarianTambang: async (
+    id: string,
+    payload: {
+      tanggal?: string;
+      jumlahHari?: number;
+      jumlahRit?: number;
+      tarifHarian?: number;
+      bonusLembur?: number;
+      potongan?: number;
+      tanggalBayar?: string;
+      dibayarDariKasPt?: boolean;
+      rekeningPembayaran?: string;
+      keterangan?: string;
+      tujuanAntar?: 'WIJAYA_KARYA' | 'TEMPAT_LAIN' | '';
+      namaTujuanLain?: string;
+      jenisMaterial?: 'KORAL' | 'PASIR' | 'SPLIT' | 'BATU' | '';
+      qtyMaterial?: number;
+    }
+  ): Promise<import('../server/types.ts').GajiHarianTambang> => {
+    const data = await requestJson(`/api/tambang/gaji-harian/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!data.success) throw new Error(data.message || 'Gagal memperbarui catatan gaji harian tambang');
+    return data.data;
+  },
+
+  // Rekening Koran Karyawan Tambang (Kasbon / Piutang / Bayar / Potong Gaji)
+  getMutasiKaryawanTambangList: async (): Promise<
+    import('../server/types.ts').MutasiKaryawanTambang[]
+  > => {
+    const data = await requestJson('/api/tambang/mutasi');
+    if (!data.success) throw new Error(data.message || 'Gagal memuat rekening koran karyawan tambang');
+    return data.data;
+  },
+
+  createMutasiKaryawanTambang: async (payload: {
+    idKaryawanTambang: string;
+    tanggal: string;
+    jenis: 'KASBON' | 'BAYAR_KASBON' | 'POTONG_GAJI';
+    nominal: number;
+    terkaitKasPt?: boolean;
+    rekeningKode?: string;
+    keterangan?: string;
+  }): Promise<import('../server/types.ts').MutasiKaryawanTambang> => {
+    const data = await requestJson('/api/tambang/mutasi', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!data.success) throw new Error(data.message || 'Gagal menyimpan transaksi kasbon karyawan tambang');
+    return data.data;
+  },
+
+  deleteMutasiKaryawanTambang: async (id: string): Promise<void> => {
+    const data = await requestJson(`/api/tambang/mutasi/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+    if (!data.success) throw new Error(data.message || 'Gagal menghapus mutasi rekening koran');
   },
 
   // Pinjam Uang dari PT ke Mitra (Masuk Saldo Titip Mitra)
@@ -2317,6 +2578,7 @@ export const api = {
     idMitra?: string;
     namaMitra?: string;
     isSewaMitra?: boolean;
+    isBonTokoMitra?: boolean;
     idInventaris?: string;
     tanggal?: string;
     fotoKuitansi?: string;
@@ -2471,6 +2733,7 @@ export const api = {
     potongBonOtomatis?: boolean;
     nominalPotongBon?: number;
     sumberPencairan?: 'TITIP_GAJI' | 'TITIP_UMUM';
+    refTitipId?: string;
     fotoBukti?: string;
     attachment_url?: string;
   }): Promise<TransaksiPencairanTitipan> => {
@@ -2970,7 +3233,7 @@ export const api = {
     return { ...data.data, message: data.message };
   },
 
-  // Tagihan Piutang Mitra (Jadwal Rutin Senin)
+  // Tagihan Piutang Mitra (Mingguan & Musiman)
   getTagihanPiutangMitra: async (): Promise<TagihanPiutangMitraSummary> => {
     const data = await requestJson('/api/tagihan-piutang-mitra');
     if (!data.success) throw new Error(data.message || 'Gagal memuat daftar tagihan piutang mitra');
@@ -2981,10 +3244,12 @@ export const api = {
     items: Array<{
       idMitra?: string;
       namaMitra?: string;
+      klasifikasi?: 'MINGGUAN' | 'MUSIMAN';
       hariTagihan?: string;
       catatan?: string;
       nominalTargetMingguan?: number;
     }>;
+    klasifikasi?: 'MINGGUAN' | 'MUSIMAN';
     createMissingMitra?: boolean;
     addedBy?: string;
   }): Promise<{
@@ -3006,6 +3271,7 @@ export const api = {
   updateTagihanPiutangMitra: async (
     id: string,
     payload: {
+      klasifikasi?: 'MINGGUAN' | 'MUSIMAN';
       hariTagihan?: string;
       catatan?: string;
       nominalTargetMingguan?: number;

@@ -13,6 +13,7 @@ import {
   FileSpreadsheet,
 } from 'lucide-react';
 import {
+  KONTRAK_TOLERANSI_MAKS_KG,
   Mitra,
   RekapCtrContract,
   Rekening,
@@ -21,6 +22,7 @@ import {
   TransaksiPenjualanHasilBumi,
   isTanpaDivisi,
 } from '../../server/types.ts';
+import { getCtrQuotaMetrics } from '../../utils/rekapCtrHelper.ts';
 import { api } from '../../api/client.ts';
 import { formatRupiah, formatRupiahSingkat, parseRupiahInput } from '../../utils/format.ts';
 import { ReceiptData } from '../common/PrintReceiptModal.tsx';
@@ -133,6 +135,8 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
   const [quickCtrGudang, setQuickCtrGudang] = useState<string>('LDC');
   const [quickCtrQty, setQuickCtrQty] = useState<string>('');
   const [quickCtrSaving, setQuickCtrSaving] = useState<boolean>(false);
+  const [basisCtrStr, setBasisCtrStr] = useState<string>('');
+  const [rendemenCtrStr, setRendemenCtrStr] = useState<string>('100');
 
   const [divisi, setDivisi] = useState<string>('Gudang Wijaya Agro');
   const [noSuratJalan, setNoSuratJalan] = useState<string>('');
@@ -180,6 +184,8 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
       setQuickCtrTgl('');
       setQuickCtrGudang('LDC');
       setQuickCtrQty('');
+      setBasisCtrStr('');
+      setRendemenCtrStr('100');
       setStepVerifikasi(false);
       setVerifiedDoubleCheck(false);
       setErrorMsg('');
@@ -337,16 +343,16 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
         return (b.noUrut || 0) - (a.noUrut || 0);
       })
       .map((ctr) => {
-        const usedKg = Math.round(
-          (ctr.rows || []).reduce((s, r) => s + (Number(r.qtyAkhir) || 0), 0) * 10
-        ) / 10;
-        const targetKg = Number(ctr.qtyCtr) || 0;
-        const sisaKg = targetKg > 0 ? Math.round((targetKg - usedKg) * 10) / 10 : null;
+        const quota = getCtrQuotaMetrics(ctr);
         return {
           ctr,
-          usedKg,
-          targetKg,
-          sisaKg,
+          usedKg: quota.usedTotalKg,
+          usedSendiriKg: quota.usedSendiriKg,
+          usedMitraKg: quota.usedMitraKg,
+          targetKg: quota.targetKg,
+          toleransiLebihKg: quota.toleransiLebihKg,
+          batasMaksKg: quota.batasMaksKg,
+          sisaKg: quota.sisaTargetKg,
           isSelesai: ctr.statusKontrak === 'SELESAI',
         };
       });
@@ -394,6 +400,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
         tglCtr: quickCtrTgl.trim() || defaultTgl,
         gudang: cleanGudang,
         qtyCtr: qtyNum,
+        toleransiLebihKg: KONTRAK_TOLERANSI_MAKS_KG,
         statusKontrak: 'AKTIF',
         rows: [
           {
@@ -512,6 +519,19 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
       );
       return false;
     }
+    if (masukRekapCtr && selectedCtrSummary && selectedCtrSummary.targetKg > 0) {
+      const tonaseMasukCtr = tonaseAkhir > 0 ? tonaseAkhir : beratBersih;
+      const projectedTotalKg =
+        Math.round((selectedCtrSummary.usedKg + tonaseMasukCtr) * 10) / 10;
+      if (projectedTotalKg > selectedCtrSummary.batasMaksKg) {
+        setErrorMsg(
+          `Tonase melebihi batas toleransi maksimal kontrak ${
+            selectedCtrSummary.ctr.noKontrak || `CTR #${selectedCtrSummary.ctr.noUrut}`
+          } (Target ${selectedCtrSummary.targetKg.toLocaleString('id-ID')} Kg + Toleransi Maks ${selectedCtrSummary.toleransiLebihKg.toLocaleString('id-ID')} Kg = ${selectedCtrSummary.batasMaksKg.toLocaleString('id-ID')} Kg). Terpakai ${selectedCtrSummary.usedKg.toLocaleString('id-ID')} Kg (Sendiri ${selectedCtrSummary.usedSendiriKg.toLocaleString('id-ID')} Kg + Mitra ${selectedCtrSummary.usedMitraKg.toLocaleString('id-ID')} Kg), muat ini ${tonaseMasukCtr.toLocaleString('id-ID')} Kg.`
+        );
+        return false;
+      }
+    }
     return true;
   };
 
@@ -572,11 +592,22 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
           : {}),
         noSuratJalan: noSuratJalan.trim() || undefined,
         ...(masukRekapCtr && selectedCtrSummary
-          ? {
-              rekapCtrId: selectedCtrSummary.ctr.id,
-              rekapCtrNoUrut: selectedCtrSummary.ctr.noUrut,
-              rekapCtrNoKontrak: selectedCtrSummary.ctr.noKontrak || undefined,
-            }
+          ? (() => {
+              const bCtr = Math.max(
+                0,
+                Number(String(basisCtrStr || '').replace(/\./g, '').replace(',', '.')) || 0
+              );
+              const rCtr = Math.max(
+                0,
+                Number(String(rendemenCtrStr || '').replace(',', '.')) || 100
+              );
+              return {
+                rekapCtrId: selectedCtrSummary.ctr.id,
+                rekapCtrNoUrut: selectedCtrSummary.ctr.noUrut,
+                rekapCtrNoKontrak: selectedCtrSummary.ctr.noKontrak || undefined,
+                ...(bCtr > 0 ? { basisCtr: bCtr, rendemenCtr: rCtr } : {}),
+              };
+            })()
           : {}),
         tanggal: tanggalInput,
         keterangan:
@@ -1738,11 +1769,11 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
             <p className="text-[11px] text-indigo-800 dark:text-indigo-300 leading-relaxed">
               {isKomoditasKopi ? (
                 <>
-                  Direkomendasikan untuk pengiriman <strong>Kopi Gudang</strong> ke eksportir (LDC/SKA) agar langsung masuk baris <strong>STOK HB (PT WAP)</strong> di nomor kontrak CTR terpilih — dan saat putus harga / cair lewat <strong>Uang Masuk (+)</strong>, tonase akhir &amp; harga otomatis ikut tersinkron ke CTR.
+                  Satu kontrak gabungan CTR bisa diisi oleh <strong>Penjualan Sendiri (Stok HB PT)</strong> maupun <strong>Surat Jalan Mitra</strong> dengan toleransi lebih maksimal <strong>+1 Ton (1.000 Kg)</strong> — dan saat putus harga / cair lewat <strong>Uang Masuk (+)</strong>, tonase akhir &amp; harga otomatis ikut tersinkron.
                 </>
               ) : (
                 <>
-                  Opsional — centang jika pengiriman stok gudang ini mengisi kuota kontrak ekspor (<strong>REKAP CTR</strong>) agar tidak perlu input manual lagi.
+                  Opsional — centang jika pengiriman stok gudang ini mengisi kuota kontrak gabungan (<strong>Sendiri &amp; Mitra</strong>, toleransi lebih maks. <strong>+1 Ton / 1.000 Kg</strong>).
                 </>
               )}
             </p>
@@ -1797,7 +1828,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                 {showQuickAddCtr && (
                   <div className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800/70 space-y-2.5">
                     <div className="text-[11px] font-bold text-indigo-950 dark:text-indigo-200">
-                      Input Kontrak Baru (Langsung Tersimpan ke Rekap CTR &amp; Terpilih)
+                      Buat Kontrak Gabungan Baru (Bisa Diisi Sendiri &amp; Mitra · Toleransi Maks. +1 Ton)
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                       <div>
@@ -1875,17 +1906,30 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                 {/* Pantauan Kuota Kontrak Terpilih */}
                 {selectedCtrSummary &&
                   (() => {
-                    const { ctr, usedKg, targetKg } = selectedCtrSummary;
+                    const {
+                      ctr,
+                      usedKg,
+                      usedSendiriKg,
+                      usedMitraKg,
+                      targetKg,
+                      toleransiLebihKg,
+                      batasMaksKg,
+                    } = selectedCtrSummary;
                     const tonaseMasukCtr = tonaseAkhir > 0 ? tonaseAkhir : beratBersih;
+                    const totalSetelah = Math.round((usedKg + tonaseMasukCtr) * 10) / 10;
                     const sisaSetelah =
-                      targetKg > 0
-                        ? Math.round((targetKg - usedKg - tonaseMasukCtr) * 10) / 10
-                        : null;
-                    const isOver = sisaSetelah !== null && sisaSetelah < 0;
+                      targetKg > 0 ? Math.round((targetKg - totalSetelah) * 10) / 10 : null;
+                    const kelebihan =
+                      sisaSetelah !== null && sisaSetelah < 0 ? Math.abs(sisaSetelah) : 0;
+                    const isMelebihiToleransi = targetKg > 0 && totalSetelah > batasMaksKg;
+                    const isDalamToleransi =
+                      targetKg > 0 && totalSetelah > targetKg && !isMelebihiToleransi;
                     return (
                       <div
                         className={`p-2.5 rounded-lg border text-[11px] tabular-nums space-y-1 ${
-                          isOver
+                          isMelebihiToleransi
+                            ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-700/80 text-rose-950 dark:text-rose-200'
+                            : isDalamToleransi
                             ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700/80 text-amber-950 dark:text-amber-200'
                             : 'bg-white dark:bg-slate-900 border-indigo-200 dark:border-indigo-800/70 text-zinc-700 dark:text-slate-200'
                         }`}
@@ -1895,14 +1939,21 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                             CTR #{ctr.noUrut}
                             {ctr.noKontrak ? ` · ${ctr.noKontrak}` : ''} ({ctr.gudang} · {ctr.tglCtr})
                           </span>
-                          <div className="flex flex-wrap items-center gap-3 font-mono">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono">
                             {targetKg > 0 && (
                               <span>
-                                Target: <strong>{targetKg.toLocaleString('id-ID')} Kg</strong>
+                                Target: <strong>{targetKg.toLocaleString('id-ID')} Kg</strong>{' '}
+                                <span className="text-zinc-500 dark:text-slate-400">
+                                  (Maks {batasMaksKg.toLocaleString('id-ID')} Kg)
+                                </span>
                               </span>
                             )}
                             <span>
-                              Terkirim: <strong>{usedKg.toLocaleString('id-ID')} Kg</strong>
+                              Terkirim: <strong>{usedKg.toLocaleString('id-ID')} Kg</strong>{' '}
+                              <span className="text-zinc-500 dark:text-slate-400">
+                                (Sendiri {usedSendiriKg.toLocaleString('id-ID')} · Mitra{' '}
+                                {usedMitraKg.toLocaleString('id-ID')})
+                              </span>
                             </span>
                             <span className="text-sky-800 dark:text-sky-300">
                               Muat ini: <strong>+{tonaseMasukCtr.toLocaleString('id-ID')} Kg</strong>
@@ -1910,26 +1961,103 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                             {sisaSetelah !== null && (
                               <span
                                 className={
-                                  isOver
+                                  isMelebihiToleransi
                                     ? 'text-rose-700 dark:text-rose-300 font-extrabold'
+                                    : isDalamToleransi
+                                    ? 'text-amber-700 dark:text-amber-300 font-extrabold'
                                     : 'text-emerald-700 dark:text-emerald-300 font-extrabold'
                                 }
                               >
-                                Sisa: {sisaSetelah.toLocaleString('id-ID')} Kg
+                                {sisaSetelah < 0
+                                  ? `Lebih: +${kelebihan.toLocaleString('id-ID')} Kg`
+                                  : `Sisa: ${sisaSetelah.toLocaleString('id-ID')} Kg`}
                               </span>
                             )}
                           </div>
                         </div>
-                        {isOver && (
+                        {isMelebihiToleransi && (
+                          <div className="text-[10px] text-rose-800 dark:text-rose-300 font-bold">
+                            Diblokir: Total tonase ({totalSetelah.toLocaleString('id-ID')} Kg) melebihi batas toleransi maksimal kontrak (+{toleransiLebihKg.toLocaleString('id-ID')} Kg = {batasMaksKg.toLocaleString('id-ID')} Kg). Kurangi tonase atau pindahkan ke kontrak berikutnya.
+                          </div>
+                        )}
+                        {isDalamToleransi && (
                           <div className="text-[10px] text-amber-800 dark:text-amber-300 font-semibold">
-                            Perhatian: Total tonase melebihi target kontrak ini sebesar{' '}
-                            {Math.abs(sisaSetelah || 0).toLocaleString('id-ID')} Kg. Pastikan muat ini memang untuk kontrak{' '}
-                            {ctr.noKontrak || `CTR #${ctr.noUrut}`} atau pindahkan ke kontrak berikutnya.
+                            Dalam toleransi kontrak: Kelebihan +{kelebihan.toLocaleString('id-ID')} Kg masih dalam batas toleransi maks. +{toleransiLebihKg.toLocaleString('id-ID')} Kg (1 Ton).
                           </div>
                         )}
                       </div>
                     );
                   })()}
+
+                {/* Opsional: Harga Basis & Rendemen untuk Rekap CTR & Invoice GUDANG WIJAYA AGRO */}
+                {(() => {
+                  const basisNum = Math.max(
+                    0,
+                    Number(String(basisCtrStr || '').replace(/\./g, '').replace(',', '.')) || 0
+                  );
+                  const rendemenNum = Math.max(
+                    0,
+                    Number(String(rendemenCtrStr || '').replace(',', '.')) || 100
+                  );
+                  const hargaEfektif =
+                    basisNum > 0 ? Math.round(basisNum * (rendemenNum / 100) * 100) / 100 : 0;
+                  const tonaseRef = tonaseAkhir > 0 ? tonaseAkhir : beratBersih;
+                  const estimasiTotal = Math.round(tonaseRef * hargaEfektif);
+                  return (
+                    <div className="p-2.5 rounded-lg bg-white/90 dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800/70 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-1">
+                        <span className="text-[11px] font-bold text-indigo-950 dark:text-indigo-200">
+                          Harga Basis &amp; Rendemen Invoice (Opsional · Pengirim: GUDANG WIJAYA AGRO)
+                        </span>
+                        <span className="text-[10px] text-zinc-500 dark:text-slate-400">
+                          Pengurangan stok tetap pakai rata-rata beli ({formatRupiah(hargaRataPengurangStokPerKg)}/Kg)
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                        <div>
+                          <label className="block text-[10px] font-semibold text-zinc-600 dark:text-slate-300 mb-0.5">
+                            Harga Basis Buyer (Rp/Kg)
+                          </label>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            value={basisCtrStr}
+                            onChange={(e) =>
+                              setBasisCtrStr(e.target.value.replace(/[^0-9.,]/g, ''))
+                            }
+                            placeholder="Kosongkan jika belum tahu"
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-indigo-300 dark:border-indigo-700 font-mono text-xs tabular-nums"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-semibold text-zinc-600 dark:text-slate-300 mb-0.5">
+                            Rendemen (%)
+                          </label>
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            value={rendemenCtrStr}
+                            onChange={(e) =>
+                              setRendemenCtrStr(e.target.value.replace(/[^0-9.,]/g, ''))
+                            }
+                            placeholder="100"
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-indigo-300 dark:border-indigo-700 font-mono text-xs tabular-nums"
+                          />
+                        </div>
+                        <div className="flex flex-col justify-center px-2.5 py-1 rounded-lg bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/60 tabular-nums">
+                          <span className="text-[10px] text-indigo-700 dark:text-indigo-300">
+                            Estimasi Invoice (Non-Kas)
+                          </span>
+                          <span className="font-mono text-xs font-bold text-indigo-950 dark:text-indigo-200">
+                            {basisNum > 0
+                              ? `${formatRupiah(estimasiTotal)} (${formatRupiah(hargaEfektif)}/Kg)`
+                              : 'Menunggu Basis'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             )}
           </div>
@@ -2055,7 +2183,7 @@ export const ModalJualHasilBumi: React.FC<Props> = ({
                         {selectedCtrSummary.ctr.noKontrak
                           ? ` · ${selectedCtrSummary.ctr.noKontrak}`
                           : ''}{' '}
-                        ({selectedCtrSummary.ctr.gudang} · {selectedCtrSummary.ctr.tglCtr}) — Baris STOK HB (PT WAP)
+                        ({selectedCtrSummary.ctr.gudang} · {selectedCtrSummary.ctr.tglCtr}) — Baris GUDANG WIJAYA AGRO (Stok PT WAP)
                       </span>
                     </div>
                   )}

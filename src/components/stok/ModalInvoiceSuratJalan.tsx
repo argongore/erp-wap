@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { RekeningColorPicker } from '../common/RekeningColorPicker.tsx';
+import { SearchableMitraSelect } from '../common/SearchableMitraSelect.tsx';
 import {
   X,
   Printer,
@@ -23,9 +24,13 @@ import {
   StokHasilBumi,
   InvoiceSuratJalanRecord,
   InvoiceSuratJalanDetailItem,
+  KONTRAK_TOLERANSI_MAKS_KG,
   RekapCtrContract,
   TransaksiPenjualanHasilBumi,
+  getRoleMitraLabel,
+  isInternalMilikSendiriSuratJalan,
 } from '../../server/types.ts';
+import { getCtrQuotaMetrics } from '../../utils/rekapCtrHelper.ts';
 import { formatRupiah } from '../../utils/format.ts';
 import {
   downloadInvoiceSuratJalanPdf,
@@ -41,6 +46,7 @@ interface ModalInvoiceSuratJalanProps {
   rekeningList: Rekening[];
   onSuccess: () => void;
   initialEditInvoice?: InvoiceSuratJalanRecord | null;
+  initialCtrId?: string | null;
 }
 
 interface DetailDraftRow {
@@ -96,10 +102,12 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
   rekeningList,
   onSuccess,
   initialEditInvoice,
+  initialCtrId,
 }) => {
   const [activeTab, setActiveTab] = useState<'INPUT' | 'RIWAYAT'>('INPUT');
   const [editingInvoice, setEditingInvoice] = useState<InvoiceSuratJalanRecord | null>(null);
   const loadedEditRef = useRef<{ invoiceId: string; mitraId: string } | null>(null);
+  const autoSelectedCtrRef = useRef<boolean>(false);
   const wasOpenRef = useRef<boolean>(false);
   const [sumberBarang, setSumberBarang] = useState<'MITRA' | 'STOK_HB_PT'>('MITRA');
   const [mitraList, setMitraList] = useState<Mitra[]>([]);
@@ -211,6 +219,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
     const m = String(now.getMonth() + 1).padStart(2, '0');
     const d = String(now.getDate()).padStart(2, '0');
     loadedEditRef.current = null;
+    autoSelectedCtrRef.current = false;
     setEditingInvoice(null);
     setActiveTab('INPUT');
     setSumberBarang('MITRA');
@@ -239,7 +248,14 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
   };
 
   const populateFormFromInvoice = (inv: InvoiceSuratJalanRecord) => {
-    if (inv.statusPembayaranMitra !== 'PENDING') {
+    const isOwnSale = isInternalMilikSendiriSuratJalan(inv);
+    if (inv.statusUangBuyer === 'DITERIMA') {
+      setHistoryErrorMsg(
+        `Invoice ${inv.noInvoice} sudah menerima Uang Masuk Buyer. Batalkan dulu "Terima Uang Buyer" jika ingin mengedit.`
+      );
+      return;
+    }
+    if (inv.statusPembayaranMitra !== 'PENDING' && !isOwnSale) {
       setHistoryErrorMsg(
         `Invoice ${inv.noInvoice} sudah berstatus LUNAS dan tidak dapat diedit.`
       );
@@ -270,9 +286,9 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
         const autoBuyer =
           Math.round((d.basisBuyer || d.basisMitra || 0) * ((d.rendemen || 0) / 100) * 100) / 100;
         const hasManualMitra =
-          (d.hargaPerKgMitra || 0) > 0 && Math.abs((d.hargaPerKgMitra || 0) - autoMitra) > 0.05;
+          (d.hargaPerKgMitra || 0) > 0 && Math.abs((d.hargaPerKgMitra || 0) - autoMitra) > 0.01;
         const hasManualBuyer =
-          (d.hargaPerKgBuyer || 0) > 0 && Math.abs((d.hargaPerKgBuyer || 0) - autoBuyer) > 0.05;
+          (d.hargaPerKgBuyer || 0) > 0 && Math.abs((d.hargaPerKgBuyer || 0) - autoBuyer) > 0.01;
         return {
           id: d.id || `partai-edit-${i + 1}-${Date.now()}`,
           deskripsi: d.deskripsi || 'KOPI',
@@ -338,8 +354,12 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
       }
     } else if (justOpened) {
       resetFormToCreate();
+      if (initialCtrId) {
+        autoSelectedCtrRef.current = true;
+        setSelectedCtrId(initialCtrId);
+      }
     }
-  }, [open, rekeningList, initialEditInvoice]);
+  }, [open, rekeningList, initialEditInvoice, initialCtrId]);
 
   const selectedMitra = useMemo(
     () => mitraList.find((m) => m.id === selectedMitraId) || null,
@@ -567,7 +587,10 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
     if (!jhb) return;
 
     if (jhb.tanggal) setTanggal(jhb.tanggal);
-    if (jhb.namaMitra && !/pembeli|pabrik umum/i.test(jhb.namaMitra)) {
+    if (jhb.rekapCtrId && rekapCtrList.some((c) => c.id === jhb.rekapCtrId)) {
+      autoSelectedCtrRef.current = true;
+      handleSelectCtr(jhb.rekapCtrId);
+    } else if (jhb.namaMitra && !/pembeli|pabrik umum/i.test(jhb.namaMitra)) {
       setKategoriKode(jhb.namaMitra.trim().toUpperCase());
     }
     setCatatan(
@@ -631,49 +654,107 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
   const ctrOptionsWithMetrics = useMemo(() => {
     const editingInvNo = editingInvoice?.noInvoice || '';
     const editingInvId = editingInvoice?.id || '';
+    const editingNoPenjualanHb = editingInvoice?.noPenjualanHasilBumi || '';
     return [...rekapCtrList]
       .sort((a, b) => (b.noUrut || 0) - (a.noUrut || 0))
       .map((ctr) => {
-        const rows = Array.isArray(ctr.rows) ? ctr.rows : [];
-        const usedKg = rows.reduce((sum, r) => {
+        const quota = getCtrQuotaMetrics(ctr, (r) => {
           // Saat edit invoice yang sudah ada di kontrak ini, jangan hitung dobel baris lamanya
-          if (
+          return Boolean(
             editingInvoice &&
-            r.sourceRefId &&
-            ((editingInvNo &&
-              (r.sourceRefId === editingInvNo || r.sourceRefId.startsWith(`${editingInvNo}-`))) ||
-              (editingInvId &&
-                (r.sourceRefId === editingInvId || r.sourceRefId.startsWith(`${editingInvId}-`))))
-          ) {
-            return sum;
-          }
-          return sum + (Number(r.qtyAkhir) || 0);
-        }, 0);
-        const targetKg = Number(ctr.qtyCtr) || 0;
-        const sisaKg = targetKg > 0 ? Math.round((targetKg - usedKg) * 10) / 10 : null;
+              r.sourceRefId &&
+              ((editingInvNo &&
+                (r.sourceRefId === editingInvNo || r.sourceRefId.startsWith(`${editingInvNo}-`))) ||
+                (editingInvId &&
+                  (r.sourceRefId === editingInvId || r.sourceRefId.startsWith(`${editingInvId}-`))) ||
+                (editingNoPenjualanHb &&
+                  (r.sourceRefId === editingNoPenjualanHb ||
+                    r.sourceRefId.startsWith(`${editingNoPenjualanHb}-`))))
+          );
+        });
         const isSelesai =
           ctr.statusKontrak === 'SELESAI' ||
           (ctr.statusKontrak === undefined && ctr.noUrut <= 26);
         return {
           ctr,
-          usedKg: Math.round(usedKg * 10) / 10,
-          targetKg,
-          sisaKg,
+          usedKg: quota.usedTotalKg,
+          usedSendiriKg: quota.usedSendiriKg,
+          usedMitraKg: quota.usedMitraKg,
+          targetKg: quota.targetKg,
+          toleransiLebihKg: quota.toleransiLebihKg,
+          batasMaksKg: quota.batasMaksKg,
+          sisaKg: quota.sisaTargetKg,
           isSelesai,
         };
       });
   }, [rekapCtrList, editingInvoice]);
+
+  const readyActiveCtrOptions = useMemo(
+    () =>
+      ctrOptionsWithMetrics.filter(
+        (x) => !x.isSelesai && (x.targetKg === 0 || x.usedKg < x.batasMaksKg)
+      ),
+    [ctrOptionsWithMetrics]
+  );
 
   const selectedCtrSummary = useMemo(
     () => ctrOptionsWithMetrics.find((x) => x.ctr.id === selectedCtrId) || null,
     [ctrOptionsWithMetrics, selectedCtrId]
   );
 
+  const selectedCtrBuyer = (selectedCtrSummary?.ctr.gudang || '').trim().toUpperCase();
+  const isBuyerLockedByCtr = Boolean(selectedCtrSummary && selectedCtrBuyer);
+
+  // Sinkronkan Buyer otomatis ketika CTR terpilih (termasuk dari initialCtrId)
+  useEffect(() => {
+    if (!open || !selectedCtrSummary) return;
+    const g = (selectedCtrSummary.ctr.gudang || '').trim().toUpperCase();
+    if (g && kategoriKode !== g) {
+      setKategoriKode(g);
+    }
+  }, [open, selectedCtrSummary]);
+
+  // Saat input invoice baru, bila hanya ada 1 kontrak CTR ready, otomatis tarik & isi buyer
+  useEffect(() => {
+    if (!open || editingInvoice || autoSelectedCtrRef.current) return;
+    if (rekapCtrList.length === 0) return;
+    if (selectedCtrId) {
+      autoSelectedCtrRef.current = true;
+      return;
+    }
+    if (readyActiveCtrOptions.length === 1) {
+      const only = readyActiveCtrOptions[0].ctr;
+      autoSelectedCtrRef.current = true;
+      setSelectedCtrId(only.id);
+      if (only.gudang?.trim()) {
+        setKategoriKode(only.gudang.trim().toUpperCase());
+      }
+    }
+  }, [open, editingInvoice, rekapCtrList, selectedCtrId, readyActiveCtrOptions]);
+
+  const allBuyerSuggestions = useMemo(
+    () =>
+      Array.from(
+        new Set([
+          ...rekapCtrList.map((c) => (c.gudang || '').trim().toUpperCase()).filter(Boolean),
+          'SKA',
+          ...invoiceHistory
+            .map((inv) => (inv.kategoriKode || '').trim().toUpperCase())
+            .filter(Boolean),
+        ])
+      ),
+    [rekapCtrList, invoiceHistory]
+  );
+
   const handleSelectCtr = (ctrId: string) => {
+    autoSelectedCtrRef.current = true;
+    const prevCtr = selectedCtrId ? rekapCtrList.find((c) => c.id === selectedCtrId) : null;
     setSelectedCtrId(ctrId);
     const found = rekapCtrList.find((c) => c.id === ctrId);
-    if (found && found.gudang) {
+    if (found && found.gudang?.trim()) {
       setKategoriKode(found.gudang.trim().toUpperCase());
+    } else if (!ctrId && prevCtr) {
+      setKategoriKode('');
     }
   };
 
@@ -699,6 +780,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
         tglCtr: quickCtrTgl.trim() || tanggal || '-',
         gudang: gudangUpper,
         qtyCtr: qtyNum > 0 ? qtyNum : 0,
+        toleransiLebihKg: KONTRAK_TOLERANSI_MAKS_KG,
         statusKontrak: 'AKTIF',
         rows: [
           {
@@ -805,8 +887,9 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
       setErrorMsg('Pilih Supplier / Mitra terlebih dahulu.');
       return;
     }
-    if (!kategoriKode.trim()) {
-      setErrorMsg('Isi nama Buyer / Pembeli terlebih dahulu (contoh: SKA).');
+    const effectiveKategoriKode = (selectedCtrBuyer || kategoriKode).trim().toUpperCase();
+    if (!effectiveKategoriKode) {
+      setErrorMsg('Pilih Kontrak CTR Ready atau isi nama Buyer / Pembeli terlebih dahulu.');
       return;
     }
 
@@ -827,6 +910,19 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
       return;
     }
 
+    if (selectedCtrSummary && selectedCtrSummary.targetKg > 0) {
+      const projectedTotalKg =
+        Math.round((selectedCtrSummary.usedKg + totalTonaseAkhirKg) * 10) / 10;
+      if (projectedTotalKg > selectedCtrSummary.batasMaksKg) {
+        setErrorMsg(
+          `Tonase melebihi batas toleransi maksimal kontrak ${
+            selectedCtrSummary.ctr.noKontrak || `CTR #${selectedCtrSummary.ctr.noUrut}`
+          } (Target ${selectedCtrSummary.targetKg.toLocaleString('id-ID')} Kg + Toleransi Maks ${selectedCtrSummary.toleransiLebihKg.toLocaleString('id-ID')} Kg = ${selectedCtrSummary.batasMaksKg.toLocaleString('id-ID')} Kg). Terpakai ${selectedCtrSummary.usedKg.toLocaleString('id-ID')} Kg (Sendiri ${selectedCtrSummary.usedSendiriKg.toLocaleString('id-ID')} Kg + Mitra ${selectedCtrSummary.usedMitraKg.toLocaleString('id-ID')} Kg), invoice ini ${totalTonaseAkhirKg.toLocaleString('id-ID')} Kg.`
+        );
+        return;
+      }
+    }
+
     setSubmitting(true);
     setErrorMsg(null);
     try {
@@ -834,14 +930,24 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
       const uniqueKom = Array.from(new Set(computedDetails.map((d) => d.deskripsi).filter(Boolean))).join(', ');
       const uniqueTruk = Array.from(new Set(computedDetails.map((d) => d.platTruk || '').filter(Boolean))).join(', ');
       const isStokHb = sumberBarang === 'STOK_HB_PT';
+      const gwaMitra = mitraList.find((m) =>
+        /gudang\s*wijaya\s*agro/i.test(String(m.nama || '').trim())
+      );
 
       const commonPayload = {
         noInvoice,
         tanggal,
-        idMitra: isStokHb ? 'STOK_HB_PT' : resolvedMitraId,
-        namaMitra: isStokHb ? 'STOK BARANG HB (PT WAP)' : resolvedMitraNama,
+        idMitra: isStokHb
+          ? gwaMitra?.id ||
+            (editingInvoice?.idMitra && editingInvoice.idMitra !== 'STOK_HB_PT'
+              ? editingInvoice.idMitra
+              : 'STOK_HB_PT')
+          : resolvedMitraId,
+        namaMitra: isStokHb
+          ? gwaMitra?.nama || editingInvoice?.namaMitra || 'GUDANG WIJAYA AGRO'
+          : resolvedMitraNama,
         komoditasNama: uniqueKom || 'KOPI',
-        kategoriKode,
+        kategoriKode: effectiveKategoriKode,
         platTruk: uniqueTruk,
         tonaseAwalKg: totalTonaseAwalKg,
         tonaseAkhirKg: totalTonaseAkhirKg,
@@ -911,7 +1017,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
           ).padStart(2, '0')}-${Math.floor(100 + Math.random() * 900)}`
         );
         setDetailRows([createEmptyDetailRow(1, { rendemenStr: isStokHb ? '100' : '90,05' })]);
-        setKategoriKode('');
+        setKategoriKode(selectedCtrBuyer || '');
         setNoPenjualanHasilBumi('');
         setKomisiNominal(0);
         if (isStokHb) setPajakNominal(0);
@@ -1146,91 +1252,22 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                 </div>
               )}
 
-              {/* Baris 1: Supplier / Sumber, Buyer / Pembeli, No Invoice, Tanggal */}
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                <div className="sm:col-span-4">
-                  <label className="block text-xs font-semibold text-zinc-700 dark:text-slate-200 mb-1">
-                    {sumberBarang === 'STOK_HB_PT' ? 'Sumber Barang *' : 'Supplier / Mitra *'}
-                  </label>
-                  {sumberBarang === 'STOK_HB_PT' ? (
-                    <div className="w-full px-3 py-2 rounded-lg border border-emerald-300 dark:border-emerald-700/80 bg-emerald-50 dark:bg-emerald-950/40 text-xs font-bold text-emerald-950 dark:text-emerald-200">
-                      STOK BARANG HB (PT WAP)
-                    </div>
-                  ) : (
-                    <select
-                      value={selectedMitraId}
-                      onChange={(e) => setSelectedMitraId(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 text-xs font-semibold bg-white dark:bg-slate-900"
-                      required
-                    >
-                      <option value="">-- Pilih Supplier --</option>
-                      {mitraList.map((m) => {
-                        const bon = piutangMap.get(m.id) || 0;
-                        return (
-                          <option key={m.id} value={m.id}>
-                            {m.nama} {bon > 0 ? `(Bon: ${formatRupiah(bon)})` : ''}
-                          </option>
-                        );
-                      })}
-                    </select>
-                  )}
-                </div>
-                <div className="sm:col-span-3">
-                  <label className="block text-xs font-semibold text-sky-900 dark:text-sky-200 mb-1">
-                    Buyer / Pembeli *
-                  </label>
-                  <input
-                    type="text"
-                    list="sj-buyer-list"
-                    value={kategoriKode}
-                    onChange={(e) => setKategoriKode(e.target.value.toUpperCase())}
-                    placeholder="Ketik Buyer (misal: SKA)"
-                    className="w-full px-3 py-2 rounded-lg border border-sky-300 dark:border-sky-700/80 bg-sky-50/40 dark:bg-sky-950/40 text-xs font-bold uppercase text-sky-950 dark:text-sky-200"
-                    required
-                  />
-                  <datalist id="sj-buyer-list">
-                    {Array.from(
-                      new Set([
-                        'SKA',
-                        ...invoiceHistory
-                          .map((inv) => (inv.kategoriKode || '').trim().toUpperCase())
-                          .filter(Boolean),
-                      ])
-                    ).map((b) => (
-                      <option key={b} value={b} />
-                    ))}
-                  </datalist>
-                </div>
-                <div className="sm:col-span-3">
-                  <label className="block text-xs font-semibold text-zinc-700 dark:text-slate-200 mb-1">No. Invoice</label>
-                  <input
-                    type="text"
-                    value={noInvoice}
-                    onChange={(e) => setNoInvoice(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 text-xs font-mono"
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-zinc-700 dark:text-slate-200 mb-1">Tanggal</label>
-                  <input
-                    type="text"
-                    value={tanggal}
-                    onChange={(e) => setTanggal(e.target.value)}
-                    placeholder="DD/MM/YYYY"
-                    className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 text-xs font-mono"
-                  />
-                </div>
-              </div>
-
-              {/* Pilihan Nomor Kontrak CTR (Pembeda Kontrak Berdekatan) */}
+              {/* Tarik dari Kontrak CTR Ready (di atas agar tidak perlu ketik Buyer ulang) */}
               <div className="p-3.5 rounded-xl border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/40 dark:bg-indigo-950/40 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <label className="block text-xs font-bold text-indigo-950 dark:text-indigo-200">
-                      Masuk ke Nomor Kontrak CTR (Rekap CTR)
-                    </label>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="block text-xs font-bold text-indigo-950 dark:text-indigo-200">
+                        Tarik dari Kontrak CTR Ready (Buyer Otomatis)
+                      </label>
+                      {readyActiveCtrOptions.length > 0 && (
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-200 text-[10px] font-bold tabular-nums">
+                          {readyActiveCtrOptions.length} CTR Ready
+                        </span>
+                      )}
+                    </div>
                     <p className="text-[11px] text-indigo-700 dark:text-indigo-300">
-                      Pilih kontrak tujuan agar pengiriman yang datang berbarengan tidak tertukar antar kontrak.
+                      Pilih kontrak yang sudah ready — <strong>Buyer / Pembeli</strong> langsung terisi otomatis. Bisa diisi gabungan <strong>Sendiri &amp; Mitra</strong> (toleransi maks. <strong>+1 Ton</strong>).
                     </p>
                   </div>
                   <button
@@ -1255,21 +1292,24 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                   className="w-full px-3 py-2 rounded-lg border border-indigo-300 dark:border-indigo-700/80 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-900 dark:text-slate-100"
                 >
                   <option value="">
-                    -- Otomatis (Ikuti Buyer &amp; Tanggal Invoice) --
+                    {readyActiveCtrOptions.length > 0
+                      ? '-- Tanpa Kontrak / Input Buyer Manual --'
+                      : '-- Tidak ada CTR Ready (Input Buyer Manual) --'}
                   </option>
                   {ctrOptionsWithMetrics.some((x) => !x.isSelesai) && (
-                    <optgroup label="Kontrak Aktif / Sedang Berjalan">
+                    <optgroup label="Kontrak Ready / Sedang Berjalan">
                       {ctrOptionsWithMetrics
                         .filter((x) => !x.isSelesai)
                         .map(({ ctr, usedKg, targetKg, sisaKg }) => (
                           <option key={ctr.id} value={ctr.id}>
                             CTR #{ctr.noUrut}
-                            {ctr.noKontrak ? ` · ${ctr.noKontrak}` : ''} · {ctr.gudang} · {ctr.tglCtr}
+                            {ctr.noKontrak ? ` · ${ctr.noKontrak}` : ''} · Buyer {ctr.gudang} ·{' '}
+                            {ctr.tglCtr}
                             {targetKg > 0
                               ? ` · Sisa ${(sisaKg ?? 0).toLocaleString('id-ID')} / ${targetKg.toLocaleString('id-ID')} Kg`
                               : usedKg > 0
                               ? ` · Masuk ${usedKg.toLocaleString('id-ID')} Kg`
-                              : ' · Kontrak Baru'}
+                              : ' · Kontrak Ready'}
                           </option>
                         ))}
                     </optgroup>
@@ -1281,8 +1321,8 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                         .map(({ ctr, usedKg, targetKg }) => (
                           <option key={ctr.id} value={ctr.id}>
                             [SELESAI] CTR #{ctr.noUrut}
-                            {ctr.noKontrak ? ` · ${ctr.noKontrak}` : ''} · {ctr.gudang} · {ctr.tglCtr} (
-                            {usedKg.toLocaleString('id-ID')}
+                            {ctr.noKontrak ? ` · ${ctr.noKontrak}` : ''} · Buyer {ctr.gudang} ·{' '}
+                            {ctr.tglCtr} ({usedKg.toLocaleString('id-ID')}
                             {targetKg > 0 ? ` / ${targetKg.toLocaleString('id-ID')}` : ''} Kg)
                           </option>
                         ))}
@@ -1294,7 +1334,7 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                 {showQuickAddCtr && (
                   <div className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800/70 space-y-2.5">
                     <div className="text-[11px] font-bold text-indigo-950 dark:text-indigo-200">
-                      Input Kontrak Baru (Langsung Tersimpan ke Rekap CTR &amp; Terpilih)
+                      Buat Kontrak Gabungan Baru (Bisa Diisi Sendiri &amp; Mitra · Toleransi Maks. +1 Ton)
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                       <div>
@@ -1369,16 +1409,29 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
 
                 {/* Live Quota Monitor untuk Kontrak Terpilih */}
                 {selectedCtrSummary && (() => {
-                  const { ctr, usedKg, targetKg } = selectedCtrSummary;
+                  const {
+                    ctr,
+                    usedKg,
+                    usedSendiriKg,
+                    usedMitraKg,
+                    targetKg,
+                    toleransiLebihKg,
+                    batasMaksKg,
+                  } = selectedCtrSummary;
+                  const totalSetelah = Math.round((usedKg + totalTonaseAkhirKg) * 10) / 10;
                   const sisaSetelah =
-                    targetKg > 0
-                      ? Math.round((targetKg - usedKg - totalTonaseAkhirKg) * 10) / 10
-                      : null;
-                  const isOver = sisaSetelah !== null && sisaSetelah < 0;
+                    targetKg > 0 ? Math.round((targetKg - totalSetelah) * 10) / 10 : null;
+                  const kelebihan =
+                    sisaSetelah !== null && sisaSetelah < 0 ? Math.abs(sisaSetelah) : 0;
+                  const isMelebihiToleransi = targetKg > 0 && totalSetelah > batasMaksKg;
+                  const isDalamToleransi =
+                    targetKg > 0 && totalSetelah > targetKg && !isMelebihiToleransi;
                   return (
                     <div
                       className={`p-2.5 rounded-lg border text-[11px] tabular-nums space-y-1 ${
-                        isOver
+                        isMelebihiToleransi
+                          ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-700/80 text-rose-950 dark:text-rose-200'
+                          : isDalamToleransi
                           ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700/80 text-amber-950 dark:text-amber-200'
                           : 'bg-white dark:bg-slate-900 border-indigo-200 dark:border-indigo-800/70 text-slate-700 dark:text-slate-200'
                       }`}
@@ -1388,14 +1441,21 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                           CTR #{ctr.noUrut}
                           {ctr.noKontrak ? ` · ${ctr.noKontrak}` : ''} ({ctr.gudang} · {ctr.tglCtr})
                         </span>
-                        <div className="flex flex-wrap items-center gap-3 font-mono">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono">
                           {targetKg > 0 && (
                             <span>
-                              Target: <strong>{targetKg.toLocaleString('id-ID')} Kg</strong>
+                              Target: <strong>{targetKg.toLocaleString('id-ID')} Kg</strong>{' '}
+                              <span className="text-slate-500 dark:text-slate-400">
+                                (Maks {batasMaksKg.toLocaleString('id-ID')} Kg)
+                              </span>
                             </span>
                           )}
                           <span>
-                            Terkirim: <strong>{usedKg.toLocaleString('id-ID')} Kg</strong>
+                            Terkirim: <strong>{usedKg.toLocaleString('id-ID')} Kg</strong>{' '}
+                            <span className="text-slate-500 dark:text-slate-400">
+                              (Sendiri {usedSendiriKg.toLocaleString('id-ID')} · Mitra{' '}
+                              {usedMitraKg.toLocaleString('id-ID')})
+                            </span>
                           </span>
                           <span className="text-sky-800 dark:text-sky-300">
                             Invoice ini: <strong>+{totalTonaseAkhirKg.toLocaleString('id-ID')} Kg</strong>
@@ -1403,26 +1463,120 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                           {sisaSetelah !== null && (
                             <span
                               className={
-                                isOver
+                                isMelebihiToleransi
                                   ? 'text-rose-700 dark:text-rose-300 font-extrabold'
+                                  : isDalamToleransi
+                                  ? 'text-amber-700 dark:text-amber-300 font-extrabold'
                                   : 'text-emerald-700 dark:text-emerald-300 font-extrabold'
                               }
                             >
-                              Sisa: {sisaSetelah.toLocaleString('id-ID')} Kg
+                              {sisaSetelah < 0
+                                ? `Lebih: +${kelebihan.toLocaleString('id-ID')} Kg`
+                                : `Sisa: ${sisaSetelah.toLocaleString('id-ID')} Kg`}
                             </span>
                           )}
                         </div>
                       </div>
-                      {isOver && (
+                      {isMelebihiToleransi && (
+                        <div className="text-[10px] text-rose-800 dark:text-rose-300 font-bold">
+                          Diblokir: Total tonase ({totalSetelah.toLocaleString('id-ID')} Kg) melebihi batas toleransi maksimal kontrak (+{toleransiLebihKg.toLocaleString('id-ID')} Kg = {batasMaksKg.toLocaleString('id-ID')} Kg). Kurangi tonase atau pindahkan ke kontrak berikutnya.
+                        </div>
+                      )}
+                      {isDalamToleransi && (
                         <div className="text-[10px] text-amber-800 dark:text-amber-300 font-semibold">
-                          Perhatian: Total tonase melebihi target kontrak ini sebesar{' '}
-                          {Math.abs(sisaSetelah || 0).toLocaleString('id-ID')} Kg. Pastikan truk ini memang untuk kontrak{' '}
-                          {ctr.noKontrak || `CTR #${ctr.noUrut}`} atau pindahkan ke kontrak berikutnya.
+                          Dalam toleransi kontrak: Kelebihan +{kelebihan.toLocaleString('id-ID')} Kg masih dalam batas toleransi maks. +{toleransiLebihKg.toLocaleString('id-ID')} Kg (1 Ton).
                         </div>
                       )}
                     </div>
                   );
                 })()}
+              </div>
+
+              {/* Baris 1: Supplier / Sumber, Buyer / Pembeli (otomatis dari CTR), No Invoice, Tanggal */}
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                <div className="sm:col-span-4">
+                  <label className="block text-xs font-semibold text-zinc-700 dark:text-slate-200 mb-1">
+                    {sumberBarang === 'STOK_HB_PT' ? 'Sumber Barang *' : 'Supplier / Mitra *'}
+                  </label>
+                  {sumberBarang === 'STOK_HB_PT' ? (
+                    <div className="w-full px-3 py-2 rounded-lg border border-emerald-300 dark:border-emerald-700/80 bg-emerald-50 dark:bg-emerald-950/40 text-xs font-bold text-emerald-950 dark:text-emerald-200">
+                      {editingInvoice?.namaMitra ||
+                        mitraList.find((m) => /gudang\s*wijaya\s*agro/i.test(String(m.nama || '')))?.nama ||
+                        'GUDANG WIJAYA AGRO'}
+                    </div>
+                  ) : (
+                    <SearchableMitraSelect
+                      mitras={mitraList}
+                      value={selectedMitraId}
+                      onChange={(nextId) => setSelectedMitraId(nextId)}
+                      placeholder="-- Pilih Supplier / Mitra --"
+                      searchPlaceholder="Cari nama supplier / mitra, kode, ID, atau no HP..."
+                      accent="emerald"
+                      getRoleLabel={(m) =>
+                        getRoleMitraLabel(m.role, {
+                          isAnakPerusahaan: m.isAnakPerusahaan,
+                          isKaryawan: m.isKaryawan || Boolean(m.idKaryawanTerkait),
+                        })
+                      }
+                      getSubLabel={(m) => {
+                        const bon = piutangMap.get(m.id) || 0;
+                        return bon > 0 ? `Bon: ${formatRupiah(bon)}` : '';
+                      }}
+                    />
+                  )}
+                </div>
+                <div className="sm:col-span-3">
+                  <label className="block text-xs font-semibold text-sky-900 dark:text-sky-200 mb-1">
+                    Buyer / Pembeli {isBuyerLockedByCtr ? '(Dari CTR)' : '*'}
+                  </label>
+                  {isBuyerLockedByCtr ? (
+                    <div
+                      className="w-full px-3 py-2 rounded-lg border border-indigo-300 dark:border-indigo-700/80 bg-indigo-50/70 dark:bg-indigo-950/40 text-xs font-bold uppercase text-indigo-950 dark:text-indigo-200 flex items-center justify-between gap-1.5"
+                      title="Otomatis mengikuti Buyer pada Kontrak CTR terpilih"
+                    >
+                      <span className="truncate">{selectedCtrBuyer}</span>
+                      <span className="text-[10px] font-mono font-semibold text-indigo-700 dark:text-indigo-300 shrink-0">
+                        CTR #{selectedCtrSummary?.ctr.noUrut}
+                      </span>
+                    </div>
+                  ) : (
+                    <>
+                      <input
+                        type="text"
+                        list="sj-buyer-list"
+                        value={kategoriKode}
+                        onChange={(e) => setKategoriKode(e.target.value.toUpperCase())}
+                        placeholder="Ketik Buyer (misal: SKA)"
+                        className="w-full px-3 py-2 rounded-lg border border-sky-300 dark:border-sky-700/80 bg-sky-50/40 dark:bg-sky-950/40 text-xs font-bold uppercase text-sky-950 dark:text-sky-200"
+                        required
+                      />
+                      <datalist id="sj-buyer-list">
+                        {allBuyerSuggestions.map((b) => (
+                          <option key={b} value={b} />
+                        ))}
+                      </datalist>
+                    </>
+                  )}
+                </div>
+                <div className="sm:col-span-3">
+                  <label className="block text-xs font-semibold text-zinc-700 dark:text-slate-200 mb-1">No. Invoice</label>
+                  <input
+                    type="text"
+                    value={noInvoice}
+                    onChange={(e) => setNoInvoice(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 text-xs font-mono"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-zinc-700 dark:text-slate-200 mb-1">Tanggal</label>
+                  <input
+                    type="text"
+                    value={tanggal}
+                    onChange={(e) => setTanggal(e.target.value)}
+                    placeholder="DD/MM/YYYY"
+                    className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-slate-700 text-xs font-mono"
+                  />
+                </div>
               </div>
 
               {/* Detail Barang / Multi-Partai */}
@@ -1600,20 +1754,34 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                             />
                           </div>
                           <div className="sm:col-span-2">
-                            <label className="block text-[11px] font-semibold text-sky-900 dark:text-sky-200 mb-1">
-                              Harga Mitra / Kg (Auto:{' '}
-                              {(
-                                Math.round(
-                                  parseIndoNumber(row.basisMitraStr) *
-                                    (parseIndoNumber(row.rendemenStr) / 100) *
-                                    100
-                                ) / 100
-                              ).toLocaleString('id-ID', {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })}
-                              )
-                            </label>
+                            <div className="flex items-center justify-between gap-1 mb-1">
+                              <label className="text-[11px] font-semibold text-sky-900 dark:text-sky-200">
+                                Harga Mitra / Kg (Auto:{' '}
+                                {(
+                                  Math.round(
+                                    parseIndoNumber(row.basisMitraStr) *
+                                      (parseIndoNumber(row.rendemenStr) / 100) *
+                                      100
+                                  ) / 100
+                                ).toLocaleString('id-ID', {
+                                  minimumFractionDigits: 2,
+                                  maximumFractionDigits: 2,
+                                })}
+                                )
+                              </label>
+                              {row.hargaMitraManualStr.trim() !== '' && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    updateDetailRow(row.id, { hargaMitraManualStr: '' })
+                                  }
+                                  className="text-[10px] font-bold text-amber-700 dark:text-amber-300 hover:underline cursor-pointer"
+                                  title="Kembalikan ke rumus Basis × Rendemen"
+                                >
+                                  Reset
+                                </button>
+                              )}
+                            </div>
                             <input
                               type="text"
                               inputMode="decimal"
@@ -1633,13 +1801,36 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                                 minimumFractionDigits: 2,
                                 maximumFractionDigits: 2,
                               })}`}
-                              className="w-full px-2.5 py-1.5 rounded-lg border border-sky-200 dark:border-sky-800/70 bg-sky-50/40 dark:bg-sky-950/40 text-xs font-mono tabular-nums"
+                              className={`w-full px-2.5 py-1.5 rounded-lg border text-xs font-mono tabular-nums ${
+                                row.hargaMitraManualStr.trim() !== ''
+                                  ? 'border-amber-400 dark:border-amber-600 bg-amber-50/60 dark:bg-amber-950/40 font-bold'
+                                  : 'border-sky-200 dark:border-sky-800/70 bg-sky-50/40 dark:bg-sky-950/40'
+                              }`}
                             />
+                            {row.hargaMitraManualStr.trim() !== '' && (
+                              <div className="text-[10px] text-amber-700 dark:text-amber-300 mt-0.5">
+                                Override manual · Basis &amp; rendemen tetap
+                              </div>
+                            )}
                           </div>
                           <div>
-                            <label className="block text-[11px] font-semibold text-indigo-900 dark:text-indigo-200 mb-1">
-                              Harga Buyer / Kg
-                            </label>
+                            <div className="flex items-center justify-between gap-1 mb-1">
+                              <label className="text-[11px] font-semibold text-indigo-900 dark:text-indigo-200">
+                                Harga Buyer / Kg
+                              </label>
+                              {row.hargaBuyerManualStr.trim() !== '' && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    updateDetailRow(row.id, { hargaBuyerManualStr: '' })
+                                  }
+                                  className="text-[10px] font-bold text-amber-700 dark:text-amber-300 hover:underline cursor-pointer"
+                                  title="Kembalikan Harga Buyer ke rumus Basis × Rendemen"
+                                >
+                                  Reset
+                                </button>
+                              )}
+                            </div>
                             <input
                               type="text"
                               inputMode="decimal"
@@ -1660,8 +1851,21 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                                 minimumFractionDigits: 2,
                                 maximumFractionDigits: 2,
                               })}`}
-                              className="w-full px-2.5 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/40 dark:bg-indigo-950/40 text-xs font-mono tabular-nums"
+                              className={`w-full px-2.5 py-1.5 rounded-lg border text-xs font-mono tabular-nums ${
+                                row.hargaBuyerManualStr.trim() !== ''
+                                  ? 'border-amber-400 dark:border-amber-600 bg-amber-50/60 dark:bg-amber-950/40 font-bold'
+                                  : 'border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/40 dark:bg-indigo-950/40'
+                              }`}
                             />
+                            <div className="text-[10px] mt-0.5 text-zinc-500 dark:text-slate-400">
+                              {row.hargaBuyerManualStr.trim() !== '' ? (
+                                <span className="text-amber-700 dark:text-amber-300 font-semibold">
+                                  Sesuai inv buyer · Basis &amp; rendemen tetap
+                                </span>
+                              ) : (
+                                'Isi jika harga inv buyer beda (basis & rendemen tetap)'
+                              )}
+                            </div>
                           </div>
                           <div className="sm:col-span-2">
                             <label className="block text-[11px] font-semibold text-zinc-600 dark:text-slate-300 mb-1">
@@ -2362,12 +2566,18 @@ export const ModalInvoiceSuratJalan: React.FC<ModalInvoiceSuratJalanProps> = ({
                                     Bayar
                                   </button>
                                 )}
-                                {inv.statusPembayaranMitra === 'PENDING' && (
+                                {(inv.statusPembayaranMitra === 'PENDING' ||
+                                  isInternalMilikSendiriSuratJalan(inv)) &&
+                                  inv.statusUangBuyer !== 'DITERIMA' && (
                                   <button
                                     type="button"
                                     onClick={() => populateFormFromInvoice(inv)}
                                     className="p-1 rounded hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-300 cursor-pointer"
-                                    title="Edit Invoice Surat Jalan (Belum Cair)"
+                                    title={
+                                      isInternalMilikSendiriSuratJalan(inv)
+                                        ? 'Edit Invoice Penjualan Sendiri (GUDANG WIJAYA AGRO)'
+                                        : 'Edit Invoice Surat Jalan (Belum Cair)'
+                                    }
                                   >
                                     <Pencil className="w-3.5 h-3.5" />
                                   </button>

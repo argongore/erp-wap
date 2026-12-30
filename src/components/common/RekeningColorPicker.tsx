@@ -23,6 +23,7 @@ export interface RekeningExtraOption {
   label: string;
   code?: string;
   subtitle?: string;
+  quickLabel?: string;
 }
 
 export function isAnakPerusahaanAcc(r?: Rekening): boolean {
@@ -42,7 +43,27 @@ export function getRekeningTheme(r?: Rekening, fallbackKode?: string): RekeningV
   const nama = String(r?.nama || '').trim().toUpperCase();
   const kategori = String(r?.kategori || '').trim().toUpperCase();
 
-  // 0. Special Non-Kas options (SINKRON, STOK_INTERNAL, POTONG_LANGSUNG)
+  // 0a. HUTANG_MITRA (Bon Toko / Bengkel / Kasbon PT ke Mitra — Indigo)
+  if (kode === 'HUTANG_MITRA') {
+    return {
+      group: 'NONKAS',
+      priority: 49,
+      labelShort: 'Bon Mitra',
+      triggerClass:
+        'bg-indigo-50/90 dark:bg-indigo-950/50 border-indigo-300 dark:border-indigo-700/80 hover:border-indigo-400 dark:hover:border-indigo-500',
+      rowClass:
+        'bg-indigo-50/70 dark:bg-indigo-950/35 border-indigo-200/90 dark:border-indigo-800/60 hover:bg-indigo-100/80 dark:hover:bg-indigo-900/50',
+      rowActiveClass:
+        'bg-indigo-100 dark:bg-indigo-900/65 border-indigo-500 dark:border-indigo-400 ring-1 ring-indigo-400/50',
+      codeClass: 'bg-indigo-200/80 dark:bg-indigo-900/80 text-indigo-950 dark:text-indigo-100',
+      nameClass: 'text-indigo-950 dark:text-indigo-100',
+      balanceClass: 'text-indigo-700 dark:text-indigo-300',
+      historyCodeClass:
+        'bg-indigo-100 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200 border border-indigo-300 dark:border-indigo-700',
+    };
+  }
+
+  // 0b. Special Non-Kas options (SINKRON, STOK_INTERNAL, POTONG_LANGSUNG)
   if (kode === 'SINKRON' || kode === 'STOK_INTERNAL' || kode === 'POTONG_LANGSUNG' || kode === 'TIT01' || kode === 'BON01') {
     return {
       group: 'NONKAS',
@@ -401,8 +422,14 @@ export const RekeningColorPicker: React.FC<RekeningColorPickerProps> = ({
     [groupedAccounts]
   );
   const bankItems = groupedAccounts.BANK;
+  const quickExtraOptions = useMemo(
+    () => extraOptions.filter((opt) => Boolean(opt.quickLabel)),
+    [extraOptions]
+  );
   const showPaymentShortcuts =
-    showQuickUtama && quickPresetMode === 'PAYMENT' && (bankItems.length > 0 || Boolean(kasirQuickItem));
+    showQuickUtama &&
+    quickPresetMode === 'PAYMENT' &&
+    (bankItems.length > 0 || Boolean(kasirQuickItem) || quickExtraOptions.length > 0);
   const showInternalShortcuts =
     showQuickUtama && quickPresetMode === 'INTERNAL' && quickUtama.length > 0;
   const isSelectedBank = Boolean(selectedAcc && selectedTheme.group === 'BANK');
@@ -452,7 +479,7 @@ export const RekeningColorPicker: React.FC<RekeningColorPickerProps> = ({
           )}
 
           {showPaymentShortcuts && (
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1">
               {bankItems.length > 0 && (
                 <button
                   type="button"
@@ -498,6 +525,30 @@ export const RekeningColorPicker: React.FC<RekeningColorPickerProps> = ({
                   KASIR
                 </button>
               )}
+
+              {quickExtraOptions.map((opt) => {
+                const theme = getRekeningTheme(undefined, opt.value);
+                const active = opt.value === value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => {
+                      onChange(opt.value);
+                      handleClose();
+                    }}
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-bold border transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50 ${
+                      active
+                        ? `${theme.rowActiveClass} ${theme.nameClass}`
+                        : `${theme.rowClass} ${theme.nameClass} opacity-90 hover:opacity-100`
+                    }`}
+                    title={opt.label}
+                  >
+                    {opt.quickLabel}
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
@@ -636,6 +687,52 @@ export const RekeningColorPicker: React.FC<RekeningColorPickerProps> = ({
             </div>
           ) : (
             <>
+              {quickExtraOptions.length > 0 && (
+                <div className="space-y-1 pb-1.5 border-b border-zinc-100 dark:border-slate-800">
+                  <div className="px-1.5 pt-0.5 text-[10px] font-semibold tracking-wide text-indigo-700 dark:text-indigo-300">
+                    Bon / Hutang Mitra (Belum Dibayar)
+                  </div>
+                  <div className="space-y-1">
+                    {quickExtraOptions.map((opt) => {
+                      const theme = getRekeningTheme(undefined, opt.value);
+                      const isSelected = opt.value === value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => {
+                            onChange(opt.value);
+                            handleClose();
+                          }}
+                          className={`w-full px-2.5 py-1.5 rounded-lg border text-left transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                            isSelected ? theme.rowActiveClass : theme.rowClass
+                          }`}
+                        >
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
+                            {opt.code && (
+                              <span
+                                className={`px-1.5 py-0.5 rounded font-mono text-[10px] font-bold shrink-0 ${theme.codeClass}`}
+                              >
+                                {opt.code}
+                              </span>
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <div className={`text-xs font-bold truncate ${theme.nameClass}`}>{opt.label}</div>
+                              {opt.subtitle && (
+                                <div className="text-[10px] text-zinc-500 dark:text-slate-400 truncate">
+                                  {opt.subtitle}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                          {isSelected && <Check className={`w-3.5 h-3.5 shrink-0 ${theme.nameClass}`} />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {REKENING_GROUPS.map(({ key, title }) => {
                 const list = groupedAccounts[key];
                 if (list.length === 0) return null;
@@ -693,13 +790,13 @@ export const RekeningColorPicker: React.FC<RekeningColorPickerProps> = ({
                 );
               })}
 
-              {extraOptions.length > 0 && (
+              {extraOptions.filter((opt) => !opt.quickLabel).length > 0 && (
                 <div className="space-y-1 pt-1 border-t border-zinc-100 dark:border-slate-800">
                   <div className="px-1.5 pt-0.5 text-[10px] font-semibold tracking-wide text-zinc-500 dark:text-slate-400">
                     Opsi Khusus / Non-Kas
                   </div>
                   <div className="space-y-1">
-                    {extraOptions.map((opt) => {
+                    {extraOptions.filter((opt) => !opt.quickLabel).map((opt) => {
                       const theme = getRekeningTheme(undefined, opt.value);
                       const isSelected = opt.value === value;
                       return (

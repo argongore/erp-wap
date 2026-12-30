@@ -1250,6 +1250,7 @@ export default function App() {
                 <NotaSilangView
                   mitraList={mitraList}
                   rekeningList={rekeningList}
+                  produkList={produkList}
                   onSuccess={handleTransactionSuccess}
                   onRefresh={loadAllData}
                   onOpenRekeningKoranMitra={handleOpenMitraStatement}

@@ -42,10 +42,21 @@ type StatusFilter = 'ALL' | 'SELISIH' | 'COCOK' | 'MENIPIS';
 type DetailTab = 'KRONOLOGIS' | 'KULAKAN' | 'PENJUALAN' | 'KOREKSI';
 
 function parseDecimalFlexible(raw: string): number {
-  const cleaned = String(raw || '').trim().replace(/\s+/g, '').replace(',', '.');
+  const cleaned = String(raw || '')
+    .trim()
+    .replace(/\u2212/g, '-')
+    .replace(/\s+/g, '')
+    .replace(',', '.');
   if (!cleaned) return NaN;
   const num = Number(cleaned);
   return Number.isFinite(num) ? num : NaN;
+}
+
+function isBerasItem(item?: Pick<AuditStokProdukSummary, 'kategori' | 'namaProduk'> | null): boolean {
+  if (!item) return false;
+  const kat = String(item.kategori || '').toUpperCase();
+  const nama = String(item.namaProduk || '').toUpperCase();
+  return kat.includes('BERAS') || nama.includes('BERAS');
 }
 
 function fmtQty(val: number): string {
@@ -83,7 +94,19 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
   const [fisikInputs, setFisikInputs] = useState<Record<string, string>>({});
   const [petugasAudit, setPetugasAudit] = useState('Kasir / Gudang');
   const [catatanAuditUmum, setCatatanAuditUmum] = useState('');
+  const [allowMinusBeras, setAllowMinusBeras] = useState(true);
   const [submittingBatch, setSubmittingBatch] = useState(false);
+
+  const canAllowMinus = useCallback(
+    (item?: AuditStokProdukSummary | null) => allowMinusBeras && isBerasItem(item),
+    [allowMinusBeras]
+  );
+
+  const resolveAuditSyncTarget = useCallback(
+    (item: AuditStokProdukSummary) =>
+      canAllowMinus(item) ? item.stokHitunganAudit : Math.max(0, item.stokHitunganAudit),
+    [canAllowMinus]
+  );
 
   // Confirm Sync All prompt state (no window.confirm)
   const [confirmSyncAllOpen, setConfirmSyncAllOpen] = useState(false);
@@ -177,11 +200,11 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
       const raw = fisikInputs[it.kode];
       if (raw === undefined || raw.trim() === '') continue;
       const parsed = parseDecimalFlexible(raw);
-      if (Number.isNaN(parsed) || parsed < 0) continue;
+      if (Number.isNaN(parsed) || (parsed < 0 && !canAllowMinus(it))) continue;
       list.push({ item: it, fisikVal: parsed });
     }
     return list;
-  }, [auditData, fisikInputs]);
+  }, [auditData, fisikInputs, canAllowMinus]);
 
   const discrepantItems = useMemo(() => {
     if (!auditData) return [];
@@ -250,20 +273,24 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
     setSavingModalAction(true);
     setErrorMsg('');
     setSuccessMsg('');
+    const targetQty = resolveAuditSyncTarget(item);
+    const shouldClampToZero = item.stokHitunganAudit < 0 && !canAllowMinus(item);
     try {
       await api.applyOpnameAuditStok({
         items: [
           {
             kode: item.kode,
-            stokFisikRiil: Math.max(0, item.stokHitunganAudit),
-            catatan: `Sinkronisasi stok sistem agar sesuai hitungan audit (${fmtQty(item.stokHitunganAudit)} ${item.satuan})`,
+            stokFisikRiil: targetQty,
+            catatan: shouldClampToZero
+              ? `Sinkronisasi stok sistem ke 0 (hitungan audit ${fmtQty(item.stokHitunganAudit)} ${item.satuan}, opsi minus nonaktif)`
+              : `Sinkronisasi stok sistem agar sesuai hitungan audit (${fmtQty(item.stokHitunganAudit)} ${item.satuan})`,
           },
         ],
-        mode: 'SINKRON_KE_AUDIT',
+        mode: shouldClampToZero ? 'OPNAME_FISIK' : 'SINKRON_KE_AUDIT',
         petugas: petugasAudit.trim() || 'Kasir / Gudang',
       });
       setSuccessMsg(
-        `Stok sistem "${item.namaProduk}" disinkronkan ke hasil hitungan audit (${fmtQty(Math.max(0, item.stokHitunganAudit))} ${item.satuan}).`
+        `Stok sistem "${item.namaProduk}" disinkronkan ke ${fmtQty(targetQty)} ${item.satuan}.`
       );
       await loadAuditData();
       onRefreshParent?.();
@@ -280,18 +307,42 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
     setErrorMsg('');
     setSuccessMsg('');
     try {
-      const res = await api.applyOpnameAuditStok({
-        items: discrepantItems.map((it) => ({
-          kode: it.kode,
-          stokFisikRiil: Math.max(0, it.stokHitunganAudit),
-        })),
-        mode: 'SINKRON_KE_AUDIT',
-        petugas: petugasAudit.trim() || 'Kasir / Gudang',
-        catatanUmum: 'Sinkronisasi massal stok sistem ke hasil perhitungan audit (Kulakan - Penjualan)',
-      });
+      const syncItems = discrepantItems.filter(
+        (it) => it.stokHitunganAudit >= 0 || canAllowMinus(it)
+      );
+      const clampedItems = discrepantItems.filter(
+        (it) => it.stokHitunganAudit < 0 && !canAllowMinus(it)
+      );
+
+      let totalUpdated = 0;
+      if (syncItems.length > 0) {
+        const res = await api.applyOpnameAuditStok({
+          items: syncItems.map((it) => ({
+            kode: it.kode,
+            stokFisikRiil: it.stokHitunganAudit,
+          })),
+          mode: 'SINKRON_KE_AUDIT',
+          petugas: petugasAudit.trim() || 'Kasir / Gudang',
+          catatanUmum: 'Sinkronisasi massal stok sistem ke hasil perhitungan audit (Kulakan - Penjualan)',
+        });
+        totalUpdated += res.updatedCount;
+      }
+      if (clampedItems.length > 0) {
+        const resClamped = await api.applyOpnameAuditStok({
+          items: clampedItems.map((it) => ({
+            kode: it.kode,
+            stokFisikRiil: 0,
+            catatan: `Sinkronisasi massal ke 0 (hitungan audit ${fmtQty(it.stokHitunganAudit)} ${it.satuan})`,
+          })),
+          mode: 'OPNAME_FISIK',
+          petugas: petugasAudit.trim() || 'Kasir / Gudang',
+        });
+        totalUpdated += resClamped.updatedCount;
+      }
+
       setConfirmSyncAllOpen(false);
       setSuccessMsg(
-        `${res.updatedCount} produk berhasil disinkronkan agar Stok Sistem sama persis dengan Hitungan Audit.`
+        `${totalUpdated} produk berhasil disinkronkan agar Stok Sistem sesuai hasil audit.`
       );
       await loadAuditData();
       onRefreshParent?.();
@@ -699,6 +750,22 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
               placeholder="Catatan audit / opname (opsional)..."
               className="px-2.5 py-1 text-xs border border-zinc-200 dark:border-slate-700/80 rounded-lg w-56 focus:outline-none focus:ring-1 focus:ring-teal-500"
             />
+            <label
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer select-none transition-colors ${
+                allowMinusBeras
+                  ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700/80 text-amber-800 dark:text-amber-300'
+                  : 'bg-zinc-50 dark:bg-slate-800/60 border-zinc-200 dark:border-slate-700/80 text-zinc-600 dark:text-slate-300'
+              }`}
+              title="Izinkan input dan sinkronisasi stok bernilai minus untuk produk Beras selama proses audit"
+            >
+              <input
+                type="checkbox"
+                checked={allowMinusBeras}
+                onChange={(e) => setAllowMinusBeras(e.target.checked)}
+                className="accent-amber-600 rounded cursor-pointer"
+              />
+              <span>Izinkan Stok Minus Beras</span>
+            </label>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -788,9 +855,11 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
               ) : (
                 filteredItems.map((item) => {
                   const hasGap = Math.abs(item.selisihSistemVsAudit) > 0.0001;
+                  const allowMinus = canAllowMinus(item);
                   const typedFisik = fisikInputs[item.kode] ?? '';
                   const parsedFisik = parseDecimalFlexible(typedFisik);
-                  const hasTypedFisik = !Number.isNaN(parsedFisik) && parsedFisik >= 0;
+                  const hasTypedFisik = !Number.isNaN(parsedFisik) && (parsedFisik >= 0 || allowMinus);
+                  const isInvalidNegative = !Number.isNaN(parsedFisik) && parsedFisik < 0 && !allowMinus;
                   const liveDiffFisik = hasTypedFisik
                     ? Math.round((parsedFisik - item.stokHitunganAudit) * 10000) / 10000
                     : null;
@@ -808,8 +877,13 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                     >
                       {/* Produk */}
                       <td className="py-3 px-3.5 align-top">
-                        <div className="font-semibold text-zinc-900 dark:text-slate-100 leading-snug">
-                          {item.namaProduk}
+                        <div className="flex flex-wrap items-center gap-1.5 font-semibold text-zinc-900 dark:text-slate-100 leading-snug">
+                          <span>{item.namaProduk}</span>
+                          {allowMinus && (
+                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70">
+                              Boleh Minus
+                            </span>
+                          )}
                         </div>
                         <div className="text-[11px] text-zinc-500 dark:text-slate-400 mt-0.5 font-mono">
                           {item.kode} · {item.kategori} · {item.satuan}
@@ -952,7 +1026,7 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                         <div className="flex flex-col items-center gap-1">
                           <input
                             type="text"
-                            inputMode="decimal"
+                            inputMode={allowMinus ? 'text' : 'decimal'}
                             value={typedFisik}
                             onChange={(e) =>
                               setFisikInputs((prev) => ({
@@ -960,10 +1034,18 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                                 [item.kode]: e.target.value,
                               }))
                             }
-                            placeholder={fmtQty(item.stokHitunganAudit)}
-                            className="w-24 px-2 py-1 text-right font-mono tabular-nums text-xs border border-zinc-300 dark:border-slate-700 rounded-md focus:outline-none focus:ring-1 focus:ring-teal-500 bg-white dark:bg-slate-900"
+                            placeholder={allowMinus ? `${fmtQty(item.stokHitunganAudit)} (boleh -)` : fmtQty(item.stokHitunganAudit)}
+                            className={`w-24 px-2 py-1 text-right font-mono tabular-nums text-xs border rounded-md focus:outline-none focus:ring-1 bg-white dark:bg-slate-900 ${
+                              isInvalidNegative
+                                ? 'border-rose-400 focus:ring-rose-500'
+                                : 'border-zinc-300 dark:border-slate-700 focus:ring-teal-500'
+                            }`}
                           />
-                          {hasTypedFisik && liveDiffFisik !== null && (
+                          {isInvalidNegative ? (
+                            <span className="text-[10px] font-semibold text-rose-600 dark:text-rose-400">
+                              Minimal 0
+                            </span>
+                          ) : hasTypedFisik && liveDiffFisik !== null ? (
                             <span
                               className={`text-[10px] font-mono tabular-nums font-semibold ${
                                 Math.abs(liveDiffFisik) < 0.0001
@@ -975,7 +1057,7 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                             >
                               vs Audit: {fmtSignedQty(liveDiffFisik)}
                             </span>
-                          )}
+                          ) : null}
                         </div>
                       </td>
 
@@ -1025,7 +1107,7 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                               onClick={() => void handleSyncItemToAudit(item)}
                               className="w-full px-2 py-1 text-[10px] font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800/70 rounded-md transition-colors cursor-pointer whitespace-nowrap"
                             >
-                              Ikuti Audit ({fmtQty(Math.max(0, item.stokHitunganAudit))})
+                              Ikuti Audit ({fmtQty(resolveAuditSyncTarget(item))})
                             </button>
                           ) : null}
                         </div>
@@ -1374,18 +1456,29 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                         onClick={() => void handleSyncItemToAudit(selectedProduk)}
                         className="text-[11px] font-semibold text-amber-800 dark:text-amber-300 hover:text-amber-950 dark:hover:text-amber-300 underline cursor-pointer"
                       >
-                        Samakan Sistem = Audit ({fmtQty(Math.max(0, selectedProduk.stokHitunganAudit))})
+                        Samakan Sistem = Audit ({fmtQty(resolveAuditSyncTarget(selectedProduk))})
                       </button>
                     )}
                   </div>
+                  {isBerasItem(selectedProduk) && (
+                    <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={allowMinusBeras}
+                        onChange={(e) => setAllowMinusBeras(e.target.checked)}
+                        className="accent-amber-600 rounded cursor-pointer"
+                      />
+                      <span>Izinkan stok minus selama audit Beras (contoh: -2 {selectedProduk.satuan})</span>
+                    </label>
+                  )}
                   <div className="flex flex-wrap items-center gap-2">
                     <input
                       type="text"
-                      inputMode="decimal"
+                      inputMode={canAllowMinus(selectedProduk) ? 'text' : 'decimal'}
                       value={modalFisikInput}
                       onChange={(e) => setModalFisikInput(e.target.value)}
-                      placeholder="Qty Fisik Riil"
-                      className="w-24 px-2.5 py-1.5 text-xs font-mono tabular-nums border border-teal-300 dark:border-teal-700/80 rounded-lg bg-white dark:bg-slate-900"
+                      placeholder={canAllowMinus(selectedProduk) ? 'Qty (boleh minus)' : 'Qty Fisik Riil'}
+                      className="w-28 px-2.5 py-1.5 text-xs font-mono tabular-nums border border-teal-300 dark:border-teal-700/80 rounded-lg bg-white dark:bg-slate-900"
                     />
                     <input
                       type="text"
@@ -1399,8 +1492,12 @@ export const AuditStokBarangView: React.FC<AuditStokBarangViewProps> = ({
                       disabled={savingModalAction}
                       onClick={() => {
                         const parsed = parseDecimalFlexible(modalFisikInput);
-                        if (Number.isNaN(parsed) || parsed < 0) {
-                          setErrorMsg('Qty fisik riil harus angka valid minimal 0');
+                        if (Number.isNaN(parsed) || (parsed < 0 && !canAllowMinus(selectedProduk))) {
+                          setErrorMsg(
+                            isBerasItem(selectedProduk)
+                              ? 'Aktifkan opsi "Izinkan stok minus selama audit Beras" untuk nilai minus, atau masukkan minimal 0.'
+                              : 'Qty fisik riil harus angka valid minimal 0'
+                          );
                           return;
                         }
                         void handleSaveSingleOpname(

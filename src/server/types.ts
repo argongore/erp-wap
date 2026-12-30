@@ -947,6 +947,7 @@ export interface TransaksiPembelianBarang {
   totalNominal: number;
   status: 'LUNAS' | 'HUTANG_BELUM_LUNAS';
   isSewaJasaMitra?: boolean;        // true jika hutang berasal dari Sewa Truck / Jasa dari Mitra di menu Pengeluaran
+  isBonTokoMitra?: boolean;         // true jika hutang berasal dari Bon Toko / Bengkel Mitra (belum dibayar) di menu Pengeluaran
   idPengeluaranTerkait?: string;    // ID TransaksiPengeluaran (EXP...) terkait agar zero double-counting & sinkron edit/hapus
   keterangan: string;
   createdAt: string;
@@ -1192,6 +1193,8 @@ export interface TransaksiPenjualanHasilBumi {
   rekapCtrId?: string; // Opsional: ID kontrak di Rekap CTR (khusus penjualan masuk kuota kontrak ekspor)
   rekapCtrNoUrut?: number; // Opsional: Nomor urut kontrak CTR terkait
   rekapCtrNoKontrak?: string; // Opsional: Nomor / kode kontrak resmi CTR terkait
+  basisCtr?: number; // Opsional: Harga basis buyer untuk CTR & Invoice Surat Jalan (tidak mengubah HPP rata-rata stok)
+  rendemenCtr?: number; // Opsional: Rendemen (%) untuk CTR & Invoice Surat Jalan (default 100%)
   stokGudangSebelum: number;
   stokGudangSetelah: number;
   // Flag khusus untuk pemotongan stok HB otomatis dari Penjualan Okussa (misal KOPI PREMIUM -> HB-01 KOPI)
@@ -1850,6 +1853,9 @@ export interface RekeningKoranHistoryItem {
   rentangTanggalKasbon?: string;  // e.g. '03/11/2026 – 28/11/2026'
   isCatatPengambilanBahan?: boolean; // True jika pencatatan pengambilan bahan baku (misal KOPI PIXEL Kg Rp 0) tanpa rupiah
   qtyBahanKg?: number;            // Total qty (Kg) bahan baku yang diambil pada baris ini
+  isGajiTambang?: boolean;        // True jika baris berasal dari gaji harian karyawan tambang (terpisah dari Payroll PT)
+  isGajiBulanBerjalanKosong?: boolean; // True jika baris otomatis akhir bulan untuk karyawan yang belum punya catatan gaji bulan berjalan
+  refGajiTambangIds?: string[];   // Daftar ID GajiHarianTambang yang tergabung pada baris ini untuk hapus langsung
 }
 
 export interface RekeningKoranMitraSummary {
@@ -1862,7 +1868,9 @@ export interface RekeningKoranMitraSummary {
   status: StatusAktif;
   fotoUrl?: string;
   isKaryawan?: boolean;
+  isKaryawanTambang?: boolean;
   idKaryawanTerkait?: string;
+  idKaryawanTambangTerkait?: string;
   nikKaryawan?: string;
   jabatanKaryawan?: string;
   divisiKaryawan?: string;
@@ -2112,6 +2120,7 @@ export interface TransaksiPengeluaran {
   idMitra?: string;                 // Mitra pemilik armada / penyedia jasa saat Sewa Truck / Jasa dari Mitra
   namaMitra?: string;               // Nama Mitra terkait
   isSewaMitra?: boolean;            // true jika dicatat dari form Sewa Truck / Armada / Jasa dari Mitra
+  isBonTokoMitra?: boolean;         // true jika dicatat sebagai Bon Toko / Bengkel Mitra (belum dibayar)
   noPembelianHutangTerkait?: string; // No PB-... di db.pembelianBarang jika metode bayar HUTANG_MITRA (Kasbon PT ke Mitra)
   idInventaris?: string;
   fotoKuitansi?: string;
@@ -2180,6 +2189,7 @@ export interface TransaksiPencairanTitipan {
   metodePembayaran: 'TUNAI' | 'TRANSFER' | 'SINKRON' | 'KOMPENSASI_BON';
   isKompensasiBon?: boolean;
   sumberPencairan?: 'TITIP_GAJI' | 'TITIP_UMUM';
+  refTitipId?: string; // ID nota TITIP_MASUK tujuan pencairan (misal BHB2612282462)
   keterangan: string;
   fotoNota?: string;
   fotoBukti?: string;
@@ -2873,8 +2883,13 @@ export interface RekapCtrPartaiRow {
   sourceType?: 'MANUAL' | 'SURAT_JALAN' | 'PENJUALAN_HB';
   sourceRefId?: string;
   isStokHbPt?: boolean;
+  hargaBuyerManual?: number | null; // Override harga/kg aktual dari invoice buyer tanpa mengubah basis/rendemen
+  hargaSuplayerManual?: number | null; // Override harga/kg mitra tanpa mengubah basis/rendemen
   keterangan?: string;
 }
+
+export const KONTRAK_TOLERANSI_MAKS_KG = 1000;
+export const NAMA_SUPLAYER_STOK_SENDIRI = 'GUDANG WIJAYA AGRO';
 
 export interface RekapCtrContract {
   id: string;
@@ -2883,6 +2898,7 @@ export interface RekapCtrContract {
   tglCtr: string;
   gudang: string;
   qtyCtr: number;
+  toleransiLebihKg?: number; // Toleransi kelebihan tonase (default 1.000 Kg / 1 Ton, maksimal 1.000 Kg)
   statusKontrak?: 'AKTIF' | 'SELESAI'; // Penanda kontrak masih berjalan vs sudah tutup
   openingCumulativeLr?: number;
   rows: RekapCtrPartaiRow[];
@@ -3342,13 +3358,22 @@ export function sortTransactionsByDateAsc<
 }
 
 // ==========================================
-// DAFTAR TAGIHAN PIUTANG MITRA (JADWAL RUTIN SENIN)
+// DAFTAR TAGIHAN PIUTANG MITRA (MINGGUAN & MUSIMAN)
 // ==========================================
+export type KlasifikasiTagihanPiutang = 'MINGGUAN' | 'MUSIMAN';
+
+export function normalizeKlasifikasiTagihanPiutang(raw: unknown): KlasifikasiTagihanPiutang {
+  const val = String(raw || '').trim().toUpperCase();
+  if (val === 'MUSIMAN') return 'MUSIMAN';
+  return 'MINGGUAN';
+}
+
 export interface TagihanPiutangMitraItem {
   id: string;
   idMitra: string;
   namaMitraSnapshot: string;
-  hariTagihan: string; // Default: 'SENIN'
+  klasifikasi?: KlasifikasiTagihanPiutang; // Default backward-compatible: 'MINGGUAN'
+  hariTagihan: string; // Default: 'SENIN' untuk MINGGUAN, 'MUSIMAN' untuk MUSIMAN
   catatan?: string;
   nominalTargetMingguan?: number;
   urutan?: number;
@@ -3372,6 +3397,7 @@ export interface TagihanPiutangMitraLiveRow {
   telepon: string;
   alamat: string;
   fotoMitra?: string;
+  klasifikasi: KlasifikasiTagihanPiutang;
   hariTagihan: string;
   catatan: string;
   nominalTargetMingguan: number;
@@ -3409,6 +3435,10 @@ export interface TagihanPiutangMitraSummary {
   hariIniLabel: string;
   periodeMingguIniLabel: string;
   totalMitraTerdaftar: number;
+  jumlahMingguan: number;
+  jumlahMusiman: number;
+  totalSaldoPiutangMingguan: number;
+  totalSaldoPiutangMusiman: number;
   jumlahBelumLunas: number;
   jumlahLunas: number;
   jumlahSudahBayarMingguIni: number;
@@ -3696,6 +3726,121 @@ export interface RekeningKoranCheckState {
   checkedMap: Record<string, RekeningKoranCheckEntry>;
 }
 
+/** Item detail perbandingan Harga Asli vs Harga Markup pada satu Nota Proyek */
+export interface RekeningKoranMarkupItem {
+  nama: string;
+  qty: number;
+  satuan: string;
+  hargaAsli: number;
+  hargaMarkup: number;
+  subtotalAsli: number;
+  subtotalMarkup: number;
+}
 
+/**
+ * Pencatatan markup opsional untuk Nota Proyek di Rekening Koran Mitra.
+ * CATATAN PENTING: Tidak mengubah piutang asli / saldo akumulasi / kas;
+ * harga asli tetap masuk piutang mitra, harga markup hanya untuk tagihan ke buyer proyek.
+ */
+export interface RekeningKoranMarkupEntry {
+  key: string;                // `${idMitra}__${idTransaksi}`
+  idTransaksi: string;        // ID baris rekening koran / nota induk
+  idMitra: string;
+  namaMitra: string;
+  tanggal: string;            // DD/MM/YYYY
+  jam?: string;
+  noNota?: string;
+  jenis?: string;
+  namaProyek?: string;
+  buyerProyek?: string;
+  uraian: string;
+  nominalAsli: number;        // Harga asli (tetap masuk piutang mitra)
+  nominalMarkup: number;      // Harga markup (untuk ditagihkan ke buyer proyek)
+  selisihMarkup: number;      // nominalMarkup - nominalAsli
+  items?: RekeningKoranMarkupItem[];
+  catatan?: string;
+  updatedAt: string;          // ISO timestamp
+}
 
+export interface TambangProyekConfig {
+  idMitraTambang: string;     // Default 'MTR-274657' (TAMBANG PULAU KEMUNING)
+  namaProyek: string;         // Nama proyek bersama tambang
+  anggotaMitraIds: string[];  // Daftar ID Mitra yang terdaftar sebagai anggota Proyek Tambang
+  updatedAt: string;          // ISO timestamp
+}
 
+/**
+ * Karyawan khusus operasional Tambang (terpisah dari db.karyawan & penggajian PT).
+ */
+export interface KaryawanTambang {
+  id: string;                 // KTMB-...
+  idMitraLink?: string;       // ID Mitra terkait (MTR-KTMB-...) agar otomatis tampil di Kasbon & Nota Lalu + RK Mitra
+  kodeMitraLink?: string;     // Kode Mitra (cth: KTMB01)
+  nama: string;
+  jabatan: string;            // cth: Sopir L300, Kuli Tambang, Operator, Kuli Muat
+  tipeGaji?: 'RIT' | 'HARIAN'; // Default 'RIT' (Driver/Sopir per Rit L300). 'HARIAN' untuk Kuli Tambang harian.
+  upahHarianDefault: number;  // Tarif default per Rit L300 (Rp/rit) atau Upah Harian (Rp/hari)
+  noHp?: string;
+  alamat?: string;
+  status: 'AKTIF' | 'NONAKTIF';
+  keterangan?: string;
+  createdAt: string;          // ISO timestamp
+  updatedAt: string;          // ISO timestamp
+}
+
+/**
+ * Pencatatan gaji harian khusus karyawan Tambang (terpisah dari db.upahHarian & db.penggajian PT).
+ * - tipeGaji 'RIT' (default, Driver/Sopir): totalUpah = round(jumlahRit * tarifHarian) + bonusLembur - potongan.
+ * - tipeGaji 'HARIAN' (Kuli Tambang): totalUpah = round(jumlahHari * tarifHarian) + bonusLembur - potongan.
+ */
+export interface GajiHarianTambang {
+  id: string;                 // GHT-...
+  idKaryawanTambang: string;
+  namaKaryawanTambang: string;
+  tanggal: string;            // DD/MM/YYYY
+  tipeGaji?: 'RIT' | 'HARIAN'; // Skema gaji saat entri dicatat (default 'RIT' untuk kompatibilitas data lama)
+  jumlahHari: number;         // 'HARIAN': jumlah hari kerja (0.5/1/2/dst). 'RIT': 1 entri pertama tgl tsb, 0 beda material
+  jumlahRit?: number;         // 'RIT': jumlah rit L300 yang dikerjakan (pengali tarifHarian per rit)
+  tarifHarian: number;        // Rp per Rit L300 ('RIT') atau Rp per Hari ('HARIAN')
+  bonusLembur: number;        // Tambahan lembur / uang makan / bonus
+  potongan: number;           // Potongan / kasbon tambang
+  totalUpah: number;          // round(qty * tarifHarian) + bonusLembur - potongan
+  statusBayar: 'BELUM_DIBAYAR' | 'SUDAH_DIBAYAR';
+  tanggalBayar?: string;      // DD/MM/YYYY
+  dibayarDariKasPt?: boolean; // true jika memotong saldo Kas/Bank PT
+  rekeningPembayaran?: string; // 'MANUAL_TAMBANG' atau kode rekening PT (KAS01, dst)
+  namaRekeningPembayaran?: string;
+  refKasbonTambangId?: string; // ID TransaksiKasbonUang pada Rekening Koran TAMBANG PULAU KEMUNING (MTR-274657)
+  keterangan?: string;
+  // Tracking angkut material Pulau Kemuning & sinkronisasi stok Master Produk
+  tujuanAntar?: 'WIJAYA_KARYA' | 'TEMPAT_LAIN';
+  namaTujuanLain?: string;
+  jenisMaterial?: 'KORAL' | 'PASIR' | 'SPLIT' | 'BATU';
+  kodeProdukMaterial?: string;
+  namaProdukMaterial?: string;
+  qtyMaterial?: number;
+  satuanMaterial?: string;
+  stokDitambahkan?: boolean;
+  createdAt: string;          // ISO timestamp
+  updatedAt: string;          // ISO timestamp
+}
+
+/**
+ * Mutasi Rekening Koran khusus Karyawan Tambang (Kasbon/Piutang, Cicilan, Potong Gaji).
+ * Terpisah 100% dari kasbon PT (db.kasbonUang / db.bayarBon) maupun Rekening Koran Mitra.
+ */
+export interface MutasiKaryawanTambang {
+  id: string;                 // MKT-...
+  idKaryawanTambang: string;
+  namaKaryawanTambang: string;
+  tanggal: string;            // DD/MM/YYYY
+  jenis: 'KASBON' | 'BAYAR_KASBON' | 'POTONG_GAJI';
+  nominal: number;
+  terkaitKasPt?: boolean;     // true jika memotong/menambah saldo rekening Kas/Bank PT
+  rekeningKode?: string;      // 'MANUAL_TAMBANG' atau kode rekening PT (KAS01, dll)
+  namaRekening?: string;
+  refGajiHarianId?: string;   // opsional: ID GajiHarianTambang jika otomatis dari potongan gaji
+  keterangan?: string;
+  createdAt: string;          // ISO timestamp
+  updatedAt: string;          // ISO timestamp
+}

@@ -25,6 +25,10 @@ import {
   Pencil,
   History,
   ChevronDown,
+  ChevronRight,
+  ArrowLeft,
+  Mountain,
+  Leaf,
   X,
   Truck,
 } from 'lucide-react';
@@ -436,6 +440,10 @@ export const PenjualanView: React.FC<Props> = ({
   const [errorMsg, setErrorMsg] = useState('');
 
   const [kasirKategoriFilter, setKasirKategoriFilter] = useState<string>('ALL');
+  const [showTambangPkmSub, setShowTambangPkmSub] = useState<boolean>(false);
+  const [dropdownTambangPkmOpen, setDropdownTambangPkmOpen] = useState<boolean>(false);
+  const [showStokHbSub, setShowStokHbSub] = useState<boolean>(false);
+  const [dropdownStokHbOpen, setDropdownStokHbOpen] = useState<boolean>(false);
   const [productDropdownOpen, setProductDropdownOpen] = useState<boolean>(false);
   const [productSearchQuery, setProductSearchQuery] = useState<string>('');
   const productDropdownRef = useRef<HTMLDivElement | null>(null);
@@ -469,12 +477,103 @@ export const PenjualanView: React.FC<Props> = ({
     return Array.from(set).sort((a, b) => a.localeCompare(b, 'id'));
   }, [activeProducts]);
 
+  const TAMBANG_PKM_KODES = React.useMemo(
+    () =>
+      new Set([
+        'PRD-PKM-KORAL',
+        'PRD-PKM-PASIR',
+        'PRD-PKM-SPLIT',
+        'PRD-PKM-BATU',
+      ]),
+    []
+  );
+
+  const isTambangPkmProduct = React.useCallback(
+    (p: Produk | undefined | null): boolean => {
+      if (!p) return false;
+      const k = String(p.kode || '').trim().toUpperCase();
+      const n = String(p.nama || '').trim().toUpperCase();
+      return TAMBANG_PKM_KODES.has(k) || n.endsWith('PULAU KEMUNING');
+    },
+    [TAMBANG_PKM_KODES]
+  );
+
   const filteredKasirProducts = React.useMemo(() => {
     if (kasirKategoriFilter === 'ALL') return activeProducts;
     return activeProducts.filter(
       (p) => String(p.kategori || '').trim().toUpperCase() === kasirKategoriFilter
     );
   }, [activeProducts, kasirKategoriFilter]);
+
+  // 4 Produk material khusus Tambang Pulau Kemuning (tetap kategori MATERIAL, dikelompokkan sebagai sub-grup di Penjualan)
+  const tambangPkmProducts = React.useMemo(
+    () =>
+      filteredKasirProducts
+        .filter((p) => isTambangPkmProduct(p))
+        .sort((a, b) => a.nama.localeCompare(b.nama, 'id')),
+    [filteredKasirProducts, isTambangPkmProduct]
+  );
+
+  const tambangPkmReadyCount = React.useMemo(
+    () => tambangPkmProducts.filter((p) => getStokQty(p.kode) > 0).length,
+    [tambangPkmProducts, getStokQty]
+  );
+
+  const isStokHbProduct = React.useCallback(
+    (p: Produk | undefined | null): boolean => {
+      if (!p) return false;
+      const kat = String(p.kategori || '').trim().toUpperCase();
+      return kat === 'HASIL BUMI' && Boolean(getLinkedHasilBumiKode(p));
+    },
+    []
+  );
+
+  // Produk eceran Stok Hasil Bumi (kategori HASIL BUMI yang terhubung ke stokHasilBumi)
+  const stokHbProducts = React.useMemo(
+    () =>
+      filteredKasirProducts
+        .filter((p) => isStokHbProduct(p))
+        .sort((a, b) => a.nama.localeCompare(b.nama, 'id')),
+    [filteredKasirProducts, isStokHbProduct]
+  );
+
+  const stokHbReadyCount = React.useMemo(
+    () =>
+      stokHbProducts.filter((p) => {
+        const hb = getLinkedHbForProduct(p);
+        return (Number(hb?.stok) || 0) > 0;
+      }).length,
+    [stokHbProducts, getLinkedHbForProduct]
+  );
+
+  const quickPickRegularProducts = React.useMemo(
+    () =>
+      inStockProducts.filter((p) => {
+        if (isTambangPkmProduct(p) || isStokHbProduct(p)) return false;
+        return (
+          kasirKategoriFilter === 'ALL' ||
+          String(p.kategori || '').trim().toUpperCase() === kasirKategoriFilter
+        );
+      }),
+    [inStockProducts, kasirKategoriFilter, isTambangPkmProduct, isStokHbProduct]
+  );
+
+  // Reset sub-grup bila pindah ke kategori selain ALL / MATERIAL / HASIL BUMI
+  useEffect(() => {
+    if (tambangPkmProducts.length === 0) {
+      setShowTambangPkmSub(false);
+      setDropdownTambangPkmOpen(false);
+    }
+  }, [tambangPkmProducts.length]);
+
+  useEffect(() => {
+    if (stokHbProducts.length === 0) {
+      setShowStokHbSub(false);
+      setDropdownStokHbOpen(false);
+    } else if (kasirKategoriFilter === 'HASIL BUMI') {
+      setShowStokHbSub(true);
+    }
+  }, [stokHbProducts.length, kasirKategoriFilter]);
 
   const groupedDropdownProducts = React.useMemo(() => {
     const q = productSearchQuery.trim().toLowerCase();
@@ -484,14 +583,27 @@ export const PenjualanView: React.FC<Props> = ({
       return (
         p.nama.toLowerCase().includes(q) ||
         cleanKat.includes(q) ||
-        String(p.kode || '').toLowerCase().includes(q)
+        String(p.kode || '').toLowerCase().includes(q) ||
+        (isTambangPkmProduct(p) && 'barang dari tambang pulau kemuning'.includes(q)) ||
+        (isStokHbProduct(p) && 'stok hasil bumi eceran hb'.includes(q))
       );
     });
 
     const groupsMap = new Map<string, Produk[]>();
+    const pkmCollapsedInCat = new Set<string>();
+    const hbCollapsedInCat = new Set<string>();
     for (const p of list) {
       const catKey = String(p.kategori || 'LAINNYA').trim().toUpperCase() || 'LAINNYA';
       if (!groupsMap.has(catKey)) groupsMap.set(catKey, []);
+      // Saat tidak sedang mencari & tidak sedang membuka sub-grup, sembunyikan item ke dalam 1 baris sub-grup
+      if (!q && !dropdownTambangPkmOpen && isTambangPkmProduct(p)) {
+        pkmCollapsedInCat.add(catKey);
+        continue;
+      }
+      if (!q && !dropdownStokHbOpen && isStokHbProduct(p)) {
+        hbCollapsedInCat.add(catKey);
+        continue;
+      }
       groupsMap.get(catKey)!.push(p);
     }
 
@@ -500,8 +612,17 @@ export const PenjualanView: React.FC<Props> = ({
       label: kategori.replace(/_/g, ' '),
       theme: getCategoryVisualTheme(kategori),
       items,
+      hasTambangPkmSub: pkmCollapsedInCat.has(kategori),
+      hasStokHbSub: hbCollapsedInCat.has(kategori),
     }));
-  }, [filteredKasirProducts, productSearchQuery]);
+  }, [
+    filteredKasirProducts,
+    productSearchQuery,
+    dropdownTambangPkmOpen,
+    isTambangPkmProduct,
+    dropdownStokHbOpen,
+    isStokHbProduct,
+  ]);
 
   const activeMitras = React.useMemo(
     () => mitraList.filter((m) => m.status === 'AKTIF'),
@@ -629,14 +750,15 @@ export const PenjualanView: React.FC<Props> = ({
     }
   }, [isSewaAlatMode, currentProduct?.kode, currentProduct?.nama, okussaRoastingMitra?.id]);
 
-  // Auto-switch to INTERNAL_PT when all items in cart are Rp 0
+  // Auto-switch to INTERNAL_PT when all items in cart are Rp 0 (khusus mode Toko; Sewa Alat tetap bebas metode bayar)
   useEffect(() => {
+    if (isSewaAlatMode) return;
     if (cart.length > 0 && cart.every((it) => it.harga === 0)) {
       if (metode !== 'INTERNAL_PT') {
         setMetode('INTERNAL_PT');
       }
     }
-  }, [cart]);
+  }, [cart, isSewaAlatMode]);
 
   // Auto-sync Divisi: OKUSSA -> Okussa, PUPUK/SAPROTAN -> CV Wijaya Agro, ALAT/Sewa Alat -> Wijaya Transport, lainnya -> Wijaya Karya
   useEffect(() => {
@@ -712,7 +834,7 @@ export const PenjualanView: React.FC<Props> = ({
 
   const handleSetHargaNol = () => {
     setHargaNegoInput(0);
-    if (!keterangan) {
+    if (!isSewaAlatMode && !keterangan) {
       setKeterangan('Pemakaian sendiri untuk kebutuhan operasional PT');
     }
   };
@@ -940,11 +1062,19 @@ export const PenjualanView: React.FC<Props> = ({
       setErrorMsg('Pilih rekening bank tujuan transfer');
       return;
     }
-    if (metode === 'SPLIT' && tagihanBersihKantor > 0 && !isSplitModeValid) {
-      setErrorMsg(
-        `Untuk pembayaran Cash + Transfer, isi nominal Cash dan Transfer masing-masing > Rp 0 dengan total sama dengan ${formatRupiah(tagihanBersihKantor)}.`
-      );
-      return;
+    if (metode === 'SPLIT') {
+      if (tagihanBersihKantor <= 0) {
+        setErrorMsg(
+          'Untuk transaksi Rp 0, pilih metode Tunai, Transfer, Kasbon, atau Sinkron (metode Cash + Transfer hanya untuk tagihan > Rp 0).'
+        );
+        return;
+      }
+      if (!isSplitModeValid) {
+        setErrorMsg(
+          `Untuk pembayaran Cash + Transfer, isi nominal Cash dan Transfer masing-masing > Rp 0 dengan total sama dengan ${formatRupiah(tagihanBersihKantor)}.`
+        );
+        return;
+      }
     }
     if (metode === 'PEMAKAIAN_PENGELUARAN' && !kategoriPengeluaran.trim()) {
       setErrorMsg('Pilih item pengeluaran tujuan (contoh: SOLAR)');
@@ -986,11 +1116,19 @@ export const PenjualanView: React.FC<Props> = ({
       setErrorMsg('Pilih rekening bank tujuan transfer');
       return;
     }
-    if (metode === 'SPLIT' && tagihanBersihKantor > 0 && !isSplitModeValid) {
-      setErrorMsg(
-        `Untuk pembayaran Cash + Transfer, isi nominal Cash dan Transfer masing-masing > Rp 0 dengan total sama dengan ${formatRupiah(tagihanBersihKantor)}.`
-      );
-      return;
+    if (metode === 'SPLIT') {
+      if (tagihanBersihKantor <= 0) {
+        setErrorMsg(
+          'Untuk transaksi Rp 0, pilih metode Tunai, Transfer, Kasbon, atau Sinkron (metode Cash + Transfer hanya untuk tagihan > Rp 0).'
+        );
+        return;
+      }
+      if (!isSplitModeValid) {
+        setErrorMsg(
+          `Untuk pembayaran Cash + Transfer, isi nominal Cash dan Transfer masing-masing > Rp 0 dengan total sama dengan ${formatRupiah(tagihanBersihKantor)}.`
+        );
+        return;
+      }
     }
     if (!verifiedDoubleCheck) {
       setErrorMsg('Harap centang verifikasi rekening uang riil & divisi terkait terlebih dahulu');
@@ -1003,6 +1141,7 @@ export const PenjualanView: React.FC<Props> = ({
       const isManualUmum = tipePembeli === 'UMUM' && pelangganUmumMode === 'MANUAL';
       const selectedInv = inventarisList.find((inv) => inv.id === selectedInventarisId);
       const effectiveMetode =
+        !isSewaAlatMode &&
         totalOmzet === 0 &&
         metode !== 'KASBON' &&
         metode !== 'SINKRON' &&
@@ -1106,7 +1245,10 @@ export const PenjualanView: React.FC<Props> = ({
       const isSinkron = result?.metode === 'SINKRON';
       const isInternalPT =
         result?.metode === 'INTERNAL_PT' ||
-        ((result?.totalNominal ?? 0) === 0 && !isPemakaianPengeluaran && !isSinkron);
+        (!isSewaAlatMode &&
+          (result?.totalNominal ?? 0) === 0 &&
+          !isPemakaianPengeluaran &&
+          !isSinkron);
       const hasDpKasbon = result?.metode === 'KASBON' && (Number(result?.dpNominal) || 0) > 0;
       const dpBankLabelReceipt =
         result?.dpMetode === 'TRANSFER'
@@ -1228,7 +1370,9 @@ export const PenjualanView: React.FC<Props> = ({
               : hasDpKasbon
               ? 'KASBON DENGAN DP (SISA BELUM LUNAS)'
               : result?.statusPembayaran === 'LUNAS'
-              ? 'LUNAS (UANG MASUK)'
+              ? (result?.totalNominal ?? 0) === 0
+                ? 'TERCATAT (TARIF RP 0)'
+                : 'LUNAS (UANG MASUK)'
               : 'BELUM BAYAR (PIUTANG KASBON)',
             highlight: true,
           },
@@ -1709,67 +1853,228 @@ export const PenjualanView: React.FC<Props> = ({
               )}
 
               {/* Quick-pick Barang / Unit Sewa Alat */}
-              {inStockProducts.length > 0 ? (
+              {inStockProducts.length > 0 || tambangPkmProducts.length > 0 || stokHbProducts.length > 0 ? (
                 <div className="p-2.5 bg-zinc-950/60 border border-zinc-800 rounded-lg space-y-2">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className={`font-bold ${isSewaAlatMode ? 'text-sky-300' : 'text-emerald-300'}`}>
-                      {isSewaAlatMode
-                        ? `Pilih Cepat Unit Alat / Armada (${inStockProducts.length} Unit):`
-                        : `Pilih Cepat Produk Siap Jual (${inStockProducts.length} Item):`}
-                    </span>
-                    <span className="text-[10px] text-zinc-400">
-                      {isSewaAlatMode ? 'Klik unit untuk langsung isi durasi & tarif' : 'Warna garis kiri = pembeda kategori'}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {inStockProducts
-                      .filter(
-                        (p) =>
-                          kasirKategoriFilter === 'ALL' ||
-                          String(p.kategori || '').trim().toUpperCase() === kasirKategoriFilter
-                      )
-                      .map((p) => {
-                        const sq = getStokQty(p.kode);
-                        const linkedHb = getLinkedHbForProduct(p);
-                        const isAlat = isItemTanpaStok(p) && !linkedHb;
-                        const isSel = currentProduct?.kode === p.kode;
-                        const catTheme = getCategoryVisualTheme(p.kategori);
-                        return (
+                  {showTambangPkmSub && tambangPkmProducts.length > 0 ? (
+                    <>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <div className="flex items-center gap-2">
                           <button
-                            key={p.kode}
                             type="button"
-                            onClick={() => setSelectedProductCode(p.kode)}
-                            className={`px-2.5 py-1.5 rounded-md text-xs border border-l-4 ${catTheme.leftBorder} transition-all cursor-pointer flex items-center gap-2 ${
-                              isSel
-                                ? isSewaAlatMode
-                                  ? 'bg-sky-950 text-white border-sky-500 shadow-xs'
-                                  : 'bg-emerald-950 text-white border-emerald-500 shadow-xs'
-                                : 'bg-zinc-900 text-zinc-100 border-zinc-700/80 hover:bg-zinc-800'
-                            }`}
+                            onClick={() => setShowTambangPkmSub(false)}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 font-semibold cursor-pointer"
                           >
-                            <span className="font-bold">{p.nama}</span>
-                            <span
-                              className={`font-mono text-[11px] font-semibold ${
-                                linkedHb
-                                  ? 'text-amber-300'
-                                  : isAlat
-                                  ? 'text-sky-300'
-                                  : 'text-emerald-400'
+                            <ArrowLeft className="w-3 h-3" />
+                            <span>Kembali</span>
+                          </button>
+                          <span className="inline-flex items-center gap-1.5 font-bold text-amber-300">
+                            <Mountain className="w-3.5 h-3.5" />
+                            <span>
+                              Barang dari Tambang Pulau Kemuning ({tambangPkmProducts.length} Material)
+                            </span>
+                          </span>
+                        </div>
+                        <span className="text-[10px] text-zinc-400">
+                          Kategori: MATERIAL
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {tambangPkmProducts.map((p) => {
+                          const sq = getStokQty(p.kode);
+                          const isSel = currentProduct?.kode === p.kode;
+                          return (
+                            <button
+                              key={p.kode}
+                              type="button"
+                              onClick={() => setSelectedProductCode(p.kode)}
+                              className={`px-3 py-1.5 rounded-md text-xs border border-l-4 border-l-amber-500 transition-all cursor-pointer flex items-center gap-2 ${
+                                isSel
+                                  ? 'bg-amber-950 text-white border-amber-500 shadow-xs'
+                                  : 'bg-zinc-900 text-zinc-100 border-zinc-700/80 hover:bg-zinc-800'
                               }`}
                             >
-                              •{' '}
-                              {linkedHb
-                                ? `Stok HB ${linkedHb.nama}: ${(Number(linkedHb.stok) || 0).toLocaleString('id-ID')} Kg`
-                                : isAlat
-                                ? isSewaAlatMode
-                                  ? `Per ${p.satuan}`
-                                  : 'Tanpa Stok'
-                                : `Sisa ${sq} ${p.satuan}`}
-                            </span>
+                              <span className="font-bold">{p.nama}</span>
+                              <span
+                                className={`font-mono text-[11px] font-semibold ${
+                                  sq > 0
+                                    ? 'text-emerald-400'
+                                    : sq < 0
+                                    ? 'text-rose-400'
+                                    : 'text-amber-300'
+                                }`}
+                              >
+                                • {sq > 0 ? `Sisa ${sq} ${p.satuan}` : `Stok: ${sq} ${p.satuan}`}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </>
+                  ) : showStokHbSub && stokHbProducts.length > 0 ? (
+                    <>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowStokHbSub(false);
+                              if (kasirKategoriFilter === 'HASIL BUMI') setKasirKategoriFilter('ALL');
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 font-semibold cursor-pointer"
+                          >
+                            <ArrowLeft className="w-3 h-3" />
+                            <span>Kembali</span>
                           </button>
-                        );
-                      })}
-                  </div>
+                          <span className="inline-flex items-center gap-1.5 font-bold text-emerald-300">
+                            <Leaf className="w-3.5 h-3.5" />
+                            <span>
+                              Stok Hasil Bumi — Eceran / Customer Umum ({stokHbProducts.length} Komoditas)
+                            </span>
+                          </span>
+                        </div>
+                        <span className="text-[10px] text-zinc-400">
+                          Potong stok HB otomatis (Kg)
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {stokHbProducts.map((p) => {
+                          const linkedHb = getLinkedHbForProduct(p);
+                          const sq = Math.round((Number(linkedHb?.stok) || 0) * 100) / 100;
+                          const isSel = currentProduct?.kode === p.kode;
+                          return (
+                            <button
+                              key={p.kode}
+                              type="button"
+                              onClick={() => setSelectedProductCode(p.kode)}
+                              className={`px-3 py-1.5 rounded-md text-xs border border-l-4 border-l-emerald-500 transition-all cursor-pointer flex items-center gap-2 ${
+                                isSel
+                                  ? 'bg-emerald-950 text-white border-emerald-500 shadow-xs'
+                                  : 'bg-zinc-900 text-zinc-100 border-zinc-700/80 hover:bg-zinc-800'
+                              }`}
+                            >
+                              <span className="font-bold">{p.nama}</span>
+                              <span
+                                className={`font-mono text-[11px] font-semibold ${
+                                  sq > 0
+                                    ? 'text-emerald-400'
+                                    : sq < 0
+                                    ? 'text-rose-400'
+                                    : 'text-amber-300'
+                                }`}
+                              >
+                                • {sq.toLocaleString('id-ID')} Kg
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className={`font-bold ${isSewaAlatMode ? 'text-sky-300' : 'text-emerald-300'}`}>
+                          {isSewaAlatMode
+                            ? `Pilih Cepat Unit Alat / Armada (${inStockProducts.length} Unit):`
+                            : `Pilih Cepat Produk Siap Jual (${
+                                quickPickRegularProducts.length +
+                                (tambangPkmProducts.length > 0 ? 1 : 0) +
+                                (stokHbProducts.length > 0 ? 1 : 0)
+                              } Pilihan):`}
+                        </span>
+                        <span className="text-[10px] text-zinc-400">
+                          {isSewaAlatMode ? 'Klik unit untuk langsung isi durasi & tarif' : 'Warna garis kiri = pembeda kategori'}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {quickPickRegularProducts.map((p) => {
+                          const sq = getStokQty(p.kode);
+                          const linkedHb = getLinkedHbForProduct(p);
+                          const isAlat = isItemTanpaStok(p) && !linkedHb;
+                          const isSel = currentProduct?.kode === p.kode;
+                          const catTheme = getCategoryVisualTheme(p.kategori);
+                          return (
+                            <button
+                              key={p.kode}
+                              type="button"
+                              onClick={() => setSelectedProductCode(p.kode)}
+                              className={`px-2.5 py-1.5 rounded-md text-xs border border-l-4 ${catTheme.leftBorder} transition-all cursor-pointer flex items-center gap-2 ${
+                                isSel
+                                  ? isSewaAlatMode
+                                    ? 'bg-sky-950 text-white border-sky-500 shadow-xs'
+                                    : 'bg-emerald-950 text-white border-emerald-500 shadow-xs'
+                                  : 'bg-zinc-900 text-zinc-100 border-zinc-700/80 hover:bg-zinc-800'
+                              }`}
+                            >
+                              <span className="font-bold">{p.nama}</span>
+                              <span
+                                className={`font-mono text-[11px] font-semibold ${
+                                  linkedHb
+                                    ? 'text-amber-300'
+                                    : isAlat
+                                    ? 'text-sky-300'
+                                    : 'text-emerald-400'
+                                }`}
+                              >
+                                •{' '}
+                                {linkedHb
+                                  ? `Stok HB ${linkedHb.nama}: ${(Number(linkedHb.stok) || 0).toLocaleString('id-ID')} Kg`
+                                  : isAlat
+                                  ? isSewaAlatMode
+                                    ? `Per ${p.satuan}`
+                                    : 'Tanpa Stok'
+                                  : `Sisa ${sq} ${p.satuan}`}
+                              </span>
+                            </button>
+                          );
+                        })}
+
+                        {/* Sub-grup tunggal: Barang dari Tambang Pulau Kemuning */}
+                        {!isSewaAlatMode && tambangPkmProducts.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setShowTambangPkmSub(true)}
+                            className={`px-2.5 py-1.5 rounded-md text-xs border border-l-4 border-l-amber-500 transition-all cursor-pointer flex items-center gap-2 ${
+                              isTambangPkmProduct(currentProduct)
+                                ? 'bg-amber-950/90 text-amber-100 border-amber-500 shadow-xs'
+                                : 'bg-amber-950/40 text-amber-200 border-amber-700/80 hover:bg-amber-950/80'
+                            }`}
+                          >
+                            <Mountain className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                            <span className="font-bold">Barang dari Tambang Pulau Kemuning</span>
+                            <span className="font-mono text-[10px] font-semibold text-amber-300">
+                              • {tambangPkmProducts.length} Item
+                              {tambangPkmReadyCount > 0 ? ` (${tambangPkmReadyCount} Ready)` : ''}
+                            </span>
+                            <ChevronRight className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                          </button>
+                        )}
+
+                        {/* Sub-grup tunggal: Stok Hasil Bumi (Eceran / Customer Umum) */}
+                        {!isSewaAlatMode && stokHbProducts.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowTambangPkmSub(false);
+                              setShowStokHbSub(true);
+                            }}
+                            className={`px-2.5 py-1.5 rounded-md text-xs border border-l-4 border-l-emerald-500 transition-all cursor-pointer flex items-center gap-2 ${
+                              isStokHbProduct(currentProduct)
+                                ? 'bg-emerald-950/90 text-emerald-100 border-emerald-500 shadow-xs'
+                                : 'bg-emerald-950/40 text-emerald-200 border-emerald-700/80 hover:bg-emerald-950/80'
+                            }`}
+                          >
+                            <Leaf className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                            <span className="font-bold">Stok Hasil Bumi</span>
+                            <span className="font-mono text-[10px] font-semibold text-emerald-300">
+                              • {stokHbProducts.length} Komoditas
+                              {stokHbReadyCount > 0 ? ` (${stokHbReadyCount} Ready)` : ''}
+                            </span>
+                            <ChevronRight className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                          </button>
+                        )}
+                      </div>
+                    </>
+                  )}
                 </div>
               ) : (
                 <div className="p-2.5 bg-amber-950/40 border border-amber-800/70 rounded-lg flex items-center justify-between gap-2 text-xs text-amber-200">
@@ -1815,7 +2120,13 @@ export const PenjualanView: React.FC<Props> = ({
                   return (
                     <button
                       type="button"
-                      onClick={() => setProductDropdownOpen((prev) => !prev)}
+                      onClick={() => {
+                        setProductDropdownOpen((prev) => {
+                          const next = !prev;
+                          if (!next) setDropdownTambangPkmOpen(false);
+                          return next;
+                        });
+                      }}
                       className={`w-full bg-zinc-800 hover:bg-zinc-800/90 border ${
                         productDropdownOpen ? 'border-emerald-500 ring-1 ring-emerald-500/40' : 'border-zinc-700'
                       } border-l-4 ${selTheme.leftBorder} rounded-lg px-3.5 py-2.5 text-left flex items-center justify-between gap-3 transition-all cursor-pointer`}
@@ -1828,6 +2139,11 @@ export const PenjualanView: React.FC<Props> = ({
                             >
                               {selKatLabel}
                             </span>
+                            {isTambangPkmProduct(currentProduct) && (
+                              <span className="px-2 py-0.5 rounded text-[10px] font-bold border shrink-0 bg-amber-950/80 text-amber-300 border-amber-700">
+                                Pulau Kemuning
+                              </span>
+                            )}
                             <span className="text-sm font-bold text-white truncate">
                               {currentProduct.nama}
                             </span>
@@ -1894,7 +2210,139 @@ export const PenjualanView: React.FC<Props> = ({
 
                     {/* Categorized Product List: ONLY Nama Produk & Sisa Stok */}
                     <div className="max-h-80 overflow-y-auto divide-y divide-zinc-800/80">
-                      {groupedDropdownProducts.length === 0 ? (
+                      {!productSearchQuery.trim() && dropdownTambangPkmOpen && tambangPkmProducts.length > 0 ? (
+                        <div className="bg-zinc-900">
+                          <div className="px-3 py-2 border-b border-amber-700/60 bg-amber-950/60 flex items-center justify-between sticky top-0 z-10 backdrop-blur-xs">
+                            <button
+                              type="button"
+                              onClick={() => setDropdownTambangPkmOpen(false)}
+                              className="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-200 hover:text-white cursor-pointer"
+                            >
+                              <ArrowLeft className="w-3.5 h-3.5" />
+                              <span>Kembali ke Semua Barang</span>
+                            </button>
+                            <span className="text-[10px] font-bold text-amber-300 uppercase">
+                              Tambang Pulau Kemuning ({tambangPkmProducts.length})
+                            </span>
+                          </div>
+                          <div className="divide-y divide-zinc-800/60">
+                            {tambangPkmProducts.map((p) => {
+                              const stQty = getStokQty(p.kode);
+                              const isSelected = currentProduct?.kode === p.kode;
+                              return (
+                                <button
+                                  key={p.kode}
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedProductCode(p.kode);
+                                    setProductDropdownOpen(false);
+                                    setProductSearchQuery('');
+                                    setDropdownTambangPkmOpen(false);
+                                    setShowTambangPkmSub(true);
+                                  }}
+                                  className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 border-l-4 border-l-amber-500 transition-colors cursor-pointer ${
+                                    isSelected ? 'bg-amber-950/70' : 'hover:bg-zinc-800/90'
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    {isSelected && (
+                                      <Check className="w-4 h-4 text-amber-400 shrink-0" />
+                                    )}
+                                    <span
+                                      className={`text-sm font-bold truncate ${
+                                        isSelected ? 'text-amber-200' : 'text-zinc-100'
+                                      }`}
+                                    >
+                                      {p.nama}
+                                    </span>
+                                  </div>
+                                  <div className="shrink-0">
+                                    {stQty > 0 ? (
+                                      <span className="text-xs font-bold font-mono text-emerald-300 bg-emerald-950/70 border border-emerald-800/80 px-2 py-0.5 rounded">
+                                        Sisa: {stQty} {p.satuan}
+                                      </span>
+                                    ) : stQty < 0 ? (
+                                      <span className="text-xs font-bold font-mono text-rose-300 bg-rose-950/80 border border-rose-700/80 px-2 py-0.5 rounded">
+                                        Stok Minus: {stQty} {p.satuan}
+                                      </span>
+                                    ) : (
+                                      <span className="text-xs font-semibold font-mono text-amber-300 bg-amber-950/50 border border-amber-800/70 px-2 py-0.5 rounded">
+                                        Stok: 0 {p.satuan}
+                                      </span>
+                                    )}
+                                  </div>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ) : !productSearchQuery.trim() && dropdownStokHbOpen && stokHbProducts.length > 0 ? (
+                        <div className="bg-zinc-900">
+                          <div className="px-3 py-2 border-b border-emerald-700/60 bg-emerald-950/60 flex items-center justify-between sticky top-0 z-10 backdrop-blur-xs">
+                            <button
+                              type="button"
+                              onClick={() => setDropdownStokHbOpen(false)}
+                              className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-200 hover:text-white cursor-pointer"
+                            >
+                              <ArrowLeft className="w-3.5 h-3.5" />
+                              <span>Kembali ke Semua Barang</span>
+                            </button>
+                            <span className="text-[10px] font-bold text-emerald-300 uppercase">
+                              Stok Hasil Bumi ({stokHbProducts.length})
+                            </span>
+                          </div>
+                          <div className="divide-y divide-zinc-800/60">
+                            {stokHbProducts.map((p) => {
+                              const linkedHb = getLinkedHbForProduct(p);
+                              const stQty = Math.round((Number(linkedHb?.stok) || 0) * 100) / 100;
+                              const isSelected = currentProduct?.kode === p.kode;
+                              return (
+                                <button
+                                  key={p.kode}
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedProductCode(p.kode);
+                                    setProductDropdownOpen(false);
+                                    setProductSearchQuery('');
+                                    setDropdownStokHbOpen(false);
+                                    setShowTambangPkmSub(false);
+                                    setShowStokHbSub(true);
+                                  }}
+                                  className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 border-l-4 border-l-emerald-500 transition-colors cursor-pointer ${
+                                    isSelected ? 'bg-emerald-950/70' : 'hover:bg-zinc-800/90'
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    {isSelected && (
+                                      <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+                                    )}
+                                    <span
+                                      className={`text-sm font-bold truncate ${
+                                        isSelected ? 'text-emerald-200' : 'text-zinc-100'
+                                      }`}
+                                    >
+                                      {p.nama}
+                                    </span>
+                                  </div>
+                                  <div className="shrink-0">
+                                    <span
+                                      className={`text-xs font-bold font-mono px-2 py-0.5 rounded border ${
+                                        stQty > 0
+                                          ? 'text-emerald-300 bg-emerald-950/70 border-emerald-800/80'
+                                          : stQty < 0
+                                          ? 'text-rose-300 bg-rose-950/80 border-rose-700/80'
+                                          : 'text-amber-300 bg-amber-950/50 border-amber-800/70'
+                                      }`}
+                                    >
+                                      Stok HB: {stQty.toLocaleString('id-ID')} Kg
+                                    </span>
+                                  </div>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ) : groupedDropdownProducts.length === 0 ? (
                         <div className="p-5 text-center text-xs text-zinc-400">
                           Produk tidak ditemukan untuk pencarian "{productSearchQuery}".
                         </div>
@@ -1914,12 +2362,68 @@ export const PenjualanView: React.FC<Props> = ({
                                 </span>
                               </div>
                               <span className="text-[10px] font-mono text-zinc-300">
-                                {group.items.length} Produk
+                                {group.items.length + (group.hasTambangPkmSub ? 1 : 0) + (group.hasStokHbSub ? 1 : 0)} Pilihan
                               </span>
                             </div>
 
                             {/* Items in this category */}
                             <div className="divide-y divide-zinc-800/60">
+                              {/* Sub-grup tunggal: Barang dari Tambang Pulau Kemuning */}
+                              {group.hasTambangPkmSub && tambangPkmProducts.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => setDropdownTambangPkmOpen(true)}
+                                  className="w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 border-l-4 border-l-amber-500 bg-amber-950/30 hover:bg-amber-950/60 transition-colors cursor-pointer"
+                                >
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <Mountain className="w-4 h-4 text-amber-400 shrink-0" />
+                                    <div className="min-w-0">
+                                      <div className="text-sm font-bold text-amber-200 truncate">
+                                        Barang dari Tambang Pulau Kemuning
+                                      </div>
+                                      <div className="text-[10px] text-amber-300/80">
+                                        Klik untuk memilih Koral, Pasir, Split, atau Batu
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-2 shrink-0">
+                                    <span className="text-xs font-bold font-mono text-amber-200 bg-amber-950/80 border border-amber-700/80 px-2 py-0.5 rounded">
+                                      {tambangPkmProducts.length} Material
+                                      {tambangPkmReadyCount > 0 ? ` · ${tambangPkmReadyCount} Ready` : ''}
+                                    </span>
+                                    <ChevronRight className="w-4 h-4 text-amber-400" />
+                                  </div>
+                                </button>
+                              )}
+
+                              {/* Sub-grup tunggal: Stok Hasil Bumi (Eceran / Customer Umum) */}
+                              {group.hasStokHbSub && stokHbProducts.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => setDropdownStokHbOpen(true)}
+                                  className="w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 border-l-4 border-l-emerald-500 bg-emerald-950/30 hover:bg-emerald-950/60 transition-colors cursor-pointer"
+                                >
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <Leaf className="w-4 h-4 text-emerald-400 shrink-0" />
+                                    <div className="min-w-0">
+                                      <div className="text-sm font-bold text-emerald-200 truncate">
+                                        Stok Hasil Bumi (Eceran)
+                                      </div>
+                                      <div className="text-[10px] text-emerald-300/80">
+                                        Klik untuk memilih Kopi, Kayu Manis, Lada, dll.
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-2 shrink-0">
+                                    <span className="text-xs font-bold font-mono text-emerald-200 bg-emerald-950/80 border border-emerald-700/80 px-2 py-0.5 rounded">
+                                      {stokHbProducts.length} Komoditas
+                                      {stokHbReadyCount > 0 ? ` · ${stokHbReadyCount} Ready` : ''}
+                                    </span>
+                                    <ChevronRight className="w-4 h-4 text-emerald-400" />
+                                  </div>
+                                </button>
+                              )}
+
                               {group.items.map((p) => {
                                 const stQty = getStokQty(p.kode);
                                 const linkedHb = getLinkedHbForProduct(p);
@@ -1933,6 +2437,14 @@ export const PenjualanView: React.FC<Props> = ({
                                       setSelectedProductCode(p.kode);
                                       setProductDropdownOpen(false);
                                       setProductSearchQuery('');
+                                      setDropdownTambangPkmOpen(false);
+                                      setDropdownStokHbOpen(false);
+                                      if (!isTambangPkmProduct(p)) {
+                                        setShowTambangPkmSub(false);
+                                      }
+                                      if (!isStokHbProduct(p)) {
+                                        setShowStokHbSub(false);
+                                      }
                                     }}
                                     className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 border-l-4 ${group.theme.leftBorder} transition-colors cursor-pointer ${
                                       isSelected
@@ -2136,10 +2648,14 @@ export const PenjualanView: React.FC<Props> = ({
                       type="button"
                       onClick={handleSetHargaNol}
                       className="text-[10px] font-semibold text-amber-300 hover:text-amber-200 bg-amber-950/80 hover:bg-amber-900 px-2 py-0.5 rounded border border-amber-800 flex items-center space-x-1 transition-colors cursor-pointer"
-                      title="Set harga Rp 0 untuk operasional PT sendiri"
+                      title={
+                        isSewaAlatMode
+                          ? 'Set tarif sewa Rp 0 agar transaksi tetap bisa dilanjutkan'
+                          : 'Set harga Rp 0 untuk operasional PT sendiri'
+                      }
                     >
                       <Building2 className="w-3 h-3 text-amber-400" />
-                      <span>Set Rp 0 (Internal PT)</span>
+                      <span>{isSewaAlatMode ? 'Set Rp 0' : 'Set Rp 0 (Internal PT)'}</span>
                     </button>
                     <button
                       type="button"
@@ -2167,12 +2683,12 @@ export const PenjualanView: React.FC<Props> = ({
                 <div className="text-[10px] text-zinc-400 mt-1 flex items-center justify-between">
                   <span>
                     {isSewaAlatMode
-                      ? '💡 Isi tarif per jam / rit / trip sesuai kesepakatan sewa.'
+                      ? '💡 Isi tarif per jam / rit / trip (boleh Rp 0 agar transaksi tetap bisa lanjut).'
                       : '💡 Bisa ketik 0 jika barang diambil untuk operasional PT sendiri.'}
                   </span>
                   {hargaNegoInput === 0 && (
-                    <span className="text-blue-400 font-bold font-mono">
-                      (OPERASIONAL INTERNAL PT - RP 0)
+                    <span className={isSewaAlatMode ? 'text-sky-400 font-bold font-mono' : 'text-blue-400 font-bold font-mono'}>
+                      {isSewaAlatMode ? '(TARIF SEWA RP 0)' : '(OPERASIONAL INTERNAL PT - RP 0)'}
                     </span>
                   )}
                 </div>
@@ -2403,9 +2919,13 @@ export const PenjualanView: React.FC<Props> = ({
                               type="button"
                               onClick={() => handleUpdateCartPrice(item.kodeProduk, 0)}
                               className="text-[10px] text-blue-400 hover:text-blue-300 underline cursor-pointer"
-                              title="Ubah harga menjadi Rp 0 untuk pemakaian PT"
+                              title={
+                                isSewaAlatMode
+                                  ? 'Ubah tarif sewa menjadi Rp 0'
+                                  : 'Ubah harga menjadi Rp 0 untuk pemakaian PT'
+                              }
                             >
-                              Rp 0 (PT)
+                              {isSewaAlatMode ? 'Rp 0' : 'Rp 0 (PT)'}
                             </button>
                           ) : (
                             <button
@@ -2423,9 +2943,13 @@ export const PenjualanView: React.FC<Props> = ({
                       {/* Item Subtotal & Profit Indicator */}
                       <div className="flex items-center justify-between text-[11px] px-1 font-mono">
                         {item.harga === 0 ? (
-                          <span className="text-blue-400 font-semibold flex items-center space-x-1">
-                            <Building2 className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-                            <span>🏢 Pemakaian Internal PT (Rp 0)</span>
+                          <span className={`${isSewaAlatMode ? 'text-sky-400' : 'text-blue-400'} font-semibold flex items-center space-x-1`}>
+                            <Building2 className={`w-3.5 h-3.5 ${isSewaAlatMode ? 'text-sky-400' : 'text-blue-400'} shrink-0`} />
+                            <span>
+                              {isSewaAlatMode && metode !== 'INTERNAL_PT'
+                                ? 'Tarif Sewa Rp 0'
+                                : '🏢 Pemakaian Internal PT (Rp 0)'}
+                            </span>
                           </span>
                         ) : (
                           <span className={itemIsLoss ? 'text-rose-400' : 'text-emerald-400 font-medium'}>
@@ -2485,8 +3009,12 @@ export const PenjualanView: React.FC<Props> = ({
               )}
               <div className="flex justify-between items-center text-base font-bold text-zinc-100 pt-1.5 border-t border-zinc-700">
                 <span>{isSewaAlatMode ? 'Total Tagihan Sewa:' : 'Total Tagihan:'}</span>
-                <span className={`font-mono text-lg font-bold ${totalOmzet === 0 ? 'text-blue-400' : 'text-amber-400'}`}>
-                  {totalOmzet === 0 ? 'Rp 0 (Pemakaian Internal PT)' : formatRupiah(totalOmzet)}
+                <span className={`font-mono text-lg font-bold ${totalOmzet === 0 ? (isSewaAlatMode && metode !== 'INTERNAL_PT' ? 'text-sky-400' : 'text-blue-400') : 'text-amber-400'}`}>
+                  {totalOmzet === 0
+                    ? isSewaAlatMode && metode !== 'INTERNAL_PT'
+                      ? 'Rp 0'
+                      : 'Rp 0 (Pemakaian Internal PT)'
+                    : formatRupiah(totalOmzet)}
                 </span>
               </div>
             </div>
@@ -2498,8 +3026,16 @@ export const PenjualanView: React.FC<Props> = ({
                   3. Metode Pembayaran <span className="text-rose-400">*</span>
                 </label>
                 {totalOmzet === 0 && (
-                  <span className="text-[10px] text-blue-300 font-semibold bg-blue-950 px-2 py-0.5 rounded border border-blue-800">
-                    Tagihan Rp 0 (Internal PT)
+                  <span
+                    className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${
+                      isSewaAlatMode && metode !== 'INTERNAL_PT'
+                        ? 'text-sky-300 bg-sky-950 border-sky-800'
+                        : 'text-blue-300 bg-blue-950 border-blue-800'
+                    }`}
+                  >
+                    {isSewaAlatMode && metode !== 'INTERNAL_PT'
+                      ? 'Tarif Rp 0 — Boleh Lanjut'
+                      : 'Tagihan Rp 0 (Internal PT)'}
                   </span>
                 )}
               </div>
@@ -3180,7 +3716,7 @@ export const PenjualanView: React.FC<Props> = ({
                 metode={
                   metode === 'KASBON' && effectiveDpNominal > 0
                     ? dpMetode
-                    : totalOmzet === 0 && metode !== 'KASBON'
+                    : !isSewaAlatMode && totalOmzet === 0 && metode !== 'KASBON'
                     ? 'INTERNAL_PT'
                     : metode
                 }
@@ -3238,7 +3774,7 @@ export const PenjualanView: React.FC<Props> = ({
                     ? 'bg-orange-600 hover:bg-orange-500'
                     : metode === 'SINKRON'
                     ? 'bg-teal-600 hover:bg-teal-500'
-                    : metode === 'INTERNAL_PT' || totalOmzet === 0
+                    : metode === 'INTERNAL_PT' || (!isSewaAlatMode && totalOmzet === 0)
                     ? 'bg-blue-600 hover:bg-blue-500'
                     : metode === 'KASBON' && effectiveDpNominal > 0
                     ? 'bg-amber-600 hover:bg-amber-500'
@@ -3253,7 +3789,7 @@ export const PenjualanView: React.FC<Props> = ({
                     ? `Simpan Pemakaian ke Pengeluaran ${kategoriPengeluaran}`
                     : metode === 'SINKRON'
                     ? `Simpan ${isSewaAlatMode ? 'Sewa Alat' : 'Penjualan'} Sinkron (${formatRupiah(totalOmzet)})`
-                    : metode === 'INTERNAL_PT' || totalOmzet === 0
+                    : metode === 'INTERNAL_PT' || (!isSewaAlatMode && totalOmzet === 0)
                     ? `Simpan ${isSewaAlatMode ? 'Pemakaian Alat' : 'Pengeluaran'} Internal PT (${effectiveSaleItems.length} Item)`
                     : metode === 'KASBON' && effectiveDpNominal > 0
                     ? `Simpan Kasbon + DP ${formatRupiah(effectiveDpNominal)} (Sisa ${formatRupiah(sisaKasbonPreview)})`
@@ -3416,7 +3952,7 @@ export const PenjualanView: React.FC<Props> = ({
                   ? 'bg-orange-700'
                   : metode === 'SINKRON'
                   ? 'bg-teal-700'
-                  : metode === 'INTERNAL_PT' || totalOmzet === 0
+                  : metode === 'INTERNAL_PT' || (!isSewaAlatMode && totalOmzet === 0)
                   ? 'bg-blue-700'
                   : 'bg-emerald-700'
               }`}
@@ -3426,7 +3962,7 @@ export const PenjualanView: React.FC<Props> = ({
                   ? `Verifikasi Pemakaian Stok ke Pengeluaran (${kategoriPengeluaran})`
                   : metode === 'SINKRON'
                   ? `Verifikasi ${isSewaAlatMode ? 'Sewa Alat' : 'Penjualan'} Metode SINKRON (Lunas Rp 0 Kas)`
-                  : metode === 'INTERNAL_PT' || totalOmzet === 0
+                  : metode === 'INTERNAL_PT' || (!isSewaAlatMode && totalOmzet === 0)
                   ? `Verifikasi & Konfirmasi ${isSewaAlatMode ? 'Pemakaian Alat' : 'Pengeluaran'} Internal PT`
                   : isSewaAlatMode
                   ? 'Verifikasi & Konfirmasi Sewa Alat & Armada'
@@ -3465,7 +4001,7 @@ export const PenjualanView: React.FC<Props> = ({
                         ? 'text-orange-400'
                         : metode === 'SINKRON'
                         ? 'text-teal-300'
-                        : metode === 'INTERNAL_PT' || totalOmzet === 0
+                        : metode === 'INTERNAL_PT' || (!isSewaAlatMode && totalOmzet === 0)
                         ? 'text-blue-400'
                         : 'text-emerald-400'
                     }`}
@@ -3474,7 +4010,7 @@ export const PenjualanView: React.FC<Props> = ({
                       ? `KE PENGELUARAN: ${kategoriPengeluaran}`
                       : metode === 'SINKRON'
                       ? 'SINKRON (LUNAS TANPA UANG MASUK)'
-                      : metode === 'INTERNAL_PT' || totalOmzet === 0
+                      : metode === 'INTERNAL_PT' || (!isSewaAlatMode && totalOmzet === 0)
                       ? 'PEMAKAIAN KEBUTUHAN INTERNAL PT (RP 0)'
                       : metode === 'KASBON' && effectiveDpNominal > 0
                       ? `KASBON + DP (${dpMetode === 'TRANSFER' ? `Transfer ${dpBankObj?.nama || dpRekeningTujuan}` : 'Tunai KAS01'})`
@@ -3499,7 +4035,7 @@ export const PenjualanView: React.FC<Props> = ({
                     <span className="font-semibold">Status Uang Kas/Bank:</span>
                     <span className="font-bold">Rp 0 (Lunas Non-Kas)</span>
                   </div>
-                ) : metode === 'INTERNAL_PT' || totalOmzet === 0 ? (
+                ) : metode === 'INTERNAL_PT' || (!isSewaAlatMode && totalOmzet === 0) ? (
                   <div className="flex justify-between pt-1 border-t border-zinc-700 text-blue-300">
                     <span className="font-semibold">Alokasi Biaya:</span>
                     <span className="font-bold">Beban Operasional PT Wijaya Agro</span>
@@ -3517,10 +4053,10 @@ export const PenjualanView: React.FC<Props> = ({
                   <span className="text-zinc-300 font-bold">
                     {isSewaAlatMode ? 'Total Nilai Sewa (Omzet):' : 'Total Nilai Transaksi:'}
                   </span>
-                  <span className={`font-bold text-sm font-mono tabular-nums ${totalOmzet === 0 ? 'text-blue-400' : 'text-amber-400'}`}>
+                  <span className={`font-bold text-sm font-mono tabular-nums ${totalOmzet === 0 ? (isSewaAlatMode && metode !== 'INTERNAL_PT' ? 'text-sky-400' : 'text-blue-400') : 'text-amber-400'}`}>
                     {metode === 'PEMAKAIAN_PENGELUARAN'
                       ? formatRupiah(totalOmzet > 0 ? totalOmzet : totalModalHpp)
-                      : totalOmzet === 0 && metode !== 'SINKRON'
+                      : totalOmzet === 0 && metode !== 'SINKRON' && (!isSewaAlatMode || metode === 'INTERNAL_PT')
                       ? 'Rp 0 (Pemakaian Internal PT)'
                       : formatRupiah(totalOmzet)}
                   </span>
@@ -3571,7 +4107,8 @@ export const PenjualanView: React.FC<Props> = ({
                 metode={
                   metode === 'KASBON' && effectiveDpNominal > 0
                     ? dpMetode
-                    : totalOmzet === 0 &&
+                    : !isSewaAlatMode &&
+                      totalOmzet === 0 &&
                       metode !== 'KASBON' &&
                       metode !== 'SINKRON' &&
                       metode !== 'PEMAKAIAN_PENGELUARAN'
@@ -3631,7 +4168,7 @@ export const PenjualanView: React.FC<Props> = ({
                       ? 'bg-orange-600 hover:bg-orange-500'
                       : metode === 'SINKRON'
                       ? 'bg-teal-600 hover:bg-teal-500'
-                      : metode === 'INTERNAL_PT' || totalOmzet === 0
+                      : metode === 'INTERNAL_PT' || (!isSewaAlatMode && totalOmzet === 0)
                       ? 'bg-blue-600 hover:bg-blue-500'
                       : 'bg-emerald-600 hover:bg-emerald-500'
                   }`}

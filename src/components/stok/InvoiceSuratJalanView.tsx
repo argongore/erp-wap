@@ -31,6 +31,7 @@ import {
 import { formatRupiah } from '../../utils/format.ts';
 import {
   downloadInvoiceSuratJalanPdf,
+  formatSuratJalanSusutKeterangan,
   getSuratJalanDetails,
   printInvoiceSuratJalan,
 } from '../../utils/suratJalanPrint.ts';
@@ -57,6 +58,7 @@ export const InvoiceSuratJalanView: React.FC<InvoiceSuratJalanViewProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [showModalInput, setShowModalInput] = useState<boolean>(false);
   const [editingInvoice, setEditingInvoice] = useState<InvoiceSuratJalanRecord | null>(null);
+  const [preselectedCtrId, setPreselectedCtrId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<'SEMUA' | 'PENDING' | 'SIAP_BAYAR' | 'LUNAS'>('SEMUA');
   const [ctrFilter, setCtrFilter] = useState<string>('SEMUA');
@@ -199,8 +201,7 @@ export const InvoiceSuratJalanView: React.FC<InvoiceSuratJalanViewProps> = ({
   const filteredInvoices = useMemo(() => {
     return invoices.filter((inv) => {
       const isOwnSale = isInternalMilikSendiriSuratJalan(inv);
-      const isOwnSettled =
-        isOwnSale && (inv.statusUangBuyer === 'DITERIMA' || inv.statusPembayaranMitra === 'LUNAS');
+      const isOwnSettled = isOwnSale && inv.statusUangBuyer === 'DITERIMA';
       if (statusFilter === 'PENDING') {
         if (isOwnSale ? isOwnSettled : inv.statusPembayaranMitra !== 'PENDING') {
           return false;
@@ -388,6 +389,7 @@ export const InvoiceSuratJalanView: React.FC<InvoiceSuratJalanViewProps> = ({
             type="button"
             onClick={() => {
               setEditingInvoice(null);
+              setPreselectedCtrId(null);
               setShowModalInput(true);
             }}
             className="px-4 py-2 bg-sky-800 hover:bg-sky-900 text-white text-xs font-bold rounded-xl transition-all shadow-md flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
@@ -446,6 +448,11 @@ export const InvoiceSuratJalanView: React.FC<InvoiceSuratJalanViewProps> = ({
           onDataSynced={() => {
             loadData();
             onRefreshParent?.();
+          }}
+          onCreateInvoiceForCtr={(ctrId) => {
+            setEditingInvoice(null);
+            setPreselectedCtrId(ctrId);
+            setShowModalInput(true);
           }}
         />
       ) : (
@@ -712,7 +719,19 @@ export const InvoiceSuratJalanView: React.FC<InvoiceSuratJalanViewProps> = ({
                         )}
                       </td>
                       <td className="px-3.5 py-3 text-right font-mono font-bold text-cyan-900 dark:text-cyan-200 align-top tabular-nums">
-                        <div>{formatRupiah(inv.totalPenjualanBuyer || inv.totalPenjualanMitra)}</div>
+                        {(inv.totalPenjualanBuyer || inv.totalPenjualanMitra) === 0 &&
+                        isInternalMilikSendiriSuratJalan(inv) ? (
+                          <div>
+                            <div className="font-sans text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                              Menunggu Basis
+                            </div>
+                            <div className="text-[10px] font-sans font-normal text-slate-500 dark:text-slate-400">
+                              Rp 0 · Belum Putus
+                            </div>
+                          </div>
+                        ) : (
+                          <div>{formatRupiah(inv.totalPenjualanBuyer || inv.totalPenjualanMitra)}</div>
+                        )}
                         {inv.statusUangBuyer === 'DITERIMA' ? (
                           <div className="text-[10px] font-sans font-semibold text-sky-700 dark:text-sky-300 mt-0.5">
                             Masuk {inv.rekeningTerimaBuyerKode || inv.rekeningPtKode} ·{' '}
@@ -771,7 +790,9 @@ export const InvoiceSuratJalanView: React.FC<InvoiceSuratJalanViewProps> = ({
                               </div>
                             </div>
                           ) : inv.sumberBarang === 'STOK_HB_PT' &&
-                            inv.statusPembayaranMitra === 'LUNAS' ? (
+                            inv.statusPembayaranMitra === 'LUNAS' &&
+                            inv.statusUangBuyer !== 'BELUM_DITERIMA' &&
+                            !inv.rekapCtrId ? (
                             <div className="text-[11px] font-bold text-sky-700 dark:text-sky-300">
                               <div>Stok HB PT</div>
                               <div className="text-[10px] font-normal text-slate-500 dark:text-slate-400">
@@ -826,7 +847,8 @@ export const InvoiceSuratJalanView: React.FC<InvoiceSuratJalanViewProps> = ({
                           {isInternalMilikSendiriSuratJalan(inv) ? (
                             <>
                               {inv.statusUangBuyer !== 'DITERIMA' &&
-                                inv.statusPembayaranMitra === 'PENDING' && (
+                                (inv.statusUangBuyer === 'BELUM_DITERIMA' ||
+                                  inv.statusPembayaranMitra === 'PENDING') && (
                                   <button
                                     type="button"
                                     onClick={() => openTerimaBuyerModal(inv)}
@@ -895,7 +917,8 @@ export const InvoiceSuratJalanView: React.FC<InvoiceSuratJalanViewProps> = ({
                                 )}
                             </>
                           )}
-                          {inv.statusPembayaranMitra === 'PENDING' &&
+                          {(inv.statusPembayaranMitra === 'PENDING' ||
+                            isInternalMilikSendiriSuratJalan(inv)) &&
                             inv.statusUangBuyer !== 'DITERIMA' && (
                               <button
                                 type="button"
@@ -904,7 +927,11 @@ export const InvoiceSuratJalanView: React.FC<InvoiceSuratJalanViewProps> = ({
                                   setShowModalInput(true);
                                 }}
                                 className="p-1.5 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-950/60 text-amber-700 dark:text-amber-300 cursor-pointer"
-                                title="Edit Invoice Surat Jalan (Belum Cair)"
+                                title={
+                                  isInternalMilikSendiriSuratJalan(inv)
+                                    ? 'Edit Invoice Penjualan Sendiri (GUDANG WIJAYA AGRO)'
+                                    : 'Edit Invoice Surat Jalan (Belum Cair)'
+                                }
                               >
                                 <Pencil className="w-4 h-4" />
                               </button>
@@ -958,9 +985,11 @@ export const InvoiceSuratJalanView: React.FC<InvoiceSuratJalanViewProps> = ({
       <ModalInvoiceSuratJalan
         open={showModalInput}
         initialEditInvoice={editingInvoice}
+        initialCtrId={preselectedCtrId}
         onClose={() => {
           setShowModalInput(false);
           setEditingInvoice(null);
+          setPreselectedCtrId(null);
         }}
         stokHasilBumiList={stokHasilBumiList}
         rekeningList={rekeningList}
@@ -991,21 +1020,23 @@ export const InvoiceSuratJalanView: React.FC<InvoiceSuratJalanViewProps> = ({
                   <span className="font-mono text-sky-900 dark:text-sky-200">{previewTarget.noInvoice}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  {previewTarget.statusPembayaranMitra === 'PENDING' && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const target = previewTarget;
-                        setPreviewTarget(null);
-                        setEditingInvoice(target);
-                        setShowModalInput(true);
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                      <span>Edit Invoice</span>
-                    </button>
-                  )}
+                  {(previewTarget.statusPembayaranMitra === 'PENDING' ||
+                    isInternalMilikSendiriSuratJalan(previewTarget)) &&
+                    previewTarget.statusUangBuyer !== 'DITERIMA' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const target = previewTarget;
+                          setPreviewTarget(null);
+                          setEditingInvoice(target);
+                          setShowModalInput(true);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        <span>Edit Invoice</span>
+                      </button>
+                    )}
                   <button
                     type="button"
                     onClick={() => downloadInvoiceSuratJalanPdf(previewTarget)}
@@ -1119,7 +1150,7 @@ export const InvoiceSuratJalanView: React.FC<InvoiceSuratJalanViewProps> = ({
                               {formatRupiah(d.subtotalMitra)}
                             </td>
                             <td className="border border-slate-300 dark:border-slate-700 px-2 py-1">
-                              {d.keterangan || (d.susutKg ? `Susut ${d.susutKg} Kg` : '')}
+                              {formatSuratJalanSusutKeterangan(d)}
                             </td>
                           </tr>
                         ))}
